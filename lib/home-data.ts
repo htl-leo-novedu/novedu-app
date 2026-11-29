@@ -37,6 +37,14 @@ import {
   scorePercent,
 } from "@/lib/achievements/quiz";
 import {
+  ADVENT_DOORS,
+  type AdventSeason,
+  adventSeason,
+  adventSundayOf,
+  adventYearOf,
+  festiveSeasonOf,
+} from "@/lib/achievements/season";
+import {
   availableTeacherGroups,
   closingSoon,
   codeUsage,
@@ -51,7 +59,13 @@ import {
   usageTotals,
   windowOpen,
 } from "@/lib/achievements/teacher";
-import { HOME_TIME_ZONE, type LocalDate, localDateOf, todayLocal } from "@/lib/achievements/time";
+import {
+  dayOfMonth,
+  HOME_TIME_ZONE,
+  type LocalDate,
+  localDateOf,
+  todayLocal,
+} from "@/lib/achievements/time";
 import { levelFor, xpTotal } from "@/lib/achievements/xp";
 import type { CodeModule } from "@/lib/code-modules/types";
 import { createHomeCache } from "@/lib/home-cache";
@@ -92,6 +106,12 @@ export interface CalendarCell {
   today: boolean;
   /** Badges pinned to this day (empty when the grants are unavailable). */
   pins: BadgeItem[];
+  /** In the Advent season only: the calendar door 1–24 of a December day. */
+  door?: number;
+  /** In the Advent season only: which Advent Sunday (1–4) the day is. */
+  adventSunday?: number;
+  /** In the Advent season only: the day is in that season's Advent (green under the festive theme). */
+  advent?: boolean;
 }
 
 /** One "Time to refresh" entry: a saved quiz worth retaking. */
@@ -134,6 +154,12 @@ export interface StudentHome {
   };
   /** Needs usage and grants. */
   badges?: BadgeBoard;
+  /**
+   * The Advent card (tree with candles, cookie jar): needs usage, and only from the
+   * first Sunday of Advent to 6 January (lib/achievements/season.ts). The page
+   * shows it only under the festive theme.
+   */
+  advent?: AdventSeason;
   /** Every fact group loaded and every new grant stored — only then is the result cached. */
   complete: boolean;
 }
@@ -198,7 +224,19 @@ export function buildStudentHome(
       else pinsByDay.set(item.qualifiedOn, [item]);
     }
     const map = heatmap(usage, today);
-    const cells = map.cells.map((cell) => ({ ...cell, pins: pinsByDay.get(cell.date) ?? [] }));
+    const season = festiveSeasonOf(today);
+    const cells = map.cells.map((cell): CalendarCell => {
+      const out: CalendarCell = { ...cell, pins: pinsByDay.get(cell.date) ?? [] };
+      if (season === undefined) return out;
+      if (cell.date.startsWith(`${season}-12-`) && dayOfMonth(cell.date) <= ADVENT_DOORS) {
+        out.door = dayOfMonth(cell.date);
+      }
+      if (adventYearOf(cell.date) === season) out.advent = true;
+      const sunday = adventSundayOf(cell.date);
+      if (sunday !== undefined && cell.date.startsWith(`${season}-`)) out.adventSunday = sunday;
+      return out;
+    });
+    if (season !== undefined) home.advent = adventSeason(usage, season, today);
     home.calendar = {
       cells,
       monthStarts: map.monthStarts,
@@ -233,7 +271,13 @@ export function buildStudentHome(
         earned.map((e) => e.achievement.xp),
       ),
     );
-    home.almostThere = almostThere(evaluated).map(toItem);
+    // The Advent ladders are listed all year in Badges, but suggested in Almost
+    // there only during the season — "3 / 5 days of one December" means
+    // nothing in July.
+    const inSeason = festiveSeasonOf(today) !== undefined;
+    home.almostThere = almostThere(
+      inSeason ? evaluated : evaluated.filter((e) => e.achievement.family !== "advent"),
+    ).map(toItem);
     home.badges = badgeBoard(evaluated, STUDENT_FAMILIES);
   }
 

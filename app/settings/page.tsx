@@ -13,7 +13,7 @@ import { getOwnLink } from "@/lib/moodle-store";
 import { countOwnQuizResults } from "@/lib/quiz-result-store";
 import { getSession } from "@/lib/session";
 import { effectiveTeacherForSession } from "@/lib/student-mode";
-import { getTheme } from "@/lib/theme-server";
+import { getFestiveTheme, getTheme } from "@/lib/theme-server";
 import { getUserSettings } from "@/lib/user-settings-store";
 import { MoodleAccount } from "./moodle-account";
 import { MoodleConnection, type MoodleConnectionView } from "./moodle-connection";
@@ -22,8 +22,8 @@ import { ThemeSettings } from "./theme-settings";
 
 // The Settings page (docs/home.md → Settings page): the one home of per-user
 // preferences, reached from the user menu, for every signed-in user in either
-// role. A list of sections: "Appearance" is this device's colour theme (a
-// cookie, lib/theme.ts); "Quiz results" is backed by a column of
+// role. A list of sections: "Appearance" is this device's colour theme and
+// festive theme (two cookies, lib/theme.ts); "Quiz results" is backed by a column of
 // `novedu_user_settings`; "Moodle connection" (effective teachers only) is the
 // read-only view of the Moodle server configuration, and "Moodle account" (only
 // while the user has a link) offers the unlink (docs/moodle.md). Gated by the session like every page — the page
@@ -45,10 +45,11 @@ export default async function SettingsPage() {
     );
   }
 
-  const [settings, saved, theme, moodle, moodleLink] = await Promise.all([
+  const [settings, saved, theme, festive, moodle, moodleLink] = await Promise.all([
     getUserSettings(userId),
     countOwnQuizResults(userId),
     getTheme(),
+    getFestiveTheme(),
     effectiveTeacherForSession(session).then((teacher) =>
       teacher ? moodleConnectionView() : undefined,
     ),
@@ -66,7 +67,7 @@ export default async function SettingsPage() {
             <h2 id="settings-appearance" className="mb-3 font-semibold text-base tracking-tight">
               Appearance
             </h2>
-            <ThemeSettings initialTheme={theme} />
+            <ThemeSettings initialTheme={theme} initialFestive={festive} />
           </section>
           <section aria-labelledby="settings-quiz" className={cardVariants({ pad: "section" })}>
             <h2 id="settings-quiz" className="mb-3 font-semibold text-base tracking-tight">

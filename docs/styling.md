@@ -40,6 +40,17 @@ Three choices per device, on the Settings page's **Appearance** section (`app/se
 - **JS-coloured widgets** read `useIsDark()` (`lib/use-is-dark.ts`): CodeMirror's `theme` prop (`YamlEditor`), the Prism theme in `CodeBlock` (`oneLight` / `oneDark`), and the charts through `useChartColors()` (`components/charts/chart-colors.ts`), so a switch repaints them.
 - **CopilotKit** needs no code of its own: its stylesheet switches its own shadcn-neutral palette and its `cpk:dark:` utilities under a `.dark` ancestor, and the app's dark neutrals are the same values. That is undocumented behaviour of the library, guarded by `e2e/settings.spec.ts` ("the CopilotKit chat follows the dark theme").
 
+## Festive theme
+
+A second, independent choice per device on the same **Appearance** section: **None** (the default) or **Christmas**. It is decoration only — it never touches the colour theme, the `dark` class or `useIsDark()`.
+
+- **Storage**: the cookie `novedu-festive` (`none` | `christmas`, httpOnly, one year), written by `setFestiveThemeAction` (`lib/theme-actions.ts`, sharing `COOKIE_OPTIONS` with `setThemeAction`). An unknown value reads and stores as `none` (`parseFestiveTheme`, `lib/theme.ts`).
+- **Rendering**: the root layout reads it (`getFestiveTheme`, `lib/theme-server.ts`) and renders `<html data-festive>` — no script: the attribute is server-rendered, so the first paint is right. Switching is `applyFestiveTheme`, which sets the attribute at once.
+- **CSS**: `@custom-variant christmas` in `globals.css` matches `[data-festive="christmas"]` and its descendants. Every festive piece is always rendered and shown only by `christmas:` (`hidden christmas:block`), so a switch applies without a reload and nothing below the layout branches on the cookie. `christmas:` and `dark:` combine; the festive tokens (`fam-advent`, `festive-pine`, `festive-pine-deep`, `festive-trunk`, `festive-cookie`, `festive-snow`, `festive-heat-1` to `festive-heat-3`) carry their own dark steps in `:root.dark`.
+- **The status bar** (`components/status-bar.tsx`, `components/festive-decor.tsx`): evergreen (`christmas:bg-emerald-950`, white ink at about 15:1), with `FestiveDecor` as its first child — `.festive-snow` (two dot lattices on a layer one 48px tile taller than the bar, looping by `transform` alone, stopped under `prefers-reduced-motion`) and `.festive-lights` (a bulb every 24px along the bottom edge), both in the `components` layer — and `FestiveStar` beside the app name. The decor is `aria-hidden` and `pointer-events-none`; the menus follow it in the DOM, so they paint on top, and `christmas:pb-3` keeps the lights under the user pill.
+- **The start page** adds its Advent pieces only in the Advent season (`docs/home.md`, "Advent"); the code field's garland (its border turns transparent inside the `.festive-garland` ring of crossed pine needles, with `Garland`'s two holly clusters) and the gold medal's `SantaHat` follow the switch alone.
+- Charts, the code editor, the chat, the quiz, writing and coding surfaces and the tutor board are unchanged: the workbench stays quiet.
+
 ## Reuse boundary
 
 The core rule: **formatting for a repeated construct is written once.**

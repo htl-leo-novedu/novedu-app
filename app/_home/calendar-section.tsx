@@ -70,6 +70,14 @@ export async function CalendarSection({ userId }: { userId: string }) {
                 <i className={cn(LEGEND_SWATCH, "bg-heat-3")} />
                 More active hours
               </span>
+              {calendar.cells.some((c) => c.advent) ? (
+                <span className="christmas:inline-flex hidden items-center gap-1.5 whitespace-nowrap">
+                  <i className={cn(LEGEND_SWATCH, "bg-festive-heat-1")} />
+                  <i className={cn(LEGEND_SWATCH, "bg-festive-heat-2")} />
+                  <i className={cn(LEGEND_SWATCH, "bg-festive-heat-3")} />
+                  Advent days
+                </span>
+              ) : null}
               <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
                 <i className={cn(LEGEND_PIN, "bg-fam-practice")} /> badge, on the day you earned it
               </span>

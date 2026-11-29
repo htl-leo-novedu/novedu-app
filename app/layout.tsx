@@ -5,7 +5,7 @@ import { EnvironmentRibbon } from "@/components/environment-ribbon";
 import { StatusBar } from "@/components/status-bar";
 import { BRAND } from "@/lib/brand";
 import { THEME_SCRIPT } from "@/lib/theme";
-import { getTheme } from "@/lib/theme-server";
+import { getFestiveTheme, getTheme } from "@/lib/theme-server";
 import "katex/dist/katex.min.css";
 import "./globals.css";
 
@@ -41,13 +41,16 @@ export default async function RootLayout({
   // inline script turns it into the `dark` class before the first paint. The
   // script changes `<html>`'s class before hydration, hence the warning opt-out
   // (it covers this element's attributes only).
-  const theme = await getTheme();
+  // The festive theme (same file) is a plain attribute the `christmas:` CSS
+  // variant reads — no script, so the server-rendered first paint is right.
+  const [theme, festive] = await Promise.all([getTheme(), getFestiveTheme()]);
 
   return (
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable}`}
       data-theme={theme}
+      data-festive={festive}
       suppressHydrationWarning
     >
       <head>

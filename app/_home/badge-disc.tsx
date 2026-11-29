@@ -2,10 +2,13 @@ import type { ComponentType, SVGProps } from "react";
 import {
   ActivityIcon,
   AwardIcon,
+  BaubleIcon,
   BugIcon,
   CalendarIcon,
+  CandleIcon,
   CheckSquareIcon,
   CodeIcon,
+  CookieIcon,
   EditIcon,
   FlameIcon,
   InboxIcon,
@@ -51,6 +54,9 @@ const ICONS: Record<BadgeIcon, ComponentType<SVGProps<SVGSVGElement>>> = {
   moon: MoonIcon,
   inbox: InboxIcon,
   board: PresentationIcon,
+  candle: CandleIcon,
+  cookie: CookieIcon,
+  bauble: BaubleIcon,
 };
 
 /** Family → its colour as a background utility (tokens in app/globals.css). */
@@ -59,6 +65,7 @@ export const FAMILY_BG: Record<string, string> = {
   practice: "bg-fam-practice",
   quiz: "bg-fam-quiz",
   coding: "bg-fam-coding",
+  advent: "bg-fam-advent",
   secret: "bg-fam-secret",
   reach: "bg-fam-reach",
   authoring: "bg-fam-authoring",

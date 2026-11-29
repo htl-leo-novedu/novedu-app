@@ -74,9 +74,9 @@ describe("catalog shape", () => {
     }
   });
 
-  it("ships the Rhythm, Practice, Quiz mastery, Coding and Secret families, all for students", () => {
+  it("ships the Rhythm, Practice, Quiz mastery, Coding, Advent and Secret families, all for students", () => {
     expect(new Set(STUDENT_CATALOG.map((a) => a.family))).toEqual(
-      new Set(["rhythm", "practice", "quiz", "coding", "secret"]),
+      new Set(["rhythm", "practice", "quiz", "coding", "advent", "secret"]),
     );
     expect(STUDENT_CATALOG.every((a) => a.audience === "student")).toBe(true);
     expect(STUDENT_CATALOG.every((a) => a.needs.length === 1)).toBe(true);
@@ -87,6 +87,9 @@ describe("catalog shape", () => {
     ).toEqual(["coding-connected", "coding-toolbelt"]);
     expect(
       STUDENT_CATALOG.filter((a) => a.family === "quiz").every((a) => a.needs[0] === "quiz"),
+    ).toBe(true);
+    expect(
+      STUDENT_CATALOG.filter((a) => a.family === "advent").every((a) => a.needs[0] === "usage"),
     ).toBe(true);
     expect(STUDENT_CATALOG.filter((a) => a.needs[0] === "reports").map((a) => a.id)).toEqual([
       "bug-hunter",
@@ -99,6 +102,7 @@ describe("catalog shape", () => {
       "in-the-zone",
       "bug-hunter",
       "first-drawing",
+      "golden-bauble",
     ]);
     expect(STUDENT_CATALOG.every((a) => a.hidden === (a.family === "secret"))).toBe(true);
   });
@@ -581,5 +585,59 @@ describe("guard: the catalog never reaches a client bundle", () => {
       );
       expect([root, reached.has("lib/achievements/catalog.ts")]).toEqual([root, false]);
     }
+  });
+});
+
+describe("Advent rules (lib/achievements/season.ts)", () => {
+  it("First Candle and Four Candles read the Advent weeks of one year", () => {
+    expect(run("advent-first-candle", [day("2026-12-01")])).toEqual({
+      earned: true,
+      qualifiedOn: "2026-12-01",
+    });
+    expect(run("advent-first-candle", [day("2026-12-07")])).toEqual({
+      earned: false,
+      current: 0,
+      target: 1,
+    });
+    const advent = [day("2026-11-30"), day("2026-12-07"), day("2026-12-14")];
+    expect(run("advent-four-candles", advent)).toEqual({ earned: false, current: 3, target: 4 });
+    expect(run("advent-four-candles", [...advent, day("2026-12-21")])).toEqual({
+      earned: true,
+      qualifiedOn: "2026-12-21",
+    });
+  });
+
+  it("the Cookie Jar ladder counts active days of one December", () => {
+    const december = consecutiveDays("2026-12-01", 10);
+    expect(run("cookie-jar-5", december)).toEqual({ earned: true, qualifiedOn: "2026-12-05" });
+    expect(run("cookie-jar-10", december)).toEqual({ earned: true, qualifiedOn: "2026-12-10" });
+    expect(run("cookie-jar-15", december)).toEqual({ earned: false, current: 10, target: 15 });
+  });
+
+  it("Golden Bauble (secret): a gold result saved during Advent, never on Christmas Day", () => {
+    const attempt = (date: string, correct: number): QuizAttempt => ({
+      id: `00000000-0000-4000-8000-${date.replaceAll("-", "")}0000`,
+      code: "quiz",
+      correct,
+      partial: 0,
+      incorrect: 4 - correct,
+      unanswered: 0,
+      total: 4,
+      finishedAt: new Date(`${date}T10:00:00Z`),
+      finishedOn: date,
+      note: "",
+      open: true,
+    });
+    const runQuiz = (quiz: QuizAttempt[]) =>
+      rule("golden-bauble").evaluate({ usage: [], keys: [], quiz, reports: [] });
+    expect(runQuiz([attempt("2026-12-25", 4), attempt("2026-12-03", 3)])).toEqual({
+      earned: false,
+      current: 0,
+      target: 1,
+    });
+    expect(runQuiz([attempt("2026-12-25", 4), attempt("2026-12-10", 4)])).toEqual({
+      earned: true,
+      qualifiedOn: "2026-12-10",
+    });
   });
 });

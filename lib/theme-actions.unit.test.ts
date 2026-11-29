@@ -1,13 +1,14 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
-// The Appearance choice: it stores the picked theme in the device's cookie for a
-// year; an unknown value is stored as the default — never a raw client string.
+// The Appearance choices: each stores the picked value in the device's cookie
+// for a year; an unknown value is stored as the default — never a raw client
+// string.
 
 const set = vi.hoisted(() => vi.fn());
 vi.mock("next/headers", () => ({ cookies: async () => ({ set }) }));
 
-import { THEME_COOKIE } from "./theme";
-import { setThemeAction } from "./theme-actions";
+import { FESTIVE_COOKIE, THEME_COOKIE } from "./theme";
+import { setFestiveThemeAction, setThemeAction } from "./theme-actions";
 
 const OPTIONS = { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 };
 
@@ -23,5 +24,18 @@ it.each([["sepia"], [undefined], [{ theme: "dark" }], ['dark"><script>']])(
   async (value) => {
     await setThemeAction(value);
     expect(set).toHaveBeenCalledExactlyOnceWith(THEME_COOKIE, "system", OPTIONS);
+  },
+);
+
+it.each(["none", "christmas"])("stores the festive theme %s for a year", async (festive) => {
+  await expect(setFestiveThemeAction(festive)).resolves.toEqual({ ok: true });
+  expect(set).toHaveBeenCalledExactlyOnceWith(FESTIVE_COOKIE, festive, OPTIONS);
+});
+
+it.each([["easter"], [undefined], [{ festive: "christmas" }], ['christmas"><script>']])(
+  "stores no festive theme for %j",
+  async (value) => {
+    await setFestiveThemeAction(value);
+    expect(set).toHaveBeenCalledExactlyOnceWith(FESTIVE_COOKIE, "none", OPTIONS);
   },
 );

@@ -18,11 +18,13 @@ import {
 import {
   goldsReached,
   improvedOn,
+  medalOf,
   type QuizAttempt,
   quizSummaries,
   refreshedOn,
   resultsReached,
 } from "./quiz";
+import { adventYearOf, cookieJar, firstCandleOn, fourCandles } from "./season";
 import {
   busyReached,
   CROWD_MAX,
@@ -88,7 +90,10 @@ export type BadgeIcon =
   | "activity"
   | "moon"
   | "inbox"
-  | "board";
+  | "board"
+  | "candle"
+  | "cookie"
+  | "bauble";
 
 export type Outcome =
   | { earned: true; qualifiedOn: LocalDate }
@@ -124,6 +129,7 @@ export const STUDENT_FAMILIES = [
   { id: "practice", label: "Practice" },
   { id: "quiz", label: "Quiz mastery" },
   { id: "coding", label: "Coding" },
+  { id: "advent", label: "Advent" },
   { id: "secret", label: "Secret" },
 ] as const;
 
@@ -262,6 +268,9 @@ const practice = {
 } as const;
 const coding = { audience: "student", family: "coding", hidden: false } as const;
 const quiz = { audience: "student", family: "quiz", hidden: false, needs: ["quiz"] } as const;
+// The Advent family (lib/achievements/season.ts): earned once in a lifetime,
+// whatever the festive theme says — the theme is only how the page looks.
+const advent = { audience: "student", family: "advent", hidden: false, needs: ["usage"] } as const;
 // Hidden until earned: never listed, never in Almost there, and their names stay
 // on the server until the grant exists.
 const secret = { audience: "student", family: "secret", hidden: true } as const;
@@ -415,6 +424,48 @@ export const STUDENT_CATALOG: readonly StudentAchievement[] = [
     evaluate: (facts) => milestone(need(facts.keys, "keys"), 3),
   },
   {
+    ...advent,
+    id: "advent-first-candle",
+    order: 0,
+    icon: "candle",
+    name: "First Candle",
+    criterion: "Be active in the first week of Advent",
+    xp: 20,
+    evaluate: (facts) => once(firstCandleOn(need(facts.usage, "usage"))),
+  },
+  {
+    ...advent,
+    id: "advent-four-candles",
+    order: 1,
+    icon: "candle",
+    name: "Four Candles",
+    criterion: "Be active in all four weeks of one Advent",
+    xp: 50,
+    evaluate: (facts) => {
+      const { qualifiedOn, best } = fourCandles(need(facts.usage, "usage"));
+      return qualifiedOn !== undefined
+        ? { earned: true, qualifiedOn }
+        : { earned: false, current: best, target: 4 };
+    },
+  },
+  ...studentLadder(
+    { ...advent, icon: "cookie" },
+    "cookie-jar",
+    10,
+    [
+      { n: 5, name: "Cookie Jar", xp: 20 },
+      { n: 10, name: "Full Cookie Jar", xp: 50 },
+      { n: 15, name: "Master Baker", xp: 100 },
+    ],
+    (n) => `Active on ${n} days of one December`,
+    onUsage((usage, n) => {
+      const { qualifiedOn, best } = cookieJar(usage, n);
+      return qualifiedOn !== undefined
+        ? { earned: true, qualifiedOn }
+        : { earned: false, current: best, target: n };
+    }),
+  ),
+  {
     ...secret,
     id: "full-stack",
     order: 0,
@@ -462,6 +513,23 @@ export const STUDENT_CATALOG: readonly StudentAchievement[] = [
     xp: 50,
     needs: ["usage"],
     evaluate: (facts) => bestDay(need(facts.usage, "usage"), (d) => d.boardDrawings, 1),
+  },
+  {
+    ...secret,
+    id: "golden-bauble",
+    order: 4,
+    icon: "bauble",
+    name: "Golden Bauble",
+    criterion: "Save a gold quiz result during Advent",
+    xp: 50,
+    needs: ["quiz"],
+    evaluate: (facts) =>
+      once(
+        need(facts.quiz, "quiz")
+          .filter((a) => medalOf(a) === "gold" && adventYearOf(a.finishedOn) !== undefined)
+          .map((a) => a.finishedOn)
+          .sort()[0],
+      ),
   },
 ];
 

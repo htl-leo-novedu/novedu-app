@@ -21,7 +21,7 @@ const LINK_BUTTON =
   "self-start text-brand-deep text-sm underline decoration-brand-deep/35 underline-offset-3 hover:decoration-current";
 
 export async function ProgressSection({ userId }: { userId: string }) {
-  const { level, streak } = await getStudentHome(userId);
+  const { level, streak, advent } = await getStudentHome(userId);
   return (
     <section aria-labelledby="home-progress" className={cn(HOME_CARD, "flex flex-col md:flex-row")}>
       <div className={cn(HOME_CARD_PAD, "flex min-w-0 flex-1 flex-col gap-3.5")}>
@@ -34,7 +34,7 @@ export async function ProgressSection({ userId }: { userId: string }) {
             Your progress here is only visible to you.
           </span>
         </div>
-        {level ? <LevelRow {...level} /> : <DataUnavailable />}
+        {level ? <LevelRow {...level} festive={advent !== undefined} /> : <DataUnavailable />}
       </div>
       <div
         className={cn(
@@ -53,11 +53,14 @@ function LevelRow({
   xp,
   levelStart,
   nextLevelStart,
+  festive,
 }: {
   level: number;
   xp: number;
   levelStart: number;
   nextLevelStart: number;
+  /** In the Advent season: under the festive theme the bar fills cookie brown. */
+  festive: boolean;
 }) {
   const span = nextLevelStart - levelStart;
   const into = xp - levelStart;
@@ -71,7 +74,7 @@ function LevelRow({
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <Meter
           value={span > 0 ? into / span : 0}
-          fillClassName="bg-brand-deep"
+          fillClassName={cn("bg-brand-deep", festive && "christmas:bg-festive-cookie")}
           className="h-3.5"
           role="progressbar"
           aria-label="XP toward the next level"

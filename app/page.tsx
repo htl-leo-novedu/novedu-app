@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { Main, PageBody } from "@/components/page-main";
 import { getSession } from "@/lib/session";
 import { effectiveTeacherForSession } from "@/lib/student-mode";
+import { AdventSection } from "./_home/advent-section";
 import { AlmostThereSection, AlmostThereSkeleton } from "./_home/almost-there-section";
 import { AttentionSection, AttentionSkeleton } from "./_home/attention-section";
 import { BadgesSection, BadgesSkeleton } from "./_home/badges-section";
@@ -94,6 +95,9 @@ export default async function Home() {
         </Suspense>
         <Suspense fallback={<ProgressSkeleton />}>
           <ProgressSection userId={userId} />
+        </Suspense>
+        <Suspense fallback={null}>
+          <AdventSection userId={userId} />
         </Suspense>
         <Suspense fallback={<CalendarSkeleton />}>
           <CalendarSection userId={userId} />

@@ -31,3 +31,26 @@ export const THEME_SCRIPT = `(function(){try{var d=document.documentElement,m=ma
 export function applyTheme(theme: Theme): void {
   document.documentElement.dataset.theme = theme;
 }
+
+// The festive theme (docs/styling.md, "Festive theme"): a second, independent
+// per-device choice. It never touches the colour theme or the `dark` class; the
+// root layout renders it as `<html data-festive>`, which the `christmas:` CSS
+// variant reads. No script: the server renders the attribute, so the first paint
+// is already right.
+
+export const FESTIVE_COOKIE = "novedu-festive";
+
+export const FESTIVE_THEMES = ["none", "christmas"] as const;
+export type FestiveTheme = (typeof FESTIVE_THEMES)[number];
+
+/** What a device without the cookie gets. */
+export const DEFAULT_FESTIVE_THEME: FestiveTheme = "none";
+
+export function parseFestiveTheme(value: unknown): FestiveTheme {
+  return FESTIVE_THEMES.find((festive) => festive === value) ?? DEFAULT_FESTIVE_THEME;
+}
+
+/** Switches this page to `festive` at once. */
+export function applyFestiveTheme(festive: FestiveTheme): void {
+  document.documentElement.dataset.festive = festive;
+}

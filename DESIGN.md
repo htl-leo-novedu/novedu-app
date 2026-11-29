@@ -235,7 +235,7 @@ A neutral ink-and-paper base carries the whole app; saturated colour enters only
 
 ### Secondary
 - **Amber of the New** (`brand-amber`, with `amber-wash`, `amber-line`, `amber-halo`, `amber-ink`): reserved for "new since your last visit". The ring around a new badge disc or calendar pin, the dot and wash of the new-badges strip, and the small "New" chip next to a badge name.
-- **Badge family colours** (`fam-rhythm` Rhythm Green, `fam-practice` Practice Blue, `fam-coding` Coding Violet, `fam-secret` Secret Slate): one solid colour per badge family, filling earned badge discs, calendar pins, Almost-there meters and the weekly-streak squares (Rhythm Green). Glyphs on them are white, except on Secret Slate, where the glyph is `brand-amber`: a secret badge is the one earned surprise on the page. `fam-quiz` (Quiz Gold) shares the gold medal's colour and is light, so its glyph is the dark `gold-ink`. The teacher start page reuses the Badges section and discs for its own two families, `fam-reach` (Reach Teal) and `fam-authoring` (Authoring Grape), with white glyphs; they never appear on the student page.
+- **Badge family colours** (`fam-rhythm` Rhythm Green, `fam-practice` Practice Blue, `fam-coding` Coding Violet, `fam-secret` Secret Slate): one solid colour per badge family, filling earned badge discs, calendar pins, Almost-there meters and the weekly-streak squares (Rhythm Green). Glyphs on them are white, except on Secret Slate, where the glyph is `brand-amber`: a secret badge is the one earned surprise on the page. `fam-quiz` (Quiz Gold) shares the gold medal's colour and is light, so its glyph is the dark `gold-ink`. The teacher start page reuses the Badges section and discs for its own two families, `fam-reach` (Reach Teal) and `fam-authoring` (Authoring Grape), with white glyphs; they never appear on the student page. `fam-advent` (Advent Berry) fills the Advent family's discs with white glyphs.
 - **Medal colours** (`gold`, `silver`, `bronze`, each with its dark `-ink` glyph colour): the "Time to refresh" medal discs and the medal count dots. A quiz without a medal gets the outlined locked disc. Medals are practice results, never grades, and the section says so.
 
 ### Tertiary
@@ -255,6 +255,8 @@ The shipped start page draws its calendar ramp from the brand blue and its strea
 **The Foreground Ramp Rule.** A tint is an opacity step of the ink, not a new hex. Anything outside the ramp snaps to a token or a stock Tailwind palette colour.
 
 **The Colour Has a Job Rule.** Saturated colour appears only where it encodes something: a kind or status badge, a chart series, calendar intensity, a badge family, or newness. Decorative colour is not part of the system.
+
+**The Festive Exception.** The festive theme (Settings → Appearance, opt-in per device) is the one place decoration may carry colour: the evergreen status bar with its snow and lights, and, on the student start page in the Advent season, the tree with its candles, the cookie jar and the calendar's Advent marks (`festive-*` tokens, `fam-advent`). It never recolours a status, a kind or the workbench surfaces.
 
 **The Amber Means New Rule.** `brand-amber` and its tints mark exactly one thing: what was earned since the last visit. They never mark warnings, emphasis or selection.
 
@@ -354,12 +356,15 @@ Confident, compact pills.
 - **Error / Disabled:** inline `destructive` line below the control (FieldError, announced as an alert); disabled at 50 percent opacity. Field labels are 12px semibold at 70 percent ink.
 
 ### Navigation
-- **Status bar:** slate-900, white ink, 8px by 20px, holding the burger menu, the app and school name, and the user menu pill.
+- **Status bar:** slate-900, white ink, 8px by 20px, holding the burger menu, the app and school name, and the user menu pill. Under the festive theme it turns evergreen (emerald-950, white ink at about 15:1), with faint 1px snow drifting behind the controls (still under reduced motion), a string of red, gold, green and blue bulbs along the bottom edge (12px bottom padding keeps them under the pill), and a small gold star before the name.
 - **Menus:** an 8px-cornered white panel with a hairline and the floating-panel shadow; rows are 14px with a 5 percent hover wash and 6px corners.
 - **Segmented nav:** a carded row of links (8px corner, hairline, 4px inner padding); the current item is filled with ink and white text, others are 70 percent ink with a hover wash.
 
 ### Season Calendar (signature)
 The start page's spine: 26 ISO weeks by 7 days, one cell per day coloured by the heat ramp, month labels above and Mon/Wed/Fri/Sun beside it in caption type. Future days are an inset hairline outline. Today carries a 2px ink ring with a 2px card gap; the keyboard day cursor is a 2px `brand-deep` outline offset 4px, drawn over today's ring so it stays visible there. The whole grid is one tab stop; arrow keys move the cursor. Cells darken slightly on hover. A legend sits below: the four heat swatches, a pin sample, a new-pin sample, and the time-zone note.
+
+### Advent Card (festive, seasonal)
+Between Your progress and the calendar, only under the festive theme from the first Sunday of Advent to 6 January. Left, behind a hairline, the student's tree: three exact-geometry tiers in two pine greens (lit left, shaded right) with a gold garland each, a gold star, a trunk on a faint ground shadow, and one slot per Advent day — filled slots are berry, gold and snow baubles with a small highlight, open slots quiet white rings. Four white clip-on candles stand on the branch tips of the two upper tiers (weeks one and two on the top tier, three and four on the middle one): dashed and translucent before their Sunday, plain once it came, with a gold flame and a soft gold glow once the student was active in that week. Right: the title "Your Advent <year>", one muted sentence, then two META_LABEL groups — Candles (each Advent Sunday's date beside a small flame in its candle's state) and the cookie jar (31 slots, one per December day: a cookie-brown glyph when baked, a faint one when missed, a dashed ring when still ahead; one row on desktop, wrapping on phones). In the calendar the Advent days take the pine heat ramp (`festive-heat-1` to `-3`, the same steps as the blue ramp, with an "Advent days" legend entry), the December days carry their door number in the cell's top-left corner (10px, ink stepped with the heat level) and each Advent Sunday a 2px berry inset frame and a small candle. A gold medal in Time to refresh wears a straight Santa hat — a rounded fur band a little wider than the disc's top, a full red cap whose tip falls right, and a pompom, and the code field's border becomes a 4px pine garland of crossed needles, with an upright holly cluster on its upper left and one at its right end, tipped slightly right.
 
 ### Badge Pin and Badge Disc (signature)
 - **Disc:** a round 40px (32px in lists) disc in the badge family colour with a white 20px (16px) Feather-style stroke icon. A locked badge is a white disc with an inset hairline ring and a 55 percent ink icon. A new badge adds a 2px `brand-amber` ring with a 2px card-coloured gap.
@@ -391,7 +396,7 @@ Feather-style inline SVGs: 24px viewBox, 2px round-capped stroke in `currentColo
 - **Do** keep controls and chips fully round and 36px high (32px small), with the 2px `ring` focus outline offset 2px.
 - **Do** set changing numbers in tabular figures, and use the 12px uppercase META_LABEL to name a value or a group.
 - **Do** reserve `brand-amber` and its tints for "new since your last visit", shown as a ring, a dot, a wash or a "New" chip — the one other use is the glyph on a secret badge's slate disc.
-- **Do** colour badge discs, pins and their meters by family token (`fam-rhythm`, `fam-practice`, `fam-quiz`, `fam-coding`, `fam-secret`; the teachers' `fam-reach`, `fam-authoring`), and calendar intensity by the `heat-0` to `heat-3` ramp.
+- **Do** colour badge discs, pins and their meters by family token (`fam-rhythm`, `fam-practice`, `fam-quiz`, `fam-coding`, `fam-advent`, `fam-secret`; the teachers' `fam-reach`, `fam-authoring`), and calendar intensity by the `heat-0` to `heat-3` ramp.
 - **Do** separate regions inside a card with hairlines, and stack start-page sections as full-width cards 16px apart.
 - **Do** promote any look used in two places into `components/ui/` or the owning shared recipe (`app/_home/home-ui.ts` for the start page), as docs/styling.md requires.
 

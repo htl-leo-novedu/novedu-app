@@ -333,8 +333,9 @@ describe("BadgesSection", () => {
   it("shows earned badges plus the next tier per ladder, the rest behind 'Show all'", async () => {
     const html = await render(BadgesSection, home());
     expect(html).toContain("5 earned");
-    // Five families spread over up to five columns.
-    expect(html).toMatch(/data-columns="5" class="[^"]*xl:grid-cols-5/);
+    // The six families spread over two rows of three.
+    expect(html).toMatch(/data-columns="6" class="[^"]*lg:grid-cols-3/);
+    expect(html).not.toContain("xl:grid-cols-5");
     const shown = [...html.matchAll(/<li data-badge="([^"]+)" class="(?![^"]*hidden)/g)].map(
       (m) => m[1],
     );
@@ -357,6 +358,9 @@ describe("BadgesSection", () => {
       "coding-first-request",
       "coding-days-5",
       "coding-toolbelt",
+      "advent-first-candle",
+      "advent-four-candles",
+      "cookie-jar-5",
     ]);
     const more = [...html.matchAll(/<li data-badge="([^"]+)" class="[^"]*hidden/g)].map(
       (m) => m[1],
@@ -371,6 +375,8 @@ describe("BadgesSection", () => {
       "quiz-golds-3",
       "quiz-golds-10",
       "coding-days-20",
+      "cookie-jar-10",
+      "cookie-jar-15",
     ]);
     expect(html).toContain(`Show all badges (${more.length} more)`);
     expect(html).toContain('aria-controls="home-badge-families"');

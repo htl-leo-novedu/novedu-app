@@ -122,10 +122,17 @@ Families on the page:
 - **Coding** — Connected (a first coding key, dated to its issue day), First
   Request (the first day with a coding request), coding days 5/20, Toolbelt (keys
   for 3 coding activities).
+- **Advent** (`lib/achievements/season.ts`, "Advent" below) — First Candle (active
+  in the first week of any Advent), Four Candles (active in all four weeks of one
+  Advent, dated to the first active day of week four), Cookie Jar 5/10/15 (active
+  days of one December, one ladder `cookie-jar-5/10/15`). Each is earned once in a
+  lifetime and granted whatever the festive theme says; the family is listed all
+  year, but suggested in Almost there only during the season.
 - **Secret** (`hidden`) — Full Stack (chat, quiz, writing and coding inside one
   ISO week), In the Zone (coding in 3 different local hours of one day), Bug
   Hunter (an own report was resolved, dated to the resolution day) and On the
-  Board (a tutor drew on the board, dated to the first day with a drawing). The
+  Board (a tutor drew on the board, dated to the first day with a drawing) and
+  Golden Bauble (a gold quiz result saved during Advent, dated to that day). The
   column shows only earned ones plus the note "Secret badges show up here once you
   earn them."; an unearned secret badge is never in Almost there, the Badges
   section, or any page data.
@@ -141,6 +148,42 @@ The teacher families (no XP, none hidden) are under *Teacher dashboard*.
 **XP** (students) = 10 × active days + Σ `xp` of the stored grants. Level `n` starts at
 `50 · n · (n − 1)` XP. Computed on every load, never stored; monotonic because
 neither active days nor grants are ever deleted.
+
+## Advent
+
+The start page's seasonal layer (`lib/achievements/season.ts`, pure). Every date
+is computed per year — nothing is pinned to one calendar:
+
+- **First Sunday of Advent** — the Sunday on or before 3 December
+  (`firstAdventSunday`); the four Sundays follow a week apart (`adventSundays`).
+- **Advent** — from the first Sunday to 24 December, in four Sunday-started weeks
+  (the fourth ends on 24 December).
+- **The season** — from the first Sunday of Advent to 6 January (`festiveSeasonOf`).
+  Outside it the student view model carries no `advent` and no calendar doors.
+- Christmas Day, St Stephen's Day and the holidays after them are never rewarded:
+  baubles, candles and the Advent badges count Advent days only; the cookie jar
+  counts December days, so it never needs a holiday.
+
+In the season, `buildStudentHome` adds:
+
+- **`advent`** (`AdventSeason`): one bauble per active Advent day (`ornaments`), the
+  tree's slots (`adventDays`, 22–28), the four candles (`candles`: per Advent week
+  `upcoming` before its Sunday, `unlit` once it came, `lit` once the student was
+  active on any day of that week) and the cookie jar (`cookies`, active days in
+  December, and `cookieSlots`, one per December day 1–31: `baked`, `missed` or
+  `ahead`).
+- **Calendar marks**: a day in the season's Advent carries `advent`; a December day
+  1–24 carries `door`; each Advent Sunday carries `adventSunday` (1–4).
+
+The page shows these only under the festive theme (`christmas:`, `docs/styling.md`):
+the **Advent card** (`app/_home/advent-section.tsx`, between Your progress and the
+calendar — the tree with its baubles and the four candles clipped on its branch
+tips, the Advent Sundays' dates, the cookie jar's 31 slots), the calendar's Advent
+days in the pine heat ramp (`festive-heat-1` to `-3`, with a legend entry), the door
+numbers and the Advent Sundays' berry frame and candle, and the XP bar filled cookie
+brown. Two small accents follow the switch alone, all year: a pine garland with
+holly as the code field's border and a Santa hat on a gold medal in Time to refresh. All of
+it is decoration on the student's own data — no overlay, no motion, nothing shared.
 
 ## Evaluation flow
 
@@ -399,10 +442,12 @@ table of its own: `novedu_user` belongs to better-auth; a missing row means ever
 default); the page and its actions act only on the session user's own row — no
 teacher gate, no bearer route.
 
-- **Appearance**: Light, Dark or "Same as device" (the default). A preference of
-  the **device**, not the account: the cookie `novedu-theme`, written by
-  `setThemeAction` — no database, no user id (docs/styling.md, "Theme"). It
-  applies at once.
+- **Appearance**: two labelled rows. **Colour theme** — Light, Dark or "Same as
+  device" (the default): the cookie `novedu-theme`, written by `setThemeAction`
+  (docs/styling.md, "Theme"). **Festive theme** — None (the default) or
+  Christmas: the cookie `novedu-festive`, written by `setFestiveThemeAction`
+  (docs/styling.md, "Festive theme"). Both are preferences of the **device**, not
+  the account — no database, no user id — and apply at once.
 
 - **Quiz results**: the switch "Save my quiz results for my personal statistics"
   (`save_quiz_results`, the Finish page's "Always") with the same privacy notice,
@@ -427,7 +472,8 @@ parameters (user ids, counts), so `reportStoreFailure` logs and records a fixed
 
 ## Tests
 
-- Pure: `lib/achievements/*.unit.test.ts` (DST, New-Year weeks, school hours,
+- Pure: `lib/achievements/*.unit.test.ts` (Advent dates across years, the season
+  window, baubles, candles and cookies, every Advent rule; DST, New-Year weeks, school hours,
   local midnight, streaks, exact scores, medals, nudges, Refreshed across a pruned
   gap, every rule at/below/above its threshold, evaluation, XP boundaries, the
   catalog guard; the teacher window, attention rules, ranking and every teacher
