@@ -9,6 +9,7 @@ import {
   adventYearOf,
   cookieJar,
   festiveSeasonOf,
+  festiveWindowOf,
   firstAdventSunday,
   firstCandleOn,
   fourCandles,
@@ -73,6 +74,30 @@ describe("Advent dates, for any year", () => {
     expect(festiveSeasonOf("2027-01-06")).toBe(2026);
     expect(festiveSeasonOf("2027-01-07")).toBeUndefined();
     expect(festiveSeasonOf("2027-07-01")).toBeUndefined();
+  });
+});
+
+describe("festiveWindowOf (the automatic festive theme)", () => {
+  it("runs from a week before the first Sunday of Advent to 6 January", () => {
+    expect(festiveWindowOf("2026-11-21")).toEqual({
+      start: "2026-11-22",
+      end: "2027-01-06",
+      active: false,
+    });
+    expect(festiveWindowOf("2026-11-22").active).toBe(true);
+    expect(festiveWindowOf("2026-12-31").active).toBe(true);
+    expect(festiveWindowOf("2027-01-06")).toEqual({
+      start: "2026-11-22",
+      end: "2027-01-06",
+      active: true,
+    });
+    expect(festiveWindowOf("2027-01-07")).toEqual({
+      start: "2027-11-21",
+      end: "2028-01-06",
+      active: false,
+    });
+    // 2028: the first Sunday of Advent is 3 December, so the window opens 26 November.
+    expect(festiveWindowOf("2028-08-15").start).toBe("2028-11-26");
   });
 });
 

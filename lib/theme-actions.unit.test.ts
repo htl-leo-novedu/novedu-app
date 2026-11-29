@@ -27,15 +27,18 @@ it.each([["sepia"], [undefined], [{ theme: "dark" }], ['dark"><script>']])(
   },
 );
 
-it.each(["none", "christmas"])("stores the festive theme %s for a year", async (festive) => {
-  await expect(setFestiveThemeAction(festive)).resolves.toEqual({ ok: true });
-  expect(set).toHaveBeenCalledExactlyOnceWith(FESTIVE_COOKIE, festive, OPTIONS);
-});
+it.each(["auto", "christmas", "none"])(
+  "stores the festive theme %s for a year",
+  async (festive) => {
+    await expect(setFestiveThemeAction(festive)).resolves.toEqual({ ok: true });
+    expect(set).toHaveBeenCalledExactlyOnceWith(FESTIVE_COOKIE, festive, OPTIONS);
+  },
+);
 
 it.each([["easter"], [undefined], [{ festive: "christmas" }], ['christmas"><script>']])(
-  "stores no festive theme for %j",
+  "stores Automatic for %j",
   async (value) => {
     await setFestiveThemeAction(value);
-    expect(set).toHaveBeenCalledExactlyOnceWith(FESTIVE_COOKIE, "none", OPTIONS);
+    expect(set).toHaveBeenCalledExactlyOnceWith(FESTIVE_COOKIE, "auto", OPTIONS);
   },
 );

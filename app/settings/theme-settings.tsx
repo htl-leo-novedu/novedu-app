@@ -1,15 +1,25 @@
 "use client";
 
 import { useId, useState } from "react";
+import { dayLabel } from "@/app/_home/home-ui";
 import { FieldError } from "@/components/ui/field";
 import { SEGMENTED_NAV, segmentedItemVariants } from "@/components/ui/segmented-nav";
-import { applyFestiveTheme, applyTheme, type FestiveTheme, type Theme } from "@/lib/theme";
+import { festiveWindowOf } from "@/lib/achievements/season";
+import type { LocalDate } from "@/lib/achievements/time";
+import {
+  applyFestiveTheme,
+  applyTheme,
+  type FestiveTheme,
+  shownFestiveTheme,
+  type Theme,
+} from "@/lib/theme";
 import { setFestiveThemeAction, setThemeAction } from "@/lib/theme-actions";
 import { cn } from "@/lib/utils";
 
 // The Settings page's "Appearance" section (docs/home.md → Settings page): two
 // choices of this device (lib/theme.ts) — the colour theme and the festive
-// theme. Native radios styled as a segmented row, so arrow keys and the
+// theme (Automatic by default: Christmas from a week before the first Sunday of
+// Advent to 6 January). Native radios styled as a segmented row, so arrow keys and the
 // radio-group semantics come for free. A pick applies at once and is then
 // stored in the device's cookie; when storing fails the pick still holds until
 // the page is reloaded, and the section says so.
@@ -21,9 +31,19 @@ const THEME_OPTIONS: { value: Theme; label: string }[] = [
 ];
 
 const FESTIVE_OPTIONS: { value: FestiveTheme; label: string }[] = [
-  { value: "none", label: "None" },
+  { value: "auto", label: "Automatic" },
   { value: "christmas", label: "Christmas" },
+  { value: "none", label: "Off" },
 ];
+
+/** The festive row's hint: when Automatic shows Christmas, and whether it does now. */
+function festiveHint(today: LocalDate): string {
+  const { start, end, active } = festiveWindowOf(today);
+  const automatic = active
+    ? `Automatic shows Christmas now, until ${dayLabel(end)}.`
+    : `Automatic shows Christmas from ${dayLabel(start)}, a week before Advent, to ${dayLabel(end)}.`;
+  return `${automatic} Christmas keeps it on all year, Off keeps it off.`;
+}
 
 const SAVE_FAILED =
   "Your choice could not be saved right now. It applies until you reload the page.";
@@ -31,9 +51,12 @@ const SAVE_FAILED =
 export function ThemeSettings({
   initialTheme,
   initialFestive,
+  today,
 }: {
   initialTheme: Theme;
   initialFestive: FestiveTheme;
+  /** The server's Vienna-local date, which resolves Automatic. */
+  today: LocalDate;
 }) {
   const [theme, setTheme] = useState(initialTheme);
   const [festive, setFestive] = useState(initialFestive);
@@ -50,7 +73,7 @@ export function ThemeSettings({
   async function chooseFestive(next: FestiveTheme) {
     setFestive(next);
     setError(null);
-    applyFestiveTheme(next);
+    applyFestiveTheme(shownFestiveTheme(next, today));
     const saved = await setFestiveThemeAction(next).catch(() => null);
     if (!saved?.ok) setError(SAVE_FAILED);
   }
@@ -67,7 +90,7 @@ export function ThemeSettings({
       <div className="border-foreground/10 border-t" />
       <ChoiceRow
         legend="Festive theme"
-        hint="Christmas adds snow and lights to the top bar, and an Advent tree and calendar to your start page from the first Sunday of Advent to 6 January."
+        hint={festiveHint(today)}
         options={FESTIVE_OPTIONS}
         value={festive}
         onChoose={chooseFestive}

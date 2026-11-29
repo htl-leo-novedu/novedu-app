@@ -59,6 +59,36 @@ export function adventWeekOf(date: LocalDate): number | undefined {
   return week;
 }
 
+/** How many days before the first Sunday of Advent the automatic festive theme starts. */
+export const FESTIVE_LEAD_DAYS = 7;
+
+/** The last day of the festive window: Epiphany, 6 January. */
+function epiphany(year: number): LocalDate {
+  return `${year}-01-06`;
+}
+
+/**
+ * The automatic festive theme's window around `today` — from a week before the
+ * first Sunday of Advent to 6 January: the window `today` lies in (`active`), or
+ * else the next one.
+ */
+export function festiveWindowOf(today: LocalDate): {
+  start: LocalDate;
+  end: LocalDate;
+  active: boolean;
+} {
+  const year = Number(today.slice(0, 4));
+  if (today <= epiphany(year)) {
+    return {
+      start: addDays(firstAdventSunday(year - 1), -FESTIVE_LEAD_DAYS),
+      end: epiphany(year),
+      active: true,
+    };
+  }
+  const start = addDays(firstAdventSunday(year), -FESTIVE_LEAD_DAYS);
+  return { start, end: epiphany(year + 1), active: today >= start };
+}
+
 /**
  * The Advent year whose season `today` belongs to (first Sunday of Advent to
  * 6 January), or undefined outside the season.

@@ -5,7 +5,7 @@ import { EnvironmentRibbon } from "@/components/environment-ribbon";
 import { StatusBar } from "@/components/status-bar";
 import { BRAND } from "@/lib/brand";
 import { THEME_SCRIPT } from "@/lib/theme";
-import { getFestiveTheme, getTheme } from "@/lib/theme-server";
+import { getShownFestiveTheme, getTheme } from "@/lib/theme-server";
 import "katex/dist/katex.min.css";
 import "./globals.css";
 
@@ -42,8 +42,9 @@ export default async function RootLayout({
   // script changes `<html>`'s class before hydration, hence the warning opt-out
   // (it covers this element's attributes only).
   // The festive theme (same file) is a plain attribute the `christmas:` CSS
-  // variant reads — no script, so the server-rendered first paint is right.
-  const [theme, festive] = await Promise.all([getTheme(), getFestiveTheme()]);
+  // variant reads — no script, so the server-rendered first paint is right. The
+  // default choice, `auto`, renders Christmas only in its window.
+  const [theme, festive] = await Promise.all([getTheme(), getShownFestiveTheme()]);
 
   return (
     <html

@@ -7,6 +7,9 @@
 // `data-theme`, so hydration and re-renders never fight over it. Client-safe
 // (no `next/headers`): the Settings page imports it.
 
+import { festiveWindowOf } from "@/lib/achievements/season";
+import type { LocalDate } from "@/lib/achievements/time";
+
 export const THEME_COOKIE = "novedu-theme";
 
 /** `system` follows the device's colour scheme (`prefers-color-scheme`). */
@@ -37,20 +40,35 @@ export function applyTheme(theme: Theme): void {
 // root layout renders it as `<html data-festive>`, which the `christmas:` CSS
 // variant reads. No script: the server renders the attribute, so the first paint
 // is already right.
+//
+// Three choices: `auto` (the default) shows Christmas from a week before the
+// first Sunday of Advent to 6 January (`festiveWindowOf`,
+// lib/achievements/season.ts) and nothing the rest of the year; `christmas`
+// keeps it on all year; `none` keeps it off. The page itself only ever renders
+// `christmas` or `none`.
 
 export const FESTIVE_COOKIE = "novedu-festive";
 
-export const FESTIVE_THEMES = ["none", "christmas"] as const;
+export const FESTIVE_THEMES = ["auto", "christmas", "none"] as const;
 export type FestiveTheme = (typeof FESTIVE_THEMES)[number];
 
+/** What `<html data-festive>` carries: the choice resolved for today. */
+export type ShownFestiveTheme = Exclude<FestiveTheme, "auto">;
+
 /** What a device without the cookie gets. */
-export const DEFAULT_FESTIVE_THEME: FestiveTheme = "none";
+export const DEFAULT_FESTIVE_THEME: FestiveTheme = "auto";
 
 export function parseFestiveTheme(value: unknown): FestiveTheme {
   return FESTIVE_THEMES.find((festive) => festive === value) ?? DEFAULT_FESTIVE_THEME;
 }
 
+/** The festive theme the page shows on `today` for the device's choice. */
+export function shownFestiveTheme(chosen: FestiveTheme, today: LocalDate): ShownFestiveTheme {
+  if (chosen === "auto") return festiveWindowOf(today).active ? "christmas" : "none";
+  return chosen;
+}
+
 /** Switches this page to `festive` at once. */
-export function applyFestiveTheme(festive: FestiveTheme): void {
+export function applyFestiveTheme(festive: ShownFestiveTheme): void {
   document.documentElement.dataset.festive = festive;
 }

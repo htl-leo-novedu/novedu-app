@@ -256,7 +256,7 @@ The shipped start page draws its calendar ramp from the brand blue and its strea
 
 **The Colour Has a Job Rule.** Saturated colour appears only where it encodes something: a kind or status badge, a chart series, calendar intensity, a badge family, or newness. Decorative colour is not part of the system.
 
-**The Festive Exception.** The festive theme (Settings → Appearance, opt-in per device) is the one place decoration may carry colour: the evergreen status bar with its snow and lights, and, on the student start page in the Advent season, the tree with its candles, the cookie jar and the calendar's Advent marks (`festive-*` tokens, `fam-advent`). It never recolours a status, a kind or the workbench surfaces.
+**The Festive Exception.** The festive theme (Settings → Appearance, per device; Automatic by default, so it shows from a week before the first Sunday of Advent to 6 January) is the one place decoration may carry colour: the evergreen status bar with its snow and lights, and, on the student start page in the Advent season, the tree with its candles, the cookie jar and the calendar's Advent marks (`festive-*` tokens, `fam-advent`). It never recolours a status, a kind or the workbench surfaces.
 
 **The Amber Means New Rule.** `brand-amber` and its tints mark exactly one thing: what was earned since the last visit. They never mark warnings, emphasis or selection.
 

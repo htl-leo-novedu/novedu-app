@@ -2,6 +2,7 @@ import { DataUnavailable } from "@/components/dashboard-ui";
 import { Notice } from "@/components/notice";
 import { Main, PageBody } from "@/components/page-main";
 import { cardVariants } from "@/components/ui/card";
+import { todayLocal } from "@/lib/achievements/time";
 import { resolveAppOriginOr } from "@/lib/app-origin";
 import {
   moodleAvailable,
@@ -67,7 +68,11 @@ export default async function SettingsPage() {
             <h2 id="settings-appearance" className="mb-3 font-semibold text-base tracking-tight">
               Appearance
             </h2>
-            <ThemeSettings initialTheme={theme} initialFestive={festive} />
+            <ThemeSettings
+              initialTheme={theme}
+              initialFestive={festive}
+              today={todayLocal(new Date())}
+            />
           </section>
           <section aria-labelledby="settings-quiz" className={cardVariants({ pad: "section" })}>
             <h2 id="settings-quiz" className="mb-3 font-semibold text-base tracking-tight">

@@ -181,8 +181,11 @@ calendar — the tree with its baubles and the four candles clipped on its branc
 tips, the Advent Sundays' dates, the cookie jar's 31 slots), the calendar's Advent
 days in the pine heat ramp (`festive-heat-1` to `-3`, with a legend entry), the door
 numbers and the Advent Sundays' berry frame and candle, and the XP bar filled cookie
-brown. Two small accents follow the switch alone, all year: a pine garland with
-holly as the code field's border and a Santa hat on a gold medal in Time to refresh. All of
+brown. Two small accents follow the resolved theme alone: a pine garland with
+holly as the code field's border and a Santa hat on a gold medal in Time to refresh.
+With the default choice, Automatic, the whole theme shows from a week before the
+first Sunday of Advent to 6 January; in that first week only the status bar and the
+two accents show, since Advent itself has not begun. All of
 it is decoration on the student's own data — no overlay, no motion, nothing shared.
 
 ## Evaluation flow
@@ -444,9 +447,11 @@ teacher gate, no bearer route.
 
 - **Appearance**: two labelled rows. **Colour theme** — Light, Dark or "Same as
   device" (the default): the cookie `novedu-theme`, written by `setThemeAction`
-  (docs/styling.md, "Theme"). **Festive theme** — None (the default) or
-  Christmas: the cookie `novedu-festive`, written by `setFestiveThemeAction`
-  (docs/styling.md, "Festive theme"). Both are preferences of the **device**, not
+  (docs/styling.md, "Theme"). **Festive theme** — Automatic (the default:
+  Christmas from a week before the first Sunday of Advent to 6 January),
+  Christmas (all year) or Off: the cookie `novedu-festive`, written by
+  `setFestiveThemeAction` (docs/styling.md, "Festive theme"). Its hint names the
+  current or next window. Both are preferences of the **device**, not
   the account — no database, no user id — and apply at once.
 
 - **Quiz results**: the switch "Save my quiz results for my personal statistics"
