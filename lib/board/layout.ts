@@ -29,8 +29,10 @@ export interface BoardPalette {
   paper: string;
   /** Box outlines, arrows, box and board text. */
   ink: string;
-  /** Lifelines, bit offsets, "(cont.)" labels. */
+  /** Lifelines and bit offsets, on the paper. */
   muted: string;
+  /** Secondary text on a box fill: a bits field's "(cont.)" label (4.5:1 on every fill). */
+  subInk: string;
   /** Group frames and their labels. */
   frame: string;
   /** A "problem" arrow. */
@@ -58,12 +60,13 @@ export const PALETTES: Record<BoardTheme, BoardPalette> = {
   light: {
     paper: "#ffffff",
     ink: "#1e1e1e",
-    muted: "#868e96",
+    muted: "#6a7178",
+    subInk: "#495057",
     frame: "#495057",
     red: "#e03131",
     mark: "#ffe066",
     markInk: "#1e1e1e",
-    markRed: "#e03131",
+    markRed: "#b52424",
     fill: COLORS,
     tint: {
       blue: "#e7f5ff",
@@ -75,9 +78,10 @@ export const PALETTES: Record<BoardTheme, BoardPalette> = {
     },
   },
   dark: {
-    paper: "#171717",
+    paper: "#171717", // = the dark --card in app/globals.css (pinned by the board browser test)
     ink: "#ececec",
     muted: "#909296",
+    subInk: "#c1c5c9",
     frame: "#adb5bd",
     red: "#ff6b6b",
     mark: "#f0c040",
@@ -366,7 +370,7 @@ function bitsLayout(s: BoardState, b: BoardDef, x0: number, p: BoardPalette): Bo
           label: {
             text: wrap(`${f.text} (cont.)`, Math.max(3, Math.floor((g.w - 8) / 8))),
             fontSize: 14,
-            strokeColor: p.muted,
+            strokeColor: p.subInk,
           },
         })),
     );
@@ -790,7 +794,18 @@ export function layout(s: BoardState, theme: BoardTheme = "light"): BoardElement
         groupIds,
         ...dim(id),
       });
-      for (const e of p.extra.get(id) ?? []) out.push({ ...e, groupIds, ...dim(id) });
+      for (const e of p.extra.get(id) ?? []) {
+        // a highlighted bits field is marked in every row it continues into
+        const mark =
+          marked.has(id) && e.type === "rectangle"
+            ? {
+                backgroundColor: pal.mark,
+                strokeWidth: 3,
+                label: { ...(e.label as object), strokeColor: pal.markInk },
+              }
+            : {};
+        out.push({ ...e, ...mark, groupIds, ...dim(id) });
+      }
       continue;
     }
     const a = s.arrows.get(id);

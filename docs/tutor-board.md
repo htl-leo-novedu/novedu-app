@@ -171,7 +171,7 @@ A highlight is plain shape properties, drawn by Excalidraw itself (`layout.ts`):
 
 | part | highlighted | everything else |
 | --- | --- | --- |
-| box | marker fill (`#ffe066` in light, `#f0c040` in dark), outline 3 | 30% opacity |
+| box | marker fill (`#ffe066` in light, `#f0c040` in dark), outline 3; a bits field in every row it continues into | 30% opacity |
 | arrow | marker patch behind its label, line 3 | 30% opacity |
 | group | marker patch behind its label, frame 2.5 (its boxes are marked too) | 30% opacity |
 
@@ -248,8 +248,8 @@ camera animation.
 ## Tests
 
 - `lib/board/model.unit.test.ts` — every board kind, errors vs warnings, limits,
-  the marker properties, the dark palette (no light colour, every text coloured,
-  the light geometry), layout stability (adding a part moves nothing), the call
+  the marker properties, the dark palette (no light colour, every text coloured
+  and at least 4.5:1 on what it is drawn on in both themes, the light geometry), layout stability (adding a part moves nothing), the call
   extraction from stored and AG-UI messages, the chat-marker rule, status and alt
   text.
 - `lib/tutor-tools/catalog.unit.test.ts` — the executor on prior calls.
@@ -260,8 +260,8 @@ camera animation.
   steps.
 - `tests/component/tutor-board.browser.test.tsx` — the pane at both breakpoints
   with the real renderer (zoom steps and limits, full screen with ✕ and Escape,
-  a theme switch re-rendering in the dark palette), and the geometry pin in both
-  themes.
+  a theme switch re-rendering in the dark palette), the geometry pin in both
+  themes, and each palette's paper against the `--card` the sheet paints.
 - `e2e/tutor-board.spec.ts` — laptop and phone against the fake LLM's
   `[tool:board {…}]` marker, and the metered drawings of the laptop run; `e2e/tutor-reload-roundtrip.spec.ts` — the board
   comes back after a reload, once.

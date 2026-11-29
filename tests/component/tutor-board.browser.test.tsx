@@ -269,6 +269,22 @@ describe("phone", () => {
 
 describe("rendering", () => {
   test.each<BoardTheme>(["light", "dark"])(
+    "%s: the paper is the --card colour of the sheet behind the image",
+    async (theme) => {
+      // The image's background must match the bg-card sheet it lies on, or a
+      // rectangle shows around the drawing. Resolve the token as the browser paints it.
+      document.documentElement.classList.toggle("dark", theme === "dark");
+      const card = getComputedStyle(document.documentElement).getPropertyValue("--card").trim();
+      const ctx = new OffscreenCanvas(1, 1).getContext("2d") as OffscreenCanvasRenderingContext2D;
+      ctx.fillStyle = card;
+      ctx.fillRect(0, 0, 1, 1);
+      const d = ctx.getImageData(0, 0, 1, 1).data;
+      const painted = `#${[d[0], d[1], d[2]].map((v) => (v ?? 0).toString(16).padStart(2, "0")).join("")}`;
+      expect(painted, `--card is ${card}`).toBe(PALETTES[theme].paper);
+    },
+  );
+
+  test.each<BoardTheme>(["light", "dark"])(
     "%s: the highlighted part's bounds land on its marker pixels in the PNG",
     async (theme) => {
       const { mark, paper } = PALETTES[theme];
