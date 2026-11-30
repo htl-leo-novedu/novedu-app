@@ -6,7 +6,15 @@ import {
   isAppliedResult,
 } from "./calls";
 import { changeStatus, describeBoard } from "./describe";
-import { type BoardElementSkeleton, finish, layout, MARK, markedIds, wrap } from "./layout";
+import {
+  type BoardElementSkeleton,
+  finish,
+  layout,
+  MARK,
+  markedIds,
+  PALETTES,
+  wrap,
+} from "./layout";
 import { apply, type BoardState, emptyBoard, LIMITS, replay, summary } from "./model";
 
 // The hand-written boards of the drawings spike (one per board kind and the
@@ -422,6 +430,170 @@ describe("layout: the highlight marker", () => {
   it("draws nothing faded without a highlight", () => {
     const s = ok(emptyBoard(), CASES.flowchart);
     expect(layout(s).some((e) => e.opacity !== undefined)).toBe(false);
+  });
+});
+
+describe("layout: the dark theme", () => {
+  const dark = PALETTES.dark;
+  const light = PALETTES.light;
+  const KINDS = ["vnet", "sequence", "bits", "flowchart", "uml"] as const;
+  // 12-bit fields on 8-bit rows: every field wraps, so each fill colour carries a "(cont.)" label.
+  // A problem arrow, highlighted: its red label sits on the marker.
+  const PROBLEM = {
+    steps: [
+      ...(CASES.vnet?.steps ?? []).filter((x) => x.op !== "highlight"),
+      { op: "change", id: "users-gateway", style: "problem" },
+      { op: "highlight", ids: ["users-gateway"] },
+    ],
+  };
+  const WRAPPED = {
+    steps: [
+      { op: "board", id: "wrapped", title: "Wrapped fields", kind: "bits", bits: 8 },
+      ...(["blue", "green", "yellow", "red", "gray", "white"] as const).map((color) => ({
+        op: "box",
+        id: `f-${color}`,
+        text: color,
+        bits: 12,
+        color,
+      })),
+    ],
+  };
+  // The marker's dark text is the one colour both themes share.
+  const lightOnly = new Set(
+    [
+      light.paper,
+      light.ink,
+      light.muted,
+      light.subInk,
+      light.frame,
+      light.red,
+      light.mark,
+      ...Object.values(light.fill),
+      ...Object.values(light.tint),
+    ].filter((c) => c !== "transparent" && c !== dark.markInk),
+  );
+  const labelColour = (e: BoardElementSkeleton) =>
+    (e.label as { strokeColor?: string } | undefined)?.strokeColor;
+  const colours = (els: BoardElementSkeleton[]) =>
+    els.flatMap((e) => [e.backgroundColor, e.strokeColor, labelColour(e)]);
+
+  it("uses no light colour on any kind of board", () => {
+    for (const name of KINDS) {
+      const els = layout(ok(emptyBoard(), CASES[name]), "dark");
+      for (const c of colours(els)) expect(lightOnly.has(c as string), `${name}: ${c}`).toBe(false);
+    }
+  });
+
+  it("keeps every text readable on what it is drawn on (at least 4.5:1, both themes)", () => {
+    // Relative luminance and contrast ratio (WCAG 2).
+    const lum = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => {
+        const c = Number.parseInt(hex.slice(i, i + 2), 16) / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * (r as number) + 0.7152 * (g as number) + 0.0722 * (b as number);
+    };
+    const contrast = (a: string, b: string) => {
+      const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x) as [number, number];
+      return (hi + 0.05) / (lo + 0.05);
+    };
+    const boards = [
+      ...KINDS.map((k) => [k, CASES[k]] as const),
+      ["wrapped", WRAPPED] as const,
+      [
+        "wrapped, highlighted",
+        { steps: [...WRAPPED.steps, { op: "highlight", ids: ["f-yellow"] }] },
+      ] as const,
+      ["problem", PROBLEM] as const,
+    ];
+    for (const theme of ["light", "dark"] as const)
+      for (const [name, call] of boards) {
+        const s = ok(emptyBoard(), call);
+        // with and without a highlight: the marker's text is checked on the marker
+        for (const state of [s, { ...s, highlight: [] }]) {
+          const els = layout(state, theme);
+          const ids = new Map(els.map((e) => [e.id, e]));
+          for (const e of els) {
+            // a box's label sits on the box; a placed label on its patch; the rest on the paper
+            const pairs: [string | undefined, unknown][] = [];
+            if (e.label) pairs.push([labelColour(e), e.backgroundColor]);
+            if (e.type === "text")
+              pairs.push([
+                e.strokeColor as string,
+                ids.get(`${e.id}:bg`)?.backgroundColor ?? PALETTES[theme].paper,
+              ]);
+            for (const [text, bg] of pairs) {
+              expect
+                .soft(
+                  contrast(text as string, bg as string),
+                  `${theme} ${name}: ${e.id} ${text} on ${bg}`,
+                )
+                .toBeGreaterThanOrEqual(4.5);
+            }
+          }
+        }
+      }
+  });
+
+  it("gives every text its colour, so none falls back to Excalidraw's black", () => {
+    for (const name of KINDS) {
+      for (const e of layout(ok(emptyBoard(), CASES[name]), "dark")) {
+        if (e.type === "text") expect(e.strokeColor, `${name}: ${e.id}`).toBeDefined();
+        if (e.label) expect(labelColour(e), `${name}: ${e.id}`).toBeDefined();
+      }
+    }
+  });
+
+  it("marks with the dark marker and writes on it in the marker's ink", () => {
+    const s = ok(emptyBoard(), CASES.vnet); // highlights "db-subnet"
+    const els = layout(s, "dark");
+    expect(byId(els, "db")).toMatchObject({ backgroundColor: dark.mark, strokeWidth: 3 });
+    expect(labelColour(byId(els, "db"))).toBe(dark.markInk);
+    expect(byId(els, "db-subnet:label")).toMatchObject({ strokeColor: dark.markInk });
+    expect(labelColour(byId(els, "web"))).toBe(dark.ink);
+
+    const seq = layout(ok(emptyBoard(), CASES.sequence), "dark"); // highlights "offer"
+    expect(byId(seq, "offer:label")).toMatchObject({ strokeColor: dark.markInk });
+    expect(byId(seq, "discover:label")).toMatchObject({ strokeColor: dark.ink });
+  });
+
+  it("marks a highlighted bits field in every row it continues into", () => {
+    for (const theme of ["light", "dark"] as const) {
+      const pal = PALETTES[theme];
+      const s = ok(emptyBoard(), {
+        steps: [...WRAPPED.steps, { op: "highlight", ids: ["f-yellow"] }],
+      });
+      const els = layout(s, theme);
+      const segs = els.filter((e) => e.id.startsWith("f-yellow:seg"));
+      expect(segs.length, theme).toBeGreaterThan(0);
+      for (const seg of segs) {
+        expect(seg, theme).toMatchObject({ backgroundColor: pal.mark, strokeWidth: 3 });
+        expect(labelColour(seg), theme).toBe(pal.markInk);
+      }
+      // a field that is not highlighted keeps its fill
+      expect(byId(els, "f-blue:seg0").backgroundColor, theme).toBe(pal.fill.blue);
+    }
+  });
+
+  it("writes a highlighted problem arrow's label in the marker's red", () => {
+    let s = ok(emptyBoard(), CASES.vnet);
+    s = ok(s, {
+      steps: [
+        { op: "change", id: "users-gateway", style: "problem" },
+        { op: "highlight", ids: ["users-gateway"] },
+      ],
+    });
+    expect(byId(layout(s, "dark"), "users-gateway:label")).toMatchObject({
+      strokeColor: dark.markRed,
+    });
+  });
+
+  it("keeps the geometry of the light layout", () => {
+    for (const name of KINDS) {
+      const s = ok(emptyBoard(), CASES[name]);
+      const pos = (e: BoardElementSkeleton) => [e.id, e.x, e.y, e.width, e.height];
+      expect(layout(s, "dark").map(pos), name).toEqual(layout(s).map(pos));
+    }
   });
 });
 

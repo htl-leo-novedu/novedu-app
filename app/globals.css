@@ -118,6 +118,8 @@
 :root.dark {
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
+  /* = #171717, the tutor board's dark paper (PALETTES in lib/board/layout.ts):
+     change both together (pinned by tests/component/tutor-board.browser.test.tsx). */
   --card: oklch(0.205 0 0);
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
