@@ -410,8 +410,8 @@ at their custom domain (*The staging concept*).
 
 RBAC mode, soft delete 90 days, no purge protection. The `novedu-dev` group is
 Key Vault Secrets Officer, the stage's app identity is Key Vault Secrets User.
-It holds the five secrets of *Configuration* below (dev also the Moodle key,
-*Moodle hand-in*); a secret value is never
+It holds the five secrets of *Configuration* below and the stage's Moodle key
+(*Moodle hand-in*); a secret value is never
 displayed, logged or written to a file on its way in (*Access*, "What stays
 with a human").
 
@@ -516,7 +516,7 @@ versionless, so a new secret version needs no change to the app.
 | `OPENROUTER-API-KEY` | `openrouter-api-key` | `OPENROUTER_API_KEY` | each stage its own key in the OpenRouter workspace `rs-htl-leonding` — dev `novedu-dev`, prod `novedu-prod` (*OpenRouter* below) |
 | `APPLICATIONINSIGHTS-CONNECTION-STRING` | `appinsights-connection-string` | `APPLICATIONINSIGHTS_CONNECTION_STRING` | the stage's own `appi-novedu-<stage>` |
 
-Dev's vault also holds the Moodle key (*Moodle hand-in*).
+Each vault also holds its stage's own Moodle key (*Moodle hand-in*).
 
 Apart from the SCCH key no secret is shared between the stages, so
 compromising dev's vault tells nobody anything about prod.
@@ -530,7 +530,7 @@ app reads. The stages configure none (*Deliberately not set*).
 
 ### Environment variables
 
-Plain values on the container app, beside the five secret references (dev's
+Plain values on the container app, beside the five secret references (the
 Moodle settings: *Moodle hand-in*):
 
 | Variable | Value |
@@ -559,18 +559,24 @@ stage*).
 
 ### Moodle hand-in
 
-On **dev only** (`docs/moodle.md`). Novedu is registered in the school's Moodle
-(`https://edufs.edu.htl-leonding.ac.at/moodle`) as a **course tool** of the test
-course "Testkurs Novedu-Integration", so only that course can launch dev's
-Novedu; a site-wide registration by the Moodle admin replaces it, with its own
-client id and deployment id.
+On both stages (`docs/moodle.md`), against the school's Moodle
+(`https://edufs.edu.htl-leonding.ac.at/moodle`), each stage with its own
+registration and key:
 
-| Setting | Value |
-|---|---|
-| Key Vault secret `MOODLE-LTI-PRIVATE-KEY` → app secret `moodle-lti-private-key` → `MOODLE_LTI_PRIVATE_KEY` | dev's own RSA key (PKCS#8 PEM), wired as a Key Vault reference like the secrets above |
-| `MOODLE_LTI_ISSUER` | `https://edufs.edu.htl-leonding.ac.at/moodle` |
-| `MOODLE_LTI_CLIENT_ID` | `mfBK2Cwh2JjRqTO` |
-| `MOODLE_LTI_DEPLOYMENT_ID` | `4` (the course tool's type id) |
+- **prod** is the site tool "Novedu" the Moodle admin registered, so every
+  course can add it from the activity chooser.
+- **dev** is the course tool "Novedu (Test)" of the test course "Testkurs
+  Novedu-Integration" (course id 5342), so only that course can launch dev.
+
+| Setting | dev | prod |
+|---|---|---|
+| Key Vault secret `MOODLE-LTI-PRIVATE-KEY` → app secret `moodle-lti-private-key` → `MOODLE_LTI_PRIVATE_KEY` | dev's own RSA key (PKCS#8 PEM) | prod's own RSA key (PKCS#8 PEM) |
+| `MOODLE_LTI_ISSUER` | `https://edufs.edu.htl-leonding.ac.at/moodle` | `https://edufs.edu.htl-leonding.ac.at/moodle` |
+| `MOODLE_LTI_CLIENT_ID` | `mfBK2Cwh2JjRqTO` | `c1rFnGFwuMfIvKI` |
+| `MOODLE_LTI_DEPLOYMENT_ID` | `4` | `5` |
+
+The key is wired as a Key Vault reference like the secrets above. The deployment
+id is the Moodle tool's type id.
 
 The key is generated straight into the vault, so no value is ever displayed:
 
@@ -599,11 +605,6 @@ by the issuer, not the client id.
   allowlist lives in the workspace, not in a proxy (*OpenRouter* below).
 - **`STORAGE_TENANT_ID`** — it only pins the tenant of a local `az` credential
   and means nothing to a managed identity.
-- **`MOODLE_LTI_PRIVATE_KEY`, `MOODLE_LTI_ISSUER`, `MOODLE_LTI_CLIENT_ID`,
-  `MOODLE_LTI_DEPLOYMENT_ID`** on **prod** — Moodle hand-in is off there
-  (`docs/moodle.md`). Switching it on takes prod's own key, set up as on dev
-  (*Moodle hand-in*) — dev and prod never share a key — plus the three values of
-  the Moodle admin's registration of `app.novedu.at`.
 - **`OTEL_EXPORTER_OTLP_ENDPOINT`** — it would win over the Application
   Insights connection string; telemetry goes to Azure Monitor
   (`docs/telemetry.md`).
