@@ -116,10 +116,11 @@
   --fam-reach: #0b7285;
   --fam-authoring: #9c36b5;
 
-  /* Festive theme (opt-in, docs/styling.md): the Advent badge family's berry
-     red, the tree's two pine greens and trunk, the cookie-brown XP fill, the
-     ornaments' snow white. Used only by `christmas:` surfaces and the Advent
-     family — never for status or emphasis. */
+  /* Festive theme (on by default in its season, docs/styling.md): the Advent
+     badge family's berry red, the tree's two pine greens and trunk, the
+     cookie-brown XP fill, the ornaments' snow white. Used only by
+     `christmas:` surfaces and the Advent family — never for status or
+     emphasis. */
   --fam-advent: #b4232c;
   --festive-pine: #1d6b40;
   --festive-pine-deep: #134d2d;
