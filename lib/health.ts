@@ -13,7 +13,6 @@ import {
   openrouterBase,
   openrouterConfigured,
   openrouterKeyUrl,
-  openrouterModelsUrl,
 } from "@/lib/llm/openrouter-endpoint";
 import { withTimeout } from "@/lib/promise-timeout";
 
@@ -153,33 +152,23 @@ export async function checkFoundry(): Promise<HealthIndicator> {
 }
 
 /**
- * Two-stage OpenRouter probe. OpenRouter's model listing is public — it answers
- * 200 for any key or none — so it proves reachability only. The key is proved
- * first by the key-info endpoint, which rejects an invalid key with a 401; the
- * listing then supplies the model count.
+ * OpenRouter probe: the key-info endpoint, which rejects an invalid key with a
+ * 401. It is the only check — the model listing is public (it answers 200 for
+ * any key or none) and, under a workspace guardrail policy, 404s ("No endpoints
+ * found supporting your guardrail restrictions") although chat works.
  */
 export async function checkOpenRouter(): Promise<HealthIndicator> {
   if (!openrouterConfigured()) {
     return { ok: false, detail: "Not configured (OPENROUTER_API_KEY is missing)." };
   }
   try {
-    const headers = { Authorization: openrouterAuthHeader() };
-    const keyRes = await fetch(openrouterKeyUrl(), {
-      headers,
+    const res = await fetch(openrouterKeyUrl(), {
+      headers: { Authorization: openrouterAuthHeader() },
       signal: AbortSignal.timeout(TIMEOUT_MS),
       cache: "no-store",
     });
-    if (!keyRes.ok) {
-      return { ok: false, detail: `API key rejected (HTTP ${keyRes.status}).` };
-    }
-    const res = await fetch(openrouterModelsUrl(), {
-      headers,
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-      cache: "no-store",
-    });
-    if (!res.ok) return { ok: false, detail: `Model listing failed (HTTP ${res.status}).` };
-    const json = (await res.json()) as { data?: { id: string }[] };
-    return { ok: true, detail: `${json.data?.length ?? 0} models available.` };
+    if (!res.ok) return { ok: false, detail: `API key rejected (HTTP ${res.status}).` };
+    return { ok: true, detail: "API key accepted." };
   } catch (e) {
     return { ok: false, detail: errorMessage(e) };
   }

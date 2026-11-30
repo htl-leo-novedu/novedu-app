@@ -175,7 +175,7 @@ describe("tutorAgent per-request resolution", () => {
     const ctx = requestContext({
       [TUTOR_URL]: "https://example.com/t.yaml",
       [TUTOR_PROVIDER_OVERRIDE]: "Azure Foundry",
-      [TUTOR_MODEL_OVERRIDE]: "gpt-5.4-mini",
+      [TUTOR_MODEL_OVERRIDE]: "gpt-6-luna",
     });
     await expect(model({ requestContext: ctx })).rejects.toThrow(/Azure Foundry/);
     expect(resolveLanguageModel).not.toHaveBeenCalled();

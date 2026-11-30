@@ -95,7 +95,7 @@ describe("llmRequestContext", () => {
 
   it("502s when the EFFECTIVE provider is unavailable on this server", () => {
     vi.stubEnv("AZURE_FOUNDRY_ENDPOINT", "");
-    const foundry = { provider: "Azure Foundry" as const, model: "gpt-5.4-mini" };
+    const foundry = { provider: "Azure Foundry" as const, model: "gpt-6-luna" };
     expect(llmRequestContext(noOverride, foundry, KEYS, "PROMPT")).toMatchObject({
       ok: false,
       status: 502,

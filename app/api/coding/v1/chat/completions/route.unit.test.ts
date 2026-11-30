@@ -450,7 +450,7 @@ describe("POST /api/coding/v1/chat/completions — forwarding", () => {
   it("routes to Azure Foundry when the CODE's override says so, even for an SCCH YAML", async () => {
     checkCode.mockResolvedValue({
       ok: true,
-      entry: { ...codingEntry, llm: { provider: "Azure Foundry", model: "gpt-5.4-mini" } },
+      entry: { ...codingEntry, llm: { provider: "Azure Foundry", model: "gpt-6-luna" } },
     });
     fetchSpy.mockResolvedValue(
       new Response("{}", { status: 200, headers: { "content-type": "application/json" } }),
@@ -459,7 +459,7 @@ describe("POST /api/coding/v1/chat/completions — forwarding", () => {
     const [url, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
     expect(url).toBe("https://res.openai.azure.com/openai/v1/chat/completions");
     expect((init.headers as Record<string, string>).Authorization).toBe("Bearer entra-token");
-    expect(JSON.parse(init.body as string).model).toBe("gpt-5.4-mini");
+    expect(JSON.parse(init.body as string).model).toBe("gpt-6-luna");
   });
 
   it("routes to OpenRouter when the CODE's override says so, keeping the classic dialect", async () => {

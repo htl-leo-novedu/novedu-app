@@ -93,7 +93,7 @@ Separate keys let you revoke one server's access without touching the other. All
 
 ## Step 6: Check the Azure and OpenRouter setup
 
-1. Sign in to Novedu as a teacher and open **Health** in the menu. The **OpenRouter models** line shows **OK**, which proves that OpenRouter accepts the key. It doesn't prove that only your models are allowed or that Azure answers.
+1. Sign in to Novedu as a teacher and open **Health** in the menu. The **OpenRouter key** line shows **OK**, which proves that OpenRouter accepts the key. It doesn't prove that only your models are allowed or that Azure answers.
 2. Create a code for any tutor with an LLM override: on the create-code form, choose **OpenRouter · GPT-6 Luna (medium)** in the quick picks and select **Apply**, or type `OpenRouter` as the provider and one of your model ids as the model. Open the code and send a message. An answer comes back.
 3. In OpenRouter, open the workspace's activity. The request is listed with Azure as the provider.
 4. Edit the code and change the override's model to one that isn't on your list, for example `z-ai/glm-5.3-flash`. Send another message. No answer comes back, because OpenRouter refuses the model.

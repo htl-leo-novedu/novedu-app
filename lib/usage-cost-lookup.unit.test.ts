@@ -87,7 +87,7 @@ describe("fetchBaseModel", () => {
 
   it("never requests an id that is not owner/name", async () => {
     expect(await fetchBaseModel("../../etc")).toBeUndefined();
-    expect(await fetchBaseModel("gpt-5.4-mini")).toBeUndefined();
+    expect(await fetchBaseModel("gpt-6-luna")).toBeUndefined();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

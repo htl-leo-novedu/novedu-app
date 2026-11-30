@@ -53,7 +53,7 @@ describe("loadAndCheckQuiz — positive", () => {
     const foundry = `
 id: q
 llm:
-  model: gpt-5.4-mini
+  model: gpt-6-luna
   provider: Azure Foundry
 questions:
   - id: a

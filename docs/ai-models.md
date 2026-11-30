@@ -25,11 +25,11 @@ of any activity schema, and the optional-provider probes in `lib/health.ts`.
 
 | | SCCH | Azure Foundry | OpenRouter |
 |---|---|---|---|
-| What | Self-hosted vLLM GPU server (free for us, Austria-only network) | Azure OpenAI resource (paid, e.g. `gpt-5.5`, `gpt-5.4-mini`) | Hosted multi-vendor router (paid, e.g. `openai/gpt-6-luna`) |
+| What | Self-hosted vLLM GPU server (free for us, Austria-only network) | Azure OpenAI resource (paid, e.g. `gpt-5.5`, `gpt-6-luna`) | Hosted multi-vendor router (paid, e.g. `openai/gpt-6-luna`) |
 | Env | `SCCH_BASE_URL` (includes `/v1`) + `SCCH_API_KEY` | `AZURE_FOUNDRY_ENDPOINT` (bare resource endpoint; trailing slash tolerated); optional service principal `AZURE_FOUNDRY_TENANT_ID` + `AZURE_FOUNDRY_CLIENT_ID` + `AZURE_FOUNDRY_CLIENT_SECRET` or `AZURE_FOUNDRY_CLIENT_CERTIFICATE` | `OPENROUTER_API_KEY`; optional `OPENROUTER_BASE_URL` override (defaults to `https://openrouter.ai/api/v1`, already includes `/v1`) |
 | API | OpenAI Chat Completions | OpenAI-compatible **v1** surface — `${endpoint}/openai/v1`, no `api-version`, the **deployment name is the `model`** | OpenAI Chat Completions |
 | Auth | Static `Bearer ${SCCH_API_KEY}` | **Entra** bearer — managed identity / `az login`, or a Foundry service principal; no API key exists (see below) | Static `Bearer ${OPENROUTER_API_KEY}` |
-| `llm.model` | Raw model id (e.g. `RedHatAI/gemma-4-31B-it-FP8-Dynamic`) | Deployment name (e.g. `gpt-5.4-mini`) | Namespaced `<vendor>/<model>` routing key (e.g. `openai/gpt-6-luna`) |
+| `llm.model` | Raw model id (e.g. `RedHatAI/gemma-4-31B-it-FP8-Dynamic`) | Deployment name (e.g. `gpt-6-luna`) | Namespaced `<vendor>/<model>` routing key (e.g. `openai/gpt-6-luna`) |
 
 `model` is free text for all three; a wrong name fails at runtime. There is no live
 model discovery for Foundry or OpenRouter (SCCH's dropdown discovery in
@@ -49,7 +49,8 @@ environment-free.
 
 **OpenRouter on the stages** (`dev.novedu.at`, `app.novedu.at`) is an allowlist,
 not the whole catalogue: each stage's key belongs to an OpenRouter workspace whose
-guardrail accepts only `openai/gpt-6-luna` and `openai/gpt-6.1-sol`, served BYOK-only by an Azure OpenAI resource
+guardrail policy accepts only `openai/gpt-6-luna`, `openai/gpt-6.1-sol`, `openai/gpt-6.2-sol` and
+`openai/gpt-5.6-luna`, served BYOK-only by an Azure OpenAI resource
 (`docs/azure-runtime-env.md`). The app knows nothing of that list — authoring and
 the save-time gate accept any OpenRouter id, and a model outside it fails at
 runtime with OpenRouter's `404` ("… matching your guardrail restrictions"), like a
@@ -410,11 +411,11 @@ indicator for a provider nobody uses.
   principal shows the variable names, and a token failure has the configured
   client id, tenant id and secret masked (Entra errors embed the ids). Testids
   `health-foundry` / `health-foundry-host`.
-- **OpenRouter**, only when `OPENROUTER_API_KEY` is set: `checkOpenRouter()` is
-  two-stage — OpenRouter's model listing is public (it answers 200 for any key or
-  none), so the probe first proves the key with the key-info endpoint
-  (`GET <base>/key`, an HTTP 401 for a bad key) and then lists the models for the
-  count. The host row resolves `openrouter.ai`
+- **OpenRouter**, only when `OPENROUTER_API_KEY` is set: `checkOpenRouter()`
+  proves the key with the key-info endpoint (`GET <base>/key`, an HTTP 401 for a
+  bad key). It never lists the models: the listing is public (200 for any key or
+  none), and under the workspace's guardrail policy it answers 404 although chat
+  works. The host row resolves `openrouter.ai`
   unless `OPENROUTER_BASE_URL` points elsewhere. Testids `health-openrouter` /
   `health-openrouter-host`.
 

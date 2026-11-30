@@ -616,12 +616,18 @@ OpenRouter's management API or website:
 
 - **BYOK, BYOK-only:** an Azure credential for the Azure OpenAI resource
   `oai-rstropek-sweden` (resource group `oai`, Sweden; deployments
-  `gpt-6-luna`, `gpt-5.6-terra`, `gpt-6.1-sol`, GlobalStandard), with
+  `gpt-6-luna`, `gpt-6.1-sol`, `gpt-6.2-sol`, `gpt-5.6-luna`, `gpt-5.6-terra`,
+  GlobalStandard), with
   OpenRouter's shared capacity switched off — every request is served by that
   resource.
-- **Default guardrail** (applies to every key in the workspace): the two models
-  `openai/gpt-6-luna` and `openai/gpt-6.1-sol`, provider Azure only. Any other model is refused at runtime with HTTP `404` ("… matching
-  your guardrail restrictions"). OpenRouter stores the allowlist as **dated**
+- **Default guardrail policy** "rs-htl-leonding Default Model & provider access"
+  (applies to every key in the workspace; edited on OpenRouter's website, since
+  guardrail policies are not part of the v1 `/guardrails` management API): the
+  models `openai/gpt-6-luna`, `openai/gpt-6.1-sol`, `openai/gpt-6.2-sol` and
+  `openai/gpt-5.6-luna`, provider Azure only. Any other model is refused at
+  runtime with HTTP `404` ("… matching your guardrail restrictions"). Under the
+  policy OpenRouter's model listing (`GET <base>/models`) answers `404` too, so the health
+  probe checks only the key (`docs/ai-models.md`). OpenRouter stores the allowlist as **dated**
   model slugs, so when an alias moves to a newer snapshot, requests may be
   refused until the guardrail lists the new slug and the Azure deployment is
   upgraded to match.

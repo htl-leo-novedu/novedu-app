@@ -41,7 +41,7 @@ const FOUNDRY_TUTOR = `id: e2e-foundry-tutor
 name: "E2E Foundry Tutor"
 description: "A minimal tutor used to smoke-test the Azure Foundry provider."
 llm:
-  model: gpt-5.4-mini
+  model: gpt-6-luna
   provider: Azure Foundry
 prompt:
   tutor_instructions: |

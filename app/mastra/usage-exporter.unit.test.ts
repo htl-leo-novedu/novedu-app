@@ -77,8 +77,8 @@ describe("mapSpanToUsage — provider/model attribution (span attributes)", () =
       mapSpanToUsage(genWith({ provider: "scch.chat", model: "RedHatAI/gemma-4-31B" })),
     ).toMatchObject({ provider: "SCCH", model: "RedHatAI/gemma-4-31B" });
     expect(
-      mapSpanToUsage(genWith({ provider: "azure-foundry.chat", model: "gpt-5.4-mini" })),
-    ).toMatchObject({ provider: "Azure Foundry", model: "gpt-5.4-mini" });
+      mapSpanToUsage(genWith({ provider: "azure-foundry.chat", model: "gpt-6-luna" })),
+    ).toMatchObject({ provider: "Azure Foundry", model: "gpt-6-luna" });
     expect(
       mapSpanToUsage(genWith({ provider: "openrouter.chat", model: "z-ai/glm-5.3-flash" })),
     ).toMatchObject({ provider: "OpenRouter", model: "z-ai/glm-5.3-flash" });

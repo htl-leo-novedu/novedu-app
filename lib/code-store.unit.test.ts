@@ -296,11 +296,11 @@ describe("validateCodeRequest", () => {
     const result = validateCodeRequest({
       ...valid,
       llmProvider: " Azure Foundry ",
-      llmModel: " gpt-5.4-mini ",
+      llmModel: " gpt-6-luna ",
     });
     expect(result.ok).toBe(true);
     if (result.ok) {
-      expect(result.payload.llm).toEqual({ provider: "Azure Foundry", model: "gpt-5.4-mini" });
+      expect(result.payload.llm).toEqual({ provider: "Azure Foundry", model: "gpt-6-luna" });
     }
   });
 
@@ -326,7 +326,7 @@ describe("validateCodeRequest", () => {
 
   it("rejects a half-filled pair (both-or-nothing)", () => {
     expect(validateCodeRequest({ ...valid, llmProvider: "SCCH" }).ok).toBe(false);
-    expect(validateCodeRequest({ ...valid, llmModel: "gpt-5.4-mini" }).ok).toBe(false);
+    expect(validateCodeRequest({ ...valid, llmModel: "gpt-6-luna" }).ok).toBe(false);
   });
 
   it("rejects an over-long override model", () => {
@@ -391,10 +391,10 @@ describe("effectiveLlm", () => {
   });
 
   it("returns the code's override pair wholesale when set", () => {
-    const withOverride = entry({ llm: { provider: "Azure Foundry", model: "gpt-5.4-mini" } });
+    const withOverride = entry({ llm: { provider: "Azure Foundry", model: "gpt-6-luna" } });
     expect(effectiveLlm(withOverride, activityLlm)).toEqual({
       provider: "Azure Foundry",
-      model: "gpt-5.4-mini",
+      model: "gpt-6-luna",
     });
   });
 
@@ -473,12 +473,12 @@ describe("createCode", () => {
   it("stores the LLM override pair in the two columns", async () => {
     const result = await createCode("teacher-sub-1", {
       ...data,
-      llm: { provider: "Azure Foundry", model: "gpt-5.4-mini" },
+      llm: { provider: "Azure Foundry", model: "gpt-6-luna" },
     });
     expect(result.stored).toBe(true);
     expect(fake.state.inserted[0]).toMatchObject({
       llmProvider: "Azure Foundry",
-      llmModel: "gpt-5.4-mini",
+      llmModel: "gpt-6-luna",
       // No level on the override → the third column stays NULL.
       llmReasoning: null,
     });
@@ -834,7 +834,7 @@ describe("unknown module (forward-compat / corrupt row)", () => {
 
 describe("LLM override on read", () => {
   it("maps the two columns to the entry's llm pair", async () => {
-    const row = entry({ llm: { provider: "Azure Foundry", model: "gpt-5.4-mini" } });
+    const row = entry({ llm: { provider: "Azure Foundry", model: "gpt-6-luna" } });
     fake.state.rows = [toRow(row)];
     await expect(getCode("a1b2c3d4e5")).resolves.toEqual(row);
   });
@@ -867,7 +867,7 @@ describe("LLM override on read", () => {
   // keeping the code usable on the activity YAML's own llm values.
   it.each([
     { llmProvider: "SCCH", llmModel: null },
-    { llmProvider: null, llmModel: "gpt-5.4-mini" },
+    { llmProvider: null, llmModel: "gpt-6-luna" },
     { llmProvider: "OpenAI", llmModel: "gpt-4o" },
   ])("treats a corrupt stored pair %j as no override", async (columns) => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});

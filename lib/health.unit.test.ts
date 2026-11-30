@@ -42,32 +42,27 @@ describe("checkOpenRouter", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("fails on a rejected key even though the public model listing would answer", async () => {
+  it("fails on a rejected key", async () => {
     vi.stubEnv("OPENROUTER_API_KEY", "sk-or-invalid");
     vi.stubEnv("OPENROUTER_BASE_URL", "");
-    stubFetch({
-      "https://openrouter.ai/api/v1/key": new Response("{}", { status: 401 }),
-      "https://openrouter.ai/api/v1/models": Response.json({ data: [{ id: "a" }] }),
-    });
+    stubFetch({ "https://openrouter.ai/api/v1/key": new Response("{}", { status: 401 }) });
     expect(await checkOpenRouter()).toEqual({
       ok: false,
       detail: "API key rejected (HTTP 401).",
     });
   });
 
-  it("proves the key, then counts the models", async () => {
+  it("accepts a key the key-info endpoint accepts, with one authenticated call", async () => {
     vi.stubEnv("OPENROUTER_API_KEY", "sk-or-valid");
     vi.stubEnv("OPENROUTER_BASE_URL", "");
     const fetchMock = stubFetch({
       "https://openrouter.ai/api/v1/key": Response.json({ data: {} }),
-      "https://openrouter.ai/api/v1/models": Response.json({ data: [{ id: "a" }, { id: "b" }] }),
     });
-    expect(await checkOpenRouter()).toEqual({ ok: true, detail: "2 models available." });
-    for (const call of fetchMock.mock.calls) {
-      expect((call as unknown as [string, RequestInit])[1].headers).toEqual({
-        Authorization: "Bearer sk-or-valid",
-      });
-    }
+    expect(await checkOpenRouter()).toEqual({ ok: true, detail: "API key accepted." });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].headers).toEqual({
+      Authorization: "Bearer sk-or-valid",
+    });
   });
 });
 

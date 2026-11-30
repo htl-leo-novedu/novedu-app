@@ -90,7 +90,7 @@ test.describe("via Azure Foundry", () => {
     const code = await mintCode({
       module: "coding",
       file: LIVE_CODING_URL,
-      llm: { provider: "Azure Foundry", model: "gpt-5.4-mini" },
+      llm: { provider: "Azure Foundry", model: "gpt-6-luna" },
       note: "e2e pi agent (Foundry)",
     });
     const apiKey = await mintCodingKey({ code });
@@ -104,7 +104,7 @@ test.describe("via Azure Foundry", () => {
     // `gemma…` — the test must fail loudly, not pass on the wrong upstream.
     const served = await fetchServedModel(apiKey);
     await attachServedCompletion(served.raw);
-    expect(served.model.toLowerCase()).toContain("gpt-5.4-mini");
+    expect(served.model.toLowerCase()).toContain("gpt-6-luna");
   });
 });
 

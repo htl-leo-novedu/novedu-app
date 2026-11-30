@@ -5,7 +5,6 @@ import {
   openrouterChatCompletionsUrl,
   openrouterConfigured,
   openrouterKeyUrl,
-  openrouterModelsUrl,
 } from "@/lib/llm/openrouter-endpoint";
 
 // Pure env reading — no mocks needed (the module imports nothing), so the whole
@@ -25,14 +24,13 @@ describe("openrouter URL builders", () => {
     vi.stubEnv("OPENROUTER_BASE_URL", "");
     expect(openrouterBase()).toBe("https://openrouter.ai/api/v1");
     expect(openrouterChatCompletionsUrl()).toBe("https://openrouter.ai/api/v1/chat/completions");
-    expect(openrouterModelsUrl()).toBe("https://openrouter.ai/api/v1/models");
     expect(openrouterKeyUrl()).toBe("https://openrouter.ai/api/v1/key");
   });
 
   it("honors an OPENROUTER_BASE_URL override (a proxy or self-hosted gateway)", () => {
     vi.stubEnv("OPENROUTER_BASE_URL", "https://gateway.test/v1");
     expect(openrouterChatCompletionsUrl()).toBe("https://gateway.test/v1/chat/completions");
-    expect(openrouterModelsUrl()).toBe("https://gateway.test/v1/models");
+    expect(openrouterKeyUrl()).toBe("https://gateway.test/v1/key");
   });
 
   it("tolerates trailing slashes on the override", () => {
