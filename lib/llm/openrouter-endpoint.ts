@@ -34,12 +34,9 @@ export function openrouterBase(): string {
 
 export const openrouterChatCompletionsUrl = (): string => `${openrouterBase()}/chat/completions`;
 
-export const openrouterModelsUrl = (): string => `${openrouterBase()}/models`;
-
 /**
- * The current key's own info. Unlike the model listing (public — it answers
- * 200 for any key or none), this rejects an invalid key with a 401, so it is
- * what proves the key.
+ * The current key's own info: it rejects an invalid key with a 401, so it is
+ * what proves the key (the public model listing answers 200 for any key or none).
  */
 export const openrouterKeyUrl = (): string => `${openrouterBase()}/key`;
 

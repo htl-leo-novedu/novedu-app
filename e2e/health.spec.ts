@@ -100,11 +100,11 @@ test.describe("as a teacher", () => {
       await expect(page.getByTestId("health-foundry-host")).toHaveCount(0);
     }
 
-    // OpenRouter is optional too: the API key alone makes it configured, and a
-    // single authenticated model listing proves the key (no token step).
+    // OpenRouter is optional too: the API key alone makes it configured, and the
+    // key-info endpoint proves the key (no token step, no model listing).
     if (process.env.OPENROUTER_API_KEY) {
       await expect(page.getByTestId("health-openrouter")).toContainText("OK");
-      await expect(page.getByTestId("health-openrouter")).toContainText("models available");
+      await expect(page.getByTestId("health-openrouter")).toContainText("API key accepted");
       await expect(page.getByTestId("health-openrouter-host")).toHaveText(hostPattern);
     } else {
       await expect(page.getByTestId("health-openrouter")).toHaveCount(0);

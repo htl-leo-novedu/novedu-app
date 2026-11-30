@@ -135,7 +135,7 @@ needs to know it.
 Optional, one of `SCCH` (the default — the school's Austrian LLM hosting
 partner), `Azure Foundry` or `OpenRouter`. With `provider: Azure Foundry` the
 answers come from an Azure OpenAI deployment and `llm.model` is the **deployment
-name** (e.g. `gpt-5.4-mini`); with `provider: OpenRouter` they come through
+name** (e.g. `gpt-6-luna`); with `provider: OpenRouter` they come through
 OpenRouter and `llm.model` is its namespaced routing key (e.g.
 `openai/gpt-6-luna`). Both are only usable if the server is configured for them
 — otherwise the activity is rejected with a readable reason.

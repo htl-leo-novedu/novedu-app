@@ -111,7 +111,7 @@ OpenRouter is a paid service that gives you access to AI models from many vendor
    docker compose up -d --wait
    ```
 
-6. Sign in as a teacher and open **Health** in the menu. The **OpenRouter models** line shows **OK** and the number of models available. Health checks the key itself, so **OK** means OpenRouter accepted it.
+6. Sign in as a teacher and open **Health** in the menu. The **OpenRouter key** line shows **OK** when OpenRouter accepts the key.
 
 Now choose a real model for a code: on the create-code form, choose **OpenRouter · GPT-6 Luna (medium)** in the quick picks and select **Apply**, or type `OpenRouter` as the provider and an OpenRouter model id as the model. In an activity file, the same choice is `provider: OpenRouter` and the model id in the `llm:` block. OpenRouter lists every model with its id and its price on its website.
 

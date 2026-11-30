@@ -118,7 +118,7 @@ function OpenRouterStatusRow() {
   const openrouter = useProbe("openrouter", indicatorError);
   return (
     <div className={ROW}>
-      <dt className={TERM}>OpenRouter models</dt>
+      <dt className={TERM}>OpenRouter key</dt>
       <StatusValue state={openrouter} testId="health-openrouter" />
     </div>
   );

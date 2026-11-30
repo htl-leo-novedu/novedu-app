@@ -33,19 +33,19 @@ async function render(models: Slice[] | undefined, providers: Slice[] | undefine
 it("renders the model slices (including the NULL-model '(unknown)' label)", async () => {
   const html = await render(
     [
-      { key: "gpt-5.4-mini", label: "gpt-5.4-mini", total: 500 },
+      { key: "gpt-6-luna", label: "gpt-6-luna", total: 500 },
       { key: "(unknown)", label: "(unknown)", total: 200 },
     ],
     [],
   );
   expect(html).toContain("Tokens by model");
-  expect(html).toContain("gpt-5.4-mini");
+  expect(html).toContain("gpt-6-luna");
   expect(html).toContain("(unknown)");
 });
 
 it("renders the provider slices in their own card", async () => {
   const html = await render(
-    [{ key: "gpt-5.4-mini", label: "gpt-5.4-mini", total: 500 }],
+    [{ key: "gpt-6-luna", label: "gpt-6-luna", total: 500 }],
     [
       { key: "SCCH", label: "SCCH", total: 300 },
       { key: "OpenRouter", label: "OpenRouter", total: 200 },

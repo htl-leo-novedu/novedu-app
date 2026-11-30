@@ -288,7 +288,7 @@ describe("updateCodeAction", () => {
     vi.stubEnv("AZURE_FOUNDRY_ENDPOINT", "");
     const data = formData();
     data.set("llmProvider", "Azure Foundry");
-    data.set("llmModel", "gpt-5.4-mini");
+    data.set("llmModel", "gpt-6-luna");
     const state = await updateCodeAction("a1b2c3d4e5", { status: "idle" }, data);
     expect(state).toMatchObject({
       status: "error",

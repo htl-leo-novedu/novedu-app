@@ -42,7 +42,7 @@ describe("loadAndCheckWriting — positive", () => {
     const foundry = `
 id: w
 llm:
-  model: gpt-5.4-mini
+  model: gpt-6-luna
   provider: Azure Foundry
 instructions: "Coach the student."
 `;

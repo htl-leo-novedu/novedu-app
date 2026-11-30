@@ -134,7 +134,7 @@ describe("recordLlmUsage", () => {
       module: "tutor",
       userId: USER,
       provider: "Azure Foundry",
-      model: "gpt-5.4-mini",
+      model: "gpt-6-luna",
       inputNew: 10,
       inputCached: 0,
       output: 5,
@@ -142,7 +142,7 @@ describe("recordLlmUsage", () => {
     });
     expect(mocks.insertValues).toHaveBeenNthCalledWith(
       1,
-      expect.objectContaining({ provider: "Azure Foundry", model: "gpt-5.4-mini" }),
+      expect.objectContaining({ provider: "Azure Foundry", model: "gpt-6-luna" }),
     );
     // The anonymity invariant: the per-user row must carry no activity dimension.
     const userRow = mocks.insertValues.mock.calls[1]?.[0] as Record<string, unknown>;

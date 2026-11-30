@@ -122,13 +122,13 @@ describe("getUsageBreakdown", () => {
 describe("getTokensByModel", () => {
   it("labels rows by model, renders NULL as (unknown) and drops zero totals", async () => {
     fake.state.rows = [
-      { model: "gpt-5.4-mini", total: "500" },
+      { model: "gpt-6-luna", total: "500" },
       { model: null, total: 200 },
       { model: "idle-model", total: 0 },
     ];
     const slices = await getTokensByModel({ range: "7d", now: NOW });
     expect(slices).toEqual([
-      { key: "gpt-5.4-mini", label: "gpt-5.4-mini", total: 500 },
+      { key: "gpt-6-luna", label: "gpt-6-luna", total: 500 },
       { key: "(unknown)", label: "(unknown)", total: 200 },
     ]);
   });

@@ -113,11 +113,11 @@ describe("submitAnswer LLM selection", () => {
   it("grades with the code's LLM override pair when set", async () => {
     checkCode.mockResolvedValue({
       ok: true,
-      entry: { ...entry, llm: { provider: "Azure Foundry", model: "gpt-5.4-mini" } },
+      entry: { ...entry, llm: { provider: "Azure Foundry", model: "gpt-6-luna" } },
     });
     const result = await submitAnswer({ code: entry.code, questionId: "q1", answer: "4" });
     expect(result).toMatchObject({ ok: true });
-    expect(gradedContext().get(QUIZ_EVAL_CONTEXT.model)).toBe("gpt-5.4-mini");
+    expect(gradedContext().get(QUIZ_EVAL_CONTEXT.model)).toBe("gpt-6-luna");
     expect(gradedContext().get(QUIZ_EVAL_CONTEXT.provider)).toBe("Azure Foundry");
   });
 });

@@ -145,7 +145,7 @@ describe("createCodeForUser", () => {
     vi.stubEnv("AZURE_FOUNDRY_ENDPOINT", "");
     const result = await createCodeForUser(
       "teacher-1",
-      input({ llmProvider: "Azure Foundry", llmModel: "gpt-5.4-mini" }),
+      input({ llmProvider: "Azure Foundry", llmModel: "gpt-6-luna" }),
     );
     expect(result).toMatchObject({
       ok: false,

@@ -48,8 +48,8 @@ describe("resolveLanguageModel", () => {
 
   it("Azure Foundry → a chat model on the lazily-built Foundry provider", () => {
     vi.stubEnv("AZURE_FOUNDRY_ENDPOINT", "https://res.openai.azure.com/");
-    const model = resolveLanguageModel("Azure Foundry", "gpt-5.4-mini");
-    expect(model.modelId).toBe("gpt-5.4-mini");
+    const model = resolveLanguageModel("Azure Foundry", "gpt-6-luna");
+    expect(model.modelId).toBe("gpt-6-luna");
     expect(model.provider).toBe("azure-foundry.chat");
   });
 
@@ -109,7 +109,7 @@ describe("agent-path requests", () => {
 
   it("Azure Foundry authenticates with the Entra bearer from foundry-endpoint and sends no api-key header", async () => {
     vi.stubEnv("AZURE_FOUNDRY_ENDPOINT", "https://res.openai.azure.com/");
-    await resolveLanguageModel("Azure Foundry", "gpt-5.4-mini").doStream({ prompt: PROMPT });
+    await resolveLanguageModel("Azure Foundry", "gpt-6-luna").doStream({ prompt: PROMPT });
     expect(requests).toHaveLength(1);
     const headers = requests[0]?.headers;
     expect(headers?.get("authorization")).toBe("Bearer entra-test-token");
@@ -117,7 +117,7 @@ describe("agent-path requests", () => {
   });
 
   it.each([
-    ["Azure Foundry", "gpt-5.4-mini"],
+    ["Azure Foundry", "gpt-6-luna"],
     ["OpenRouter", "z-ai/glm-5.3-flash"],
   ] as const)("%s streaming requests ask for usage (metering reads it)", async (provider, id) => {
     vi.stubEnv("AZURE_FOUNDRY_ENDPOINT", "https://res.openai.azure.com/");

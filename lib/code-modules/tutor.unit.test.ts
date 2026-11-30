@@ -42,7 +42,7 @@ describe("tutorModule.runtime.buildRequestContext", () => {
   it("carries the code's LLM override pair for the agent to apply", async () => {
     const withOverride = {
       ...entry,
-      llm: { provider: "Azure Foundry", model: "gpt-5.4-mini" },
+      llm: { provider: "Azure Foundry", model: "gpt-6-luna" },
     } as CodeEntry;
     const result = await tutorModule.runtime?.buildRequestContext(withOverride);
     expect(result?.ok).toBe(true);
@@ -50,7 +50,7 @@ describe("tutorModule.runtime.buildRequestContext", () => {
       const ctx = result.context as unknown as { get(k: string): unknown };
       expect(ctx.get("tutor-url")).toBe(entry.fileUrl);
       expect(ctx.get("tutor-provider-override")).toBe("Azure Foundry");
-      expect(ctx.get("tutor-model-override")).toBe("gpt-5.4-mini");
+      expect(ctx.get("tutor-model-override")).toBe("gpt-6-luna");
       // The pair alone — no reasoning key, so the agent pins no effort.
       expect(ctx.get("tutor-reasoning-override")).toBeUndefined();
     }

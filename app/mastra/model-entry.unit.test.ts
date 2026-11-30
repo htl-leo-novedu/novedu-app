@@ -21,7 +21,7 @@ describe("modelEntry", () => {
   });
 
   it("omits providerOptions entirely without a reasoning level (model's own default)", () => {
-    expect(modelEntry("Azure Foundry", "gpt-5.4-mini")[0]).not.toHaveProperty("providerOptions");
+    expect(modelEntry("Azure Foundry", "gpt-6-luna")[0]).not.toHaveProperty("providerOptions");
     expect(reasoningOptionsKey).not.toHaveBeenCalled();
   });
 
@@ -36,7 +36,7 @@ describe("modelEntry", () => {
   });
 
   it("asks for the key of the provider it was handed, never a fixed one", () => {
-    modelEntry("Azure Foundry", "gpt-5.4-mini", "high");
+    modelEntry("Azure Foundry", "gpt-6-luna", "high");
     expect(reasoningOptionsKey).toHaveBeenCalledWith("Azure Foundry");
   });
 });
