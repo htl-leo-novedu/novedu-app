@@ -1,6 +1,9 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
 import type { ResolvedQuiz } from "@/lib/quiz-types";
+// The answer-field tests at the end measure layout, so the real stylesheet has
+// to be loaded (docs/testing.md).
+import "@/app/globals.css";
 
 // The quiz runner's PHOTO-ANSWER surface (app/[code]/_quiz/quiz-runner.tsx):
 // the Add-photo control is offered only on questions whose effective
@@ -445,4 +448,36 @@ test("Moodle: the box promises only what the receipts hold", async () => {
   await expect
     .element(screen.getByText("Moodle receives: 2 questions — 1 correct, 1 not answered (50 %)."))
     .toBeVisible();
+});
+
+// --- the answer field grows with its content ---------------------------------------
+
+function answerField(): HTMLTextAreaElement {
+  const field = document.querySelector<HTMLTextAreaElement>("#quiz-answer");
+  if (!field) throw new Error("answer field not rendered");
+  return field;
+}
+
+const lines = (n: number) => Array.from({ length: n }, (_, i) => `line ${i + 1}`).join("\n");
+
+test("the answer field grows with a longer answer instead of scrolling", async () => {
+  const screen = await render(<QuizRunner code={CODE} quiz={quizOf(1)} />);
+  await expect.element(screen.getByRole("textbox")).toBeVisible();
+  const emptyHeight = answerField().getBoundingClientRect().height;
+
+  await screen.getByRole("textbox").fill(lines(12));
+
+  const field = answerField();
+  expect(field.getBoundingClientRect().height).toBeGreaterThan(emptyHeight);
+  expect(field.scrollHeight).toBeLessThanOrEqual(field.clientHeight);
+});
+
+test("the answer field stops growing at 40% of the viewport and scrolls from there", async () => {
+  const screen = await render(<QuizRunner code={CODE} quiz={quizOf(1)} />);
+  await screen.getByRole("textbox").fill(lines(200));
+
+  const field = answerField();
+  const cap = window.innerHeight * 0.4;
+  expect(Math.abs(field.getBoundingClientRect().height - cap)).toBeLessThan(2);
+  expect(field.scrollHeight).toBeGreaterThan(field.clientHeight);
 });
