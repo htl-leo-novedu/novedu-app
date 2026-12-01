@@ -61,8 +61,9 @@ export async function BadgesSection({
       data-columns={badges.families.length}
       className={cn(
         "grid gap-x-7 gap-y-5 md:grid-cols-2",
-        // The students' five families spread out; the teachers' two keep two wide columns.
-        badges.families.length > 2 && "lg:grid-cols-3 xl:grid-cols-5",
+        // The students' six families spread out in two rows of three; the
+        // teachers' two keep two wide columns.
+        badges.families.length > 2 && "lg:grid-cols-3",
       )}
     >
       {badges.families.map((family) => (

@@ -20,6 +20,14 @@ import { dayLabel, HOME_CAPTION, monthLabel, plural } from "./home-ui";
 
 const HEAT_BG = ["bg-heat-0", "bg-heat-1", "bg-heat-2", "bg-heat-3"] as const;
 
+/** An Advent day under the festive theme: the same steps in pine (docs/home.md, "Advent"). */
+const ADVENT_HEAT_BG = [
+  "",
+  "christmas:bg-festive-heat-1",
+  "christmas:bg-festive-heat-2",
+  "christmas:bg-festive-heat-3",
+] as const;
+
 /** How long the tooltip waits for the pointer to cross from the grid onto it. */
 const TIP_GRACE_MS = 150;
 const WEEKDAY_LABELS = ["Mon", "", "Wed", "", "Fri", "", "Sun"];
@@ -63,6 +71,56 @@ function pinDetails(cell: CalendarCell): { node: ReactNode; text: string } {
     ),
     text: `${cell.pins.map((p) => `${p.name}, ${p.criterion}`).join("; ")}. ${earned}`,
   };
+}
+
+/**
+ * The festive theme's Advent calendar (docs/home.md, "Advent"): a December day's
+ * door number in the cell's corner, and a berry-red frame and a candle on the
+ * four Sundays of Advent
+ * (computed per year — lib/achievements/season.ts). Shown only under
+ * `christmas:`; the ink steps with the cell's heat so the numeral stays legible
+ * on every level, in both themes. Decorative: the day's name already says it.
+ */
+function AdventDoor({ cell }: { cell: CalendarCell }) {
+  const ink = cell.future
+    ? "text-foreground/50"
+    : cell.level >= 3
+      ? "text-white dark:text-slate-950/80"
+      : cell.level === 2
+        ? "text-white"
+        : "text-foreground/60";
+  return (
+    <span aria-hidden="true" data-door={cell.door} className="christmas:contents hidden">
+      {cell.door !== undefined ? (
+        <span
+          className={cn(
+            "pointer-events-none absolute top-0.5 left-1 font-semibold text-[0.625rem] tabular-nums leading-none md:top-1 md:left-1.5",
+            ink,
+          )}
+        >
+          {cell.door}
+        </span>
+      ) : null}
+      {cell.adventSunday !== undefined ? (
+        <>
+          <span className="pointer-events-none absolute inset-0 rounded-sm ring-2 ring-fam-advent ring-inset md:rounded-md" />
+          <svg
+            viewBox="0 0 8 12"
+            aria-hidden="true"
+            focusable="false"
+            data-advent-sunday={cell.adventSunday}
+            className="pointer-events-none absolute right-1 bottom-1 h-3 w-2 md:right-1.5 md:bottom-1.5 md:h-4 md:w-2.5"
+          >
+            <path
+              d="M4 0.5c1 1.2 1.4 2 1.4 2.6a1.4 1.4 0 0 1-2.8 0c0-.6.4-1.4 1.4-2.6z"
+              className="fill-gold"
+            />
+            <rect x="2" y="5" width="4" height="6.5" rx="0.8" className="fill-fam-advent" />
+          </svg>
+        </>
+      ) : null}
+    </span>
+  );
 }
 
 export function SeasonCalendar({
@@ -258,13 +316,16 @@ export function SeasonCalendar({
                     "relative rounded-sm hover:brightness-95 md:aspect-3/2 md:rounded-md",
                     cell.future
                       ? "bg-transparent ring-1 ring-foreground/15 ring-inset"
-                      : HEAT_BG[cell.level],
+                      : cn(HEAT_BG[cell.level], cell.advent && ADVENT_HEAT_BG[cell.level]),
                     cell.today && "ring-2 ring-foreground ring-offset-2 ring-offset-card",
                     // The day cursor is an outline OVER today's ring, so it stays
                     // visible when it sits on today (where focus lands first).
                     cursor === index && "outline-2 outline-brand-deep outline-offset-4",
                   )}
                 >
+                  {cell.door !== undefined || cell.adventSunday !== undefined ? (
+                    <AdventDoor cell={cell} />
+                  ) : null}
                   {top ? (
                     <button
                       type="button"

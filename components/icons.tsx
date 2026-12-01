@@ -381,3 +381,31 @@ export const ColumnsIcon = (props: SVGProps<SVGSVGElement>) => (
     <line x1="15" y1="3" x2="15" y2="21" />
   </Icon>
 );
+
+/** A lit candle — the Advent badges' candles. */
+export const CandleIcon = (props: SVGProps<SVGSVGElement>) => (
+  <Icon {...props}>
+    <path d="M12 1.8c2 2.4 2.9 4 2.9 5.3a2.9 2.9 0 0 1-5.8 0c0-1.3.9-2.9 2.9-5.3z" />
+    <path d="M12 10v1.6" />
+    <path d="M7 11.6h10v9.4a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1z" />
+    <path d="M7 14.6h3.2v1.8a1 1 0 0 0 2 0v-1.8H17" />
+  </Icon>
+);
+
+/** A round cookie with chips — the Advent cookie jar. */
+export const CookieIcon = (props: SVGProps<SVGSVGElement>) => (
+  <Icon {...props}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M8.5 9h.01M14.5 8h.01M15.5 13.5h.01M10 15.5h.01M12 11.5h.01" />
+  </Icon>
+);
+
+/** A Christmas tree bauble on its cap and hook. */
+export const BaubleIcon = (props: SVGProps<SVGSVGElement>) => (
+  <Icon {...props}>
+    <path d="M12 2.5v2" />
+    <rect x="10" y="4.5" width="4" height="2.5" rx=".6" />
+    <circle cx="12" cy="14" r="7" />
+    <path d="M5.4 12.4c4.2 1.6 9 1.6 13.2 0" />
+  </Icon>
+);

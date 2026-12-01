@@ -220,6 +220,59 @@ describe("buildStudentHome", () => {
   });
 });
 
+describe("buildStudentHome — Advent", () => {
+  const ADVENT_USAGE = [day("2026-11-30"), day("2026-12-01"), day("2026-12-08")];
+
+  it("outside the season there is no Advent card, no door and no Advent Sunday", () => {
+    const home = buildStudentHome(
+      { usage: ADVENT_USAGE, keys: [], quiz: [], reports: [] },
+      [],
+      "2027-01-07",
+    );
+    expect(home.advent).toBeUndefined();
+    expect(home.calendar?.cells.some((c) => c.door !== undefined)).toBe(false);
+    expect(home.calendar?.cells.some((c) => c.adventSunday !== undefined)).toBe(false);
+  });
+
+  it("in the season: the card, the December doors 1–24 and the four Advent Sundays", () => {
+    const home = buildStudentHome(
+      { usage: ADVENT_USAGE, keys: [], quiz: [], reports: [] },
+      [],
+      "2026-12-10",
+    );
+    expect(home.advent).toMatchObject({ year: 2026, cookies: 2, adventDays: 26 });
+    expect(home.advent?.ornaments).toHaveLength(3);
+    const cells = home.calendar?.cells ?? [];
+    const doors = cells.filter((c) => c.door !== undefined);
+    expect(doors[0]).toMatchObject({ date: "2026-12-01", door: 1 });
+    // The heatmap ends with the current week: Sun 13 Dec is the last door shown.
+    expect(doors.at(-1)).toMatchObject({ date: "2026-12-13", door: 13 });
+    // Advent days (29 Nov – 24 Dec) turn green under the festive theme.
+    const advent = cells.filter((c) => c.advent).map((c) => c.date);
+    expect(advent[0]).toBe("2026-11-29");
+    expect(advent).not.toContain("2026-11-28");
+    expect(
+      cells.filter((c) => c.adventSunday !== undefined).map((c) => [c.date, c.adventSunday]),
+    ).toEqual([
+      ["2026-11-29", 1],
+      ["2026-12-06", 2],
+      ["2026-12-13", 3],
+    ]);
+  });
+
+  it("suggests the Advent ladders in Almost there only during the season", () => {
+    const december = ["01", "02", "03"].map((d) => day(`2026-12-${d}`));
+    const ids = (today: string) =>
+      buildStudentHome(
+        { usage: december, keys: [], quiz: [], reports: [] },
+        [],
+        today,
+      ).almostThere?.map((b) => b.id) ?? [];
+    expect(ids("2026-12-04")).toContain("cookie-jar-5");
+    expect(ids("2027-03-01").some((id) => id.startsWith("cookie-jar"))).toBe(false);
+  });
+});
+
 describe("the quiz band", () => {
   const attempt = (code: string, date: string, correct: number, total: number, note = "") => ({
     id: `id-${code}-${date}`,

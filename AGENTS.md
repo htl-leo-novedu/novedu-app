@@ -161,6 +161,7 @@ Read before touching: `app/globals.css`, `components/ui/**`, `lib/utils.ts`, `li
 
 - Tailwind v4, CSS-first: all config in `app/globals.css`. App CSS stays inside the declared layers — an unlayered rule silently breaks CopilotKit's utilities.
 - Light and dark theme per device (cookie `novedu-theme`, the Settings page's Appearance section): the pre-paint script in `lib/theme.ts` owns `<html class="dark">` — never set it from React. Colours are tokens first; a stock palette class gets a `dark:` partner.
+- The festive theme (cookie `novedu-festive`: `auto` by default, `christmas`, `none`; same section) is decoration only: the layout renders `<html data-festive>` resolved for today's date, festive pieces show through the `christmas:` variant alone, and it never touches dark mode or the existing colour tokens (`docs/styling.md`, "Festive theme").
 - A recipe used in ≥2 places becomes a cva primitive in `components/ui/`, consumed via `cn()`; no `@apply`.
 - The status bar is rendered by the root layout through `AppChrome`, which drops it on the bare routes `/sign-in`, `/device` and everything under `/lti`.
 - Keyboard shortcuts (Ctrl/⌘+Enter submits a multi-line field, Ctrl/⌘+S saves an editor page) go only through `lib/keyboard-shortcuts.ts` — never a hand-rolled key handler.
@@ -201,7 +202,7 @@ Read before touching: `app/usage/**`, `lib/usage-stats-store.ts`, `lib/usage-ran
 
 ### Start page, achievements, saved quiz results & Settings → `docs/home.md`
 
-Read before touching: `app/page.tsx`, `app/_home/**`, `app/settings/**`, `app/[code]/_quiz/save-result.tsx`, `lib/achievements/**`, `lib/home-data.ts`, `lib/home-cache.ts`, `lib/student-facts-store.ts`, `lib/teacher-facts-store.ts`, `lib/achievement-store.ts`, `lib/achievement-actions.ts`, `lib/quiz-result-store.ts`, `lib/user-settings-*.ts`, `novedu_achievements`, `novedu_quiz_results`, `novedu_user_settings`.
+Read before touching: `app/page.tsx`, `app/_home/**`, `lib/achievements/season.ts`, `app/settings/**`, `app/[code]/_quiz/save-result.tsx`, `lib/achievements/**`, `lib/home-data.ts`, `lib/home-cache.ts`, `lib/student-facts-store.ts`, `lib/teacher-facts-store.ts`, `lib/achievement-store.ts`, `lib/achievement-actions.ts`, `lib/quiz-result-store.ts`, `lib/user-settings-*.ts`, `novedu_achievements`, `novedu_quiz_results`, `novedu_user_settings`.
 
 - Progress (XP, streak, calendar, badges) is served ONLY to the session user about themselves — no teacher view, no comparison; every statement is keyed by the session user id.
 - `lib/achievements/catalog.ts` is server-only (guard-tested): hidden badges reach page data only once earned. Achievement ids never contain a code.
