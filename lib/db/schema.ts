@@ -173,10 +173,10 @@ export const writingSubmissions = pgTable(
 // teacher inbox), the same trade `novedu_codes.module` makes: the discriminator
 // costs only nullable snapshot columns.
 //
-// SECOND user↔activity link, sanctioned: `user_id` (the reporting student's
-// session user id, `novedu_user.id`) is ALWAYS set, even under an anonymous code. This is the ONE
-// deliberate exception to the "novedu_user_chats is the only user↔chat link"
-// invariant — a voluntary waiver of anonymity, created only by an explicit
+// A sanctioned user↔activity link: `user_id` (the reporting student's
+// session user id, `novedu_user.id`) is ALWAYS set, even under an anonymous code. This is
+// one of the four deliberate exceptions to the "novedu_user_chats is the only user↔chat
+// link" invariant (docs/codes.md) — a voluntary waiver of anonymity, created only by an explicit
 // student action behind an on-form "reports are not anonymous" notice, never
 // implicitly. The store never joins novedu_user_chats or surfaces any student
 // but the reporter (docs/reports.md, docs/codes.md).

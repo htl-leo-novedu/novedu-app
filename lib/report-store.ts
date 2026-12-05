@@ -22,7 +22,7 @@ import { reportStoreFailure } from "@/lib/store-failure";
 // transaction.
 //
 // The reporting student's session user id is ALWAYS stored (even under an anonymous code) —
-// the one sanctioned second user↔activity link (docs/reports.md, docs/codes.md).
+// one of the four sanctioned user↔activity links besides novedu_user_chats (docs/codes.md).
 // This store surfaces ONLY the reporter's own, voluntarily-waived identity: it
 // LEFT-JOINs `novedu_user` for the reporter's display name and `novedu_codes`
 // for the note/creator, but NEVER joins `novedu_user_chats` or any path that
