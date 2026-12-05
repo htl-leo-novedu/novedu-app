@@ -106,7 +106,7 @@ const fragmentValidator: FileValidator = {
 
 export const fileValidators: Record<FileKind, FileValidator> = {
   // The THOROUGH tutor gate (every fragment in every referenced library is
-  // strict-rendered), matching share/create time and the validate page.
+  // strict-rendered), run on file save and on code create.
   tutor: activityValidator((url, fetcher) =>
     loadAndBuildTutorPrompt(url, fetcher, { validateLibraries: true }),
   ),
