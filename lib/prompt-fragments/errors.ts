@@ -18,8 +18,8 @@ export type ErrorCode =
   | "MISSING_REQUIRED_VARIABLE"
   | "VARIABLE_TYPE_MISMATCH"
   // The host text (tutor_instructions / instructions) is a Handlebars template once
-  // the activity declares any `fragment_files:`; a malformed marker or an unescaped
-  // literal `{{` fails to parse. Carries the `line:col` from Handlebars' message.
+  // the activity declares `fragment_files:` or `text_files:`; a malformed marker or an
+  // unescaped literal `{{` fails to parse. Carries the `line:col` from Handlebars' message.
   | "HOST_TEMPLATE_PARSE_ERROR"
   // A `{{fragment}}` marker whose reference is not a quoted string literal (a bare
   // `{{fragment}}`, or `{{fragment someVar}}`). The reference MUST be `"alias.id"`.
@@ -49,6 +49,8 @@ export type ErrorCode =
   | "TEXT_FILE_RANGE_OUT_OF_BOUNDS"
   // A fetched text file exceeds the 200 KB cap (fail closed — carries the alias + URL).
   | "TEXT_FILE_TOO_LARGE"
+  // The final render threw although the checks passed (fail-closed backstop; a bug,
+  // e.g. a text file the checker passed but nobody prefetched).
   | "ASSEMBLY_ERROR"
   // A fragment's `content` template failed to compile or strict-render against its
   // own declared `input_schema` — a Handlebars syntax error or a reference to a

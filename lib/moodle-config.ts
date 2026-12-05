@@ -22,8 +22,8 @@ import { recordError } from "@/lib/telemetry";
 // is enough for the public key set, because the admin registers Novedu before
 // Moodle's values exist. One or two of the three values set is a configuration
 // error: warned once by NAME, never a value, and treated as not available. An
-// unparsable key fails at its first use, counts as not available and is never
-// logged.
+// unparsable key fails at its first use, is reported once with a fixed message
+// (never the key material) and counts as not available.
 //
 // SERVER-ONLY: handles the private key. Never import from client components.
 

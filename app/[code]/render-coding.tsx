@@ -40,8 +40,8 @@ export async function RenderCoding({
           <h1 className="mb-3 font-bold text-2xl">{title ?? "Coding endpoint"}</h1>
           {key ? (
             <div className="flex flex-col gap-4">
-              {/* MANDATORY, visually prominent: key issuance is attributed (the
-                  second sanctioned user↔code link, alongside reports). */}
+              {/* MANDATORY, visually prominent: key issuance is attributed (one of
+                  the four sanctioned user↔code links, docs/codes.md). */}
               <p className={ATTRIBUTION_NOTICE}>
                 Requesting this activity&apos;s API key is recorded with your name for your teacher.
                 Your coding conversations are not stored.

@@ -287,7 +287,7 @@ export async function startDiscussion(
 // Saving a finished attempt to the student's own statistics (docs/home.md →
 // Saving a quiz result). Only on the student's explicit choice on the Finish
 // page ("This time" / "Always") or — with the setting on — automatically. The
-// row is the THIRD sanctioned user↔code link (docs/codes.md); only the student
+// row is one of the four sanctioned user↔code links (docs/codes.md); only the student
 // ever sees it. The counts come from the browser, so a student can forge their
 // OWN result — accepted: nobody else sees it and the XP it can reach is
 // bounded. Nothing about the quiz is returned.

@@ -116,7 +116,9 @@ function sameLlm(a: RegistryEntry["llm"], b: ServerCode["llm"]): boolean {
  * The codes that ARE this entry: same activity URL, module and availability
  * window, same LLM override. `note` is deliberately excluded — it is a label for
  * the teacher, not part of the code's behavior, so editing it must not fork a
- * new code. Newest first, so the caller reuses the most recent one.
+ * new code. `moodle` is excluded too: adding it to an entry keeps the published
+ * code (a differing switch is only reported). Newest first, so the caller reuses
+ * the most recent one.
  */
 export function matchEntry(entry: RegistryEntry, codes: readonly ServerCode[]): ServerCode[] {
   return codes

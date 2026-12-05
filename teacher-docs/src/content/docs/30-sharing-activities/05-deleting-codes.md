@@ -1,10 +1,10 @@
 ---
 title: Deleting a code
-description: Remove codes you no longer need, and know that a code's conversations, saved texts, and statistics are deleted with it, permanently.
+description: Remove codes you no longer need, and know that a code's conversations, saved texts, and statistics are deleted with it, permanently, while its token usage stays on the Usage page.
 sidebar:
   order: 5
 audience: teacher
-keywords: [delete, remove, delete selected, permanent, clean up, tidy, statistics, conversations, expired]
+keywords: [delete, remove, delete selected, permanent, clean up, tidy, statistics, conversations, expired, usage, cost]
 related:
   - 30-sharing-activities/01-creating-codes
   - 30-sharing-activities/02-viewing-usage
@@ -37,6 +37,8 @@ Deleting a code removes the code and everything that was recorded under it:
 - Quiz results that students saved for themselves are deleted. Badges they already earned stay, and so do yours.
 - For a quiz that students hand in to Moodle, Novedu forgets where their results go. Grades already in Moodle stay there, and the Moodle activity then leads to an unknown-code page.
 - The code's statistics page is gone, along with its interaction counts and per-student view.
+
+One thing stays: the code's token usage. The **Usage** page keeps counting what the code used before you deleted it, so the usage and cost figures for past weeks and months stay complete.
 
 Review the code's statistics and read or copy anything you still need before you delete: there's no way to open a deleted code's conversations, saved texts, or statistics afterwards.
 

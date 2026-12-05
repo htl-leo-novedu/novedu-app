@@ -6,9 +6,10 @@
 // `isUniqueViolation` is used wherever a collision is a real branch, not a bug:
 // code minting retries (lib/code-store.ts), file/image name collisions against
 // the partial unique index (lib/file-store.ts, lib/image-store.ts), the
-// coding-key mint loop (lib/coding-key-store.ts) and the user↔chat link
-// (lib/user-chat-store.ts, where a duplicate simply means "already linked").
-// Pure upserts use `onConflictDoUpdate`/`onConflictDoNothing` and never reach it.
+// coding-key mint loop (lib/coding-key-store.ts) and a Moodle account link that
+// collides with an existing one (lib/moodle-store.ts). Pure upserts use
+// `onConflictDoUpdate`/`onConflictDoNothing` and never reach it (the user↔chat
+// link in lib/user-chat-store.ts, where a duplicate means "already linked").
 //
 // `classifyDbFailure` answers a different question: did the server DECIDE? An
 // image insert that failed definitely lets the caller delete the object it just

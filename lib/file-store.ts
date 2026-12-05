@@ -375,9 +375,9 @@ export function writerVersionsStatement(userId: string, n: number): SQL {
 }
 
 /**
- * The teacher start page's files fact group (docs/home.md → Iterator): how many
- * versions of one file the session user wrote at most, and when some file first
- * reached `n`. Counts and a date leave this function — no name, no content.
+ * The teacher start page's files fact group (docs/home.md → Teacher dashboard):
+ * how many versions of one file the session user wrote at most, and when some
+ * file first reached `n`. Counts and a date leave this function — no name, no content.
  * Returns `undefined` on a database error (reported with a fixed message, never
  * the raw error — it carries the user id). Never throws.
  */

@@ -47,7 +47,7 @@ jobs:
           # a possibly-poisoned cache.
 
       # Trusted Publishing requires npm >= 11.5.1; node 24's bundled npm can be
-      # older, so pin a known-good line explicitly.
+      # older, so install the latest npm explicitly.
       - name: Ensure modern npm
         run: npm install -g npm@latest
 

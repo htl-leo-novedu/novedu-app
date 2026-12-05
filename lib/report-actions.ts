@@ -26,7 +26,7 @@ import { getThreadTokenSecret, THREAD_ID_PATTERN, verifyThreadToken } from "@/li
 
 // The report server actions (GH issue #24). Two student-facing submit actions —
 // one per reportable surface — and three teacher-only bulk actions for the
-// `/reports` inbox. The whole app sits behind the Entra gate, so every caller is
+// `/reports` inbox. The whole app sits behind the sign-in gate, so every caller is
 // authenticated; the reporting student's user id always comes from the SESSION, never
 // from input (it is stored on the row — the sanctioned waiver of anonymity, see
 // docs/reports.md / the `novedu_reports` schema block).

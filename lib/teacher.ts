@@ -1,7 +1,8 @@
 /**
  * Teacher status is derived from the Microsoft Entra `groups` claim on the ID
  * token. The token is stored on the account row at sign-in, so the flag is
- * recomputed from it on every sign-in (see `auth.ts`).
+ * recomputed from it on every sign-in (the account hook in
+ * `lib/auth-entra-options.ts`).
  *
  * Overage: when a user belongs to too many groups to fit in the token, Entra
  * drops the `groups` array and substitutes a `_claim_names` / `_claim_sources`

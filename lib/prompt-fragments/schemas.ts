@@ -132,9 +132,9 @@ export const FragmentSchema = z
   .strictObject({
     id: z.string().meta({ description: "Unique fragment id within this library." }),
     // `version` is accepted but consumed by nothing (no versioning semantics exist).
-    // Optional now — a library author may drop it entirely.
     version: z.number().optional().meta({ description: "Optional fragment version number." }),
     input_schema: InputSchema.optional(),
+    // `classification` is accepted but read by nothing (no override semantics exist).
     classification: ClassificationSchema.optional(),
     content: z.string().meta({ description: "Prompt text as a Handlebars template." }),
   })
