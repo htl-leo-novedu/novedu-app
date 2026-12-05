@@ -10,9 +10,9 @@ import {
   SCCH_PROVIDER_NAME,
 } from "@/lib/llm/provider";
 
-// Provider resolution for the ai-sdk AGENT path — one of the only two places that
-// branch on `LlmProvider` (the other is `lib/llm/endpoint.ts` for the raw coding
-// proxy). Every Mastra agent's `model:` resolver calls `resolveLanguageModel`
+// Provider resolution for the ai-sdk AGENT path — one of the only three places that
+// branch on `LlmProvider` (the others are `lib/llm/endpoint.ts` for the raw coding
+// proxy and `lib/llm/availability.ts`). Every Mastra agent's `model:` resolver calls `resolveLanguageModel`
 // with the activity's `llm.provider` + `llm.model` and never learns which
 // provider answered. Importing `app/mastra/scch.ts` (with its startup model
 // discovery) is fine HERE — only agent modules import this file, never the
