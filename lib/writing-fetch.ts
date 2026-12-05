@@ -6,8 +6,9 @@ import { parseWriting, WRITING_NOUN } from "@/lib/writing-yaml";
 // shared `loadAppHostedYaml`, then hands the parsed document to the PURE `resolveWriting`
 // (lib/writing-resolve.ts), which renders the teacher's `instructions` host text (with any
 // inline `{{fragment}}` markers resolved in place) into the final `instructions`.
-// The single definition shared by the render component, the `saveWriting` action, and
-// the runtime route's writing branch, so they all read the same activity the same way.
+// The single definition shared by the render component, the `saveWriting` action, the
+// descriptor's `buildRequestContext` and `readAnonymousFlag`, so they all read the same
+// activity the same way.
 //
 // This file owns ONLY the app-hosted/DB seam; the resolution itself is shared verbatim
 // with the prompt dump / CLI (`loadWritingFrom`), so a dumped system prompt is the exact
