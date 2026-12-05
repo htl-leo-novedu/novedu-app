@@ -35,9 +35,8 @@ site adapts to the corpus's conventions, never the reverse.
 Astro + Starlight + `starlight-theme-rapide`, the `@novedu/teacher-docs` npm
 workspace next to `cli`. Root scripts: `docs:dev` / `docs:build` / `docs:preview`.
 
-- **An empty or partial build must fail.** Starlight's `docsLoader()` yields an
-  empty collection when the corpus is unreadable, and the site would still build
-  green. So the `build` script ends with `teacher-docs/scripts/verify-dist.mjs`,
+- **An empty or partial build must fail.** A Starlight collection that comes
+  up empty still builds green. So the `build` script ends with `teacher-docs/scripts/verify-dist.mjs`,
   which checks every chapter's page, its Markdown twin and its llms.txt entries
   against the corpus.
 - **The origin is one seam.** `site` in `teacher-docs/astro.config.mjs` is

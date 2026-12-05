@@ -48,6 +48,8 @@ steal:
 - The `e2e` and `e2e-demo` jobs run a throwaway `postgres:18` service container
   whose password is a non-secret literal, reached by password auth and discarded
   with the runner. The demo personas' password is a public constant too.
+  `e2e-demo` blanks the workflow's Entra placeholders, because a demo build refuses
+  any Entra setting (`docs/auth.md`, "Demo mode").
 - The `prod-build` job builds the images with `push: false` and never logs in to a
   registry. It only reads the layer cache (`cache-from`, no `cache-to`): fork PR
   tokens cannot write the Actions cache. It runs only on `pull_request`; on a
@@ -86,7 +88,9 @@ for access to a user-assigned identity, one per stage.
   single-job `publish-cli.yml`. Nowhere else. A token is worthless without a
   matching federated subject on the other side.
 - Each identity trusts one exact subject: dev only `main`, prod only the
-  `production` environment (the subjects are in `docs/azure-runtime-env.md`). A
+  `production` environment (the subjects and roles are in
+  `docs/azure-runtime-env.md`). The roles are minimal and stage-bound: prod can only
+  pull, so a promotion can never introduce a new image. A
   fork PR runs under its own repository and a feature branch under its own ref, so
   neither produces a trusted subject and the exchange fails before any Azure call.
   The subjects carry the owner's and repository's numeric ids, so a repository that

@@ -76,6 +76,8 @@ and names the local zone once, on its Range line.
 - Student impact counts the failed turns `RunErrorReportingRunner` records
   (`docs/chat.md`). They meet the LLM calls by time only, and a send that dies in the
   browser never reaches the server, so it is missing here.
+- Outside the Azure telemetry mode (OTLP wins when both are set, usually locally),
+  this process's own recent calls never reach App Insights; the page shows a banner.
 - Further facts the queries rely on (a 503 recorded as a success, bare-host targets,
   nested request rows) are listed in the header of `lib/diagnostics-kql.ts`.
 
@@ -85,6 +87,8 @@ and names the local zone once, on its Range line.
   page gate is the whole gate: there is no route, no `proxy.ts` change and no new
   public surface.
 - The connection string stays on the server; only the `ApplicationId` is extracted.
+- No user input reaches a query: the only values are two validated `Date`s and the
+  `BinSize` enum, and no host literal is interpolated.
 - Only provider **names** reach the browser and the report. Hosts are mapped away on
   the server, so no endpoint URL leaves it (the LLM-connectivity invariant,
   `docs/ai-models.md`). "Server" in the report is the app's own public host.

@@ -17,7 +17,6 @@ normal tag-driven CI release flow.
   must be (re)built right before every publish. A `prepublishOnly: npm run build`
   script enforces this so a stale/missing `dist` can never be published — manual
   or CI.
-- **`repository` field is mandatory** (see [Provenance](#provenance-required)).
 
 ## How auth works: trusted publishing (OIDC), not a token
 
@@ -52,15 +51,10 @@ publishing breaks.
 
 ## The normal release flow (CI, tag-driven)
 
-`.github/workflows/publish-cli.yml` triggers on a `cli-v*` tag and:
-
-1. upgrades npm to the latest release (trusted publishing needs npm 11.5.1 or newer,
-   and node 24's bundled npm can be older),
-2. **guards that the tag matches `cli/package.json` version** — a `cli-v0.2.0`
-   tag against a `0.1.0` package fails fast,
-3. `npm ci` → `npm run cli:build` → smoke-tests the built binary against
-   `test-fixtures/activities/tutors/test-tutor.yaml`,
-4. `npm publish -w @novedu/cli --provenance --access public` (auth via OIDC).
+`.github/workflows/publish-cli.yml` runs on a `cli-v*` tag. It fails fast when the tag
+and the `cli/package.json` version disagree, smoke-tests the built binary, and
+publishes with `--provenance` over OIDC. It installs the latest npm because trusted
+publishing needs npm 11.5.1 or newer and node 24's bundled npm can be older.
 
 To cut a release:
 

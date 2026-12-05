@@ -9,7 +9,7 @@ import type { BinSize } from "@/lib/diagnostics-range";
 // Written against the App Insights RESOURCE query endpoint, so the classic table
 // names apply (`dependencies`, `requests`, `timestamp`, `itemCount`,
 // `customDimensions`, …), not the workspace `App*` ones. Facts the queries rely on
-// (verified against live data; docs/diagnostics.md):
+// (verified against live data):
 //   - An upstream LLM call is a Next `fetch` span: `type =~ "HTTP"` (the exporter
 //     sends `Http`, so the match is case-insensitive; the type filter keeps out the
 //     coding route's `InProc` span, whose name also ends in `chat/completions`),

@@ -94,8 +94,8 @@ in `app/mastra/index.ts` with the built-in exporters disabled and the three keys
 counts `MODEL_GENERATION` spans only, never `MODEL_STEP`, to avoid double-counting.
 
 Provider and model come from the span's attributes, which rely on the named-provider
-contract (`docs/ai-models.md`): renaming a provider silently breaks the mapping back
-to the app-level label.
+contract (`docs/ai-models.md`). An unmapped provider id is stored raw, so a rename
+shows up as a new label rather than being dropped.
 
 The exporter reads ids and counts only, never span `input`/`output` (the telemetry
 no-PII rule). Mastra's auto-applied `SensitiveDataFilter` stays on; it matches
@@ -124,4 +124,4 @@ includes reasoning tokens.
 The unit tests mock the executor, so the real UPSERT only runs against Postgres in
 `@live-db` specs: `e2e/usage-metering.live.spec.ts` checks that one tutor chat lands
 its tokens and user message in `usage_by_code`. Concurrent increments on one bucket
-have no automated test (`docs/testing.md`).
+have no automated test.
