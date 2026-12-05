@@ -11,10 +11,8 @@ normal tag-driven CI release flow.
 
 ## Package facts
 
-- **Name:** `@novedu/cli` (scoped, `publishConfig.access: public`).
-- **Bin:** `novedu-cli` → `dist/main.js`. **Published files:** `dist/` only
-  (`files: ["dist"]`), plus `package.json` + `README.md`. Source/tests/configs
-  never ship.
+- Only the built `dist/` ships (with `package.json` and `README.md`); see
+  `cli/package.json`.
 - **Build:** `tsdown` (`npm run cli:build`). `cli/dist/` is **gitignored**, so it
   must be (re)built right before every publish. A `prepublishOnly: npm run build`
   script enforces this so a stale/missing `dist` can never be published — manual
@@ -56,8 +54,8 @@ publishing breaks.
 
 `.github/workflows/publish-cli.yml` triggers on a `cli-v*` tag and:
 
-1. upgrades npm to `>=11.5.1` (trusted-publishing minimum; node 24's bundled npm
-   can be older),
+1. upgrades npm to the latest release (trusted publishing needs npm 11.5.1 or newer,
+   and node 24's bundled npm can be older),
 2. **guards that the tag matches `cli/package.json` version** — a `cli-v0.2.0`
    tag against a `0.1.0` package fails fast,
 3. `npm ci` → `npm run cli:build` → smoke-tests the built binary against
@@ -101,15 +99,8 @@ package.json: "repository.url" is "", expected to match
 "https://github.com/htl-leo-novedu/novedu-app" from provenance
 ```
 
-`cli/package.json` therefore declares (note `directory` for the monorepo):
-
-```json
-"repository": {
-  "type": "git",
-  "url": "git+https://github.com/htl-leo-novedu/novedu-app.git",
-  "directory": "cli"
-}
-```
+`cli/package.json` therefore declares `repository`, with `directory: "cli"` for the
+monorepo.
 
 Verify a published version carries provenance:
 
