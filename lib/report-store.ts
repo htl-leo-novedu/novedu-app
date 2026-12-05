@@ -444,7 +444,7 @@ function ownResolvedDatesStatement(userId: string): SQL {
 }
 
 /**
- * The start page's reports fact group (docs/home.md → Bug Hunter): the
+ * The start page's reports fact group (docs/home.md → Facts): the
  * Vienna-local dates on which the user's OWN reports were resolved, oldest
  * first — one scan of the partial `user_id` index. Only dates leave this
  * function: no code, no report content. Returns `undefined` on a database error
