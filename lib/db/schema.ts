@@ -465,9 +465,9 @@ export const images = pgTable(
 // invariant forbids for an anonymous code (docs/codes.md). The runtime knows the
 // session user id even for anonymous codes, but here it is only ever stored against an hour
 // bucket, never alongside the code. Written OFF the response path by
-// lib/usage-store.ts via an increment-UPSERT; read via SQL / Log Analytics (there
-// is no in-app read surface this iteration). No foreign keys (same rule as the
-// other novedu_* tables); never garbage-collected.
+// lib/usage-store.ts via an increment-UPSERT; read by the usage dashboard and the
+// start page (docs/dashboard.md, docs/home.md). No foreign keys (same rule as the
+// other novedu_* tables); never deleted, not even with their code.
 //
 // `hour` is the UTC top-of-hour bucket. Token sums are `bigint` (they can grow
 // large across a busy hour); the discrete counts are `int`. `input_tokens_cached`

@@ -1,176 +1,127 @@
 # Usage metering
 
-Per-hour usage accounting: token counts, tool calls, and discrete activity counts,
-attributed **either** to a code **or** to a user — never both at once. Backs cost /
-operational monitoring now and per-student token quotas later. `usage_by_code` has a
-read surface — the teacher usage dashboard at `/usage` (`docs/dashboard.md`);
-`usage_by_user` is read only for the user themselves, by their private start page
-(`docs/home.md`) — anything else queries it directly (SQL / Log Analytics).
+Per-hour usage accounting: token counts, tool calls and discrete activity counts,
+attributed **either** to a code **or** to a user, never both at once. It backs cost
+and operational monitoring now and per-student token quotas later.
 
-Read before touching: `lib/usage-store.ts`, `app/mastra/usage-exporter.ts`,
-`lib/usage-context-keys.ts`, the `observability` block in `app/mastra/index.ts`, and
-the capture points in `app/api/copilotkit/[[...slug]]/route.ts`, `lib/quiz-actions.ts`,
-`lib/writing-actions.ts`, and `app/api/coding/v1/chat/completions/route.ts` +
-`lib/coding-proxy.ts`.
+Readers: `usage_by_code` feeds the teacher usage dashboard at `/usage`
+(`docs/dashboard.md`) and the teacher's start-page facts; `usage_by_user` is read
+only by the user themselves, on their own start page (`docs/home.md`). Anything else
+queries the tables directly (SQL / Log Analytics).
 
-## The two tables (and why two)
+These must hold; each is explained below:
 
-`novedu_usage_by_code` (PK `code, hour`, plus a denormalized `module`) and
-`novedu_usage_by_user` (PK `user_id, hour`) are stored **independently**. There is
-deliberately **no `(hour × code × user)` fact table**.
+- Two independent hourly buckets, `usage_by_code` (no user) and `usage_by_user` (no
+  code, no module, no provider/model). **Never** a `(user × code)` row (The two
+  tables).
+- Ids and counts only: the exporter never reads span `input`/`output` (The
+  observability exporter).
+- `lib/usage-store.ts` is the only access, never throws, and writes off the response
+  path (The write seam).
 
-The app is anonymous-by-default (tutor/quiz default `anonymous: true`;
-`novedu_user_chats` is written only when a code opts out — see `docs/codes.md`).
-Storing "user X used N tokens **on code Y**" would recreate exactly the user↔code
-link the anonymity invariant forbids. Storing "user X used N tokens **this hour**"
-(no code) meters the student for future quotas **without** revealing which activity
-they did. So `usage_by_code` carries no user and `usage_by_user` carries no code (and
-no module) — neither table ever links a student to an activity, even though the
-runtime knows the student's user id for anonymous codes (it is only ever stored against an hour
-bucket). Trade-off: "student X's usage on code Y" is unanswerable, by design.
+## The two tables
 
-Columns: `input_tokens_new` / `input_tokens_cached` / `output_tokens` are `bigint`
-token sums (`output_tokens` already includes reasoning tokens); `tool_calls` /
-`user_messages` / `quiz_answers` / `writing_saves` / `coding_requests` /
-`board_drawings` are `int`
-counts — the last four reveal only the *kind* of activity in an hour, never which
-activity. `hour` is the
-UTC top-of-hour bucket. `usage_by_code` additionally carries two nullable
-attribution columns — `provider` (the LLM provider label: `SCCH`,
-`Azure Foundry` or `OpenRouter`) and `model` (the raw model id / deployment name) — which only the
-LLM recorder knows (see the write seam); a NULL `model` means "metered before
-models were recorded". They exist on `usage_by_code` ONLY: on `usage_by_user` even
-a coarse provider signal would hint which activity a student did. No foreign keys
-(same rule as the other `novedu_*` tables); never garbage-collected. Migrated by
-Drizzle at startup like every `novedu_*` table.
+`novedu_usage_by_code` (key `code, hour`, plus a denormalized `module`) and
+`novedu_usage_by_user` (key `user_id, hour`) are stored independently. There is
+deliberately no `(hour × code × user)` fact table.
 
-## The write seam — `lib/usage-store.ts`
+The app is anonymous by default (`docs/codes.md`). Storing "user X used N tokens on
+code Y" would recreate exactly the user↔code link the anonymity invariant forbids.
+Storing "user X used N tokens this hour" meters the student for a future quota
+without revealing which activity they did. So the runtime knows the student's user
+id even for an anonymous code, but stores it only against an hour bucket. The
+trade-off: "student X's usage on code Y" is unanswerable, by design.
 
-The **only** access to both tables. Mirrors `lib/user-chat-store.ts` discipline: it
-**never throws** — a failed upsert is reported through `reportStoreFailure`
-(`lib/store-failure.ts`: a fixed `usage: <op> failed` message plus the SQLSTATE,
-logged and sent to `recordError` — never the raw error, whose Drizzle message
-embeds the user id among the bound values), then dropped (a lost increment can
-never break a chat, a grade, a save, or the coding proxy). All writes run **off
-the response path** (the exporter is async; the route/action counters use
-`after()`; the coding tap is fire-and-forget).
+- The activity counters (`quiz_answers`, `writing_saves`, `coding_requests`,
+  `board_drawings`) reveal only the *kind* of activity in an hour. That is accepted.
+- `provider` and `model` exist on `usage_by_code` only. On `usage_by_user` even a
+  coarse provider signal would hint which activity a student did.
+- `hour` is the UTC top of the hour.
+- No foreign keys. Rows are never deleted: not by garbage collection, and not when a
+  teacher deletes a code (`deleteCodeRows` in `lib/code-stats-store.ts` leaves both
+  tables alone). The dashboard keeps showing a deleted code's past cost.
 
-- `recordLlmUsage({ code, module, userId?, provider?, model?, inputNew, inputCached, output, toolCalls, codingRequests?, at? })`
-  — increments `usage_by_code` always, and `usage_by_user` **only when `userId` is
-  present** (every current caller passes one). `provider`/`model` feed
-  `usage_by_code` alone; `codingRequests` (the coding proxy passes `1`) counts the
-  request in the same increment as its tokens.
-- `recordUserMessage` / `recordQuizAnswer` / `recordWritingSave` — `+1` on their
-  counter in both tables; they carry no provider/model.
+## The write seam
 
-Each write is a **single `INSERT … ON CONFLICT … DO UPDATE`** statement: the
-`INSERT` supplies the deltas as the bucket's initial values, and on a
-conflicting `(code, hour)` / `(user_id, hour)` key the `DO UPDATE SET` adds
-each counter onto the existing value in place (`col = table.col +
-excluded.col`), so two concurrent writers on one bucket both land in one
-round trip. `module` is required for the `usage_by_code` INSERT; it is
-constant per code, so whichever recorder inserts first sets it.
-`provider`/`model` are NOT increments and only the LLM recorder knows them —
-and a user-message counter usually creates the `(code, hour)` bucket BEFORE
-the generation finishes — so the INSERT sets them when known and the LLM
-recorder's `ON CONFLICT` clause **COALESCE-fills a NULL**
-(`provider = COALESCE(table.provider, excluded.provider)`, same for `model`;
-first writer WITH the knowledge wins; a bucket straddling a republished YAML
-keeps its first-seen value — negligible for a cost aggregate).
+`lib/usage-store.ts` is the only access to both tables. Like
+`lib/user-chat-store.ts` it never throws: a failed upsert goes through
+`reportStoreFailure` and is dropped, so a lost increment can never break a chat, a
+grade, a save or the coding proxy. All writes run off the response path (the
+exporter is async, the route and action counters use `after()`, the coding tap is
+fire-and-forget).
+
+The recorders are `recordLlmUsage` (tokens and tool calls; the only one that knows
+provider and model) and the `+1` counters `recordUserMessage`, `recordBoardDrawing`,
+`recordQuizAnswer` and `recordWritingSave`. Each writes `usage_by_code` always and
+`usage_by_user` when it has a user id (every current caller has one).
+
+Each write is one `INSERT … ON CONFLICT DO UPDATE` that adds the deltas in place, so
+concurrent writers on one bucket both land. Provider and model are not increments,
+and a user-message counter usually creates the `(code, hour)` bucket before the
+generation finishes. So the LLM recorder COALESCE-fills a NULL: the first writer that
+knows the provider wins, and a bucket straddling a republished YAML keeps its
+first-seen value. That is negligible for a cost aggregate.
 
 ## Capture points
 
 | Metric(s) | Where | How |
 |---|---|---|
-| tokens + tool calls — tutor, quiz discussion, writing, quiz grader | Mastra observability exporter | `MODEL_GENERATION` + tool-call spans, attributed via `requestContext` |
-| tokens + coding requests — coding proxy | the coding route | taps the passthrough response for the `usage` chunk; both tables, `coding_requests` `+1` per metered response |
-| tokens — CLI evals | `POST /api/eval/grade`, `POST /api/eval/respond` and `POST /api/eval/judge` | the same exporter path (they run `quizEvaluator` / `evalTutor` / `evalJudge`), all tagged with the `cli-eval` sentinel keys below — grading, tutor-generation and judging tokens land in the SAME buckets on purpose (`docs/cli-eval.md`) |
+| tokens + tool calls: tutor, quiz discussion, writing, quiz grader | Mastra observability exporter | `MODEL_GENERATION` + tool-call spans, attributed via `requestContext` |
+| tokens + coding requests: coding proxy | `app/api/coding/v1/chat/completions/route.ts` | taps the passthrough response for the `usage` chunk; `coding_requests` `+1` per metered response |
+| tokens: CLI evals | `POST /api/eval/grade`, `POST /api/eval/respond`, `POST /api/eval/judge` | the exporter path, tagged with the `cli-eval` sentinel below |
 | user messages | CopilotKit route (`run`) | `after()` → `recordUserMessage` |
-| board drawings | the tutor tool binding (`meterBoardDrawing`, `app/mastra/tutor-tools.ts`) | `recordBoardDrawing`, `+1` per successful `board` call of a conversation, attributed via the tool call's `requestContext`; a run without a thread (the eval tutor) counts nothing |
+| board drawings | `meterBoardDrawing` (`app/mastra/tutor-tools.ts`) | `recordBoardDrawing`, `+1` per successful `board` call in a conversation; a run without a thread (the eval tutor) counts nothing |
 | quiz answers | `submitAnswer` (`lib/quiz-actions.ts`) | `after()` → `recordQuizAnswer` on a successful grade |
 | writing saves | `saveWriting` (`lib/writing-actions.ts`) | `after()` → `recordWritingSave` after a successful save |
 
-Agent attribution rides three RequestContext keys — `usageCode`, `usageUserId`,
-`usageModule` (`lib/usage-context-keys.ts`) — set on the per-request RequestContext:
-the CopilotKit route sets them on `built.context` before `getLocalAgent`; the quiz
-grader sets them on the RequestContext it builds for `submitAnswer`. `usageUserId` is
-set for **all** codes including anonymous ones (it only ever reaches `usage_by_user`).
+Agent runs are attributed by three RequestContext keys (`lib/usage-context-keys.ts`,
+which names the seams that set them). `usageUserId` is set for **all** codes,
+anonymous ones included, because it only ever reaches `usage_by_user`.
 
-**CLI evals** (`novedu-cli eval`, `docs/cli-eval.md`) ride the identical
-pipeline with a **sentinel attribution**: `usageCode = "cli-eval"`,
-`usageModule = "eval"`, `usageUserId` = the teacher's user id. No pipeline change was
-needed — each route just sets the three keys like every other agent seam. `cli-eval`
-is deliberately **not** a `novedu_codes` row: minted codes are 10 random characters,
-so a collision is impossible, and a teacher's eval spend lands in its own
-`usage_by_code` row (and its own module group) instead of being mistaken for a
-class's usage. `usage_by_user` still gets the teacher's own bucket, unlinked as
-always.
+**CLI evals** (`docs/cli-eval.md`) use a sentinel attribution: code `cli-eval`,
+module `eval`, user = the teacher. All three eval routes set it, so grading,
+tutor-generation and judging tokens land in the same buckets on purpose: one eval run
+is one cost. `cli-eval` is not a `novedu_codes` row. Minted codes are 10 random
+characters, so it cannot collide, and a teacher's eval spend shows as its own group
+instead of being mistaken for a class's usage.
 
-## The observability exporter — `app/mastra/usage-exporter.ts`
+## The observability exporter
 
-A custom `ObservabilityExporter` (from `@mastra/observability`) registered on the
-Mastra instance under one config named `usage`, with `default: { enabled: false }` (no
-built-in storage/platform exporters) and `requestContextKeys` for the three keys, so
-Mastra snapshots them onto every span. This is the **Mastra-native** path because
-`@ag-ui/mastra` drops `usage` from the AG-UI event stream, so tapping the outgoing
-SSE would miss tokens.
+`app/mastra/usage-exporter.ts` is a custom Mastra `ObservabilityExporter`, registered
+in `app/mastra/index.ts` with the built-in exporters disabled and the three keys as
+`requestContextKeys`. It is the Mastra-native path because `@ag-ui/mastra` drops
+`usage` from the AG-UI stream, so tapping the outgoing SSE would miss tokens. It
+counts `MODEL_GENERATION` spans only, never `MODEL_STEP`, to avoid double-counting.
 
-On `span_ended` the pure `mapSpanToUsage`:
+Provider and model come from the span's attributes, which rely on the named-provider
+contract (`docs/ai-models.md`): renaming a provider silently breaks the mapping back
+to the app-level label.
 
-- `MODEL_GENERATION`: reads `attributes.usage` — Mastra's `UsageStats` shape:
-  `inputCached = inputDetails.cacheRead ?? 0`,
-  `inputNew = inputTokens − inputCached`, `output = outputTokens`. Uses
-  `MODEL_GENERATION` **only** (never `MODEL_STEP`) to avoid double-counting. The
-  same span's typed `attributes.model`/`attributes.provider` (stamped by Mastra
-  from the resolved ai-sdk model — the **named-provider contract**, see
-  `docs/ai-models.md`) yield the `provider`/`model` attribution:
-  `providerFromModelProviderId` maps
-  `"scch.chat"`/`"azure-foundry.chat"`/`"openrouter.chat"` back to
-  the app-level labels; an unmapped id passes through raw so a naming regression
-  stays visible. No extra RequestContext keys are involved.
-- `TOOL_CALL` / `CLIENT_TOOL_CALL` / `MCP_TOOL_CALL`: `+1` tool call, no tokens,
-  no provider/model (nothing to COALESCE-fill).
-
-The auto-applied `SensitiveDataFilter` is left on (privacy-safe default); it uses
-**exact** field-name matching and processes only `attributes`/`metadata`/`input`/
-`output`, so the three attribution keys survive. The exporter reads **ids + counts
-only**, never span `input`/`output` (prompt content) — the telemetry no-PII invariant.
+The exporter reads ids and counts only, never span `input`/`output` (the telemetry
+no-PII rule). Mastra's auto-applied `SensitiveDataFilter` stays on; it matches
+**exact** field names, so the three attribution keys survive it.
 
 ## The coding proxy
 
-The coding route (`app/api/coding/v1/chat/completions`) is a non-Mastra passthrough,
-so it is metered separately: `buildUpstreamChatBody` sets
-`stream_options.include_usage: true` when the client streams (non-streamed responses
-already carry `usage`), and the route **tees** the upstream body — one branch to the
-client byte-for-byte, the other read in the background to extract the final `usage`
-(`extractCodingUsage`) and `recordLlmUsage({ code, module: "coding", userId,
-provider, model, … })`. The `userId` comes from resolving the caller's personal
-API key (`lookupCodingKey`, `lib/coding-key-store.ts` — `docs/coding.md`); provider
-+ pinned model come straight from the loaded coding YAML (this path has no Mastra
-span to read them from). With `userId` present, this writes **both** buckets —
-`usage_by_code` (no user) and `usage_by_user` (no code) — exactly like the
-Mastra-backed modules; the passthrough (streaming + client tools) is unchanged.
-The same call passes `codingRequests: 1`, so each response whose `usage` was
-found counts as one coding request in both buckets (a response without a `usage`
-chunk is metered not at all). The start page reads that counter per user
-(`docs/home.md`).
+The coding route is a non-Mastra passthrough, so it meters itself: it asks upstream
+for a final `usage` chunk, tees the response and reads the usage in the background.
+The user id comes from the caller's personal API key (`docs/coding.md`); provider and
+model come from the loaded coding YAML, as there is no span to read them from. It
+writes both tables, exactly like the Mastra-backed modules. A response without a
+`usage` chunk is not metered at all.
 
 ## Cached input tokens
 
-`input_tokens_cached` counts prefix-cache hits — the model reusing a cached prompt
-prefix (a large system prompt + prior turns) instead of re-encoding it, so a busy code
-often has far more cached than new input. SCCH's vLLM reports these as
-`usage.prompt_tokens_details.cached_tokens`; Mastra surfaces the value as
-`usage.inputDetails.cacheRead`, and the exporter records it as `input_tokens_cached`,
-with the remainder (`inputTokens − cacheRead`) as `input_tokens_new`. The coding proxy
-reads the OpenAI field directly. All input tokens (cached + new) still bill; the split
-is for cost visibility.
+`input_tokens_cached` counts prefix-cache hits: the model reused a cached prompt
+prefix (a large system prompt plus prior turns), so a busy code often has far more
+cached than new input. SCCH's vLLM reports them as
+`usage.prompt_tokens_details.cached_tokens`; `input_tokens_new` is the remainder. All
+input tokens still bill; the split is for cost visibility. `output_tokens` already
+includes reasoning tokens.
 
 ## Testing
 
-- Unit (hermetic): `hourBucket` truncation and the increment column mapping against a
-  mocked executor (`lib/usage-store.unit.test.ts`), the pure span→delta mapping over
-  fake spans (`app/mastra/usage-exporter.unit.test.ts`), and the coding usage
-  extractor + `include_usage` request shaping (`lib/coding-proxy.unit.test.ts`).
-- The real UPSERT / concurrent double-increment is a `@live-db` concern (a real
-  Postgres database), consistent with `docs/testing.md`.
+The unit tests mock the executor, so the real UPSERT only runs against Postgres in
+`@live-db` specs: `e2e/usage-metering.live.spec.ts` checks that one tutor chat lands
+its tokens and user message in `usage_by_code`. Concurrent increments on one bucket
+have no automated test (`docs/testing.md`).
