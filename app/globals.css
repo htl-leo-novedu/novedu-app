@@ -1,11 +1,10 @@
 /* Layer order — declared before the Tailwind import so this statement wins.
    CopilotKit v2's precompiled stylesheet uses the same standard layer names
    (with `cpk:`-prefixed utilities), so both stylesheets merge into one ordering.
-   `mantine` is reserved (empty today) so Mantine's styles.layer.css can slot in
-   later without reshuffling. Keep app rules inside these layers: an unlayered
-   rule always beats every layered one and silently wipes out utilities (e.g. an
-   unlayered `* { padding: 0 }` breaks all spacing inside the CopilotKit chat). */
-@layer theme, base, mantine, components, utilities;
+   Keep app rules inside these layers: an unlayered rule always beats every
+   layered one and silently wipes out utilities (e.g. an unlayered
+   `* { padding: 0 }` breaks all spacing inside the CopilotKit chat). */
+@layer theme, base, components, utilities;
 
 /* Sources are ALLOWLISTED (`source(none)` + the explicit `@source` lines below):
    only app/, components/ and lib/ may generate utilities. Automatic detection
