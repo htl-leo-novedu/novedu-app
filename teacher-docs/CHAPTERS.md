@@ -53,16 +53,16 @@ _Turning an activity into a code and handing it to a class._
 
 | # | Chapter | Where to look (hints) |
 | --- | --- | --- |
-| 01 | Creating a shared code | `docs/codes.md` (behavior), `cli/README.md` (`codes create`) |
-| 02 | Viewing code usage | `docs/dashboard.md` (behavior), `docs/codes.md` |
-| 03 | Time-limiting a code | `docs/codes.md` (window), `cli/README.md` (`--start`/`--end`) |
+| 01 | Creating a shared code | `docs/codes.md` (rules), `app/codes/code-form.tsx` + `app/codes/**` (the form and list as teachers see them), `cli/README.md` (`codes create`) |
+| 02 | Viewing code usage | `docs/dashboard.md` (behavior), `docs/codes.md`, `app/codes/[code]/**` (the stats page) |
+| 03 | Time-limiting a code | `docs/codes.md` (window), `app/code-error.tsx` (what students see outside it), `cli/README.md` (`--start`/`--end`) |
 | 04 | Anonymous vs. per-user | `docs/codes.md` (anonymity), `docs/writing.md` (writing default), `docs/home.md` (saved quiz results) |
 | 05 | Deleting a code | `docs/codes.md`, `docs/usage-metering.md` (behavior: deletion removes stats) |
 | 06 | Connecting a coding activity to an outside tool | `docs/coding.md` (behavior), `activities/coding/README.md` |
 | 07 | Student reports | `docs/reports.md` (behavior), `docs/codes.md` (anonymity) |
 | 08 | Many activities at once: the activity registry | `docs/registry.md` (format + sync semantics), `cli/README.md` (`codes sync`) |
 | 09 | Your start page | `docs/home.md` (the *Teacher dashboard* section: counters, KPIs, top activities, school hours, teacher badges) |
-| 10 | Exporting a code's conversations | `docs/api.md` (the conversation export route), `docs/codes.md` (*Stats & conversation viewer*), `cli/README.md` (`codes export`) |
+| 10 | Exporting a code's conversations | `docs/api.md` (the conversation export route), `docs/codes.md` (*Stats, transcripts & export*), `cli/README.md` (`codes export`) |
 | 11 | Handing in quiz results to Moodle | `docs/moodle.md` (behavior: the switch, picker, account link, Finish-page box, messages, stored data), `docs/codes.md` (the Moodle switch), `docs/registry.md` (`moodle`), `cli/README.md` (`codes create --moodle`) |
 
 ## 40: Working with AI agents

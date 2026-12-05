@@ -33,7 +33,7 @@ export const quizEvaluatorAgent = new Agent({
 // (recent-message window, no semantic recall) so a thread persists and earlier
 // turns reach the model through the recalled window. The runtime route sets the
 // system prompt (the quiz's `discussion.instructions`) and model, and scopes
-// memory to `resourceId = the quiz URL`.
+// memory to `resourceId = the code`.
 export const quizDiscussionAgent = new Agent({
   id: "quizDiscussion",
   name: "Quiz Discussion",
