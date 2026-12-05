@@ -33,7 +33,12 @@ type RequestOptions = Parameters<APIRequestContext["fetch"]>[1];
 
 // `teacherOnly` routes go through `requireBearerTeacher`, so a valid
 // non-teacher token gets 403. `/api/me` is open to any signed-in user.
-const BEARER_ROUTES: { method: Method; path: string; teacherOnly: boolean; options?: RequestOptions }[] = [
+const BEARER_ROUTES: {
+  method: Method;
+  path: string;
+  teacherOnly: boolean;
+  options?: RequestOptions;
+}[] = [
   { method: "get", path: "/api/me", teacherOnly: false },
   { method: "get", path: "/api/codes", teacherOnly: true },
   {

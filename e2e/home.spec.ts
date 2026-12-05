@@ -122,10 +122,7 @@ test.describe("as a brand-new student", () => {
 
   // The sections' empty-state texts are pinned in app/_home/sections.unit.test.tsx;
   // this test proves a new account's real data reaches them as "empty".
-  test("the empty state: level 1, an empty calendar, no strip", async ({
-    page,
-    context,
-  }) => {
+  test("the empty state: level 1, an empty calendar, no strip", async ({ page, context }) => {
     // Surname first, like the school's directory: the greeting uses the given name.
     const principal = await signInFreshStudent(context, "Newcomer Nova", "Nova");
     try {

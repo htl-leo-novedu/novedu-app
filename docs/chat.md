@@ -716,7 +716,7 @@ module.
   (`lib/tutor-history-gate.unit.test.ts`), the tab storage
   (`lib/tutor-thread-storage.unit.test.ts`), the store's conversions
   (`lib/tutor-history-store.unit.test.ts`) and its importer guard
-  (`lib/tutor-history-isolation.unit.test.ts`).
+  (`tests/unit/store-isolation.test.ts`).
 - **History (per-user tutors)** — `lib/tutor-actions.unit.test.ts` also covers
   `listTutorThreads` / `openTutorThread`: refused for each of the three "history
   off" flag combinations and an unreadable YAML; the list passes only the session

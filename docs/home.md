@@ -382,7 +382,7 @@ the Finish page store the attempt's **counts** — never an answer — in
   result — accepted: only they see it, and the XP it reaches is bounded.
 - **No teacher surface, by construction**: the store's functions are keyed by the
   session user id (plus `deleteResultsForCode`, which returns nothing). A guard
-  test (`lib/quiz-result-isolation.unit.test.ts`) fixes its importers —
+  test (`tests/unit/store-isolation.test.ts`) fixes its importers —
   `lib/quiz-actions.ts`, `lib/student-facts-store.ts`, `lib/code-stats-store.ts`,
   `lib/user-settings-actions.ts`, `app/settings/page.tsx` — and fails if any other
   module under `lib/` or `app/` names the table.
@@ -436,7 +436,7 @@ parameters (user ids, counts), so `reportStoreFailure` logs and records a fixed
   `lib/achievement-store.unit.test.ts`, `lib/quiz-result-store.unit.test.ts`
   (transaction shape, fixed failure messages), `lib/achievement-actions.unit.test.ts`,
   `lib/user-settings-actions.unit.test.ts`, `saveQuizResult` in
-  `lib/quiz-actions.unit.test.ts`, the guard `lib/quiz-result-isolation.unit.test.ts`.
+  `lib/quiz-actions.unit.test.ts`, the guard `tests/unit/store-isolation.test.ts`.
   `lib/teacher-facts-store.unit.test.ts` (every statement keyed by the teacher,
   groups failing alone, fixed failure messages, the reports and files statements'
   shapes). Loader: `lib/home-data.unit.test.ts` (both view models with their

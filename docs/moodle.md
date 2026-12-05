@@ -141,7 +141,7 @@ Moodle name and would have to confirm to do harm.
   `/lti/link`. `lib/moodle-store.ts` is the only access and has **no teacher
   reader**: every function is keyed by the session user, except
   `deleteTargetsForCode`, which returns nothing. Its importers are fixed by
-  `lib/moodle-store-isolation.unit.test.ts`.
+  `tests/unit/store-isolation.test.ts`.
 - Every statement filters by the **configured issuer**: a local Moodle, the
   e2e fake and a school's Moodle sharing one database never see each other's
   rows. Changing the connection deletes nothing; the old Moodle's rows are
