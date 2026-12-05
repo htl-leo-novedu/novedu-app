@@ -29,7 +29,7 @@ of any activity schema, and the optional-provider probes in `lib/health.ts`.
 | | SCCH | Azure Foundry | OpenRouter |
 |---|---|---|---|
 | What | Self-hosted vLLM GPU server (free for us, Austria-only network) | Azure OpenAI resource, OpenAI-compatible **v1** surface (no `api-version`) | Hosted multi-vendor router |
-| Configured by | `SCCH_BASE_URL` + `SCCH_API_KEY` (always) | `AZURE_FOUNDRY_ENDPOINT` (optional) | `OPENROUTER_API_KEY` (optional) |
+| Configured by | `SCCH_BASE_URL` + `SCCH_API_KEY` (always) | `AZURE_FOUNDRY_ENDPOINT` (optional) | `OPENROUTER_API_KEY` (optional); `OPENROUTER_BASE_URL` overrides the endpoint |
 | Auth | Static bearer key | **Entra** bearer; no API key exists (Foundry auth) | Static bearer key |
 | `llm.model` | Raw model id (e.g. `RedHatAI/gemma-4-31B-it-FP8-Dynamic`) | Deployment name (e.g. `gpt-6-luna`) | `<vendor>/<model>` routing key (e.g. `openai/gpt-6-luna`) |
 
@@ -89,6 +89,9 @@ Adding a provider touches:
 - for an optional provider, a configured check and a `/health` probe
   (`lib/health.ts`), plus its settings in `README.md`;
 - optionally, quick picks in `lib/llm/presets.ts`;
+- the usage dashboard's cost cards, which are split by provider label
+  (`lib/usage-cost.ts`, `lib/usage-stats-store.ts`, `app/usage/cost-section.tsx`;
+  `docs/dashboard.md`);
 - docs: this file, `docs/registry.md`, the teacher guide, and a CLI release
   (`docs/cli-publish.md`), since the schemas are CLI-bundled.
 
@@ -112,8 +115,8 @@ load-bearing:
 models emit `reasoning`, the other half of the same mapping, so their thinking
 takes the identical path (still teacher-only, `docs/chat.md`).
 
-The two `@ai-sdk/openai-compatible` instances carry the same three flags for the
-same reasons, and `stripAssistantReasoning` is one exported implementation
+The two `@ai-sdk/openai-compatible` instances share the same version pin and the
+same three flags, for the same reasons, and `stripAssistantReasoning` is one exported implementation
 (`app/mastra/scch.ts`), not a copy:
 
 - **Exact version pin.** The `2.x` line is the one built for ai-sdk v6, which this
@@ -148,11 +151,13 @@ name.
 Models react in three ways the app cannot know in advance:
 
 - **A real effort ladder**: thinking grows as the level rises (Qwen 3.8 on SCCH,
-  Foundry's gpt-5.x deployments).
-- **A boolean**: only `none` changes anything; every other level gives the same
-  trace (Gemma 4 on SCCH).
-- **A hard 400** on a level the model does not know. Qwen 3.8 rejects
-  `minimal`, `high` and `max`. `minimal` is **deployment-specific** even inside one
+  Foundry's gpt-5.x deployments). Qwen's `xhigh` thinks about 2.4 times as much as
+  its `low`, and an omitted level equals `xhigh`, its default.
+- **A boolean**: only `none` changes anything; every other level gave a
+  byte-identical trace (Gemma 4 on SCCH).
+- **A hard 400** on a level the model does not know. Qwen 3.8 accepts exactly
+  `none`, `low`, `medium` and `xhigh` (vLLM: "Supported types are xhigh (default),
+  medium, and low") and rejects `minimal`, `high` and `max`. `minimal` is **deployment-specific** even inside one
   provider (one Foundry deployment rejects it, another accepts it), which is why
   validation cannot move server-side.
 
@@ -170,7 +175,8 @@ How the level reaches the wire:
   (`app/mastra/model-entry.ts`), the `ModelWithRetries[]` array form with
   `providerOptions: { <key>: { reasoningEffort } }`. The array form is required: a
   bare-model return drops `providerOptions`, and Mastra's `modelSettings.reasoning`
-  is a no-op with these providers. The key is per **package** (the table
+  is a no-op for the `LanguageModelV3` providers of ai-sdk v6 (a limit of the SDK
+  generation, not of our providers). The key is per **package** (the table
   above), and a wrong key is silent: the option is never parsed and
   `reasoning_effort` never reaches the wire. `lib/llm/model.unit.test.ts` asserts
   the keys, `app/mastra/model-entry.unit.test.ts` the placement.

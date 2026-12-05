@@ -21,7 +21,7 @@ These must hold; each is explained in its section below:
 - `is_teacher` is **server-owned and fails closed** (Teacher role).
 - Teacher-only cookie surfaces gate with **`requireEffectiveTeacher()`** (or
   `requireTeacherUserId()`), never `session.user.isTeacher` or `requireTeacher()`;
-  bearer routes use `requireBearerTeacher()` (Two auth channels; Student mode).
+  bearer routes use `requireBearerTeacher()` (Teacher role; Student mode).
 - Every server entry point uses exactly one auth channel, cookie or bearer, never both
   (Two auth channels).
 - A demo build exists only as a demo build, serves only an allowlist under
@@ -53,8 +53,7 @@ These must hold; each is explained in its section below:
     Entra `oid` (a demo persona's `credential` account holds the user id).
   - `novedu_verification`: better-auth's short-lived OAuth state during a sign-in
     round trip. It is why the session cookie is the only cookie better-auth sets.
-  - `novedu_device_code`: one row per CLI sign-in attempt, deleted on redemption or
-    denial.
+  - `novedu_device_code`: the CLI sign-in flow (`docs/api.md`).
 - The **only two foreign keys** in the `novedu_*` space are `novedu_session.user_id`
   and `novedu_account.user_id`, both `→ novedu_user.id ON DELETE CASCADE`. There are
   none between `novedu_*` and `mastra_*` (`docs/database.md`).
@@ -221,13 +220,9 @@ restricts, never grants (`lib/student-mode.ts` explains the design).
 
 ## e2e session minting
 
-e2e tests skip the interactive login. `e2e/auth.setup.ts` upserts the student and
-teacher principals into `novedu_user`, inserts a `novedu_session` row for each, and
-mints the cookie through `e2e/session-cookie.ts` with better-auth's own
-`makeSignature`, so nothing re-implements the cookie format. Playwright `storageState`
-injects it; teacher specs opt into `TEACHER_STORAGE_STATE`. Real auth stays on
-everywhere else. The bearer equivalent is `mintSessionToken` (`e2e/api-auth.utils.ts`,
-`docs/testing.md`).
+e2e tests skip the interactive login by inserting real session rows and signing the
+cookie with better-auth's own `makeSignature` (`e2e/session-cookie.ts`), so nothing
+re-implements the cookie format; the setup is in `docs/testing.md`.
 
 ## Demo mode
 

@@ -39,7 +39,8 @@ Gotchas the code relies on (commented in `lib/db/pool.ts`):
 - Any `sslmode` other than `disable` means TLS with certificate verification, so an
   unrecognised mode never downgrades to plaintext.
 - A role name that is an Entra UPN must be URL-encoded in `DATABASE_URL` (`@` →
-  `%40`); `buildPoolConfig` decodes it.
+  `%40`, and `#` → `%23`, since guest UPNs contain `#EXT#`); `buildPoolConfig`
+  decodes it.
 
 ### When to use which (policy)
 
@@ -99,8 +100,9 @@ elsewhere:
 
 - `max: 20` is sized against the server's `max_connections = 50` (B1ms tier). Both
   stages, local development, every Playwright worker and admin sessions share that
-  server, and each stage runs exactly one process. This is why one replica per stage
-  is a hard limit (`docs/azure-runtime-env.md`).
+  server, and each stage runs exactly one process. This, and the Drizzle migrator
+  taking no lock, is why one replica per stage is a hard limit
+  (`docs/azure-runtime-env.md`).
 - `connectionTimeoutMillis` bounds the wait for a free client, so an exhausted pool
   or unreachable server fails into the stores' never-throw paths (and `/health`)
   instead of hanging requests.
@@ -194,7 +196,7 @@ stage isolation".
   the committed `drizzle/` folder. Creating and dropping a table in one generate run
   needs a `--hints` argument naming the create; otherwise drizzle-kit cannot tell it
   from a rename (`npx drizzle-kit generate --help`).
-- Startup order (`instrumentation.ts`): the read-only **provenance preflight**
+- Startup order (`instrumentation.ts`, whose header lists every step): the read-only **provenance preflight**
   (`lib/db/auth-mode-preflight.ts`, one sign-in mode per database, `docs/auth.md`
   "Demo mode"), then the Drizzle migrations (`lib/db/migrate.ts`), then
   `initMastraStorage()`, then (demo builds) the persona seed. Each step fails loud: a

@@ -83,7 +83,9 @@ and `process.owner` (the OS username). The explicit list also makes
 
 Novedu installs **no diagnostic logger of its own**. `OTEL_LOG_LEVEL` turns on the
 SDK's console diagnostics, which can echo the configured endpoint, so leave it unset
-in production.
+in production. A malformed `OTEL_EXPORTER_OTLP_ENDPOINT` does not make `start()`
+throw: the SDK warns (visible only with `OTEL_LOG_LEVEL`) and drops the URL, so
+nothing reaches the intended receiver.
 
 ## The Azure Monitor path
 
@@ -101,7 +103,10 @@ to; `@opentelemetry/api` and `@opentelemetry/api-logs` are **exact pins of the
 versions the distro itself pulls**. The API packages hand out the global tracer and
 logger, so our imports and the distro's must share one installed copy: pinning
 `api-logs` to a version the distro does not use installs a second copy, and the
-global logger ends up split across two.
+global logger ends up split across two. `npm ls @opentelemetry/api-logs` shows one
+hoisted copy with every consumer deduped onto it, except an older copy nested under
+`@azure/opentelemetry-instrumentation-azure-sdk`, which is transitive inside the
+distro and not ours to align.
 
 These are lockstep 0.x releases: **bump `sdk-node`, the instrumentations and
 `api-logs` together with the distro**, and re-pin `api-logs` to the version the new
@@ -138,15 +143,17 @@ Both backends run the HTTP and `pg` instrumentations; the OTLP path adds
 
 - **Requests** are nested SERVER spans: `instrumentation-http`'s span wraps Next's own
   (three for a page, two for an API route). Azure maps every SERVER span to its own
-  `AppRequests` row (see Operating the Azure path).
+  `AppRequests` row (see Operating the Azure path). Incoming instrumentation stays
+  on because it provides the unsampled request-duration metric.
 - **Outgoing `fetch`** (LLM calls) is undici, which `instrumentation-http` does not
-  cover; Next's own `fetch <METHOD> <url>` CLIENT span covers it.
+  cover; Next's own `fetch <METHOD> <url>` CLIENT span covers it
+  (`NEXT_OTEL_FETCH_DISABLED=1` would hide it).
   `instrumentation-undici` is not installed; add it only if a real LLM call shows no
   span.
 - **Postgres**: on Azure a failed statement is an `AppDependencies` row with
-  `success == false` plus an `AppExceptions` row naming the SQLSTATE. That is the
-  first place to look when a boot logs a privilege problem (`docs/database.md`, the
-  ownership hazard).
+  `success == false` plus an `AppExceptions` row naming the SQLSTATE
+  (`code: 42501` for a privilege problem). That is the first place to look when a
+  boot logs one (`docs/database.md`, the ownership hazard).
 
 Full prompt or agent tracing and capture of console output are out of scope.
 
