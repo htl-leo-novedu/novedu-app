@@ -45,8 +45,7 @@ Not available: `/api/lti/login`, `/api/lti/launch` and `POST /api/lti/pick` answ
 `404`, the code form shows no Moodle checkbox, no receipt is minted, the Finish page
 shows no box and the hand-in action refuses. A code's stored switch stays as it is,
 so a connection that returns restores everything. `compose.yaml` passes the four
-variables through, empty by default, so an instance without Moodle shows no trace
-of it.
+variables through, empty by default, so the demo setup runs without Moodle.
 
 Changing the key means replacing the secret and restarting. Moodle fetches the key
 set when Novedu asks for a token, so a registration with the key set URL follows by
@@ -55,8 +54,9 @@ itself; a registration with a pasted key needs the new public key pasted.
 ## Public surface
 
 These routes take **no Novedu session** and never create one (proxy exclusions
-`api/lti(?:/|$)` and `lti/pick(?:/|$)`). Each verifies Moodle's signed message or
-one of Novedu's own short-lived signed tokens instead.
+`api/lti(?:/|$)` and `lti/pick(?:/|$)`). Launch and pick verify Moodle's signed message
+or one of Novedu's own short-lived signed tokens; login only accepts the configured
+issuer and client id, and the key set is public.
 
 | Route | Caller |
 |---|---|
@@ -66,9 +66,9 @@ one of Novedu's own short-lived signed tokens instead.
 | `GET /lti/pick` | The teacher's browser, inside Moodle's activity dialog. |
 | `POST /api/lti/pick` | The picker's form; answers Moodle with the signed deep-linking response. |
 
-**Moodle never signs anyone in.** A launch proves only who someone is in Moodle,
-which another party runs. The student signs in to Novedu the usual way, and the two
-accounts meet only through the confirmation below.
+**Moodle never signs anyone in.** Novedu sign-in stays mandatory and unchanged; the
+student signs in the usual way, and the two accounts meet only through the
+confirmation below.
 
 There is no state table and no state cookie: Moodle's launch is a cross-site POST,
 which a `SameSite=Lax` cookie does not survive, so the login `state` is itself a
@@ -92,7 +92,7 @@ a bearer reference. It travels in the signed `novedu-lti-arrival` cookie, scoped
 `/lti/arrive` (gated like any page; without a session the proxy sends the student
 through sign-in and back) checks the cookie and both directions of the link
 (`checkArrival` in `lib/moodle-arrival.ts`, `decideArrival` in
-`lib/moodle-launch.ts`):
+`lib/moodle-launch.ts`). The table also covers the outcomes of the confirmation page:
 
 | Decision | Outcome |
 |---|---|
