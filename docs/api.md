@@ -279,13 +279,10 @@ API surface. Every other route below is a session-token bearer route.
 - **`codes sync <registry-file>`** reconciles an activity registry
   (`docs/registry.md`) in one run. It adds no route: matching is client-side over the
   listing, and one entry's rejection is reported in the run's report, not fatal.
-- **`codes export <code> [--out <file>]`** (`cli/src/conversation-export.ts`) walks
-  the export route to its `null` cursor and writes JSON Lines: a header line, then one
-  line per conversation. Without `--out`, stdout carries only that stream; with
-  `--out`, the file gets the stream and stdout a JSON summary. On failure the partial
-  file is removed.
-- **`images upload`** sends one `FormData` and never sets `content-type` itself, so
-  `fetch` adds the multipart boundary. Create-only, like the route.
+- **`codes export`** (`cli/src/conversation-export.ts`) walks the export route to its
+  `null` cursor and writes JSON Lines.
+- **`images upload`** never sets `content-type` itself, so `fetch` adds the multipart
+  boundary.
 - **`reports`** drives the triage loop (`reports list` → `reports show <id>` → fix the
   YAML → `files upload` → `reports resolve <id…>`; `docs/reports.md`). Reopen and
   delete are web-only.

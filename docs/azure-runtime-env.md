@@ -39,7 +39,7 @@ domain, so sign-in works only there. The teacher guide has one version for both
 stages, at `docs.novedu.at` (`swa-novedu-docs` below).
 
 Both stages run on SCCH and on OpenRouter's allowlisted, Azure-backed GPT models
-(*OpenRouter* below), never on Azure Foundry directly.
+(*OpenRouter* below). Azure Foundry is not set up in this tenant.
 
 Everything is in **Austria East** (except the Static Web App, which the Free
 plan does not offer there), and every resource carries the tags
@@ -749,7 +749,10 @@ built one.
    guide built from that image's commit to `swa-novedu-docs`.
 
 Both deploys go through `.github/actions/deploy-stage`. Migrations run at app
-boot, so deploying to a stage migrates that stage's database.
+boot, so deploying to a stage migrates that stage's database. Single-revision mode
+keeps the old revision serving until the new one is ready, so a failed boot-time
+migration leaves the stage on its previous revision. Green means the stage answers
+`/api/version` with the new version; that poll also wakes a scaled-to-zero app.
 
 ### Promoting and rolling back
 
@@ -762,7 +765,8 @@ An empty `version` resolves to what dev reports at `/api/version`. Rollback is
 the same command with an older version, one that is in `crnovedu` and in the
 GHCR package (where `promote.yml` reads the image's commit). The teacher guide
 rolls back with it, except to a version whose commit has no Static Web App
-layout for the guide; then the guide stays as it is.
+layout for the guide; then the guide stays as it is. Migrations are forward-only, so
+rolling back across one only works if that migration was backward-compatible.
 
 ### GitHub configuration
 
@@ -785,7 +789,8 @@ custom domains, `https://dev.novedu.at` and `https://app.novedu.at`.
 
 The GHCR package **`novedu-app`** must be **Public** (package settings →
 visibility): `promote.yml` reads the image's commit from it without logging in,
-and `compose.yaml` pulls its `:demo` and `:fake-llm` images from it anonymously.
+and `compose.yaml` pulls its `:demo` and `:fake-llm` images from it anonymously. A
+private package fails every promote with `unauthorized`.
 
 ## Reviewing the environment
 

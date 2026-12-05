@@ -186,7 +186,10 @@ Consequences:
   error;
 - a reload mid-answer after more than 60 minutes of silence fails the resume (the
   rule reads the last STORED message), and the in-flight reply lands in the
-  abandoned thread.
+  abandoned thread;
+- `CopilotChat` connects twice per mount (a provisional agent, then the real one), so
+  two snapshot reads per mount are expected and harmless;
+- restored photos ride the connect stream as the data URLs the student sent.
 
 ### Previous conversations (per-user tutors only)
 
