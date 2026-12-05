@@ -29,7 +29,7 @@ A **code** is a `[a-z0-9-]` string (1–32 chars; `generateCode()` mints 10 rand
 | `file_url` | URL of the activity YAML — a public http(s) URL, or an uploaded file's `<origin>/api/files/<name>` (normalized via `URL.href`) |
 | `valid_from` / `valid_until` | availability window, UTC `timestamptz`, **both bounds inclusive**. Each is **nullable** — a null `valid_from` opens the code immediately, a null `valid_until` never expires it (both null = always valid). `checkCode` / `windowStatus` coalesce a null bound to `DISTANT_PAST` / `DISTANT_FUTURE` |
 | `note` | teacher's label, shown in their code list and as the recents label (≤ 200 chars) |
-| `origin` | **documentation-only**: where the code was created (DEV vs PROD rows). Lookups never read it — a code created on localhost works in production, since all environments share the database |
+| `origin` | **documentation-only**: where the code was created (DEV vs PROD rows). Lookups never read it — a code is found by its value alone, on whichever host serves the stage's database |
 | `anonymous` | the activity YAML's `anonymous` flag (default is module-specific — tutor/quiz `true`, writing `false`, coding always `true`), **frozen at create time** — a later YAML edit does NOT update it. Governs whether the stats page shows per-student data |
 | `llm_provider` / `llm_model` / `llm_reasoning` | the code's optional **LLM override**: when set, it replaces the activity YAML's whole `llm:` block for every request served under this code. The pair is **both-or-nothing** — either both NULL (the YAML's `llm:` block applies) or both set; model ids are provider-specific, so validation rejects a lone half. `llm_reasoning` is the optional third member (a `REASONING_LEVELS` literal, docs/ai-models.md): it requires the pair, and an override WITHOUT one drops the YAML's level too (wholesale). Surfaced as `CodeEntry.llm` and applied via `effectiveLlm` (`lib/code-store.ts`); a corrupt stored pair is logged and read as no override, a corrupt stored reasoning is logged and dropped while the pair survives. Editable on `/codes/edit` (NOT frozen) |
 | `moodle_enabled` | the **Moodle hand-in switch** (`docs/moodle.md`), default `false`, only ever `true` for a quiz (validation refuses it for another module, and a non-quiz row reads as `false`). Surfaced as `CodeEntry.moodle`. Editable on `/codes/edit` (NOT frozen); inert while the server has no Moodle connection |
@@ -200,7 +200,7 @@ so the compiler names it; the rest are lists to extend by hand):
 - **Tests:** fixtures under `test-fixtures/activities/<dir>/`; the kind table in
   `lib/file-validators.unit.test.ts`; `PURE_MODULES` in `lib/prompt-dump.unit.test.ts`
   for a new CLI-bundled module.
-- **Docs:** `docs/<kind>.md` + its AGENTS.md subsystem-map entry; the teacher-guide
+- **Docs:** `docs/<kind>.md` + its line under "Where to read" in AGENTS.md; the teacher-guide
   chapter (`teacher-docs/CHAPTERS.md`).
 
 **Adding a pure library kind** = one `FILE_KINDS` entry + one Layer-2 validator, no

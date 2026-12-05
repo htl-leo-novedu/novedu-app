@@ -268,7 +268,8 @@ Behaviour:
 
 ## AI feedback via a read-only frontend tool
 
-This is the keystone frontend tool. The chat
+The feedback agent has no write tool: it cannot change the student's text by
+construction. This is the keystone frontend tool. The chat
 (`WritingChat`) **consumes the shared `ModuleChat` primitive** (`docs/chat.md`) —
 it hands it `agentId="writing"`, `providerKey={code}` (navigating between codes
 remounts it → a fresh thread per code, matching the per-code memory scope), the
