@@ -44,8 +44,8 @@ import {
 // directions, stored as UTC `timestamptz`; each bound is OPTIONAL — a null
 // `valid_from` opens the code immediately, a null `valid_until` never expires it
 // (both null = always valid). `origin` documents where the code was
-// created (dev/prod host) and is NEVER used in lookups — a code created on
-// localhost must work in production, since all environments share this database.
+// created (dev/prod host) and is NEVER used in lookups — a code is found by its
+// value alone, on whichever host serves the stage's database.
 //
 // `code` is sized generously (`varchar(32)`, `[a-z0-9-]`) so teacher-defined
 // memorable codes fit later; today `generateCode()` mints `[a-z0-9]{10}`.
