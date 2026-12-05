@@ -56,10 +56,9 @@ The core rule: **formatting for a repeated construct is written once.**
 
 ## Layer discipline
 
-`app/globals.css` opens with `@layer theme, base, mantine, components, utilities;`.
+`app/globals.css` opens with `@layer theme, base, components, utilities;`.
 
 - **All app CSS lives inside these layers.** An unlayered rule beats every layered one and silently overrides utilities — including CopilotKit's: its precompiled stylesheet (`@copilotkit/react-core/v2/styles.css`, Tailwind v4 with `cpk:`-prefixed utilities) merges into the same-named layers. The single sanctioned unlayered rule is the `.copilotKitChat` scrollbar-gutter fix, documented inline in `globals.css`.
-- The `mantine` layer is reserved (empty): adding Mantine later is importing its `styles.layer.css`, which slots between `base` and `components` without reshuffling.
 - shadcn/ui needs no layer work — its components are utility-based and the token names already match.
 - The CopilotKit stylesheet imports stay at the chat component entry points (`app/module-chat.tsx`, the transcript `ConversationView`) — never hoisted to the root layout.
 - If a custom `@utility` is ever added, `cn()` needs `extendTailwindMerge` so tailwind-merge understands it; plain token-based utilities need nothing.
