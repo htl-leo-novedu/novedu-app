@@ -141,6 +141,8 @@ export function parseRegistry(text: string): RegistryResult {
 
   for (const [groupName, groupValue] of Object.entries(root.data.activities)) {
     const groupPath = `activities.${groupName}`;
+    // An unknown group is an error, not an ignored annotation: a typo such as
+    // `quizes:` would otherwise silently drop every entry under it.
     if (!(groupName in GROUP_MODULES)) {
       errors.push(
         issue(
