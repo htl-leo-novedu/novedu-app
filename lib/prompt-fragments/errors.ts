@@ -18,8 +18,8 @@ export type ErrorCode =
   | "MISSING_REQUIRED_VARIABLE"
   | "VARIABLE_TYPE_MISMATCH"
   // The host text (tutor_instructions / instructions) is a Handlebars template once
-  // the activity declares any `fragment_files:`; a malformed marker or an unescaped
-  // literal `{{` fails to parse. Carries the `line:col` from Handlebars' message.
+  // the activity declares `fragment_files:` or `text_files:`; a malformed marker or an
+  // unescaped literal `{{` fails to parse. Carries the `line:col` from Handlebars' message.
   | "HOST_TEMPLATE_PARSE_ERROR"
   // A `{{fragment}}` marker whose reference is not a quoted string literal (a bare
   // `{{fragment}}`, or `{{fragment someVar}}`). The reference MUST be `"alias.id"`.
