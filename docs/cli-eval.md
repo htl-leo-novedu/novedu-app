@@ -406,7 +406,7 @@ Gradings, tutor generations and judge calls are metered under the pseudo-code
 
 ## Tests
 
-The layers are hermetic except one. The fake grader, tutor, judge and version routes
+Every layer but `e2e/eval-judge.live.spec.ts` is hermetic. The fake grader, tutor, judge and version routes
 live in `test-fixtures/serve.mjs` (its comments describe the markers and failure
 injection).
 

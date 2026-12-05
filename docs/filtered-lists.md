@@ -114,8 +114,9 @@ behaves the same everywhere.
 
 **Delete is bulk-only.** "Delete Selected" is the only way to delete a code, file or
 image: no per-row trash button, no edit-page delete. The store keeps the per-item
-work in one helper taking a `DbExecutor` (`closeActiveFile`, `closeActiveImage`,
-`deleteCodeRows` in `lib/code-stats-store.ts`), and the teacher-gated bulk action
+work in one helper taking a `DbExecutor` (`closeActiveFile` in `lib/file-store.ts`,
+`closeActiveImage` in `lib/image-store.ts`, `deleteCodeRows` in
+`lib/code-stats-store.ts`), and the teacher-gated bulk action
 loops it inside one transaction.
 
 **Two pools, no shared transaction.** Drizzle (`novedu_*`) and Mastra (`mastra_*`) use
