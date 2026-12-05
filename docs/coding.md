@@ -15,7 +15,7 @@ These must hold; each is explained below:
 
 - The key row and the code row are both re-verified on **every** request; together
   they are the security boundary (Keys & access).
-- Every rejected key gets the byte-identical opaque `401`, on both public routes,
+- Every unrecognised bearer gets the byte-identical opaque `401`, on both public routes,
   through the shared helpers in `lib/coding-http.ts` (Keys & access; The models route).
 - Key issuance is always attributed, and only behind a visible notice (Attribution).
 - The teacher's system prompt, the real model and the provider never leave the
@@ -165,13 +165,6 @@ the activity without generating a completion.
   load, no endpoint resolution, no token, no upstream fetch, no metering. The real
   model, provider and prompt therefore cannot leak through it.
 
-## Connection page
-
-`_coding/coding-connection.tsx` renders the base URL, the viewer's key, the model id,
-a ready-to-paste little-coder `models.json` snippet and a run command. Both the
-student page and the teacher detail use it. Besides the viewer's own key it receives
-only non-secret values from `lib/coding-connection.ts`.
-
 ## Testing
 
 - `e2e/api-gate.spec.ts` is the only coverage of these routes in CI's hermetic
@@ -187,8 +180,4 @@ only non-secret values from `lib/coding-connection.ts`.
 
 ## Not built
 
-There is no key revocation, no per-key rate limiting and no per-user quota. A quota
-would need its own write path: per-student-per-code numbers cannot be reconstructed
-from the usage tables, since `usage_by_code` has no user and `usage_by_user` has no
-code. A student CLI route for fetching a key would mint through the same
-`getOrCreateCodingKey`, so web and CLI would yield the same key.
+There is no key revocation and no per-key rate limiting.

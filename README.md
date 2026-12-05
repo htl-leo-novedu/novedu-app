@@ -480,11 +480,12 @@ teacher guide corpus + docs site ([`teacher-docs.md`](docs/teacher-docs.md)).
   `resourceId`, so every thread is grouped under it. A user↔chat link is written to
   `novedu_user_chats` **only** for activities that opt out of anonymity
   (`anonymous: false`); the default is module-specific (tutor/quiz default anonymous,
-  writing does not). See `docs/codes.md`. Three sanctioned exceptions record a user
+  writing does not). See `docs/codes.md`. Four sanctioned exceptions record a user
   beside a code, each behind an explicit on-page notice: a voluntary **report** always
   records the reporter (`docs/reports.md`), a **coding key** records its holder
-  (`docs/coding.md`), and a student's **saved quiz result**, stored only on their own
-  choice and read only by them (`docs/home.md`). Full mechanics —
+  (`docs/coding.md`), a student's **saved quiz result**, stored only on their own
+  choice and read only by them (`docs/home.md`), and a **Moodle hand-in target**, stored
+  only on the student's confirmed account link (`docs/moodle.md`). Full mechanics —
   the credential chain, the one shared pool, the privilege model — are in
   `docs/database.md`.
 - **Anonymity & metering** — usage is metered into two independent hourly tables that

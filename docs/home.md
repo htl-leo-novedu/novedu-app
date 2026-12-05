@@ -51,7 +51,8 @@ the page is a **Vienna-local** cut of them (`HOME_TIME_ZONE`,
   missing spring hour has no bucket.
 - **Coding hours of a day** are distinct local hours, so the two autumn 02:00
   buckets count as one there.
-- **Streaks**: the shown streak ends at the current week, but streak badges come
+- **Streaks**: the shown streak ends at the current week, or at last week while this
+  week has no active day yet. Streak badges come
   from the longest run in the whole history, so a break never takes one away.
 - **Day distance** is the difference of local calendar dates, not elapsed hours.
   Every "≥ n days" rule uses it.

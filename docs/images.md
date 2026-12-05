@@ -178,8 +178,8 @@ authenticated byte route, not from a public URL the optimizer could transform.
 ## Provisioning
 
 `IMAGE_STORAGE_ROOT` is the one setting; each Azure stage's value and its share are in
-`docs/azure-runtime-env.md`. Because the app never creates the root,
-`npm run images:init-root` (`scripts/lib/image-root.mjs`) provisions one explicitly
+`docs/azure-runtime-env.md`. `npm run images:init-root` (`scripts/init-image-root.mjs`,
+helper `scripts/lib/image-root.mjs`) provisions a root explicitly
 and idempotently, and refuses `/` and `/home`. Run it once per root before the app
 serves images from it. A broken root is logged at startup (`instrumentation.ts`, never
 fatal) and shows on the teacher-only `images` health probe (`checkImageStorage`,
@@ -197,7 +197,9 @@ this is a platform check the app cannot make for itself.
 
 The layers and the `@live` boundary are in `docs/testing.md`. The full lifecycle runs
 in `e2e/image-management.live.spec.ts` (`@live @live-db`) against a temporary root the
-harness provisions (`e2e/image-root.setup.ts`), including the shared-asset policy
+harness provisions (`e2e/image-root.setup.ts`); `assertServerImageRoot`
+(`e2e/image-root.utils.ts`) fails a spec when a reused dev server booted against a
+different root. The spec covers the shared-asset policy
 after code expiry and the malicious-SVG regression. `e2e/image-mount-smoke.live.spec.ts`
 (`@live @live-storage`) is a manual, opt-in smoke test against a real mounted Azure
 Files share (`IMAGE_SMOKE_ROOT`); it never runs in CI.
