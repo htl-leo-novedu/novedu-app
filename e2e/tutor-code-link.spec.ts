@@ -4,7 +4,8 @@ import { mintTutorCode } from "./code.utils";
 // An activity is reachable only through a teacher's code (`/<code>`). These specs
 // run as a STUDENT (project-default storage state).
 //
-// The client-side checks below need no infrastructure and run in CI. The
+// The checks below need no infrastructure and run in CI. The form's own
+// validation is a component test (tests/component/code-entry.browser.test.tsx). The
 // rejection RENDERING (unknown/expired/not-started → the right heading + the
 // window <time>) is covered by fast tests that need no database:
 //   - the page's consumption of checkCode → app/[code]/page.unit.test.tsx
@@ -21,17 +22,6 @@ test("the root URL shows the code entry form", async ({ page }) => {
   await expect(page.getByLabel("Code")).toBeVisible();
   // No chat composer.
   await expect(page.getByPlaceholder("Type a message...")).toHaveCount(0);
-});
-
-test("a malformed code in the entry form is rejected client-side", async ({ page }) => {
-  await page.goto("/");
-
-  await page.getByLabel("Code").fill("not a code");
-  await page.getByRole("button", { name: "Open", exact: true }).click();
-
-  await expect(page.getByText(/letters\/digits\/hyphens/)).toBeVisible();
-  // No navigation happened.
-  await expect(page).toHaveURL("/");
 });
 
 test("a malformed code in the URL is rejected without a database lookup", async ({ page }) => {

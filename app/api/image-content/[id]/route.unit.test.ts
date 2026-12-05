@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // The cookie-session byte route. Pins the gate order (session → id shape → active
@@ -194,18 +193,5 @@ describe("GET /api/image-content/<id> — response", () => {
     const res = await get(ID, { "if-none-match": '"some-other-id"' });
     expect(res.status).toBe(200);
     expect(mocks.openObject).toHaveBeenCalled();
-  });
-});
-
-// The route deliberately has NO proxy exclusion: it is a cookie-session route,
-// so a browser with no cookie is redirected to sign-in before it ever arrives.
-describe("the proxy matcher", () => {
-  it("does not exclude api/image-content", () => {
-    const matcher = readFileSync("proxy.ts", "utf8").match(/matcher:\s*\[([\s\S]*?)\]/)?.[1];
-    expect(matcher).toBeDefined();
-    // The sibling `api/images` exclusion is anchored, so it cannot widen to this
-    // route — and no exclusion of its own exists.
-    expect(matcher).toContain("api/images(?:/|$)");
-    expect(matcher).not.toContain("image-content");
   });
 });

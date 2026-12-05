@@ -461,9 +461,9 @@ The overall approach (layers, the `@live` boundary, the no-infra patterns) is in
   → 401 without a store call, a throwing session lookup → 503, malformed id →
   404 without a store call, closed/missing-object → 404, DB/adapter failure →
   503, the exact headers on 200 and on a 304 that only fires after the session
-  and row checks, and a source-text assertion that the proxy matcher carries no
-  `image-content` exclusion.
-- The hermetic `e2e/api-images.spec.ts` proves the bearer routes' 401/403 over
+  and row checks. `tests/unit/api-surface.test.ts` proves the proxy runs on
+  `/api/image-content/<id>` (no exclusion).
+- The hermetic `e2e/api-gate.spec.ts` proves the bearer routes' 401/403 over
   real HTTP and that the content route redirects a bare request to `/sign-in`
   (no proxy exemption).
 - `components/content-image.browser.test.tsx` and

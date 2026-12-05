@@ -528,8 +528,7 @@ from that row:
   ids `e2e-api-teacher` / `e2e-api-user`; `expired: true` backdates
   `expires_at`) and returns the raw token for use as a `Bearer` header — no
   cookie, no signing, since the bearer channel accepts the raw token directly.
-  `e2e/api-me.spec.ts`, `api-gate`, `api-codes`, `api-images`, and
-  `api-reports` stay in the **hermetic** tier despite this write — it only ever
+  `e2e/api-me.spec.ts` and `e2e/api-gate.spec.ts` stay in the **hermetic** tier despite this write — it only ever
   touches the auth tables, never the app's own — as do the cookie-free
   `e2e/sign-in.spec.ts`; the claim/approve/poll round trip in
   `e2e/device.spec.ts` is tagged `@live @live-db` instead, because it drives a

@@ -601,14 +601,13 @@ better-auth's own endpoints, there is no public API surface.
   statement names a `novedu_*` table and `content` is read only through the jsonb
   rebuild), and the pure mapping/collapse/cursor helpers have their own
   (`lib/conversation-export.unit.test.ts`).
-- **e2e:** `e2e/api-me.spec.ts`, `e2e/api-codes.spec.ts`, `e2e/api-images.spec.ts`
-  and `e2e/api-reports.spec.ts` exercise the routes over HTTP with an empty
-  cookie state, which also proves the proxy-matcher exclusions (a regression
-  turns the expected 401 into a sign-in redirect); `e2e/api-gate.spec.ts`
-  covers the two exclusions no per-feature spec owns — `/api/eval/{grade,judge,respond}`
-  and the public `/api/coding/v1/*` — table-driven, one row per route, so a
-  bearer route added without a gate spec is visible rather than silently
-  uncovered (add the row with the route); every spec here mints its token
+- **e2e:** `e2e/api-gate.spec.ts` sends a bare request and a non-teacher
+  token to every bearer route (plus the public `/api/coding/v1/*`) with an
+  empty cookie state, which also proves the proxy-matcher exclusions (a
+  regression turns the expected 401 into a sign-in redirect). It is
+  table-driven, one row per route: add the row with the route.
+  `e2e/api-me.spec.ts` covers the successful identity and the garbage and
+  expired tokens. Every spec here mints its token
   through `mintSessionToken` in the single `e2e/api-auth.utils.ts` helper — it
   upserts a `novedu_user` row and inserts a matching `novedu_session` row (an
   `expired: true` option backdates `expires_at` for the expiry cases) and
