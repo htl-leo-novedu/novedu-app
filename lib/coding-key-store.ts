@@ -24,8 +24,8 @@ import { reportStoreFailure } from "@/lib/store-failure";
 // the code row: `lookupCodingKey` resolves a bearer token to its `(code, userId)`
 // pair and the route re-runs `checkCode` on top, on EVERY request — so a closed
 // window or a deleted code kills all of the code's keys at once (docs/coding.md).
-// Issuance is always attributed to the requesting user (the second sanctioned
-// user↔code link, behind an explicit on-page notice — see lib/db/schema.ts), while
+// Issuance is always attributed to the requesting user (one of the four sanctioned
+// user↔code links, behind an explicit on-page notice — see lib/db/schema.ts), while
 // coding conversations themselves are never stored.
 //
 // Key VALUES are secrets: they are never logged, never put in an error message,
