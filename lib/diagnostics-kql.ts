@@ -11,16 +11,18 @@ import type { BinSize } from "@/lib/diagnostics-range";
 // `customDimensions`, …), not the workspace `App*` ones. Facts the queries rely on
 // (verified against live data; docs/diagnostics.md):
 //   - An upstream LLM call is a Next `fetch` span: `type =~ "HTTP"` (the exporter
-//     sends `Http`, so the match is case-insensitive), `name` =
-//     `POST …/chat/completions`, `target` = the full URL. Its `duration` ends when
-//     the response HEADERS arrive — the wait before streaming starts.
+//     sends `Http`, so the match is case-insensitive; the type filter keeps out the
+//     coding route's `InProc` span, whose name also ends in `chat/completions`),
+//     `name` = `POST …/chat/completions`, `target` = the full URL. Its `duration`
+//     ends when the response HEADERS arrive — the wait before streaming starts.
 //   - A `target` that is a bare host (no scheme) has no `parse_url` host, so the
 //     host falls back to the raw `target`.
 //   - A 503 carries `success == true`: outcomes come from `resultCode` only.
 //   - Telemetry is sampled: every count is `sum(itemCount)`, every percentile is
 //     weighted by it.
 //   - `recordError()` lands on a `dependencies` row with `target == "exception"`,
-//     its attributes in `customDimensions`.
+//     its attributes in `customDimensions` (`exceptions` holds none). It carries
+//     its own `operation_Id`, so a failed chat turn meets the LLM calls by time only.
 //   - Requests are nested; only top-level rows (`operation_ParentId ==
 //     operation_Id`) carry the concrete `POST /api/copilotkit/agent/<id>/run` name.
 //
