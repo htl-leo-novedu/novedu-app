@@ -93,5 +93,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   }
   if ("missing" in opened) return failure(404, "Not found");
 
+  // No Content-Length: Next.js strips it from route-handler responses, so the
+  // body goes out chunked.
   return new Response(opened.stream, { status: 200, headers: cacheHeaders });
 }
