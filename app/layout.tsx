@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AppChrome } from "@/components/app-chrome";
 import { EnvironmentRibbon } from "@/components/environment-ribbon";
+import { festiveThemeOn } from "@/components/festive/season";
 import { StatusBar } from "@/components/status-bar";
+import { todayLocal } from "@/lib/achievements/time";
 import { BRAND } from "@/lib/brand";
 import { THEME_SCRIPT } from "@/lib/theme";
 import { getTheme } from "@/lib/theme-server";
@@ -48,6 +50,8 @@ export default async function RootLayout({
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable}`}
       data-theme={theme}
+      // The Christmas theme (components/festive/README.md), from the date alone.
+      data-festive={festiveThemeOn(todayLocal(new Date()))}
       suppressHydrationWarning
     >
       <head>

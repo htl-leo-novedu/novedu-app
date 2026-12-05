@@ -14,6 +14,8 @@
    literal `flex-[var(…)]` in a doc once broke the dev CSS parse). Tests
    colocated under the three allowlisted directories are still scanned. */
 @import "tailwindcss" source(none);
+/* The Christmas theme, removable as one folder (components/festive/README.md). */
+@import "../components/festive/festive.css";
 @plugin "@tailwindcss/typography";
 
 @source "../app";
