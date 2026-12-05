@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { DataUnavailable } from "@/components/dashboard-ui";
+import { SantaHat } from "@/components/festive/decor";
 import { AwardIcon, StarIcon } from "@/components/icons";
 import { buttonVariants } from "@/components/ui/button";
 import type { Medal } from "@/lib/achievements/quiz";
@@ -107,14 +108,18 @@ function NudgeRow({ nudge, today, first }: { nudge: QuizNudge; today: LocalDate;
         !first && "border-foreground/10 border-t",
       )}
     >
-      <span
-        aria-hidden="true"
-        className={cn(
-          "grid size-10 place-items-center rounded-full [&_svg]:size-5",
-          MEDAL_DISC[nudge.medal ?? "none"],
-        )}
-      >
-        <Glyph />
+      <span className="relative">
+        <span
+          aria-hidden="true"
+          className={cn(
+            "grid size-10 place-items-center rounded-full [&_svg]:size-5",
+            MEDAL_DISC[nudge.medal ?? "none"],
+          )}
+        >
+          <Glyph />
+        </span>
+        {/* The festive theme dresses a gold medal for the season (components/festive/README.md). */}
+        {nudge.medal === "gold" ? <SantaHat className="-top-[18px] left-0 h-[30px] w-10" /> : null}
       </span>
       <div className="min-w-0">
         <div className="truncate font-medium leading-snug">{nudge.label}</div>

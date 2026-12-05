@@ -93,3 +93,7 @@ Every shortcut goes through `lib/keyboard-shortcuts.ts` — never a hand-rolled 
 - Biome sorts utility classes (`nursery.useSortedClasses`, applied by `npm run check:fix`) in `class`/`className` attributes and inside `cn`/`cva`/`clsx` calls.
 - `biome.json` enables `css.parser.tailwindDirectives` (Biome parses `@theme`/`@plugin`) and `css.parser.cssModules`.
 - Accessibility helper: use the built-in `sr-only`.
+
+## Festive theme
+
+The Christmas theme is decoration only and lives almost entirely in `components/festive/` — what it shows, its hooks outside the folder and how to remove it are in [its README](../components/festive/README.md). The root layout sets `<html data-festive>` from the date alone (a week before the first Sunday of Advent to 6 January); festive pieces show only through the `christmas:` variant from `components/festive/festive.css`, which combines with `dark:` and never touches the colour theme.

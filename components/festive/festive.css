@@ -1,0 +1,148 @@
+/* The Christmas theme (README.md in this folder). Imported once from
+   app/globals.css; everything here applies only under
+   `<html data-festive="christmas">`, which the root layout sets from the date
+   (season.ts, `festiveThemeOn`). Design by Melanie Bauer (PR #256).
+   Independent of `dark:` — the two combine (`dark:christmas:…`) where a festive
+   colour needs its own dark step. */
+@custom-variant christmas (&:where([data-festive="christmas"], [data-festive="christmas"] *));
+
+/* Festive colours: the berry red of the hat and the holly, the tree's two pine
+   greens and trunk, the cookie-brown XP fill, the ornaments' snow white. Used
+   only by `christmas:` surfaces — never for status or emphasis. */
+:root {
+  --festive-berry: #b4232c;
+  --festive-pine: #1d6b40;
+  --festive-pine-deep: #134d2d;
+  --festive-trunk: #7a4a24;
+  --festive-cookie: #a4622a;
+  --festive-snow: #ffffff;
+}
+
+/* Lifted off the dark card so the tree, the berries and the cookie fill keep
+   their shape on near-black. */
+:root.dark {
+  --festive-berry: #d0444c;
+  --festive-pine: #3a9a62;
+  --festive-pine-deep: #267a49;
+  --festive-trunk: #a8703f;
+  --festive-cookie: #d39050;
+  --festive-snow: #e8eef5;
+}
+
+@theme inline {
+  --color-festive-berry: var(--festive-berry);
+  --color-festive-pine: var(--festive-pine);
+  --color-festive-pine-deep: var(--festive-pine-deep);
+  --color-festive-trunk: var(--festive-trunk);
+  --color-festive-cookie: var(--festive-cookie);
+  --color-festive-snow: var(--festive-snow);
+}
+
+/* The festive status bar's decoration (decor.tsx). Both
+   layers sit behind the bar's controls and never take a click. */
+@layer components {
+  /* Falling snow: two offset dot lattices on a layer one tile taller than the
+     bar, shifted down by exactly one tile per loop, so the loop is seamless.
+     Only `transform` animates. The bar's text stays crisp on top: the flakes
+     are 1–1.5px at low opacity, well under the white ink's contrast. */
+  .festive-snow {
+    position: absolute;
+    inset: -48px 0 0;
+    background-image:
+      radial-gradient(circle, rgb(255 255 255 / 0.55) 0 1.2px, transparent 1.7px),
+      radial-gradient(circle, rgb(255 255 255 / 0.35) 0 0.9px, transparent 1.4px);
+    background-size:
+      72px 48px,
+      46px 48px;
+    background-position:
+      10px 6px,
+      33px 30px;
+    animation: festive-snowfall 9s linear infinite;
+    will-change: transform;
+  }
+  @keyframes festive-snowfall {
+    from {
+      transform: translateY(0);
+    }
+    to {
+      transform: translateY(48px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .festive-snow {
+      animation: none;
+    }
+  }
+
+  /* The code field's garland (app/code-entry.tsx, Garland in decor.tsx): under the Christmas theme
+     the wrapper shows a 4px ring of crossed pine needles around the pill — the
+     field's own border turns transparent, so the garland IS the border. Two
+     needle directions in two greens, clipped by the pill's radius. */
+  [data-festive="christmas"] .festive-garland {
+    padding: 4px;
+    border-radius: 9999px;
+    background-color: var(--festive-pine-deep);
+    background-image:
+      repeating-linear-gradient(
+        62deg,
+        transparent 0 2px,
+        var(--festive-pine) 2px 3.4px,
+        transparent 3.4px 5px
+      ),
+      repeating-linear-gradient(
+        -62deg,
+        transparent 0 2.5px,
+        color-mix(in oklab, var(--festive-pine) 70%, white) 2.5px 3.5px,
+        transparent 3.5px 6px
+      );
+  }
+
+  /* A string of lights along the bar's bottom edge: a thin wire and a bulb
+     every 24px (red, gold, green, blue). Each bulb carries its own small glow,
+     the light a real bulb casts. Static. */
+  .festive-lights {
+    position: absolute;
+    inset: auto 0 0;
+    height: 9px;
+    background-image:
+      radial-gradient(ellipse 3px 4px at 12px 5px, #ff5a5f 90%, transparent),
+      radial-gradient(ellipse 3px 4px at 36px 5px, #ffc94a 90%, transparent),
+      radial-gradient(ellipse 3px 4px at 60px 5px, #4fd37f 90%, transparent),
+      radial-gradient(ellipse 3px 4px at 84px 5px, #6cb6ff 90%, transparent),
+      radial-gradient(circle 7px at 12px 5px, rgb(255 90 95 / 0.35), transparent),
+      radial-gradient(circle 7px at 36px 5px, rgb(255 201 74 / 0.35), transparent),
+      radial-gradient(circle 7px at 60px 5px, rgb(79 211 127 / 0.35), transparent),
+      radial-gradient(circle 7px at 84px 5px, rgb(108 182 255 / 0.35), transparent),
+      linear-gradient(rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.22));
+    background-size:
+      96px 9px,
+      96px 9px,
+      96px 9px,
+      96px 9px,
+      96px 9px,
+      96px 9px,
+      96px 9px,
+      96px 9px,
+      100% 1px;
+    background-repeat: repeat-x;
+    background-position:
+      0 0,
+      0 0,
+      0 0,
+      0 0,
+      0 0,
+      0 0,
+      0 0,
+      0 0,
+      0 1px;
+  }
+}
+
+/* The start page's XP bar fills cookie brown (app/_home/progress-section.tsx,
+   no hook there). In `utilities`, the fill's own `bg-brand-deep` layer, so the
+   more specific selector wins. */
+@layer utilities {
+  [data-festive="christmas"] [role="progressbar"][aria-label="XP toward the next level"] > div {
+    background-color: var(--festive-cookie);
+  }
+}
