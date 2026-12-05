@@ -16,6 +16,7 @@ These must hold; each is explained below:
   tables).
 - Ids and counts only: the exporter never reads span `input`/`output` (The
   observability exporter).
+- Usage rows are never deleted, not even with their code (The two tables).
 - `lib/usage-store.ts` is the only access, never throws, and writes off the response
   path (The write seam).
 
