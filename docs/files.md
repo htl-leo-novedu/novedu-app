@@ -82,11 +82,10 @@ transitions). Rules on top of that:
 - Files are never garbage-collected. The history also feeds the teacher Iterator
   badge (`lib/achievements/catalog.ts`, read through `lib/teacher-facts-store.ts` and
   `loadWriterVersions`).
-- No foreign keys, as for every `novedu_*` table (`docs/database.md`).
+- `novedu_files` has no foreign keys; `created_by` and `closed_by` join by value
+  (`docs/database.md`).
 - **"Owner" means the last writer**: the list's owner is the active version's
   `created_by`, so saving someone else's file makes you its owner.
 - Names are flat today (`FILE_NAME_PATTERN`, `lib/file-name.ts`). The catch-all edit
   route (`app/files/edit/[...name]`) and the wide `name` column are kept ready for
   `/`-separated folder names.
-- The list filters in the database through URL search params
-  (`docs/filtered-lists.md`).

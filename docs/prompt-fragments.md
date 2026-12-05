@@ -77,7 +77,7 @@ it at the document root.
 
 Severity: an undeclared variable, a declared library or text file no marker uses, and
 a futile `default` on a required property are **warnings**; every other finding is an
-error. `lib/prompt-fragments/errors.ts` lists every code with its meaning.
+error. `lib/prompt-fragments/errors.ts` lists every code.
 
 A fragment's `version` and its `classification` block validate but drive nothing. No
 versioning or override semantics exist.
@@ -118,7 +118,7 @@ into an error.
   path) pass `false`: chat start, quiz grading and the per-request coding proxy need
   only the finished prompt. Any fetch, placement or render failure is a hard
   `{ ok: false }`.
-- **Authoring validators** (share time, the validate page and API, the CLI) pass
+- **Authoring validators** (file save, code create, the eval target check, the CLI) pass
   `true`, so a broken fragment anywhere in a referenced library is caught before the
   first student opens the activity.
 

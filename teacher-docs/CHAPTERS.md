@@ -54,12 +54,12 @@ _Turning an activity into a code and handing it to a class._
 | # | Chapter | Where to look (hints) |
 | --- | --- | --- |
 | 01 | Creating a shared code | `docs/codes.md` (rules), `app/codes/code-form.tsx` + `app/codes/**` (the form and list as teachers see them), `cli/README.md` (`codes create`) |
-| 02 | Viewing code usage | `docs/dashboard.md` (behavior), `docs/codes.md`, `app/codes/[code]/**` (the stats page) |
+| 02 | Viewing code usage | `docs/dashboard.md` (behavior), `app/usage/**` (panels, labels, cost cards), `docs/codes.md`, `app/codes/[code]/**` (the stats page) |
 | 03 | Time-limiting a code | `docs/codes.md` (window), `app/code-error.tsx` (what students see outside it), `cli/README.md` (`--start`/`--end`) |
 | 04 | Anonymous vs. per-user | `docs/codes.md` (anonymity), `docs/writing.md` (writing default), `docs/home.md` (saved quiz results), `app/[code]/_quiz/save-result.tsx` (the Finish-page wording) |
 | 05 | Deleting a code | `docs/codes.md`, `lib/code-stats-store.ts` (`deleteCodesAndData`: what a delete removes), `docs/usage-metering.md` (token usage outlives its code) |
 | 06 | Connecting a coding activity to an outside tool | `docs/coding.md` (rules), `app/[code]/_coding/coding-connection.tsx` + `lib/coding-connection.ts` (the connection block), `app/[code]/render-coding.tsx` (the notice), `app/[code]/_coding/coding-detail.tsx` + `app/[code]/_coding/mint-key-button.tsx` (the teacher's keys), `lib/coding-key-store.ts` (stable key, no revocation), `activities/coding/README.md` |
-| 07 | Student reports | `docs/reports.md` (behavior), `docs/codes.md` (anonymity) |
+| 07 | Student reports | `docs/reports.md` (behavior), `app/reports/**` (the inbox), `components/report-button.tsx` (the notice and form), `lib/report-types.ts` (reactions, limits), `docs/codes.md` (anonymity) |
 | 08 | Many activities at once: the activity registry | `docs/registry.md` (format + sync semantics), `lib/registry-schema.ts` (the fields), `cli/src/sync.ts` + `cli/src/commands/codes.ts` (the sync report and lock file), `cli/README.md` (`codes sync`) |
 | 09 | Your start page | `docs/home.md` (the *Teacher dashboard* section), `app/_home/**` (what the page shows), `lib/achievements/teacher.ts` + `lib/achievements/catalog.ts` (counters, thresholds, teacher badges) |
 | 10 | Exporting a code's conversations | `docs/api.md` (the conversation export route), `docs/codes.md` (*Stats, transcripts & export*), `cli/README.md` (`codes export`) |

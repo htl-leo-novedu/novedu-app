@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// loadWriting resolves the document-level fragment block and prepends the assembled
-// fragments AHEAD of the teacher's `instructions`. Hermetic: the app-hosted seam is
+// loadWriting resolves the document-level fragment block and renders the inline
+// `{{fragment}}` markers in the teacher's `instructions` in place. Hermetic: the app-hosted seam is
 // mocked to serve fixture YAML from an in-process map.
 
 const state = vi.hoisted(() => ({ bodies: {} as Record<string, string> }));

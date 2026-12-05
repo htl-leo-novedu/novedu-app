@@ -18,7 +18,7 @@ Four modules share one generic "codes" pipeline (access, storage, attribution):
 - **writing** — a split-screen Markdown editor where an AI assistant gives feedback (it can *read* the draft but never edit it) and the student saves their text.
 - **coding** — an OpenAI-compatible Chat Completions endpoint an external coding agent (e.g. little-coder) points at; each student mints a personal API key on the code's page and uses it as the bearer key, and the teacher's system prompt + model are injected server-side.
 
-All four kinds share **prompt fragments** — reusable, parameterized system-prompt pieces (persona, safety, ground rules) assembled from **fragment libraries**. Written once, they are pulled into any activity and prepended to its instructions (for a quiz, to both the grader and the discussion chat). See [`docs/prompt-fragments.md`](docs/prompt-fragments.md).
+All four kinds share **prompt fragments** — reusable, parameterized system-prompt pieces (persona, safety, ground rules) assembled from **fragment libraries**. Written once, they are placed inline in any activity's instructions (for a quiz, the preamble reaches both the grader and the discussion chat). See [`docs/prompt-fragments.md`](docs/prompt-fragments.md).
 
 Students can voluntarily **report** an AI interaction — a chat or a graded quiz answer — with a reaction and an optional note; teachers triage the reports in the `/reports` inbox or via the CLI. See [`docs/reports.md`](docs/reports.md).
 

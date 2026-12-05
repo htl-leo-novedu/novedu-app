@@ -8,8 +8,7 @@ Read before touching: `app/usage/**`, `lib/usage-stats-store.ts`, `lib/usage-ran
 `lib/usage-cost.ts` + `lib/usage-cost-lookup.ts` (the two cost cards),
 the shared chart building blocks in `components/charts/**` and
 `components/dashboard-{ui,skeletons}.tsx` (also used by the LLM diagnostics page,
-`docs/diagnostics.md`), the `--chart-*` tokens in `app/globals.css`, and the
-`/usage` entry in `components/nav-menu.tsx`.
+`docs/diagnostics.md`), and the `--chart-*` tokens in `app/globals.css`.
 
 ## What it shows
 
@@ -35,7 +34,7 @@ and `lib/usage-range.ts` builds UTC windows, buckets and labels.
 
 Only **hourly** buckets (the 24h range) are relabelled in the **viewer's time zone**,
 in the browser, by `app/usage/local-hour.tsx`, from the bucket's ISO key. The server
-is never told the zone. A whole UTC hour is a whole local hour, so boundaries and
+is never told the zone. For whole-hour offsets a UTC hour is a whole local hour, so boundaries and
 labels still line up. **Day and month** buckets keep UTC labels: a UTC day is not a
 local day, and relabelling it would misdate the hours around midnight. Showing local
 days would need the viewer's zone on the server, bucketing in that zone in SQL.
@@ -122,7 +121,8 @@ there is no generic chart abstraction.
 
 The code, model and provider pies show the top 9 plus "Other". Only the first 8 hues
 are CVD-validated and a 10-slice pie is at the readability limit. The 9 is passed to
-`foldTopN` at each call site in `lib/usage-stats-store.ts`, so change all three if a
+`foldTopN` at each call site in `lib/usage-stats-store.ts` and is its default in
+`lib/usage-range.ts`, so change all four if a
 ranked bar or a top 8 is preferred later. The bar chart's table and the pies'
 legends keep the two sub-3:1 hues legible.
 

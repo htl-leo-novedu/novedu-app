@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// loadCoding resolves the document-level fragment block and prepends the assembled
-// fragments AHEAD of the teacher's `instructions` — the proxy then folds that ONE
+// loadCoding resolves the document-level fragment block and renders the inline
+// `{{fragment}}` markers in the teacher's `instructions` in place — the proxy then folds that ONE
 // finished string into each completion request (no route change). Hermetic: the
 // app-hosted seam is mocked to serve fixture YAML from an in-process map.
 

@@ -128,7 +128,7 @@ export async function loadTeacherUsage(teacherId: string): Promise<CodeDay[] | u
 /**
  * The conversations statement: threads of the teacher's codes with a user
  * message in the window — the `EXISTS` shape of `getDashboardKpis`
- * (docs/dashboard.md), restricted by code. Exported for its shape test.
+ * (lib/usage-stats-store.ts), restricted by code. Exported for its shape test.
  */
 export function conversationsStatement(teacherId: string, start: Date): SQL {
   return sql`

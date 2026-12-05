@@ -49,6 +49,8 @@ export type ErrorCode =
   | "TEXT_FILE_RANGE_OUT_OF_BOUNDS"
   // A fetched text file exceeds the 200 KB cap (fail closed — carries the alias + URL).
   | "TEXT_FILE_TOO_LARGE"
+  // The final render threw although the checks passed (fail-closed backstop; a bug,
+  // e.g. a text file the checker passed but nobody prefetched).
   | "ASSEMBLY_ERROR"
   // A fragment's `content` template failed to compile or strict-render against its
   // own declared `input_schema` — a Handlebars syntax error or a reference to a

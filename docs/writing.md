@@ -98,14 +98,15 @@ server action:
 There is **no autosave**. The client warns on leaving with unsaved changes.
 
 **Lifecycle.** Saved texts are not garbage-collected; a row lives until the student
-overwrites it or the code is deleted. There are no foreign keys between app tables
-(`docs/database.md`), so `deleteCodeRows` (`lib/code-stats-store.ts`) must drop a
+overwrites it or the code is deleted. `novedu_writing_submissions` has no foreign key to
+the code (relationships are by value, `docs/database.md`), so `deleteCodeRows` (`lib/code-stats-store.ts`) must drop a
 code's submissions explicitly. It does, inside the one code-delete transaction, so
-single and bulk delete both clean up.
+the list's bulk delete, the only delete path, cleans up.
 
 **Teacher dashboard.** `writersOfTeacherStatement` (`lib/writing-store.ts`) feeds the
-teacher facts store's count of identified students (`docs/home.md`). Only counts leave
-that statement, never a user id or text.
+teacher facts store's count of identified students (`docs/home.md`). The statement yields
+`(user_id, code, last save)`; the facts store only counts and dates them, and no text
+is read.
 
 ## The read-only assistant
 
