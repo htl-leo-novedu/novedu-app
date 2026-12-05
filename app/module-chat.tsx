@@ -109,6 +109,9 @@ export function ModuleChat({
           agentId={agentId}
           labels={labels}
           chatView={chatView}
+          // No `reasoningMessage` override on purpose: the default already renders
+          // a teacher's reasoning block small and muted. It renders through
+          // CopilotKit's own Streamdown, so math inside reasoning is not typeset.
           messageView={{
             assistantMessage: { markdownRenderer: MarkdownRenderer },
             cursor: GenerationCursor,
@@ -118,6 +121,8 @@ export function ModuleChat({
       </div>
     </>
   );
+  // A bare fragment: the provider emits no DOM either, so a module that needs a
+  // layout around children + chat wraps <ModuleChat> in its own container.
   const body = (
     <>
       {children}

@@ -12,8 +12,9 @@ import type { ExampleQuestion } from "@/lib/tutors";
 //
 // This override works against CopilotKit internals (it reaches into the view's
 // gating flags and the welcome-message slot), so it is fragile across upgrades.
-// Pinned to @copilotkit/react-core 1.69.2 — re-verify the flag names and the
-// welcomeScreen slot shape when bumping the package.
+// Last verified against @copilotkit/react-core 1.79.0. Re-verify the flag names
+// (`hasExplicitThreadId`, `isConnecting`) and the welcomeScreen slot shape when
+// bumping the package.
 
 export function useTutorWelcomeView({
   description,
