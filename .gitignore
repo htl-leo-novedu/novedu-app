@@ -74,3 +74,6 @@ __pycache__/
 # Impeccable design workspace (local briefs, mocks, review captures). The durable
 # results are DESIGN.md and PRODUCT.md at the repo root.
 .impeccable/
+
+# youth protection cases that show ways around the check (kept local on purpose)
+/youth-protection/cases.local/
