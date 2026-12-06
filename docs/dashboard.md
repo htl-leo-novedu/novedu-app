@@ -13,8 +13,8 @@ the shared chart building blocks in `components/charts/**` and
 ## What it shows
 
 A token-over-time bar chart with a table of the same buckets (newest first), pies by
-module, code, model and LLM provider, two KPIs (chats, quiz answers graded) and two
-cost cards. Each section's file says what it renders.
+module, code, model and LLM provider, two KPIs (chats, quiz answers graded), two
+cost cards and the youth protection card. Each section's file says what it renders.
 
 - One **time filter** (`Last 24 hours / 7 days / 30 days / 365 days`, the `?range=`
   search param) governs **every** panel, KPIs included. `page.tsx` snaps one `now`
@@ -26,6 +26,20 @@ cost cards. Each section's file says what it renders.
   The `/api/eval/*` routes meter it under that sentinel code, which has no
   `novedu_codes` row (so it shows by its raw code) and cannot collide with a minted
   10-character code (`docs/cli-eval.md`).
+
+## Youth protection
+
+The card (`app/usage/youth-protection-section.tsx`) shows the range's answered
+checks, their input tokens and a cost estimate, across all codes. It reads only the
+`yp_*` columns, so every other panel describes chat tokens alone, and its cost is
+never added to the cost cards.
+
+- The price is one constant in that file, OpenAI's list price for the Decisions API
+  ($0.10 per 1M input tokens, output free). The model has no price list the
+  OpenRouter lookup could match, so this is the one fixed price on the page; change
+  the constant when the price changes.
+- With no checks in the range it says so, or, while the check is off on the server,
+  that it is off.
 
 ## Time model
 

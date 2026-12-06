@@ -14,6 +14,7 @@ import { KpiSection } from "./kpi-section";
 import { ModelsSection } from "./models-section";
 import { RangeTabs } from "./range-tabs";
 import { TokenSection } from "./token-section";
+import { YouthProtectionSection, YP_TITLE } from "./youth-protection-section";
 
 // Teacher-only usage dashboard (docs/dashboard.md). The shell + range tabs render
 // immediately; each data section is its own async server component behind a
@@ -66,6 +67,10 @@ export default async function UsagePage({
             <CostSection range={range} now={now} />
           </Suspense>
         </div>
+        {/* Youth protection: its own row, apart from the chat panels above. */}
+        <Suspense key={`yp-${range}`} fallback={<ChartSkeleton title={YP_TITLE} />}>
+          <YouthProtectionSection range={range} now={now} />
+        </Suspense>
       </PageBody>
     </Main>
   );

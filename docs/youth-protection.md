@@ -216,7 +216,10 @@ may echo the student's text.
 
 The Decisions call is a `fetch` span like the LLM calls, but its path ends in
 `/decisions`, so the diagnostics LLM tables, which match `/chat/completions`, leave it
-out. Screening tokens are not metered in `usage_by_code` or `usage_by_user`.
+out. Each answered check is metered on its code's `usage_by_code` bucket, one check
+plus the answer's input tokens, beside the chat tokens and never in them
+(`docs/usage-metering.md`, "Youth protection checks"); the usage dashboard shows
+them in their own card (`docs/dashboard.md`).
 
 ## Known limits
 

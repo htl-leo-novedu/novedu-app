@@ -7,6 +7,7 @@ import {
   getTokensByProvider,
   getTokenTimeSeries,
   getUsageBreakdown,
+  getYouthProtectionUsage,
 } from "@/lib/usage-stats-store";
 import { seedCode, seedMessage, seedThread } from "@/tests/db-fixtures";
 import { setupTestDb } from "@/tests/test-db";
@@ -25,14 +26,17 @@ type Row = {
   inputCached?: number;
   output?: number;
   quizAnswers?: number;
+  ypChecks?: number;
+  ypInputTokens?: number;
 };
 
 /** One `novedu_usage_by_code` bucket; defaults to a tutor code an hour before NOW. */
 async function usage(r: Row) {
   await db.query(
     `INSERT INTO novedu_usage_by_code
-       (code, hour, module, provider, model, input_tokens_new, input_tokens_cached, output_tokens, quiz_answers)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+       (code, hour, module, provider, model, input_tokens_new, input_tokens_cached, output_tokens, quiz_answers,
+        yp_checks, yp_input_tokens)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
     [
       r.code ?? "c1",
       r.hour ?? "2026-07-04T13:00:00Z",
@@ -43,6 +47,8 @@ async function usage(r: Row) {
       r.inputCached ?? 0,
       r.output ?? 0,
       r.quizAnswers ?? 0,
+      r.ypChecks ?? 0,
+      r.ypInputTokens ?? 0,
     ],
   );
 }
@@ -60,6 +66,7 @@ const reads = {
   getModelTokensForProvider: () =>
     getModelTokensForProvider({ range: "30d", now: NOW, provider: "SCCH" }),
   getDashboardKpis: () => getDashboardKpis({ range: "24h", now: NOW }),
+  getYouthProtectionUsage: () => getYouthProtectionUsage({ range: "24h", now: NOW }),
 };
 
 it.each(Object.entries(reads))(
@@ -229,6 +236,31 @@ describe("getDashboardKpis", () => {
     await expect(getDashboardKpis({ range: "24h", now: NOW })).resolves.toEqual({
       chats: 0,
       quizAnswers: 0,
+    });
+  });
+});
+
+describe("getYouthProtectionUsage", () => {
+  it("sums checks and input tokens of every code in the window", async () => {
+    await usage({ code: "c1", ypChecks: 2, ypInputTokens: 19_000, inputNew: 500 });
+    await usage({
+      code: "q1",
+      module: "quiz",
+      hour: "2026-07-04T10:00:00Z",
+      ypChecks: 1,
+      ypInputTokens: 9_500,
+    });
+    await usage({ code: "c1", hour: "2026-07-03T13:00:00Z", ypChecks: 9, ypInputTokens: 99_000 }); // outside 24h
+    expect(await getYouthProtectionUsage({ range: "24h", now: NOW })).toEqual({
+      checks: 3,
+      inputTokens: 28_500,
+    });
+  });
+
+  it("is zero for a window without checks", async () => {
+    expect(await getYouthProtectionUsage({ range: "7d", now: NOW })).toEqual({
+      checks: 0,
+      inputTokens: 0,
     });
   });
 });

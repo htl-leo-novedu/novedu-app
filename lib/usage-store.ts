@@ -19,7 +19,10 @@ import { reportStoreFailure } from "@/lib/store-failure";
 //
 // SERVER-ONLY: uses the database. Never import from client components.
 
-/** The nine metric deltas; any omitted field defaults to 0 (a no-op increment). */
+/**
+ * The metric deltas; any omitted field defaults to 0 (a no-op increment). The two
+ * `yp*` youth protection deltas exist on `usage_by_code` only.
+ */
 interface UsageDeltas {
   inputTokensNew?: number;
   inputTokensCached?: number;
@@ -30,6 +33,8 @@ interface UsageDeltas {
   writingSaves?: number;
   codingRequests?: number;
   boardDrawings?: number;
+  ypChecks?: number;
+  ypInputTokens?: number;
 }
 
 /**
@@ -91,6 +96,8 @@ async function bumpByCode(
       writingSaves: d.writingSaves ?? 0,
       codingRequests: d.codingRequests ?? 0,
       boardDrawings: d.boardDrawings ?? 0,
+      ypChecks: d.ypChecks ?? 0,
+      ypInputTokens: d.ypInputTokens ?? 0,
     })
     .onConflictDoUpdate({
       target: [usageByCode.code, usageByCode.hour],
@@ -104,6 +111,8 @@ async function bumpByCode(
         writingSaves: sql`${usageByCode.writingSaves} + excluded.writing_saves`,
         codingRequests: sql`${usageByCode.codingRequests} + excluded.coding_requests`,
         boardDrawings: sql`${usageByCode.boardDrawings} + excluded.board_drawings`,
+        ypChecks: sql`${usageByCode.ypChecks} + excluded.yp_checks`,
+        ypInputTokens: sql`${usageByCode.ypInputTokens} + excluded.yp_input_tokens`,
         provider: sql`COALESCE(${usageByCode.provider}, excluded.provider)`,
         model: sql`COALESCE(${usageByCode.model}, excluded.model)`,
       },
@@ -266,5 +275,27 @@ export function recordWritingSave(input: { code: string; userId: string }): Prom
     new Date(),
     { writingSaves: 1 },
     "recordWritingSave",
+  );
+}
+
+/**
+ * One answered youth protection check and its Decisions input tokens
+ * (docs/youth-protection.md), on `usage_by_code` only: no user, and no
+ * provider/model, which describe the bucket's chat LLM. Never throws.
+ */
+export function recordYouthProtectionCheck(input: {
+  code: string;
+  module: string;
+  inputTokens: number;
+  /** Selects the hour bucket; defaults to now. */
+  at?: Date;
+}): Promise<void> {
+  return record(
+    input.code,
+    input.module,
+    undefined,
+    input.at ?? new Date(),
+    { ypChecks: 1, ypInputTokens: input.inputTokens },
+    "recordYouthProtectionCheck",
   );
 }

@@ -2,6 +2,7 @@ import type { TokenCredential } from "@azure/identity";
 import { z } from "zod";
 import { buildYouthProtectionCredential } from "@/lib/azure-credential";
 import { emitEvent, recordError } from "@/lib/telemetry";
+import { recordYouthProtectionCheck } from "@/lib/usage-store";
 import { type YouthProtectionConfig, youthProtectionConfig } from "@/lib/youth-protection/config";
 import { recordHit, type YouthProtectionHit } from "@/lib/youth-protection/hits-store";
 import { loadRules } from "@/lib/youth-protection/load";
@@ -44,7 +45,9 @@ import {
 // exist once per bundle and the start page could miss what a route recorded.
 //
 // A message on which a rule fired is handed to the hits store (`recordHit`), the only
-// place its text is kept; telemetry stays content-free.
+// place its text is kept; telemetry stays content-free. Every answered check with a
+// code is metered (`recordUsage`): one check and its input tokens on the code's
+// usage bucket (docs/usage-metering.md).
 //
 // SERVER-ONLY: handles an Azure credential.
 
@@ -71,7 +74,7 @@ export interface ScreenInput {
   /** The assistant's previous answer (the quiz question for a quiz answer). */
   previous?: string;
   surface: Surface;
-  /** The activity's code, kept with a hit for context (never a user id). */
+  /** The activity's code, kept with a hit and metered with the check (never a user id). */
   code?: string;
 }
 
@@ -108,12 +111,24 @@ export interface ScreenerDeps {
   timeoutMs?: number;
   /** Keeps a message on which a rule fired (lib/youth-protection/hits-store.ts). */
   recordHit?: (hit: YouthProtectionHit) => Promise<void>;
+  /** Meters one answered check (lib/usage-store.ts). */
+  recordUsage?: (usage: { code: string; module: string; inputTokens: number }) => Promise<void>;
 }
+
+/** The usage module a surface's checks are metered under. */
+const MODULE_OF: Record<Surface, string> = {
+  tutor: "tutor",
+  writing: "writing",
+  quiz: "quiz",
+  quiz_discussion: "quiz",
+  coding: "coding",
+};
 
 const AnswersSchema = z.object({
   answers: z.array(
     z.object({ type: z.string(), name: z.string(), probability: z.number().optional() }),
   ),
+  usage: z.object({ input_tokens: z.number().int().nonnegative() }).partial().optional(),
 });
 
 class Failure extends Error {
@@ -279,7 +294,16 @@ export function createScreener(deps: ScreenerDeps): Screener {
     if (unanswered) throw new Failure("malformed");
     const result = verdict(rules, { probabilities, refusals }, input.surface, mode);
     keepHit(input, result, probabilities);
+    meter(input, parsed.data.usage?.input_tokens ?? 0);
     return result;
+  }
+
+  /** Meters an answered check on its code's usage bucket, without waiting for it. */
+  function meter(input: ScreenInput, inputTokens: number) {
+    if (!deps.recordUsage || !input.code) return;
+    void deps
+      .recordUsage({ code: input.code, module: MODULE_OF[input.surface], inputTokens })
+      .catch(() => undefined);
   }
 
   /** Hands a message on which a rule fired to the hits store, without waiting for it. */
@@ -395,6 +419,7 @@ function buildDefault(): Screener {
         ? buildYouthProtectionCredential(config.servicePrincipal)
         : undefined,
     recordHit,
+    recordUsage: recordYouthProtectionCheck,
   });
 }
 
