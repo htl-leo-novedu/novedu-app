@@ -206,6 +206,9 @@ restricts, never grants (`lib/student-mode.ts` explains the design).
   `requireTeacherUserId()`) in `lib/student-mode.ts`. Never use
   `session.user.isTeacher` or `requireTeacher()` directly: they ignore the mode.
   `tests/unit/teacher-gate.test.ts` confines both to an allow-list of files.
+- Every server action is a public endpoint. `tests/unit/server-action-gates.test.ts`
+  lists each export of a `"use server"` module with the gate it must call; a new
+  action lands with its row.
 - Every export except the raw cookie read `isStudentMode` delegates to
   `teacherViewForSession`, so the rule ("real teacher AND not simulating") has exactly
   one definition.
