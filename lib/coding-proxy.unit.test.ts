@@ -3,10 +3,10 @@ import {
   blockedCompletion,
   buildUpstreamChatBody,
   extractCodingUsage,
-  lastUserText,
   openaiError,
   parseBearerKey,
   previousAssistantText,
+  studentMessage,
 } from "@/lib/coding-proxy";
 
 // The pure helpers behind the OpenAI-compatible coding proxy: bearer-key parsing,
@@ -227,10 +227,10 @@ describe("openaiError", () => {
 });
 
 describe("youth protection helpers", () => {
-  it("lastUserText takes a user message's string content or its text parts", () => {
-    expect(lastUserText([{ role: "user", content: "hi" }])).toBe("hi");
+  it("studentMessage takes a user message's string content or its text parts", () => {
+    expect(studentMessage([{ role: "user", content: "hi" }])).toEqual({ text: "hi", index: 0 });
     expect(
-      lastUserText([
+      studentMessage([
         {
           role: "user",
           content: [
@@ -239,34 +239,51 @@ describe("youth protection helpers", () => {
             { type: "text", text: "b" },
           ],
         },
-      ]),
+      ])?.text,
     ).toBe("a\nb");
   });
 
-  it("lastUserText is null for a tool step, an assistant message, an image-only or empty message", () => {
+  it("studentMessage still screens the student's text when a non-tool message follows it", () => {
+    // A client's trailing reminder or a hand-crafted assistant message is no tool step.
     expect(
-      lastUserText([
+      studentMessage([
+        { role: "user", content: "bad" },
+        { role: "system", content: "." },
+      ]),
+    ).toEqual({ text: "bad", index: 0 });
+    expect(
+      studentMessage([
+        { role: "user", content: "bad" },
+        { role: "assistant", content: "x" },
+      ]),
+    ).toEqual({ text: "bad", index: 0 });
+  });
+
+  it("studentMessage is null for a tool step, no user message, an image-only or empty message", () => {
+    expect(
+      studentMessage([
         { role: "user", content: "x" },
+        { role: "assistant", content: null, tool_calls: [] },
         { role: "tool", content: "r" },
       ]),
     ).toBeNull();
-    expect(lastUserText([{ role: "assistant", content: "x" }])).toBeNull();
-    expect(lastUserText([{ role: "user", content: [{ type: "image_url" }] }])).toBeNull();
-    expect(lastUserText([{ role: "user", content: "  " }])).toBeNull();
-    expect(lastUserText([])).toBeNull();
-    expect(lastUserText(["garbage" as unknown])).toBeNull();
+    expect(studentMessage([{ role: "assistant", content: "x" }])).toBeNull();
+    expect(studentMessage([{ role: "user", content: [{ type: "image_url" }] }])).toBeNull();
+    expect(studentMessage([{ role: "user", content: "  " }])).toBeNull();
+    expect(studentMessage([])).toBeNull();
+    expect(studentMessage(["garbage" as unknown])).toBeNull();
   });
 
-  it("previousAssistantText skips tool-call-only assistant messages", () => {
-    expect(
-      previousAssistantText([
-        { role: "assistant", content: "said this" },
-        { role: "assistant", content: null, tool_calls: [] },
-        { role: "tool", content: "r" },
-        { role: "user", content: "now" },
-      ]),
-    ).toBe("said this");
-    expect(previousAssistantText([{ role: "user", content: "now" }])).toBeUndefined();
+  it("previousAssistantText reads back from the student's message, skipping tool-call-only ones", () => {
+    const messages = [
+      { role: "assistant", content: "said this" },
+      { role: "assistant", content: null, tool_calls: [] },
+      { role: "tool", content: "r" },
+      { role: "user", content: "now" },
+      { role: "assistant", content: "after" },
+    ];
+    expect(previousAssistantText(messages, 3)).toBe("said this");
+    expect(previousAssistantText([{ role: "user", content: "now" }], 0)).toBeUndefined();
   });
 
   const opts = (clientBody: Record<string, unknown>) => ({

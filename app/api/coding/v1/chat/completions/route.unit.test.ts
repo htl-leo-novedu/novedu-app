@@ -40,7 +40,7 @@ const screen = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/youth-protection/screen", async (importActual) => ({
   ...(await importActual<typeof import("@/lib/youth-protection/screen")>()),
   screen,
-  youthProtection: () => ({ blockTexts: () => new Set(["Blockiert. Blocked."]) }),
+  blockTextsOrNone: () => new Set(["Blockiert. Blocked."]),
 }));
 
 import { POST } from "@/app/api/coding/v1/chat/completions/route";

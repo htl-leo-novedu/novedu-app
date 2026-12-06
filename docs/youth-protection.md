@@ -40,13 +40,17 @@ previous answer as context. The conversation before that is not sent.
 | `quiz` | `submitAnswer` and `startDiscussion`, before the grader and before the seed | the question |
 | `coding` | the proxy route, between building the upstream body and forwarding | the previous assistant message |
 
-- A chat run is screened only when its newest message is a user message with text. A
-  tool round trip (the writing chat's `getCurrentText`) or a photo-only message
-  passes unchecked.
-- The coding proxy screens only when the last message is a user text: an agent loop
-  sends many requests per human turn, and all but the first end with a tool result.
-  Auxiliary client requests (titles, compaction) also end with a user message and are
-  screened too.
+- A chat run screens every user message with text that did not come from memory,
+  normally the one new message. A tool round trip (the writing chat's
+  `getCurrentText`) brings no new user message, and a photo-only message has no text;
+  both pass unchecked. Taking every new user message keeps a hand-crafted run that
+  ends with an assistant message, or carries two user messages, from getting a text
+  past the check.
+- The coding proxy screens the last user message unless a `tool` message follows it:
+  an agent loop sends many requests per human turn, and all but the first carry tool
+  results after the student's message. Any other trailing message (a client's
+  reminder, a hand-crafted assistant message) does not exempt it. Auxiliary client
+  requests (titles, compaction) end with a user message and are screened too.
 - `startDiscussion` screens the answer again because the action accepts any answer
   and seeds it into the discussion as the student's message.
 - A long message is cut to the end the rules name (`max_message_chars`), never
@@ -112,9 +116,11 @@ recorded with `recordError` (area `youth-protection`, the surface and the failur
 kind). A small in-memory breaker keeps an outage from adding the timeout to every
 message:
 
-- an authentication failure (the identity platform rejects the credential, or the
-  endpoint answers 401/403) skips every call for 5 minutes and marks the check
-  **broken** until the next success;
+- an authentication failure (the identity platform rejects the credential, the
+  tenant's sign-in endpoints do not resolve, or the endpoint answers 401/403) skips
+  every call for 5 minutes and marks the check **broken** until the next success. A
+  sign-in host that cannot be reached looks the same as an unknown tenant, so it
+  counts here too;
 - 3 transient failures in a row (timeout, network, 429, 5xx, any other bad answer)
   skip every call for 1 minute.
 
@@ -122,8 +128,8 @@ Skipped checks are recorded like failures (kind `skipped`). One replica per stag
 process memory is the whole state; a restart resets it. The state sits on `globalThis`
 because instrumentation.ts and the app's routes are separate bundles. At boot a
 configured service principal requests one token in the background, so a rejected
-secret shows before the first student writes; a slow or unreachable token endpoint at
-boot changes nothing.
+secret or tenant shows before the first student writes; a token request that times out
+or fails on the way at boot changes nothing.
 
 ## What a block looks like
 

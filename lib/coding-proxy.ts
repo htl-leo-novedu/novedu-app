@@ -170,21 +170,31 @@ function chatMessageRole(message: unknown): string {
 export const chatMessageView = { role: chatMessageRole, text: chatMessageText };
 
 /**
- * The text to screen: the last message's, ONLY when it is a user message with text.
- * An agent loop sends many requests per human turn, and all but the first end with a
- * `tool` message, so only the human turn is screened. Null when there is nothing to
- * screen.
+ * The student message to screen: the last `user` message with text, unless a `tool`
+ * message follows it. An agent loop sends many requests per human turn, and all but
+ * the first carry tool results after the student's message, so only the human turn is
+ * screened. Anything else after it (a client's system reminder, a hand-crafted
+ * assistant message) does not exempt it. Null when there is nothing to screen.
  */
-export function lastUserText(messages: readonly unknown[]): string | null {
-  const last = messages.at(-1);
-  if (chatMessageRole(last) !== "user") return null;
-  const text = chatMessageText(last);
-  return text.trim() === "" ? null : text;
+export function studentMessage(
+  messages: readonly unknown[],
+): { text: string; index: number } | null {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const role = chatMessageRole(messages[i]);
+    if (role === "tool") return null;
+    if (role !== "user") continue;
+    const text = chatMessageText(messages[i]);
+    return text.trim() === "" ? null : { text, index: i };
+  }
+  return null;
 }
 
-/** The text of the nearest assistant message before the last one, as context. */
-export function previousAssistantText(messages: readonly unknown[]): string | undefined {
-  for (let i = messages.length - 2; i >= 0; i--) {
+/** The text of the nearest assistant message before `messages[index]`, as context. */
+export function previousAssistantText(
+  messages: readonly unknown[],
+  index: number,
+): string | undefined {
+  for (let i = index - 1; i >= 0; i--) {
     if (chatMessageRole(messages[i]) !== "assistant") continue;
     const text = chatMessageText(messages[i]);
     if (text.trim()) return text;

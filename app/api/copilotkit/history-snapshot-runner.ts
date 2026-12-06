@@ -16,7 +16,7 @@ import {
 } from "@/lib/tutor-history-gate";
 import { loadThreadForChat } from "@/lib/tutor-history-store";
 import { normalizeBlockText } from "@/lib/youth-protection/rules";
-import { youthProtection } from "@/lib/youth-protection/screen";
+import { blockTextsOrNone } from "@/lib/youth-protection/screen";
 
 // The server half of a tutor's "resume on reload" (docs/chat.md → Resuming a
 // conversation): an `AgentRunner` decorator that answers the chat's `connect`
@@ -230,15 +230,6 @@ function runsOf(batch: BaseEvent[]): { runOf: number[]; finishedRuns: Set<number
   return { runOf, finishedRuns };
 }
 
-/** The block notices a student can be shown; none if the check cannot be read (never throws). */
-function currentBlockTexts(): ReadonlySet<string> {
-  try {
-    return youthProtection().blockTexts();
-  } catch {
-    return new Set();
-  }
-}
-
 /**
  * The history batch minus every FINISHED run whose assistant text is a youth
  * protection block notice: an input abort stores nothing, so such a run is the
@@ -246,7 +237,7 @@ function currentBlockTexts(): ReadonlySet<string> {
  */
 export function withoutBlockedRuns(
   batch: BaseEvent[],
-  texts: ReadonlySet<string> = currentBlockTexts(),
+  texts: ReadonlySet<string> = blockTextsOrNone(),
 ): BaseEvent[] {
   if (texts.size === 0) return batch;
   const { runOf, finishedRuns } = runsOf(batch);

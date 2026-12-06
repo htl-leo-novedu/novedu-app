@@ -2,7 +2,7 @@ import type { MastraDBMessage } from "@mastra/core/memory";
 import type { InputProcessor } from "@mastra/core/processors";
 import { dropBlockedExchanges, type MessageView } from "@/lib/youth-protection/blocked";
 import type { Surface } from "@/lib/youth-protection/rules";
-import { blockMessageOf, screen, youthProtection } from "@/lib/youth-protection/screen";
+import { blockMessageOf, blockTextsOrNone, screen } from "@/lib/youth-protection/screen";
 
 // The youth protection check on the student chats (docs/youth-protection.md): every
 // student-facing memory-backed agent (tutor, writing, quiz discussion) carries this
@@ -15,10 +15,13 @@ import { blockMessageOf, screen, youthProtection } from "@/lib/youth-protection/
 //
 // 1. drops every earlier blocked exchange the client re-sent (lib/youth-protection/
 //    blocked.ts), which also keeps it out of what memory stores;
-// 2. screens the newest message ONLY when it is a user message with text: a run whose
-//    newest message is a tool result (the writing chat's `getCurrentText` round trip)
-//    or an assistant message passes, and so does a photo-only message (no text to
-//    judge; photos are not screened);
+// 2. screens every user message with text that did NOT come from memory (the
+//    message list's own source tag): normally the one new message of the run. A
+//    tool round trip (the writing chat's `getCurrentText`) brings no new user message
+//    and passes, and so does a photo-only message (no text to judge; photos are not
+//    screened). Taking every new user message, not just the newest one, keeps a
+//    hand-crafted run that ends with an assistant message, or carries two user
+//    messages, from slipping a text past the check;
 // 3. on a block, calls `abort()` with the block text. Mastra turns that into a
 //    `tripwire` chunk, which `@ag-ui/mastra` hands the chat as a plain assistant text
 //    part (no RUN_ERROR); the model is never called, and an input abort stores
@@ -38,9 +41,12 @@ export function messageText(message: MastraDBMessage): string {
 
 const view: MessageView<MastraDBMessage> = { role: (m) => m.role, text: messageText };
 
-/** The text of the nearest assistant message before the newest message. */
-function previousAssistantText(messages: readonly MastraDBMessage[]): string | undefined {
-  for (let i = messages.length - 2; i >= 0; i--) {
+/** The text of the nearest assistant message before `messages[index]`. */
+function previousAssistantText(
+  messages: readonly MastraDBMessage[],
+  index: number,
+): string | undefined {
+  for (let i = index - 1; i >= 0; i--) {
     const message = messages[i];
     if (message?.role !== "assistant") continue;
     const text = messageText(message);
@@ -52,16 +58,16 @@ function previousAssistantText(messages: readonly MastraDBMessage[]): string | u
 export function youthProtectionProcessor(surface: ChatSurface): InputProcessor {
   return {
     id: `youth-protection-${surface}`,
-    async processInput({ messages, abort }) {
-      const kept = dropBlockedExchanges(messages, view, youthProtection().blockTexts());
-      const newest = kept.at(-1);
-      if (newest?.role === "user") {
-        const text = messageText(newest);
-        if (text.trim()) {
-          const result = await screen({ text, previous: previousAssistantText(kept), surface });
-          const message = blockMessageOf(result);
-          if (message) abort(message);
-        }
+    async processInput({ messages, messageList, abort }) {
+      const kept = dropBlockedExchanges(messages, view, blockTextsOrNone());
+      const source = messageList.makeMessageSourceChecker();
+      for (const [index, message] of kept.entries()) {
+        if (message.role !== "user" || source.getSource(message) === "memory") continue;
+        const text = messageText(message);
+        if (!text.trim()) continue;
+        const previous = previousAssistantText(kept, index);
+        const blocked = blockMessageOf(await screen({ text, previous, surface }));
+        if (blocked) abort(blocked);
       }
       return kept === messages ? messages : [...kept];
     },

@@ -186,10 +186,14 @@ describe("failing open", () => {
     const response = json({ error: "hello" }, 500);
     const text = vi.spyOn(response, "text");
     const body = vi.spyOn(response, "json");
+    // biome-ignore lint/style/noNonNullAssertion: a JSON response has a body
+    const cancel = vi.spyOn(response.body!, "cancel");
     fetch.mockResolvedValueOnce(response);
     await screener.screen(TUTOR);
     expect(text).not.toHaveBeenCalled();
     expect(body).not.toHaveBeenCalled();
+    // Cancelled unread, so the connection is freed.
+    expect(cancel).toHaveBeenCalled();
   });
 
   it("a network error fails open", async () => {
@@ -215,7 +219,7 @@ describe("failing open", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("tells a rejected credential from an unreachable token endpoint", async () => {
+  it("tells a rejected credential or tenant from a token request that failed on the way", async () => {
     const rejected = Object.assign(new Error("invalid_client"), {
       cause: { name: "ServerError" },
     });
@@ -226,10 +230,21 @@ describe("failing open", () => {
         }),
       }).screener.screen(TUTOR),
     ).toEqual({ outcome: "failed", failure: "auth" });
+    // @azure/identity's answer to a tenant whose sign-in endpoints do not resolve.
+    const unknownTenant = Object.assign(new Error("endpoints_resolution_error"), {
+      name: "CredentialUnavailableError",
+    });
     expect(
       await setup({
         credential: credential(async () => {
-          throw new Error("endpoints_resolution_error");
+          throw unknownTenant;
+        }),
+      }).screener.screen(TUTOR),
+    ).toEqual({ outcome: "failed", failure: "auth" });
+    expect(
+      await setup({
+        credential: credential(async () => {
+          throw new Error("socket hang up");
         }),
       }).screener.screen(TUTOR),
     ).toEqual({ outcome: "failed", failure: "network" });

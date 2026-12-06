@@ -8,7 +8,7 @@ const NOTICE = "Blockiert.\n\nBlocked.";
 vi.mock("@/lib/youth-protection/screen", async (importActual) => ({
   ...(await importActual<typeof import("@/lib/youth-protection/screen")>()),
   screen: vi.fn(),
-  youthProtection: () => ({ blockTexts: () => new Set(["Blockiert. Blocked."]) }),
+  blockTextsOrNone: () => new Set(["Blockiert. Blocked."]),
 }));
 
 // The chat hook: which message it screens, with which context, what it drops, and
@@ -31,16 +31,29 @@ const abort = vi.fn((reason?: string) => {
   throw new Error(`tripwire: ${reason}`);
 });
 
-async function run(messages: MastraDBMessage[]) {
+/**
+ * One run: `messages` as the processor sees them, the recalled ones first. `fresh` are
+ * the client's new messages (Mastra's source tag "input"); the rest came from memory.
+ * By default only the newest message is new, as in a normal turn.
+ */
+async function run(messages: MastraDBMessage[], fresh: MastraDBMessage[] = messages.slice(-1)) {
   const processor = youthProtectionProcessor("tutor");
+  const messageList = {
+    makeMessageSourceChecker: () => ({
+      getSource: (m: MastraDBMessage) => (fresh.includes(m) ? "input" : "memory"),
+    }),
+  };
   // biome-ignore lint/style/noNonNullAssertion: the processor implements processInput
-  return processor.processInput!({ messages, abort } as never);
+  return processor.processInput!({ messages, messageList, abort } as never);
 }
 
 const pass = { outcome: "checked", verdict: { blocked: false, message: null } } as const;
 
 beforeEach(() => {
-  vi.mocked(screen).mockResolvedValue(pass as never);
+  vi.mocked(screen)
+    .mockReset()
+    .mockResolvedValue(pass as never);
+  abort.mockClear();
 });
 
 describe("youthProtectionProcessor", () => {
@@ -59,11 +72,33 @@ describe("youthProtectionProcessor", () => {
     expect(abort).toHaveBeenCalledWith(NOTICE);
   });
 
-  it("does not screen a run whose newest message is not the student's text", async () => {
+  it("does not screen recalled messages, a tool round trip, or a photo-only message", async () => {
     await run([text("user", "q"), text("assistant", "a")]);
     await run([text("user", "q"), msg("assistant", [{ type: "tool-invocation" }])]);
     await run([msg("user", [{ type: "file", mimeType: "image/png", data: "data:," }])]);
     expect(screen).not.toHaveBeenCalled();
+  });
+
+  it("screens a new user message even when a hand-crafted run ends with an assistant message", async () => {
+    vi.mocked(screen).mockResolvedValue({
+      outcome: "checked",
+      verdict: { blocked: true, message: NOTICE },
+    } as never);
+    const bad = text("user", "bad");
+    const filler = text("assistant", "filler");
+    await expect(
+      run([text("user", "q1"), text("assistant", "a1"), bad, filler], [bad, filler]),
+    ).rejects.toThrow(`tripwire: ${NOTICE}`);
+    expect(screen).toHaveBeenCalledWith({ text: "bad", previous: "a1", surface: "tutor" });
+  });
+
+  it("screens every new user message of a run, and stops at the first block", async () => {
+    const first = text("user", "two-a");
+    const second = text("user", "two-b");
+    await run([first, second], [first, second]);
+    expect(screen).toHaveBeenCalledTimes(2);
+    expect(screen).toHaveBeenNthCalledWith(1, expect.objectContaining({ text: "two-a" }));
+    expect(screen).toHaveBeenNthCalledWith(2, expect.objectContaining({ text: "two-b" }));
   });
 
   it("reads the legacy flattened content when there are no text parts", async () => {

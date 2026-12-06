@@ -9,15 +9,15 @@ import {
   buildUpstreamChatBody,
   chatMessageView,
   extractCodingUsage,
-  lastUserText,
   parseBearerKey,
   previousAssistantText,
+  studentMessage,
 } from "@/lib/coding-proxy";
 import { type ChatEndpoint, resolveChatEndpoint } from "@/lib/llm/endpoint";
 import { recordError } from "@/lib/telemetry";
 import { recordLlmUsage } from "@/lib/usage-store";
 import { dropBlockedExchanges } from "@/lib/youth-protection/blocked";
-import { blockMessageOf, screen, youthProtection } from "@/lib/youth-protection/screen";
+import { blockMessageOf, blockTextsOrNone, screen } from "@/lib/youth-protection/screen";
 
 // PUBLIC, NON-ENTRA route (excluded from the proxy.ts gate, like /api/files): the
 // OpenAI-compatible Chat Completions endpoint for the "coding" module. An external
@@ -183,22 +183,18 @@ export async function POST(req: Request): Promise<Response> {
   }
   // 5a. Youth protection (docs/youth-protection.md), while the auth header above is
   // still in flight. Earlier blocked exchanges the client re-sends are dropped; the
-  // newest message is screened only when it is the student's own text (a tool step
-  // passes). A block is answered here as a normal completion; no model runs and
+  // student's last message is screened unless tool results follow it (an agent
+  // step after the screened human turn). A block is answered here as a normal completion; no model runs and
   // nothing is metered.
   const clientBody = parsed.value;
   const clientMessages = Array.isArray(clientBody.messages) ? clientBody.messages : [];
-  const messages = dropBlockedExchanges(
-    clientMessages,
-    chatMessageView,
-    youthProtection().blockTexts(),
-  );
-  const studentText = lastUserText(messages);
-  if (studentText !== null) {
+  const messages = dropBlockedExchanges(clientMessages, chatMessageView, blockTextsOrNone());
+  const student = studentMessage(messages);
+  if (student !== null) {
     const blocked = blockMessageOf(
       await screen({
-        text: studentText,
-        previous: previousAssistantText(messages),
+        text: student.text,
+        previous: previousAssistantText(messages, student.index),
         surface: "coding",
       }),
     );

@@ -111,10 +111,16 @@ class Failure extends Error {
   }
 }
 
-/** An Entra token request the identity platform answered with an error (MSAL `ServerError`). */
+/**
+ * A token request that cannot succeed as configured: the identity platform answered
+ * with an error (MSAL `ServerError`, for example a wrong secret or client id), or the
+ * tenant's sign-in endpoints could not be resolved (`CredentialUnavailableError`, for
+ * example a wrong tenant id). The latter also covers the sign-in host being
+ * unreachable; then the check cannot work either, and the next success clears it.
+ */
 function credentialRejected(error: unknown): boolean {
-  const cause = (error as { cause?: { name?: unknown } } | undefined)?.cause;
-  return cause?.name === "ServerError";
+  const err = error as { name?: unknown; cause?: { name?: unknown } } | undefined;
+  return err?.name === "CredentialUnavailableError" || err?.cause?.name === "ServerError";
 }
 
 function failureForStatus(status: number): FailureKind {
@@ -218,7 +224,11 @@ export function createScreener(deps: ScreenerDeps): Screener {
       throw new Failure(signal.aborted ? "timeout" : "network");
     }
     // The body of an error answer is never read: it may echo the student's text.
-    if (!response.ok) throw new Failure(failureForStatus(response.status));
+    // Cancelling it frees the connection without reading it.
+    if (!response.ok) {
+      void response.body?.cancel().catch(() => undefined);
+      throw new Failure(failureForStatus(response.status));
+    }
     let json: unknown;
     try {
       json = await response.json();
@@ -348,16 +358,39 @@ export function youthProtection(): Screener {
   return holder[STATE];
 }
 
+/**
+ * The process's screener, or null when it cannot be built. Unreachable after a
+ * successful boot (instrumentation.ts builds it first); it keeps the hooks from
+ * throwing in a process that skipped the boot.
+ */
+function screenerOrNull(): Screener | null {
+  try {
+    return youthProtection();
+  } catch {
+    return null;
+  }
+}
+
 /** Screens one new student message. Never throws; fails open. */
 export async function screen(input: ScreenInput): Promise<ScreenResult> {
-  let screener: Screener;
-  try {
-    screener = youthProtection();
-  } catch {
-    // Unreachable after a successful boot (instrumentation.ts builds it first).
-    return { outcome: "failed", failure: "malformed" };
-  }
-  return screener.screen(input);
+  const screener = screenerOrNull();
+  if (screener) return screener.screen(input);
+  recordError(new Error("youth protection check failed: malformed"), {
+    "novedu.area": "youth-protection",
+    "novedu.youth.surface": input.surface,
+    "novedu.youth.failure": "malformed",
+  });
+  return { outcome: "failed", failure: "malformed" };
+}
+
+/** Every block notice text; none when the screener cannot be built. Never throws. */
+export function blockTextsOrNone(): ReadonlySet<string> {
+  return screenerOrNull()?.blockTexts() ?? new Set();
+}
+
+/** The check's status for the start-page warning; "broken" when it cannot be built. Never throws. */
+export function youthProtectionStatus(): YouthProtectionStatus {
+  return screenerOrNull()?.status() ?? "broken";
 }
 
 /** For tests only: forget the process's screener. */

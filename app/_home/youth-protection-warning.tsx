@@ -1,7 +1,7 @@
 import { AlertTriangleIcon } from "@/components/icons";
 import { bannerVariants } from "@/components/ui/banner";
 import { cn } from "@/lib/utils";
-import { youthProtection } from "@/lib/youth-protection/screen";
+import { youthProtectionStatus } from "@/lib/youth-protection/screen";
 
 // The teachers' start-page warning (docs/youth-protection.md, "What teachers see"): shown
 // whenever the youth protection check is off (no configuration: CI, the demo image,
@@ -9,7 +9,7 @@ import { youthProtection } from "@/lib/youth-protection/screen";
 // Never hidden, also not in the demo image. Transient failures do not show here; they
 // are on the Diagnostics page.
 export function YouthProtectionWarning() {
-  if (youthProtection().status() === "on") return null;
+  if (youthProtectionStatus() === "on") return null;
   return (
     <div
       className={cn(bannerVariants({ tone: "warning" }), "flex gap-3")}

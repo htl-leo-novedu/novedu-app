@@ -1,17 +1,17 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { youthProtection } from "@/lib/youth-protection/screen";
+import { youthProtectionStatus } from "@/lib/youth-protection/screen";
 import { YouthProtectionWarning } from "./youth-protection-warning";
 
-vi.mock("@/lib/youth-protection/screen", () => ({ youthProtection: vi.fn() }));
+vi.mock("@/lib/youth-protection/screen", () => ({ youthProtectionStatus: vi.fn() }));
 
 // The teachers' start-page warning (docs/youth-protection.md, "What teachers see").
 
 function withStatus(status: "on" | "off" | "broken") {
-  vi.mocked(youthProtection).mockReturnValue({ status: () => status } as never);
+  vi.mocked(youthProtectionStatus).mockReturnValue(status);
 }
 
-beforeEach(() => vi.mocked(youthProtection).mockReset());
+beforeEach(() => vi.mocked(youthProtectionStatus).mockReset());
 
 describe("YouthProtectionWarning", () => {
   it("is absent while the check works", () => {
