@@ -3,6 +3,7 @@ import { getDb } from "@/lib/db";
 import { userChats } from "@/lib/db/schema";
 import type { FileKind } from "@/lib/file-name";
 import { readAnonymousFlag } from "@/lib/file-validators";
+import { reportStoreFailure } from "@/lib/store-failure";
 import { THREAD_ID_PATTERN } from "@/lib/thread-token";
 
 // Records which signed-in user owns which chat (Mastra thread) in
@@ -81,7 +82,7 @@ export async function recordUserChat(
     rememberDecision(key, true);
   } catch (error) {
     // NOT cached: a transient DB error should retry on the next run request.
-    console.error("user-chat-store: failed to record user chat", error);
+    reportStoreFailure("user-chat-store", "recording a user chat", error);
   }
 }
 

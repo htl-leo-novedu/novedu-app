@@ -37,6 +37,7 @@ import {
   REASONING_LEVELS,
   type ReasoningLevel,
 } from "@/lib/llm/provider";
+import { reportStoreFailure } from "@/lib/store-failure";
 
 // Persistence for codes in the `novedu_codes` SQL table: every code a teacher
 // creates stores its `module`, the activity YAML URL (`file_url`), the
@@ -432,7 +433,7 @@ export async function createCode(
       return { stored: true, code: candidate };
     } catch (error) {
       if (isUniqueViolation(error)) continue; // code taken — retry with a new one
-      console.error("code-store: failed to store code", error);
+      reportStoreFailure("code-store", "storing a code", error);
       return { stored: false };
     }
   }
@@ -471,7 +472,7 @@ export async function checkCode(code: string, now: Date = new Date()): Promise<C
   try {
     rows = await getDb().select().from(codes).where(eq(codes.code, code));
   } catch (error) {
-    console.error("code-store: code lookup failed", error);
+    reportStoreFailure("code-store", "code lookup", error);
     return { ok: false, reason: "lookup-failed" };
   }
 
@@ -645,7 +646,7 @@ export async function listCodes(
       },
     });
   } catch (error) {
-    console.error("code-store: listing codes failed", error);
+    reportStoreFailure("code-store", "listing codes", error);
     return undefined;
   }
 }
@@ -665,7 +666,7 @@ export async function getCode(code: string): Promise<CodeEntry | null | undefine
     const row = rows[0];
     return row ? toEntry(row) : null;
   } catch (error) {
-    console.error("code-store: code lookup failed", error);
+    reportStoreFailure("code-store", "code lookup", error);
     return undefined;
   }
 }
@@ -708,7 +709,7 @@ export async function updateCode(
     if (affectedRows(updated) < 1) return { ok: false, reason: "not-found" };
     return { ok: true };
   } catch (error) {
-    console.error("code-store: updating code failed", error);
+    reportStoreFailure("code-store", "updating code", error);
     return { ok: false, reason: "error" };
   }
 }

@@ -3,6 +3,7 @@ import type { AnyPgColumn, AnyPgTable } from "drizzle-orm/pg-core";
 import { getDb } from "@/lib/db";
 import { authUsers } from "@/lib/db/auth-schema";
 import type { OwnerOption } from "@/lib/db/owner-filter";
+import { reportStoreFailure } from "@/lib/store-failure";
 
 // The options behind a list's OWNER dropdown (see `docs/filtered-lists.md`): the
 // DISTINCT `created_by` values of one list table, resolved to display names through
@@ -65,7 +66,7 @@ export async function listOwners(
       .orderBy(asc(label));
     return rows.map((row) => ({ userId: String(row.userId), label: String(row.label) }));
   } catch (error) {
-    console.error("db/owners: listing owners failed", error);
+    reportStoreFailure("db/owners", "listing owners", error);
     return [];
   }
 }

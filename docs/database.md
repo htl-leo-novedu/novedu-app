@@ -272,3 +272,13 @@ in `lib/code-stats-store.ts`, whose comments give the order). The rules it follo
   deleted last, so a failure leaves the code listed and the delete safe to retry.
 - `novedu_achievements` rows are never deleted: an earned badge holds no code
   (`docs/home.md`).
+
+## Store failures
+
+A Drizzle error's message embeds the statement's parameter values: user ids, a
+student's text, an API key. A store that catches a database error therefore never
+hands it to the console. It reports through `reportStoreFailure`
+(`lib/store-failure.ts`), which logs a fixed message plus the SQLSTATE and records the
+same through `recordError` (`docs/telemetry.md`). Callers outside the stores that
+catch a database error (a server action, a route's session lookup) use it too.
+`tests/unit/store-failure-logging.unit.test.ts` guards the stores.

@@ -132,9 +132,11 @@ errors auto-instrumentation misses, notably async DB-driver rejections.
 `recordError()` records on a **root** span because an errored request's own span is
 dropped by sampling; its comment in `lib/telemetry.ts` explains why.
 
-Errors that are caught and swallowed (e.g. a `console.error` in a `lib/*-store.ts`
-that does not rethrow) never reach the hook: call `recordError()` at those sites if
-you want them exported.
+Errors that are caught and swallowed never reach the hook. A store's database
+failure goes through `reportStoreFailure` (`lib/store-failure.ts`), which calls
+`recordError()` with a fixed message and the SQLSTATE (`docs/database.md`, "Store
+failures"); any other site that swallows an error calls `recordError()` itself if it
+should be exported.
 
 ## What the signals look like
 

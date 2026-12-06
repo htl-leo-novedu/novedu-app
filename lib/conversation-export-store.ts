@@ -8,6 +8,7 @@ import {
   MAX_MESSAGES_PER_CONVERSATION,
 } from "@/lib/conversation-export";
 import { getDb } from "@/lib/db";
+import { reportStoreFailure } from "@/lib/store-failure";
 
 // The read behind the conversation export (`GET /api/codes/<code>/conversations`,
 // docs/api.md): one cursor page of a code's conversations, oldest thread first.
@@ -134,7 +135,7 @@ export async function listConversationPage(
       .filter((conversation): conversation is ExportConversation => conversation !== null);
     return { conversations, nextCursor };
   } catch (error) {
-    console.error("conversation-export-store: loading a conversation page failed", error);
+    reportStoreFailure("conversation-export-store", "loading a conversation page", error);
     return undefined;
   }
 }

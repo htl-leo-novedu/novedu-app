@@ -13,6 +13,7 @@ import {
 } from "@/lib/db/schema";
 import { deleteTargetsForCode } from "@/lib/moodle-store";
 import { deleteResultsForCode } from "@/lib/quiz-result-store";
+import { reportStoreFailure } from "@/lib/store-failure";
 import { THREAD_ID_PATTERN } from "@/lib/thread-token";
 
 // Read-side queries (and the destructive delete) behind a code's stats — shared
@@ -67,7 +68,7 @@ export async function getInteractionCounts(
     for (const row of res.rows) counts.set(row.code, Number(row.interactions));
     return counts;
   } catch (error) {
-    console.error("code-stats-store: counting interactions failed", error);
+    reportStoreFailure("code-stats-store", "counting interactions", error);
     return undefined;
   }
 }
@@ -177,7 +178,7 @@ export async function getCodeStats(
 
     return { conversations: interactions.length, studentCount: students.size, interactions };
   } catch (error) {
-    console.error("code-stats-store: loading code stats failed", error);
+    reportStoreFailure("code-stats-store", "loading code stats", error);
     return undefined;
   }
 }
@@ -233,7 +234,7 @@ export async function listStudentConversations(
       userMessageCount: Number(row.userMessageCount),
     }));
   } catch (error) {
-    console.error("code-stats-store: loading student conversations failed", error);
+    reportStoreFailure("code-stats-store", "loading student conversations", error);
     return undefined;
   }
 }
@@ -262,7 +263,7 @@ export async function getConversationMessages(
     const messages = res.rows.map(toAguiMessage).filter((m): m is Message => m !== null);
     return collapseReplayedRuns(messages);
   } catch (error) {
-    console.error("code-stats-store: loading conversation messages failed", error);
+    reportStoreFailure("code-stats-store", "loading conversation messages", error);
     return undefined;
   }
 }
@@ -290,7 +291,7 @@ async function deleteCodeConversations(code: string): Promise<boolean> {
     }
     return true;
   } catch (error) {
-    console.error("code-stats-store: deleting conversations failed", error);
+    reportStoreFailure("code-stats-store", "deleting conversations", error);
     return false;
   }
 }
@@ -356,7 +357,7 @@ export async function deleteCodesAndData(codes: string[]): Promise<DeleteCodesRe
       for (const code of codes) await deleteCodeRows(tx, code);
     });
   } catch (error) {
-    console.error("code-stats-store: bulk deleting app-owned rows failed", error);
+    reportStoreFailure("code-stats-store", "bulk deleting app-owned rows", error);
     return { ok: false, deleted: 0 };
   }
 

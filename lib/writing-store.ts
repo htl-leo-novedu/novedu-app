@@ -3,6 +3,7 @@ import { getDb } from "@/lib/db";
 import { authUsers } from "@/lib/db/auth-schema";
 import { writingSubmissions } from "@/lib/db/schema";
 import { containsAny } from "@/lib/db/text-filter";
+import { reportStoreFailure } from "@/lib/store-failure";
 
 // Persistence for writing submissions in the `novedu_writing_submissions` SQL
 // table: one saved text per `(code, student)`, upserted on save (single version,
@@ -39,7 +40,7 @@ export async function getSubmission(
       .where(and(eq(writingSubmissions.code, code), eq(writingSubmissions.userId, userId)));
     return rows[0] ?? null;
   } catch (error) {
-    console.error("writing-store: reading a submission failed", error);
+    reportStoreFailure("writing-store", "reading a submission", error);
     return null;
   }
 }
@@ -127,7 +128,7 @@ export async function listSavers(code: string, opts?: { search?: string }): Prom
       )
       .orderBy(desc(writingSubmissions.textUpdatedAt));
   } catch (error) {
-    console.error("writing-store: listing savers failed", error);
+    reportStoreFailure("writing-store", "listing savers", error);
     return [];
   }
 }

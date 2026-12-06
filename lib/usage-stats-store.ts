@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import type { LlmProvider } from "@/lib/llm/provider";
+import { reportStoreFailure } from "@/lib/store-failure";
 import type { ModelTokens } from "@/lib/usage-cost";
 import {
   bucketKeyOf,
@@ -78,7 +79,7 @@ export async function getTokenTimeSeries(opts: {
     }
     return zeroFill(buckets, byKey);
   } catch (error) {
-    console.error("usage-stats-store: token time series failed", error);
+    reportStoreFailure("usage-stats-store", "token time series", error);
     return undefined;
   }
 }
@@ -139,7 +140,7 @@ export async function getUsageBreakdown(opts: {
       ),
     };
   } catch (error) {
-    console.error("usage-stats-store: usage breakdown failed", error);
+    reportStoreFailure("usage-stats-store", "usage breakdown", error);
     return undefined;
   }
 }
@@ -175,7 +176,7 @@ export async function getTokensByModel(opts: {
       .filter((s) => s.total > 0);
     return foldTopN(slices, 9);
   } catch (error) {
-    console.error("usage-stats-store: tokens by model failed", error);
+    reportStoreFailure("usage-stats-store", "tokens by model", error);
     return undefined;
   }
 }
@@ -212,7 +213,7 @@ export async function getTokensByProvider(opts: {
       .filter((s) => s.total > 0);
     return foldTopN(slices, 9);
   } catch (error) {
-    console.error("usage-stats-store: tokens by provider failed", error);
+    reportStoreFailure("usage-stats-store", "tokens by provider", error);
     return undefined;
   }
 }
@@ -256,7 +257,7 @@ export async function getModelTokensForProvider(opts: {
       }))
       .filter((r) => r.inputNew + r.inputCached + r.output > 0);
   } catch (error) {
-    console.error(`usage-stats-store: ${opts.provider} tokens by model failed`, error);
+    reportStoreFailure("usage-stats-store", "tokens by model of a provider", error);
     return undefined;
   }
 }
@@ -303,7 +304,7 @@ export async function getDashboardKpis(opts: {
     const row = res.rows[0];
     return { chats: Number(row?.chats ?? 0), quizAnswers: Number(row?.quizAnswers ?? 0) };
   } catch (error) {
-    console.error("usage-stats-store: dashboard KPIs failed", error);
+    reportStoreFailure("usage-stats-store", "dashboard KPIs", error);
     return undefined;
   }
 }

@@ -2,6 +2,7 @@ import { openObject } from "@/lib/image-fs";
 import { IMAGE_ID_PATTERN } from "@/lib/image-ref";
 import { getActiveImageById } from "@/lib/image-store";
 import { getSession } from "@/lib/session";
+import { reportStoreFailure } from "@/lib/store-failure";
 
 // The ONE route that serves app-hosted image bytes: same-origin and
 // COOKIE-SESSION authenticated, `<id>` being the immutable `novedu_images`
@@ -59,7 +60,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   try {
     session = await getSession();
   } catch (error) {
-    console.error("image-content: session lookup failed", error);
+    // The session lookup's statement carries the session token: no raw error.
+    reportStoreFailure("image-content", "session lookup", error);
     return failure(503, "Images are unavailable right now. Try again in a moment.");
   }
   if (!session) return failure(401, "Unauthorized");

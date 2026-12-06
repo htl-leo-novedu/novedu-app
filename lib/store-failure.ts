@@ -4,7 +4,7 @@ import { recordError } from "@/lib/telemetry";
 // Failure reporting for stores whose statements carry user ids and personal
 // counts as parameters. A Drizzle error's message embeds the SQL text AND its
 // parameter values, so the raw error never reaches the log or telemetry: only a
-// fixed message plus the SQLSTATE (docs/home.md → Error handling).
+// fixed message plus the SQLSTATE (docs/database.md, "Store failures").
 //
 // SERVER-ONLY. Never import from client components.
 
