@@ -7,8 +7,8 @@ import { RUNTIME_THREAD_TOKEN_HEADER, type RuntimeHeaders } from "@/lib/runtime-
 import { computeTextStats } from "@/lib/writing-stats";
 import { ModuleChat } from "../../module-chat";
 
-// The writing module's feedback chat: the shared ModuleChat primitive plus the
-// module's one slot — the read-only `getCurrentText` frontend tool.
+// The writing module's feedback chat: the shared ModuleChat primitive plus two
+// children, the read-only `getCurrentText` frontend tool and the report button.
 //
 // THE KEYSTONE — the read-only `getCurrentText` frontend tool. It lives in an
 // inner component rendered INSIDE the provider (useFrontendTool must run within

@@ -41,15 +41,15 @@ export interface Writing {
   reasoning?: ReasoningLevel;
   /**
    * The teacher-provided system prompt for the feedback chat. SERVER-ONLY. `loadWriting`
-   * prepends the assembled document-level fragment block ahead of it; `parseWriting`
-   * alone leaves it as authored.
+   * renders its inline `{{fragment}}` / `{{file}}` markers in place (`resolveWriting`);
+   * `parseWriting` alone leaves it as authored.
    */
   instructions: string;
   /**
    * The unresolved document-level fragment block (server-only, transient). `parseWriting`
-   * leaves it here for `loadWriting` to fetch + assemble and prepend to `instructions`;
-   * `loadWriting` then clears it (`EMPTY_FRAGMENT_BLOCK`) so no stale block lingers on the
-   * loaded activity. Never reaches the browser (`toPublicWriting` drops it).
+   * leaves it here for `loadWriting` to render `instructions` against; the shared
+   * `resolveInstructions` then clears it (`EMPTY_FRAGMENT_BLOCK`) so no stale block
+   * lingers on the loaded activity. Never reaches the browser (`toPublicWriting` drops it).
    */
   fragmentBlock: FragmentBlock;
   /** Optional starter text prefilled into the editor. */
@@ -86,7 +86,7 @@ export function parseWriting(content: string): WritingParseResult {
       anonymous: asBool(root.anonymous, false),
       ...llm,
       instructions,
-      // Carried through for `loadWriting` to resolve + prepend to `instructions`.
+      // Carried through for `loadWriting` to render `instructions` against.
       fragmentBlock: readFragmentBlock(root),
       placeholder: asString(root.placeholder),
     },

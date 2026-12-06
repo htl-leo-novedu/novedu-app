@@ -11,7 +11,7 @@ import {
 } from "@/lib/user-settings-store";
 
 // Saved quiz results (`novedu_quiz_results`, docs/home.md → Saving a quiz
-// result) — the THIRD sanctioned user↔code link, written only by the student's
+// result) — one of the four sanctioned user↔code links, written only by the student's
 // explicit choice on the Finish page. The ONLY access to the table, and it has
 // NO teacher reader by construction: every exported function is keyed by the
 // session user id its caller resolved, except `deleteResultsForCode` (the

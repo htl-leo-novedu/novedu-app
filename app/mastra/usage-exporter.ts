@@ -11,11 +11,11 @@ import { USAGE_CODE, USAGE_MODULE, USAGE_USER_ID } from "@/lib/usage-context-key
 import { recordLlmUsage } from "@/lib/usage-store";
 
 // A Mastra ObservabilityExporter that meters token usage + tool calls for every
-// agent run (tutor, quiz discussion, writing, and the server-only quiz grader).
-// Registered on the Mastra instance (app/mastra/index.ts) via `@mastra/observability`
-// with `requestContextKeys: [usageCode, usageUserId, usageModule]`, so the three
-// attribution keys the seams set (`built.context` in the CopilotKit route; the
-// grader RequestContext in lib/quiz-actions.ts) are snapshotted onto each span.
+// agent run (tutor, quiz discussion, writing, the server-only quiz grader, and the
+// CLI eval agents). Registered on the Mastra instance (app/mastra/index.ts) via
+// `@mastra/observability` with `requestContextKeys: [usageCode, usageUserId,
+// usageModule]`, so the three attribution keys the seams set
+// (lib/usage-context-keys.ts lists them) are snapshotted onto each span.
 //
 // This is the Mastra-native capture path: `@ag-ui/mastra` drops `usage` from the
 // AG-UI event stream, so tapping the outgoing SSE would miss tokens. The coding

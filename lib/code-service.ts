@@ -103,7 +103,8 @@ export async function createCodeForUser(
 
   // Freeze the activity's anonymity flag onto the row at create time. `result` is
   // the just-validated YAML's metadata; a later edit to it will not change the
-  // stored value (documented behavior). The validator defaults it to true.
+  // stored value (documented behavior). The default is module-specific (tutor and
+  // quiz `true`, writing `false`, coding always `true`).
   const stored = await createCode(userId, {
     module,
     fileUrl: validation.payload.fileUrl,

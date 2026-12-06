@@ -173,10 +173,10 @@ export const writingSubmissions = pgTable(
 // teacher inbox), the same trade `novedu_codes.module` makes: the discriminator
 // costs only nullable snapshot columns.
 //
-// SECOND user↔activity link, sanctioned: `user_id` (the reporting student's
-// session user id, `novedu_user.id`) is ALWAYS set, even under an anonymous code. This is the ONE
-// deliberate exception to the "novedu_user_chats is the only user↔chat link"
-// invariant — a voluntary waiver of anonymity, created only by an explicit
+// A sanctioned user↔activity link: `user_id` (the reporting student's
+// session user id, `novedu_user.id`) is ALWAYS set, even under an anonymous code. This is
+// one of the four deliberate exceptions to the "novedu_user_chats is the only user↔chat
+// link" invariant (docs/codes.md) — a voluntary waiver of anonymity, created only by an explicit
 // student action behind an on-form "reports are not anonymous" notice, never
 // implicitly. The store never joins novedu_user_chats or surfaces any student
 // but the reporter (docs/reports.md, docs/codes.md).
@@ -252,9 +252,9 @@ export const reports = pgTable(
 // on EVERY request, and a closed window or a deleted code kills all its keys on
 // the next one (docs/coding.md).
 //
-// SECOND user↔code link, sanctioned: `user_id` (the requesting user's session
+// A sanctioned user↔code link: `user_id` (the requesting user's session
 // user id, `novedu_user.id`) is ALWAYS stored, even though coding codes are frozen `anonymous: true`.
-// Alongside `novedu_reports` this is the second deliberate exception to the
+// This is one of the four deliberate exceptions (docs/codes.md) to the
 // "novedu_user_chats is the only user↔code link" invariant — issuance is a
 // deliberate action behind an explicit on-page attribution notice on BOTH issuing
 // surfaces, never implicit. Coding conversations themselves are NEVER stored (they happen in the
@@ -345,10 +345,11 @@ export const moodleTargets = pgTable(
   ],
 );
 
-// App-hosted YAML files (tutor definitions and fragment libraries) that teachers
-// author in-app instead of hosting on GitHub/S3/Azure Blob. The public GET
-// endpoint (`/api/files/<name>`) serves the latest version as raw YAML, so such a
-// URL drops straight into the existing tutor-code flow.
+// App-hosted YAML files (activity definitions and fragment libraries) that
+// teachers author in-app instead of hosting on GitHub/S3/Azure Blob. A file's URL
+// (`<origin>/api/files/<name>`) drops straight into a code: the server reads it
+// from this table (`appHostedFetcher`), and the raw GET on that URL answers only
+// a teacher bearer (docs/files.md).
 //
 // TEMPORAL / append-only versioning: each row is ONE version of one file. The
 // file's identity is its `name`; the ACTIVE version is the single row with
@@ -405,7 +406,7 @@ export const files = pgTable(
     // history accumulates, so an index on the discriminator pays off).
     index("ix_novedu_files_valid_until").on(t.validUntil),
     // A writer's own versions — the teacher start page's Iterator badge
-    // (docs/home.md).
+    // (lib/achievements/catalog.ts, read via loadWriterVersions).
     index("ix_novedu_files_created_by").on(t.createdBy),
   ],
 );
@@ -464,9 +465,9 @@ export const images = pgTable(
 // invariant forbids for an anonymous code (docs/codes.md). The runtime knows the
 // session user id even for anonymous codes, but here it is only ever stored against an hour
 // bucket, never alongside the code. Written OFF the response path by
-// lib/usage-store.ts via an increment-UPSERT; read via SQL / Log Analytics (there
-// is no in-app read surface this iteration). No foreign keys (same rule as the
-// other novedu_* tables); never garbage-collected.
+// lib/usage-store.ts via an increment-UPSERT; read by the usage dashboard and the
+// start page (docs/dashboard.md, docs/home.md). No foreign keys (same rule as the
+// other novedu_* tables); never deleted, not even with their code.
 //
 // `hour` is the UTC top-of-hour bucket. Token sums are `bigint` (they can grow
 // large across a busy hour); the discrete counts are `int`. `input_tokens_cached`
@@ -553,8 +554,8 @@ export const achievements = pgTable(
 
 // Saved quiz results (docs/home.md → Saving a quiz result): one row per finished
 // attempt a student CHOSE to save — the slot counts only, never an answer. The
-// THIRD sanctioned user↔code link beside `novedu_reports` and
-// `novedu_coding_keys`: written only by an explicit student action behind an
+// One of the four sanctioned user↔code links (docs/codes.md): written only by an
+// explicit student action behind an
 // on-page notice, even under an anonymous code, and read ONLY for the student
 // themselves — `lib/quiz-result-store.ts` is the only access and has no teacher
 // reader (guard-tested). `id` is the attempt's uuid, minted in the browser when

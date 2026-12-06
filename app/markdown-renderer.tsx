@@ -17,7 +17,8 @@ import { CodeBlock } from "./code-block";
 // This pipeline enables inline + block math (no `singleDollarTextMath: false`), runs
 // rehype-katex with no sanitize step (KaTeX classes survive), and renders fenced
 // code through ./code-block. Dropping rehype-sanitize is safe here: react-markdown
-// does not parse raw HTML and allowlists URL schemes.
+// does not parse raw HTML and allowlists URL schemes. Never add `rehype-raw`: it
+// would make raw HTML live, and this renderer also shows untrusted student Markdown.
 // The `prose` wrapper (@tailwindcss/typography) owns the markdown text styling:
 // Tailwind's preflight strips the UA heading/list/paragraph defaults, so prose
 // puts real ones back. Colors are re-mapped to the app foreground in globals.css;

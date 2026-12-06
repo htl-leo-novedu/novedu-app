@@ -45,12 +45,12 @@ interface LoadedTutor {
 // fresh on every chat request. This keeps edits to a tutor YAML visible immediately
 // and is forward-compatible with planned per-user parameters (which make the prompt
 // user-specific, so caching it by URL would serve the wrong prompt). The only
-// memoization is REQUEST-SCOPED: `instructions` and `model` both resolve per request
-// and would each rebuild, so a WeakMap keyed on the per-request `requestContext` (a
-// fresh object per chat request — see the CopilotKit route) shares one build between
+// memoization is REQUEST-SCOPED: `instructions`, `model` and `tools` all resolve per
+// request and would each rebuild, so a WeakMap keyed on the per-request `requestContext`
+// (a fresh object per chat request — see the CopilotKit route) shares one build between
 // them, then lets it be garbage-collected with the request. The chat hot path uses
 // DEFAULT load options (no `validateLibraries`); the thorough whole-library check is
-// an authoring-time gate (share / validate page / CLI), not chat.
+// an authoring-time gate (file save, code create, CLI `validate`), not chat.
 const perRequestBuild = new WeakMap<RequestContext, Promise<LoadedTutor>>();
 
 function loadTutor(requestContext: RequestContext): Promise<LoadedTutor> {
@@ -126,7 +126,7 @@ function llmOverride(
 export const tutorAgent = new Agent({
   id: "tutor",
   name: "Tutor",
-  // Both resolvers run per request and share the same request-scoped build. The
+  // All three resolvers run per request and share the same request-scoped build. The
   // prompt is used verbatim — no app-level formatting guidance is appended.
   instructions: async ({ requestContext }) => (await loadTutor(requestContext)).prompt,
   model: async ({ requestContext }) => {

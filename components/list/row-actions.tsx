@@ -9,7 +9,9 @@ import { iconButtonVariants } from "@/components/ui/icon-button";
 // The new list engine's row actions (see `docs/filtered-lists.md`, "The new list
 // engine"): ONE item list, shown two ways. From `xl` up there is room for every
 // action as an icon button, as on the classic lists; below it they fold into the
-// row's "…" menu (and a folded phone row only ever shows the menu). CSS picks
+// row's "…" menu (and a folded phone row only ever shows the menu). Between `md`
+// and `xl` the menu stays on purpose: a wider table would scroll sideways there, and the
+// actions column at its far end would scroll out of view. CSS picks
 // one — both are in the same render, so inline icons and menu can never
 // disagree. A client component because the copy button builds its link from
 // `window.location` at click time; a server page still passes the items, which

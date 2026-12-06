@@ -390,7 +390,7 @@ prose carries everything an editor needs.
   local runs were on http with the box unticked.
 - The key setting accepts real line breaks or `\n` escapes. How a multi-line
   key goes into a Compose `.env` for a local Novedu belongs to the
-  "Trying Novedu locally" chapter, once that sub-chapter exists.
+  "Trying Novedu locally" chapter.
 - Moodle fetches Novedu's key set only when Novedu asks for a grade-service
   token, never at registration or launch; with the pasted key it never contacts
   Novedu at all. Novedu's server must always reach Moodle (key set, token,

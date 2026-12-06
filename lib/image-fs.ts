@@ -24,8 +24,8 @@ import { Readable } from "node:stream";
 //
 // Publishing an object is exclusive `mkdir` (the no-overwrite reservation),
 // a temporary sibling inside that directory, `sync()` + `close()`, then a
-// same-directory `rename` to `content`. No file locks anywhere — the App
-// Service SMB mount advises against them. Symlinks are never followed: an
+// same-directory `rename` to `content`. No file locks anywhere — the Azure
+// Files SMB mount advises against them. Symlinks are never followed: an
 // object directory or `content` that is a link is an error, not data.
 //
 // SERVER-ONLY: uses node:fs. Never import from client components, and never

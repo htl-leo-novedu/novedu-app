@@ -19,8 +19,8 @@ import { recordLlmUsage } from "@/lib/usage-store";
 // together the single security boundary, same as every module — loads the
 // teacher's coding YAML, folds the teacher's system prompt into the request (appended
 // to the end of the client's last system message so the teacher has the final word),
-// PINS the model, then forwards to the activity's provider endpoint (SCCH or Azure
-// Foundry, resolved by the side-effect-free `resolveChatEndpoint` — this route never
+// PINS the model, then forwards to the activity's provider endpoint (SCCH, Azure
+// Foundry or OpenRouter, resolved by the side-effect-free `resolveChatEndpoint` — this route never
 // learns which) and pipes the response stream straight back. No Mastra, no memory, no
 // server-side tool loop: client-side tools and streaming are preserved because the
 // body is forwarded verbatim and the response is never parsed.

@@ -27,10 +27,8 @@ export const config = {
   // Protect everything (pages + /api/copilotkit) EXCEPT the
   // better-auth endpoints (needed to sign in, and to run the device flow the CLI
   // polls), the /sign-in page itself (redirecting it to itself would loop), the
-  // public /api/version
-  // build-identity probe (CD triage — see app/api/version/route.ts), the public
-  // /api/files YAML-hosting endpoint (served without a session so the tutor-code
-  // loader can fetch it — see app/api/files/[name]/route.ts), and static assets.
+  // public /api/version build-identity probe (CD triage — see
+  // app/api/version/route.ts), and static assets.
   // The public /api/coding OpenAI-compatible coding routes (chat/completions and
   // models) are gated by the per-user API key (key row + code row re-checked every
   // request), not by a session — an external coding agent has none — so they
@@ -49,15 +47,13 @@ export const config = {
   // per-code conversation export under them (creator-only), the
   // /api/reports list/detail/resolve endpoints, the /api/eval eval endpoints —
   // grade, judge and respond, all bounded by the one `api/eval(?:/|$)` entry
-  // (teacher-only; docs/cli-eval.md) — and the /api/images list/upload
-  // endpoints (all teacher-only; unlike /api/files there is NO public GET
-  // under that prefix) are
-  // CLI/API bearer-token routes: they self-gate via requireBearerUser /
+  // (teacher-only; docs/cli-eval.md) — the /api/files list, raw-YAML GET and
+  // upsert endpoints, and the /api/images list/upload endpoints (all
+  // teacher-only) are CLI/API bearer-token routes: they self-gate via requireBearerUser /
   // requireBearerTeacher (lib/api-auth.ts) and a CLI has no session
   // cookie, so they must not hit the cookie gate (see docs/api.md). Every future
   // bearer route gets its own explicit, path-bounded exclusion like these —
-  // never a blanket prefix. (The bearer PUT /api/files/<name> and GET /api/files
-  // ride the existing /api/files exclusion and self-gate the same way.)
+  // never a blanket prefix.
   // Image BYTES are served by GET /api/image-content/<id>, which deliberately
   // has NO exclusion: it is a cookie-session route, so it belongs under this
   // gate — and the `api/images(?:/|$)` boundary above keeps it there.

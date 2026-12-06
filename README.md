@@ -18,7 +18,7 @@ Four modules share one generic "codes" pipeline (access, storage, attribution):
 - **writing** — a split-screen Markdown editor where an AI assistant gives feedback (it can *read* the draft but never edit it) and the student saves their text.
 - **coding** — an OpenAI-compatible Chat Completions endpoint an external coding agent (e.g. little-coder) points at; each student mints a personal API key on the code's page and uses it as the bearer key, and the teacher's system prompt + model are injected server-side.
 
-All four kinds share **prompt fragments** — reusable, parameterized system-prompt pieces (persona, safety, ground rules) assembled from **fragment libraries**. Written once, they are pulled into any activity and prepended to its instructions (for a quiz, to both the grader and the discussion chat). See [`docs/prompt-fragments.md`](docs/prompt-fragments.md).
+All four kinds share **prompt fragments** — reusable, parameterized system-prompt pieces (persona, safety, ground rules) assembled from **fragment libraries**. Written once, they are placed inline in any activity's instructions (for a quiz, the preamble reaches both the grader and the discussion chat). See [`docs/prompt-fragments.md`](docs/prompt-fragments.md).
 
 Students can voluntarily **report** an AI interaction — a chat or a graded quiz answer — with a reaction and an optional note; teachers triage the reports in the `/reports` inbox or via the CLI. See [`docs/reports.md`](docs/reports.md).
 
@@ -480,11 +480,12 @@ teacher guide corpus + docs site ([`teacher-docs.md`](docs/teacher-docs.md)).
   `resourceId`, so every thread is grouped under it. A user↔chat link is written to
   `novedu_user_chats` **only** for activities that opt out of anonymity
   (`anonymous: false`); the default is module-specific (tutor/quiz default anonymous,
-  writing does not). See `docs/codes.md`. Three sanctioned exceptions record a user
+  writing does not). See `docs/codes.md`. Four sanctioned exceptions record a user
   beside a code, each behind an explicit on-page notice: a voluntary **report** always
   records the reporter (`docs/reports.md`), a **coding key** records its holder
-  (`docs/coding.md`), and a student's **saved quiz result**, stored only on their own
-  choice and read only by them (`docs/home.md`). Full mechanics —
+  (`docs/coding.md`), a student's **saved quiz result**, stored only on their own
+  choice and read only by them (`docs/home.md`), and a **Moodle hand-in target**, stored
+  only on the student's confirmed account link (`docs/moodle.md`). Full mechanics —
   the credential chain, the one shared pool, the privilege model — are in
   `docs/database.md`.
 - **Anonymity & metering** — usage is metered into two independent hourly tables that

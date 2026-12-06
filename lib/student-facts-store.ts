@@ -8,7 +8,7 @@ import { listOwnQuizResults } from "@/lib/quiz-result-store";
 import { listOwnResolvedReportDates } from "@/lib/report-store";
 import { reportStoreFailure } from "@/lib/store-failure";
 
-// The facts behind a student's start page (docs/home.md → Facts queries). Every
+// The facts behind a student's start page (docs/home.md → Facts). Every
 // statement is keyed by the session user id and reads only that user's rows;
 // each fact group is ONE statement and fails independently — a failed group
 // comes back `undefined`, never as zeros. Never throws.

@@ -22,7 +22,7 @@ import { reportStoreFailure } from "@/lib/store-failure";
 // transaction.
 //
 // The reporting student's session user id is ALWAYS stored (even under an anonymous code) —
-// the one sanctioned second user↔activity link (docs/reports.md, docs/codes.md).
+// one of the four sanctioned user↔activity links besides novedu_user_chats (docs/codes.md).
 // This store surfaces ONLY the reporter's own, voluntarily-waived identity: it
 // LEFT-JOINs `novedu_user` for the reporter's display name and `novedu_codes`
 // for the note/creator, but NEVER joins `novedu_user_chats` or any path that
@@ -444,7 +444,7 @@ function ownResolvedDatesStatement(userId: string): SQL {
 }
 
 /**
- * The start page's reports fact group (docs/home.md → Bug Hunter): the
+ * The start page's reports fact group (docs/home.md → Facts): the
  * Vienna-local dates on which the user's OWN reports were resolved, oldest
  * first — one scan of the partial `user_id` index. Only dates leave this
  * function: no code, no report content. Returns `undefined` on a database error

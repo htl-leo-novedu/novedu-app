@@ -13,7 +13,8 @@ import { rememberedListHref } from "./list-filter-memory";
 // that filter (`components/list-filter-memory.ts`). The href is resolved after
 // mount, so the server-rendered markup keeps the plain href and hydration matches;
 // because it is a real href, middle-click and "open in new tab" carry the filter
-// too. Any other href — `/codes/<code>`, say — simply has nothing remembered.
+// too. A click before the effect runs gets the plain list: a miss, never a wrong
+// filter. Any other href — `/codes/<code>`, say — simply has nothing remembered.
 export function BackLink({ href, children }: { href: string; children: ReactNode }) {
   const [resolved, setResolved] = useState(href);
   useEffect(() => setResolved(rememberedListHref(href)), [href]);
