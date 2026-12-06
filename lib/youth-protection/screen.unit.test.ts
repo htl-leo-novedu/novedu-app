@@ -278,6 +278,27 @@ describe("breaker", () => {
     expect(screener.status()).toBe("broken");
   });
 
+  it("a missing deployment or path (404) or a host that does not resolve marks the check broken", async () => {
+    const missing = setup();
+    missing.fetch.mockResolvedValueOnce(json({}, 404));
+    expect(await missing.screener.screen(TUTOR)).toEqual({
+      outcome: "failed",
+      failure: "not_found",
+    });
+    expect(missing.screener.status()).toBe("broken");
+    expect(await missing.screener.screen(TUTOR)).toEqual({ outcome: "failed", failure: "skipped" });
+
+    const unknownHost = setup();
+    unknownHost.fetch.mockRejectedValueOnce(
+      Object.assign(new TypeError("fetch failed"), { cause: { code: "ENOTFOUND" } }),
+    );
+    expect(await unknownHost.screener.screen(TUTOR)).toEqual({
+      outcome: "failed",
+      failure: "not_found",
+    });
+    expect(unknownHost.screener.status()).toBe("broken");
+  });
+
   it("after 3 transient failures in a row: every call skipped for 1 minute, status stays on", async () => {
     const { screener, fetch, advance } = setup();
     fetch.mockResolvedValue(json({}, 503));

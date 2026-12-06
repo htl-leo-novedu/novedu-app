@@ -43,7 +43,7 @@ import {
 // SERVER-ONLY: handles an Azure credential.
 
 const TIMEOUT_MS = 3_000;
-const AUTH_PAUSE_MS = 5 * 60_000;
+const BROKEN_PAUSE_MS = 5 * 60_000;
 const TRANSIENT_PAUSE_MS = 60_000;
 const TRANSIENT_LIMIT = 3;
 const SCOPE = "https://cognitiveservices.azure.com/.default";
@@ -52,6 +52,7 @@ export type FailureKind =
   | "timeout"
   | "network"
   | "auth"
+  | "not_found"
   | "rate_limited"
   | "server_error"
   | "http_error"
@@ -123,8 +124,24 @@ function credentialRejected(error: unknown): boolean {
   return err?.name === "CredentialUnavailableError" || err?.cause?.name === "ServerError";
 }
 
+/**
+ * A failure that will not go away by itself: the credential or tenant is rejected
+ * (`auth`), or the endpoint, path or deployment does not exist (`not_found`: a 404,
+ * or a host name that does not resolve). It marks the check broken, which teachers
+ * see on their start page, and pauses calls for 5 minutes.
+ */
+function breaksCheck(kind: FailureKind): boolean {
+  return kind === "auth" || kind === "not_found";
+}
+
+/** A fetch that failed because the endpoint's host name does not resolve. */
+function hostNotFound(error: unknown): boolean {
+  return (error as { cause?: { code?: unknown } } | undefined)?.cause?.code === "ENOTFOUND";
+}
+
 function failureForStatus(status: number): FailureKind {
   if (status === 401 || status === 403) return "auth";
+  if (status === 404) return "not_found";
   if (status === 429) return "rate_limited";
   if (status >= 500) return "server_error";
   return "http_error";
@@ -148,7 +165,7 @@ export function createScreener(deps: ScreenerDeps): Screener {
   const timeoutMs = deps.timeoutMs ?? TIMEOUT_MS;
   const texts = blockTexts(rules);
   const mode: Mode = config.kind === "on" ? (config.modeOverride ?? rules.mode) : rules.mode;
-  const breaker = { openUntil: 0, transientInRow: 0, authBroken: false };
+  const breaker = { openUntil: 0, transientInRow: 0, broken: false };
 
   function countFailure(kind: FailureKind, surface: Surface | "probe"): void {
     recordError(new Error(`youth protection check failed: ${kind}`), {
@@ -166,10 +183,10 @@ export function createScreener(deps: ScreenerDeps): Screener {
   }
 
   function noteFailure(kind: FailureKind): void {
-    if (kind === "auth") {
-      breaker.authBroken = true;
+    if (breaksCheck(kind)) {
+      breaker.broken = true;
       breaker.transientInRow = 0;
-      breaker.openUntil = now() + AUTH_PAUSE_MS;
+      breaker.openUntil = now() + BROKEN_PAUSE_MS;
       return;
     }
     breaker.transientInRow += 1;
@@ -180,7 +197,7 @@ export function createScreener(deps: ScreenerDeps): Screener {
   }
 
   function noteSuccess(): void {
-    breaker.authBroken = false;
+    breaker.broken = false;
     breaker.transientInRow = 0;
   }
 
@@ -220,8 +237,9 @@ export function createScreener(deps: ScreenerDeps): Screener {
         signal,
         cache: "no-store",
       });
-    } catch {
-      throw new Failure(signal.aborted ? "timeout" : "network");
+    } catch (error) {
+      if (signal.aborted) throw new Failure("timeout");
+      throw new Failure(hostNotFound(error) ? "not_found" : "network");
     }
     // The body of an error answer is never read: it may echo the student's text.
     // Cancelling it frees the connection without reading it.
@@ -302,7 +320,7 @@ export function createScreener(deps: ScreenerDeps): Screener {
 
     status() {
       if (config.kind !== "on") return "off";
-      return breaker.authBroken ? "broken" : "on";
+      return breaker.broken ? "broken" : "on";
     },
 
     blockTexts() {

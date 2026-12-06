@@ -605,8 +605,9 @@ profile) straight into *Setting or rotating a secret* below. The plain settings:
 | `YOUTH_PROTECTION_MODE` | `observe` for a stage's first week, then removed (the rules file says `block`) |
 
 A partial configuration stops the boot. Without any of them the stage runs without
-the check, and every teacher's start page says so. An expired or rejected secret
-shows the same warning until the next successful check.
+the check, and every teacher's start page says so. An expired or rejected secret, a
+wrong tenant or a wrong endpoint or deployment shows the same warning until the next
+successful check.
 
 ### Deliberately not set
 

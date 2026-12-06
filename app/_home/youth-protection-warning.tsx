@@ -5,7 +5,8 @@ import { youthProtectionStatus } from "@/lib/youth-protection/screen";
 
 // The teachers' start-page warning (docs/youth-protection.md, "What teachers see"): shown
 // whenever the youth protection check is off (no configuration: CI, the demo image,
-// most local runs) or broken (its credential was rejected, until the next success).
+// most local runs) or broken (a rejected credential, a wrong tenant, deployment or
+// endpoint; until the next success).
 // Never hidden, also not in the demo image. Transient failures do not show here; they
 // are on the Diagnostics page.
 export function YouthProtectionWarning() {

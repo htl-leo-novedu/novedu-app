@@ -122,11 +122,12 @@ recorded with `recordError` (area `youth-protection`, the surface and the failur
 kind). A small in-memory breaker keeps an outage from adding the timeout to every
 message:
 
-- an authentication failure (the identity platform rejects the credential, the
-  tenant's sign-in endpoints do not resolve, or the endpoint answers 401/403) skips
-  every call for 5 minutes and marks the check **broken** until the next success. A
-  sign-in host that cannot be reached looks the same as an unknown tenant, so it
-  counts here too;
+- a failure that will not go away by itself skips every call for 5 minutes and marks
+  the check **broken** until the next success: the identity platform rejects the
+  credential, the tenant's sign-in endpoints do not resolve, the endpoint answers
+  401/403 (kind `auth`), or it answers 404 for a wrong deployment or path, or its host
+  name does not resolve (kind `not_found`). A sign-in host or endpoint that briefly
+  cannot be found looks the same, so it counts here too;
 - 3 transient failures in a row (timeout, network, 429, 5xx, any other bad answer)
   skip every call for 1 minute.
 
@@ -162,7 +163,8 @@ them out of what memory stores.
 
 ## What teachers see
 
-- **Start page:** while the check is off or broken, every teacher's start page shows
+- **Start page:** while the check is off or broken (a rejected credential, a wrong
+  tenant, deployment or endpoint), every teacher's start page shows
   "Novedu runs without youth protection. If this is unexpected, talk to your Novedu
   system admin." (with a German line). It is never hidden, also not in the demo image.
 - **Diagnostics:** the sixth query counts the failed and skipped checks of the range by
@@ -192,6 +194,9 @@ out. Screening tokens are not metered in `usage_by_code` or `usage_by_user`.
 - A semantic check can be talked around: rephrasing, splitting a request over several
   messages, other languages, role play. The cases that currently get through stay in
   a local, untracked case folder (`youth-protection/README.md`), not in the repository.
+- A hand-crafted coding request with the student's own key can put a fake tool step
+  after the student's message, and the proxy then treats it as an agent step and does
+  not screen it. Closing that would mean screening every agent step.
 - The quiz discussion's seeded verdict and feedback come from the client and are not
   screened; they only shape the student's own discussion.
 - The activity's subject is not sent, so the screener cannot tell a language tutor
