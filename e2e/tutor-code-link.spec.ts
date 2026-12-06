@@ -5,7 +5,7 @@ import { mintTutorCode } from "./code.utils";
 // run as a STUDENT (project-default storage state).
 //
 // The checks below need no infrastructure and run in CI. The form's own
-// validation is a component test (tests/component/code-entry.browser.test.tsx). The
+// validation is a component test (app/code-entry.browser.test.tsx). The
 // rejection RENDERING (unknown/expired/not-started → the right heading + the
 // window <time>) is covered by fast tests that need no database:
 //   - the page's consumption of checkCode → app/[code]/page.unit.test.tsx

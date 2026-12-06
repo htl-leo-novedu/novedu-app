@@ -248,7 +248,7 @@ API surface. Every other route below is a session-token bearer route.
   `api/codes(?:/|$)`, `api/files(?:/|$)`, `api/reports(?:/|$)`, `api/images(?:/|$)`,
   `api/eval(?:/|$)`), never a blanket `/api` prefix. Adding a bearer endpoint is a
   route gated by `requireBearerUser`/`requireBearerTeacher`, its own matcher
-  exclusion, and an entry here. `tests/unit/api-surface.test.ts` checks every `api/`
+  exclusion, and an entry here. `tests/unit/api-surface.unit.test.ts` checks every `api/`
   exclusion is path-bounded and fails on a handler that neither calls a
   `requireBearer*` gate nor is a listed exception.
 - **The service seam.** The bearer write routes and the web server actions run the

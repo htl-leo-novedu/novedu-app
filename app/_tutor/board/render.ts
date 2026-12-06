@@ -7,7 +7,7 @@
 //
 // The export's origin is `getCommonBounds(elements) − padding` (Excalidraw's
 // `exportToCanvas`), so part bounds land on the image's pixels; pinned by
-// tests/component/tutor-board.browser.test.tsx.
+// app/_tutor/board/tutor-board.browser.test.tsx.
 
 import { type BoardState, type BoardTheme, finish, layout, markedIds, PALETTES } from "@/lib/board";
 import type { Rect } from "./sheet";

@@ -26,7 +26,7 @@ import type { TutorThreadSummary } from "@/lib/tutor-history-types";
 // student-side reader of that table: their `userId` always comes from the
 // caller's SESSION, and no user id is ever returned.
 //
-// Its importers are guard-tested (tests/unit/store-isolation.test.ts).
+// Its importers are guard-tested (tests/unit/store-isolation.unit.test.ts).
 //
 // SERVER-ONLY: uses the database. Never import from client components.
 

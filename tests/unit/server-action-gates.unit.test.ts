@@ -3,13 +3,13 @@ import { expect, it } from "vitest";
 import { readModule, sourceFiles } from "@/tests/import-graph";
 
 // Every export of a `"use server"` module is a public endpoint: anyone can POST to
-// it with any arguments. Like api-surface.test.ts does for routes, this table names
+// it with any arguments. Like api-surface.unit.test.ts does for routes, this table names
 // the gate each action must call (directly or through a helper in its own file),
 // so a new action cannot land without one, and an existing one cannot lose it.
 // Whether the gate runs BEFORE the action's effect is each action's unit test.
 //
 // The gates: `requireTeacherUserId` / `requireEffectiveTeacher` for teacher work
-// (lib/student-mode.ts, never `requireTeacher`: tests/unit/teacher-gate.test.ts);
+// (lib/student-mode.ts, never `requireTeacher`: tests/unit/teacher-gate.unit.test.ts);
 // `verifyStudentActivity` / `verifyAndLoadQuestion` / `verifyAndLoadQuiz` /
 // `verifyThreadToken` for a student inside an activity (code row + thread token,
 // docs/codes.md); `getSession` for the caller's own data.

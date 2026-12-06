@@ -11,7 +11,7 @@ import { reportStoreFailure } from "@/lib/store-failure";
 // `novedu_moodle_targets`, with NO teacher reader by construction: every
 // function is keyed by the session user id its caller resolved, except
 // `deleteTargetsForCode` (the code-delete path), which returns nothing.
-// Guard-tested (tests/unit/store-isolation.test.ts).
+// Guard-tested (tests/unit/store-isolation.unit.test.ts).
 //
 // Every statement is filtered by `issuer` — the CONFIGURED Plattform-ID, which
 // the caller takes from `moodleAvailable()` — so rows of another Moodle sharing

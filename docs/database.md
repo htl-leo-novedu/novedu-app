@@ -196,7 +196,7 @@ stage isolation".
   the committed `drizzle/` folder. Creating and dropping a table in one generate run
   needs a `--hints` argument naming the create; otherwise drizzle-kit cannot tell it
   from a rename (`npx drizzle-kit generate --help`). A schema change without its
-  migration fails `tests/unit/schema-drift.test.ts`.
+  migration fails `tests/unit/schema-drift.unit.test.ts`.
 - Startup order (`instrumentation.ts`, whose header lists every step): the read-only **provenance preflight**
   (`lib/db/auth-mode-preflight.ts`, one sign-in mode per database, `docs/auth.md`
   "Demo mode"), then the Drizzle migrations (`lib/db/migrate.ts`), then

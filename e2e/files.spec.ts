@@ -5,7 +5,7 @@ import { setEditorContent } from "./page.utils";
 // End-to-end coverage for the YAML File hosting feature: the create form keeps
 // its fields across a rejected save, which only a real server action shows
 // (hermetic, runs in CI). The Validate button's wiring is a component test
-// (tests/component/file-forms.browser.test.tsx), and the per-kind validators
+// (app/files/file-forms.browser.test.tsx), and the per-kind validators
 // are unit-tested. The full
 // create → list → update → delete cycle is `@live` and lives in
 // `file-and-tutor-code-crud.spec.ts` (which also covers the tutor-link CRUD).

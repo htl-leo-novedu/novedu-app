@@ -205,8 +205,8 @@ restricts, never grants (`lib/student-mode.ts` explains the design).
   shorthands (`isEffectiveTeacher()`, `requireEffectiveTeacher()`,
   `requireTeacherUserId()`) in `lib/student-mode.ts`. Never use
   `session.user.isTeacher` or `requireTeacher()` directly: they ignore the mode.
-  `tests/unit/teacher-gate.test.ts` confines both to an allow-list of files.
-- Every server action is a public endpoint. `tests/unit/server-action-gates.test.ts`
+  `tests/unit/teacher-gate.unit.test.ts` confines both to an allow-list of files.
+- Every server action is a public endpoint. `tests/unit/server-action-gates.unit.test.ts`
   lists each export of a `"use server"` module with the gate it must call; a new
   action lands with its row.
 - Every export except the raw cookie read `isStudentMode` delegates to
@@ -251,7 +251,7 @@ The safeguards, and why each exists:
   (`lib/auth-mode.ts`) and re-emitted through `config.env`, so every branch site's
   literal `process.env.NOVEDU_AUTH_MODE === "demo"` folds to a constant and an Entra
   build carries no demo code. Demo modules load only by `await import()` inside such a
-  branch; `tests/unit/auth-mode-guard.test.ts` enforces both. A built image keeps its
+  branch; `tests/unit/auth-mode-guard.unit.test.ts` enforces both. A built image keeps its
   mode whatever the runtime environment says, and `next dev` reads it once, so
   **changing the mode needs a dev-server restart**.
 - **An allowlist under `/api/auth`.** The personas are shared by every visitor, so any

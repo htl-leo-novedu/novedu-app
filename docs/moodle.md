@@ -132,7 +132,7 @@ switch is `novedu_codes.moodle_enabled`.
   `/lti/link`. `lib/moodle-store.ts` is the only access and has **no teacher
   reader**: Moodle's gradebook already shows the teacher the result, and a reader
   here would tie students to a code that may be anonymous. Its importers are fixed
-  by `tests/unit/store-isolation.test.ts`.
+  by `tests/unit/store-isolation.unit.test.ts`.
 - Every statement filters by the configured issuer, so Moodles sharing one database
   never see each other's rows. Changing the connection deletes nothing; the old
   Moodle's rows are simply never read.

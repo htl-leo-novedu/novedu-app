@@ -14,7 +14,7 @@ These must hold; each is explained below:
 
 - **Tailwind v4, CSS-first.** There is no `tailwind.config.js`; the whole configuration lives in `app/globals.css`, built through `postcss.config.mjs`.
 - **Sources are allowlisted**: only `app/`, `components/` and `lib/` generate utilities (the reason is commented in `globals.css`). A class string that appears only under `tests/`, `e2e/` or `test-fixtures/` compiles to nothing, so a harness there sets its layout geometry with inline styles, not classes. Tests colocated under the three allowlisted directories *are* scanned.
-- **No CSS Modules.** No `*.module.css` under `app/` or `components/` (`tests/unit/styling-invariants.test.ts`): a recipe goes into utilities in its component or into a `components/ui/` primitive.
+- **No CSS Modules.** No `*.module.css` under `app/` or `components/` (`tests/unit/styling-invariants.unit.test.ts`): a recipe goes into utilities in its component or into a `components/ui/` primitive.
 - `class-variance-authority` and `clsx` + `tailwind-merge` (through `cn()`) are the only styling runtime dependencies.
 
 ## Tokens

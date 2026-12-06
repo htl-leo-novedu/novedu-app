@@ -31,7 +31,7 @@ export default defineConfig({
           // the component project).
           environment: "node",
           setupFiles: ["./tests/setup.unit.ts"],
-          include: ["tests/unit/**/*.{test,spec}.{ts,tsx}", "**/*.unit.test.{ts,tsx}"],
+          include: ["**/*.unit.test.{ts,tsx}"],
           exclude: sharedExclude,
           // Two projects may only differ in `maxWorkers` when they also sit in
           // different sequence groups, so the browser project's cap (below)
@@ -44,7 +44,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: "component",
-          include: ["tests/component/**/*.{test,spec}.{ts,tsx}", "**/*.browser.test.{ts,tsx}"],
+          include: ["**/*.browser.test.{ts,tsx}"],
           exclude: sharedExclude,
           // Cap the concurrent browser tabs. Browser mode's own default is
           // `min(12, cpus - 1)` tabs, and on a many-core dev box those 12 tabs

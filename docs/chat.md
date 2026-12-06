@@ -366,7 +366,7 @@ checks that the chat turns dark (`docs/styling.md`, "Theme").
 ## Tests
 
 Shared chat logic is tested **once**, against `ModuleChat`
-(`tests/component/module-chat.browser.test.tsx`); the per-module component tests mock
+(`app/module-chat.browser.test.tsx`); the per-module component tests mock
 `@/app/module-chat` and assert only what is unique to the module. The live e2e specs
 per module drive the real CopilotKit, which the component layer mocks away; those
 that test no specific provider run in CI against the fake LLM (`docs/testing.md`).
