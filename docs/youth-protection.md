@@ -102,8 +102,14 @@ block rate is known before a student sees a single block.
   the generic `AZURE_*` sign-in variables.
 - A loopback `http://` endpoint with no service principal is called without a token.
   Only the e2e suite's fake Decisions endpoint uses it; nothing else can answer there.
-- Locally, the Foundry dev service principal (`docs/ai-models.md`) holds the role on
-  the resource and can be reused under these names.
+- The identity needs the Decisions data action, which the built-in *Cognitive
+  Services OpenAI User* role lacks: the stages use the custom role *Novedu Decisions
+  User* (`docs/azure-runtime-env.md`, "Youth protection").
+- Locally, the Foundry local-dev service principal (`docs/ai-models.md`) holds that
+  role too: in `.env`, `YOUTH_PROTECTION_ENDPOINT` plus its `AZURE_FOUNDRY_TENANT_ID`,
+  `_CLIENT_ID` and `_CLIENT_SECRET` values under the `YOUTH_PROTECTION_` names turn
+  the check on for `npm run dev`. A developer's own `az` login is never used. The e2e
+  suite ignores these and talks to the fake.
 
 The stages' service principals and secrets are in `docs/azure-runtime-env.md`, "Youth
 protection".
