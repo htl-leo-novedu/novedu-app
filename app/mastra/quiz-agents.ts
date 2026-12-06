@@ -2,6 +2,7 @@ import { Agent } from "@mastra/core/agent";
 import { QUIZ_DISCUSSION_CONTEXT, QUIZ_EVAL_CONTEXT } from "@/lib/llm-context";
 import { chatMemory, contextInstructions, contextModel } from "./agent-context";
 import { reasoningStrippingProcessor } from "./reasoning-processor";
+import { youthProtectionProcessor } from "./youth-protection-processor";
 
 // Two agents that back the Quizzes feature. Both are configured ENTIRELY per
 // request from values the caller places on the `RequestContext` (the quiz's
@@ -43,4 +44,7 @@ export const quizDiscussionAgent = new Agent({
   // Reasoning is a live-only artefact: this drops it after the response has
   // streamed and before memory persists the turn (app/mastra/reasoning-processor.ts).
   outputProcessors: [reasoningStrippingProcessor],
+  // Every new student message is screened before the model sees it
+  // (app/mastra/youth-protection-processor.ts).
+  inputProcessors: [youthProtectionProcessor("quiz_discussion")],
 });

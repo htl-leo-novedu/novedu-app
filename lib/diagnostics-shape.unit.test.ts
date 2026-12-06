@@ -6,6 +6,7 @@ import {
   shapeFailedCalls,
   shapeImpact,
   shapeLlm,
+  shapeYouthProtection,
   sortProviders,
 } from "@/lib/diagnostics-shape";
 
@@ -231,5 +232,38 @@ describe("sortProviders", () => {
   it("orders by the provider list with other last", () => {
     const xs = [{ provider: "other" }, { provider: "OpenRouter" }, { provider: "SCCH" }] as const;
     expect(sortProviders(xs).map((x) => x.provider)).toEqual(["SCCH", "OpenRouter", "other"]);
+  });
+});
+
+describe("shapeYouthProtection", () => {
+  const COLUMNS = ["failure", "surface", "failed", "lastSeen"];
+
+  it("groups by failure and surface, largest first, and leaves the boot probe out of the unchecked count", () => {
+    const s = shapeYouthProtection(
+      table(COLUMNS, [
+        ["timeout", "tutor", 2, "2026-09-25T07:05:00Z"],
+        ["auth", "probe", 1, "2026-09-25T07:00:00Z"],
+        ["skipped", "tutor", 5, "2026-09-25T07:06:00Z"],
+      ]),
+    );
+    expect(s).toEqual({
+      state: "ok",
+      data: {
+        unchecked: 7,
+        groups: [
+          { failure: "skipped", surface: "tutor", count: 5 },
+          { failure: "timeout", surface: "tutor", count: 2 },
+          { failure: "auth", surface: "probe", count: 1 },
+        ],
+      },
+    });
+  });
+
+  it("is empty without rows and unavailable when the query failed", () => {
+    expect(shapeYouthProtection(table(COLUMNS, []))).toEqual({ state: "empty" });
+    expect(shapeYouthProtection({ ok: false, failure: "timeout" })).toEqual({
+      state: "unavailable",
+      failure: "timeout",
+    });
   });
 });

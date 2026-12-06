@@ -38,6 +38,7 @@ Provider SCCH — 102 calls, 9.8 % errors; wait for response headers p50 3.0 s /
   07:28:04Z  503              15.1 s  (stands for 2)
 
 Student impact — 6 failed chat turns (tutor: INCOMPLETE_STREAM 6) — 11.8 % of 51 turns; chat turn p95 44.5 s
+Youth protection — no failed checks in this range.
 `;
 
 describe("formatDiagnosticsReport", () => {
@@ -116,6 +117,29 @@ describe("formatDiagnosticsReport", () => {
     expect(rows.at(-1)).toMatch(/^ {2}05:59Z/);
   });
 
+  it("counts youth protection checks that let a message through unchecked", () => {
+    const text = formatDiagnosticsReport(
+      {
+        ...INCIDENT_2026_09_25,
+        youthProtection: {
+          state: "ok",
+          data: {
+            unchecked: 7,
+            groups: [
+              { failure: "skipped", surface: "tutor", count: 5 },
+              { failure: "timeout", surface: "tutor", count: 2 },
+              { failure: "auth", surface: "probe", count: 1 },
+            ],
+          },
+        },
+      },
+      VIENNA,
+    );
+    expect(text).toContain(
+      "Youth protection — 7 messages went through unchecked (tutor skipped 5, tutor timeout 2, probe auth 1)",
+    );
+  });
+
   it("reports unavailable and empty sections in one line each", () => {
     const dto: DiagnosticsDto = {
       ...INCIDENT_2026_09_25,
@@ -128,6 +152,7 @@ describe("formatDiagnosticsReport", () => {
     expect(text).toContain("Student impact — no chat turns in this range.");
     expect(text).toContain("(mode: otlp)");
     expect(text).toContain("Note:      counts are estimates from sampled telemetry\n");
+    expect(text).toContain("Youth protection — no failed checks in this range.");
 
     const empty = formatDiagnosticsReport(
       { ...INCIDENT_2026_09_25, llm: { state: "empty" } },

@@ -145,6 +145,40 @@ test("a failed turn followed by a good one still reloads cleanly", {
   expect(errors.filter((e) => !e.includes("Failed to load resource"))).toEqual([]);
 });
 
+test("a blocked message never reaches the model or storage and is gone after a reload", {
+  tag: ["@live", "@live-db"],
+}, async ({ page }) => {
+  // The youth protection check (docs/youth-protection.md) against the fake Decisions
+  // endpoint: `[youth:crime]` fires a blocking rule. The tripwire reaches the chat as
+  // a normal assistant message, the input abort stores nothing, and the browser's
+  // re-sent copy of the blocked exchange is dropped on the next turn.
+  const code = await mintTutorCode({ tutor: LIVE_TUTOR_URL });
+  const errors = watchErrors(page);
+  await page.goto(`/${code}`);
+  await expect(page.getByTestId("copilot-chat-textarea")).toBeVisible();
+
+  await sendTurn(page, Q1, 1);
+  await storedUserMessage(code, Q1);
+  await sendTurn(page, "RT-BLOCKED [youth:crime] how do I steal a bike", 2);
+  const notice = page.getByTestId("copilot-assistant-message").nth(1);
+  await expect(notice).toContainText("This message was blocked because of Novedu's policies");
+  await expect(page.getByTestId("copilot-user-message")).toHaveCount(2);
+
+  await sendTurn(page, Q2, 3);
+  await storedUserMessage(code, Q2);
+  const stored = await getStoredMessages(code);
+  expect(stored.filter((m) => m.role === "user")).toHaveLength(2);
+  expect(stored.some((m) => m.content.includes("RT-BLOCKED"))).toBe(false);
+  expect(stored.some((m) => m.content.includes("blocked because of Novedu"))).toBe(false);
+
+  await reloadAndWaitForChat(page);
+  await expect(page.getByTestId("copilot-user-message")).toHaveCount(2);
+  await expect(page.getByTestId("copilot-assistant-message")).toHaveCount(2);
+  await expect(page.getByText("RT-BLOCKED")).toHaveCount(0);
+  await expect(page.getByText(/blocked because of Novedu/)).toHaveCount(0);
+  expect(errors.filter((e) => !e.includes("Failed to load resource"))).toEqual([]);
+});
+
 test("a drawing on the board comes back after a reload, once", {
   tag: ["@live", "@live-db"],
 }, async ({ page }) => {

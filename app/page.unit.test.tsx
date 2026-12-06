@@ -46,6 +46,9 @@ vi.mock("./_home/teacher-header", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./_home/teacher-header")>()),
   TeacherIntroNote: () => <p data-testid="intro" />,
 }));
+vi.mock("./_home/youth-protection-warning", () => ({
+  YouthProtectionWarning: () => <div data-testid="youth-protection-warning" />,
+}));
 vi.mock("./_home/attention-section", () => ({
   AttentionSection: () => <div data-testid="attention" />,
   AttentionSkeleton: () => null,
@@ -94,7 +97,15 @@ describe("start page", () => {
     const html = renderToStaticMarkup(await Home());
     expect(html).toContain("Welcome back, Rainer");
     expect(html).toContain('href="https://docs.novedu.at"');
-    expect(order(html)).toEqual(["intro", "news", "attention", "kpis", "top", "badges"]);
+    expect(order(html)).toEqual([
+      "youth-protection-warning",
+      "intro",
+      "news",
+      "attention",
+      "kpis",
+      "top",
+      "badges",
+    ]);
     // The strip and the badges are the student page's sections, fed the teacher's data.
     expect(html.match(/data-audience="teacher"/g)).toHaveLength(2);
     expect(html).not.toContain('data-audience="student"');

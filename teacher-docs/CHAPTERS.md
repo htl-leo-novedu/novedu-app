@@ -20,6 +20,7 @@ _What Novedu is. Concepts and pedagogy, no deep configuration detail._
 | 05 | Writing overview | `activities/writings/README.md` |
 | 06 | Coding overview | `activities/coding/README.md` |
 | 07 | DEV and PROD: the two environments | `docs/azure-runtime-env.md` (stages, data in the dev stage), `cli/src/server-url.ts` + `cli/README.md` (server selection) |
+| 08 | Youth protection | `docs/youth-protection.md` (behaviour only), `youth-protection/rules.yaml` (the rules and notices), `youth-protection/REPORT.md` (how well the rules judge) |
 
 ## 10: YAML for teachers
 _Enough YAML, tooling, and validation to author activities confidently._

@@ -15,6 +15,8 @@ import {
   withinResumeWindow,
 } from "@/lib/tutor-history-gate";
 import { loadThreadForChat } from "@/lib/tutor-history-store";
+import { normalizeBlockText } from "@/lib/youth-protection/rules";
+import { youthProtection } from "@/lib/youth-protection/screen";
 
 // The server half of a tutor's "resume on reload" (docs/chat.md → Resuming a
 // conversation): an `AgentRunner` decorator that answers the chat's `connect`
@@ -40,7 +42,10 @@ import { loadThreadForChat } from "@/lib/tutor-history-store";
 // a stray block below the restored conversation; only teachers receive reasoning
 // at all). What remains is bare run framing (harmless), a run whose save failed
 // (shown, as a bonus), and a run still in flight, whose reply is not stored yet
-// (a reload mid-answer), reasoning included.
+// (a reload mid-answer), reasoning included. A finished run the youth protection
+// check blocked is dropped whole: nothing of it is stored, so it would otherwise
+// come back, the blocked message (from its RUN_STARTED input) and the notice
+// below the restored conversation (docs/youth-protection.md).
 //
 // A HISTORIC `RUN_ERROR` (a failed run the in-memory store replays) would end
 // the stream for the verifier — nothing may follow a RUN_ERROR — so it becomes a
@@ -202,7 +207,7 @@ function filterReplay(
         else subscriber.complete();
       },
     });
-    for (const event of withoutFinishedRunsReasoning(batch)) forward(event);
+    for (const event of withoutFinishedRunsReasoning(withoutBlockedRuns(batch))) forward(event);
     historic = false;
     if (ended === "complete") subscriber.complete();
     else if (ended) subscriber.error(ended.error);
@@ -210,14 +215,8 @@ function filterReplay(
   });
 }
 
-/**
- * The history batch minus the reasoning of every run that already ENDED in it.
- * Reasoning is never stored (it is live-only, docs/chat.md), so the snapshot
- * cannot carry it; replaying it would append a stray reasoning block BELOW the
- * restored conversation. A run still in flight keeps its reasoning: its live
- * remainder follows, and dropping only the start would break the protocol.
- */
-function withoutFinishedRunsReasoning(batch: BaseEvent[]): BaseEvent[] {
+/** The run (counted by RUN_STARTED, -1 before the first) of each event, and which runs ended. */
+function runsOf(batch: BaseEvent[]): { runOf: number[]; finishedRuns: Set<number> } {
   const runOf: number[] = [];
   const finishedRuns = new Set<number>();
   let run = -1;
@@ -228,6 +227,65 @@ function withoutFinishedRunsReasoning(batch: BaseEvent[]): BaseEvent[] {
       finishedRuns.add(run);
     }
   }
+  return { runOf, finishedRuns };
+}
+
+/** The block notices a student can be shown; none if the check cannot be read (never throws). */
+function currentBlockTexts(): ReadonlySet<string> {
+  try {
+    return youthProtection().blockTexts();
+  } catch {
+    return new Set();
+  }
+}
+
+/**
+ * The history batch minus every FINISHED run whose assistant text is a youth
+ * protection block notice: an input abort stores nothing, so such a run is the
+ * only trace of the blocked message, and the student must not get it back.
+ */
+export function withoutBlockedRuns(
+  batch: BaseEvent[],
+  texts: ReadonlySet<string> = currentBlockTexts(),
+): BaseEvent[] {
+  if (texts.size === 0) return batch;
+  const { runOf, finishedRuns } = runsOf(batch);
+  const textByRun = new Map<number, Map<string, string>>();
+  batch.forEach((raw, index) => {
+    const event = raw as LooseEvent & { delta?: unknown };
+    if (
+      (event.type !== EventType.TEXT_MESSAGE_CONTENT &&
+        event.type !== EventType.TEXT_MESSAGE_CHUNK) ||
+      typeof event.messageId !== "string" ||
+      typeof event.delta !== "string"
+    ) {
+      return;
+    }
+    const run = runOf[index] ?? -1;
+    const byMessage = textByRun.get(run) ?? new Map<string, string>();
+    byMessage.set(event.messageId, (byMessage.get(event.messageId) ?? "") + event.delta);
+    textByRun.set(run, byMessage);
+  });
+  const blockedRuns = new Set<number>();
+  for (const [run, byMessage] of textByRun) {
+    if (run < 0 || !finishedRuns.has(run)) continue;
+    for (const text of byMessage.values()) {
+      if (texts.has(normalizeBlockText(text))) blockedRuns.add(run);
+    }
+  }
+  if (blockedRuns.size === 0) return batch;
+  return batch.filter((_, index) => !blockedRuns.has(runOf[index] ?? -1));
+}
+
+/**
+ * The history batch minus the reasoning of every run that already ENDED in it.
+ * Reasoning is never stored (it is live-only, docs/chat.md), so the snapshot
+ * cannot carry it; replaying it would append a stray reasoning block BELOW the
+ * restored conversation. A run still in flight keeps its reasoning: its live
+ * remainder follows, and dropping only the start would break the protocol.
+ */
+function withoutFinishedRunsReasoning(batch: BaseEvent[]): BaseEvent[] {
+  const { runOf, finishedRuns } = runsOf(batch);
   return batch.filter((event, index) => {
     const eventRun = runOf[index] ?? -1;
     return !(isReasoningEvent(event) && finishedRuns.has(eventRun));

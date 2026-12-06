@@ -148,6 +148,20 @@ prose carries everything an editor needs.
   for the browser tab's session, not permanently and not per account. The guide
   itself (docs.novedu.at, one version for both stages) shows no strip.
 
+## 00-introduction/08-youth-protection
+
+- Reader: a teacher asking what happens when a student writes something
+  inappropriate, and one who sees the start-page warning.
+- The check is per message, before the AI; it never reads the AI's replies,
+  photos or the writing editor's text. Never suggest otherwise.
+- Blocked messages are stored nowhere: no transcript, export or report shows them,
+  and no teacher is told who was blocked. Only content-free counts exist.
+- A blocked quiz answer is not graded and does not count as a try.
+- The rule groups follow the categories in `youth-protection/rules.yaml`; which
+  rules only count (politics, role play, personal data in coding) can change
+  there, so re-check them when the file changes.
+- Concept level: no rule ids, thresholds, modes or configuration variables.
+
 ## 10-yaml-for-teachers/06-testing-the-grader
 
 - Never state a rate, a per-answer time or a total for a whole-course run: speed

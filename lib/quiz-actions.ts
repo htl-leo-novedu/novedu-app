@@ -26,6 +26,7 @@ import {
 import { newThread } from "@/lib/thread-token";
 import { setUsageContext } from "@/lib/usage-context-keys";
 import { recordQuizAnswer } from "@/lib/usage-store";
+import { blockMessageOf, screen } from "@/lib/youth-protection/screen";
 
 // The student-facing quiz server actions. The whole app sits behind the Entra
 // gate, so any caller is authenticated; the quiz CODE (a `novedu_codes` row with
@@ -111,6 +112,12 @@ export async function submitAnswer(
   if (!checked.ok) return checked;
   const images = checked.images;
 
+  // Youth protection (docs/youth-protection.md), with the question as the context the
+  // answer replies to. A blocked answer is not graded, counted or receipted: the
+  // student sees the block text as the field error and can answer again.
+  const blocked = await screenAnswer(answer, ctx.question.question);
+  if (blocked) return { ok: false, message: blocked };
+
   // The effective llm: the quiz YAML's, or the code's override.
   const requestContext = new RequestContext();
   setLlmContext(
@@ -167,6 +174,11 @@ export async function submitAnswer(
     console.error("quiz-actions: grading failed", error);
     return { ok: false, message: "The answer could not be graded right now. Please try again." };
   }
+}
+
+/** The block text for a quiz answer, or null when it may pass (photos are not screened). */
+async function screenAnswer(answer: string, question: string): Promise<string | null> {
+  return blockMessageOf(await screen({ text: answer, previous: question, surface: "quiz" }));
 }
 
 /**
@@ -227,6 +239,11 @@ export async function startDiscussion(
   const checked = validateAnswerImages(input.images, effectiveImageInput(ctx.quiz, ctx.question));
   if (!checked.ok) return checked;
   const images = checked.images;
+
+  // The answer is seeded into the discussion as the student's message, and this
+  // action can be called with any answer, so it is screened again here.
+  const blocked = await screenAnswer(answer, ctx.question.question);
+  if (blocked) return { ok: false, message: blocked };
 
   const resourceId = ctx.code;
   const { threadId, threadToken } = newThread(resourceId, ctx.userId);

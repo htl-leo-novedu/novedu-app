@@ -23,6 +23,8 @@ const readAnonymousFlag = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/tutor-history-store", () => ({ loadThreadForChat, ownsTutorThread }));
 vi.mock("@/lib/file-validators", () => ({ readAnonymousFlag }));
 
+import { loadRules } from "@/lib/youth-protection/load";
+import { formatMessage } from "@/lib/youth-protection/rules";
 import { HistorySnapshotRunner } from "./history-snapshot-runner";
 
 const CODE = "c0de";
@@ -412,6 +414,30 @@ describe("HistorySnapshotRunner.connect — the filtered in-process replay (warm
 
     expect(messageIdsOf(out)).toContain("a9");
     expect(out.filter((event) => event.type === EventType.TEXT_MESSAGE_CONTENT)).toHaveLength(1);
+  });
+
+  it("drops a finished run the youth protection check blocked, whole (nothing of it is stored)", async () => {
+    loadThreadForChat.mockResolvedValue(stored());
+    const threadId = freshThread();
+    const inner = new InMemoryAgentRunner();
+    await completeRun(inner, threadId, "r1", fakeAgent(storedTurn(threadId, "r1")));
+    const notice = formatMessage(loadRules().block_message);
+    const cut = Math.floor(notice.length / 2);
+    const blocked = [
+      { type: EventType.RUN_STARTED, threadId, runId: "r2" },
+      { type: EventType.TEXT_MESSAGE_START, messageId: "ab", role: "assistant" },
+      { type: EventType.TEXT_MESSAGE_CONTENT, messageId: "ab", delta: notice.slice(0, cut) },
+      { type: EventType.TEXT_MESSAGE_CONTENT, messageId: "ab", delta: notice.slice(cut) },
+      { type: EventType.TEXT_MESSAGE_END, messageId: "ab" },
+      { type: EventType.RUN_FINISHED, threadId, runId: "r2" },
+    ] as BaseEvent[];
+    await completeRun(inner, threadId, "r2", fakeAgent(blocked));
+    const runner = new HistorySnapshotRunner(inner, SCOPE);
+
+    const out = await collectVerified(runner.connect(connectRequest(threadId)));
+
+    expect(messageIdsOf(out)).not.toContain("ab");
+    expect(out.some((event) => (event as { runId?: string }).runId === "r2")).toBe(false);
   });
 
   it("closes a HISTORIC RUN_ERROR as RUN_FINISHED so later runs stay legal", async () => {

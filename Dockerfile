@@ -69,6 +69,9 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 # Drizzle SQL migrations: read at startup (instrumentation.ts) via
 # process.cwd()/drizzle — output tracing does not pick them up by itself.
 COPY --from=builder --chown=nextjs:nodejs /app/drizzle ./drizzle
+# The youth protection rules: read and validated at startup (instrumentation.ts) via
+# process.cwd()/youth-protection/rules.yaml; a missing file stops the boot.
+COPY --from=builder --chown=nextjs:nodejs /app/youth-protection/rules.yaml ./youth-protection/rules.yaml
 
 USER nextjs
 EXPOSE 3000

@@ -5,7 +5,7 @@ import { TEACHER_STORAGE_STATE } from "./auth.constants";
 // @live @live-telemetry: the diagnostics page against the REAL App Insights
 // resource named by `.env`'s APPLICATIONINSIGHTS_CONNECTION_STRING, read with the
 // developer's `az login` (docs/diagnostics.md). Its value: it proves the query
-// endpoint accepts all five KQL queries — tables, columns, `customDimensions` —
+// endpoint accepts all six KQL queries — tables, columns, `customDimensions` —
 // which no mocked test can. Local only (`npm run test:e2e:telemetry`); CI stays
 // secret-free. It cannot prove a deployed identity's Reader role — open
 // /diagnostics once on that environment for that.
@@ -40,4 +40,7 @@ test("every diagnostics section loads from App Insights and the report copies", 
   expect(text.startsWith("Novedu — LLM diagnostics\n")).toBe(true);
   expect(text).toContain("Range:     ");
   expect(text).toContain("Europe/Vienna");
+  // The sixth query: a line of its own, never "unavailable".
+  expect(text).toContain("Youth protection — ");
+  expect(text).not.toContain("Youth protection: unavailable");
 });

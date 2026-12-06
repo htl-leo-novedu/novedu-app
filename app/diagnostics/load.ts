@@ -12,9 +12,11 @@ import {
   shapeFailedCalls,
   shapeImpact,
   shapeLlm,
+  shapeYouthProtection,
+  type YouthProtectionFailures,
 } from "@/lib/diagnostics-shape";
 
-// The diagnostics page's data, loaded ONCE per render: the five App Insights
+// The diagnostics page's data, loaded ONCE per render: the six App Insights
 // queries start together and each resolves to its shaped section. The page hands
 // these promises to its Suspense sections, so a section that needs two of them
 // (the KPIs, the report) awaits the same promise as its neighbours — no query ever
@@ -27,6 +29,7 @@ export interface DiagnosticsPromises {
   errors: Promise<SectionState<ErrorBreakdownData>>;
   failedCalls: Promise<SectionState<FailedCallsData>>;
   impact: Promise<SectionState<StudentImpact>>;
+  youthProtection: Promise<SectionState<YouthProtectionFailures>>;
 }
 
 export function loadDiagnostics(range: ResolvedRange): DiagnosticsPromises {
@@ -42,5 +45,6 @@ export function loadDiagnostics(range: ResolvedRange): DiagnosticsPromises {
     errors: run("llmErrorBreakdown").then((r) => shapeErrorBreakdown(r, hosts)),
     failedCalls: run("llmFailedSample").then((r) => shapeFailedCalls(r, hosts)),
     impact: Promise.all([failures, turns]).then(([f, t]) => shapeImpact(f, t, range)),
+    youthProtection: run("youthProtectionFailures").then(shapeYouthProtection),
   };
 }

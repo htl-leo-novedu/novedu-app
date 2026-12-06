@@ -43,6 +43,13 @@ vi.mock("next/cache", () => ({ revalidatePath }));
 // Reached by lib/quiz-truncation-retry.ts.
 vi.mock("@/lib/telemetry", () => ({ emitEvent }));
 vi.mock("next/server", () => ({ after: (callback: () => unknown) => callback() }));
+// The youth protection check: off unless a test says otherwise (its core is tested in
+// lib/youth-protection/screen.unit.test.ts).
+const screen = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/youth-protection/screen", async (importActual) => ({
+  ...(await importActual<typeof import("@/lib/youth-protection/screen")>()),
+  screen,
+}));
 
 import { QUIZ_EVAL_CONTEXT } from "@/lib/llm-context";
 import { resetMoodleConfigForTests } from "@/lib/moodle-config";
@@ -99,6 +106,7 @@ beforeEach(() => {
   loadQuiz.mockResolvedValue({ ok: true, quiz });
   generate.mockResolvedValue({ object: { result: "correct", feedback: "Well done." } });
   storeQuizResult.mockResolvedValue("saved");
+  screen.mockResolvedValue({ outcome: "off" });
 });
 
 describe("submitAnswer LLM selection", () => {
@@ -176,6 +184,62 @@ describe("submitAnswer Moodle receipts", () => {
     checkCode.mockResolvedValue({ ok: true, entry: moodleEntry });
     vi.stubEnv("MOODLE_LTI_ISSUER", "");
     expect(await submitAnswer(input)).not.toHaveProperty("receipt");
+  });
+});
+
+describe("youth protection on quiz answers", () => {
+  const BLOCK = "Blockiert.\n\nBlocked.";
+  const ATTEMPT = "6f1c2d3e-0000-4000-8000-000000000001";
+  const blocked = { outcome: "checked", verdict: { blocked: true, message: BLOCK } };
+
+  beforeEach(() => {
+    resetMoodleConfigForTests();
+    stubMoodleEnv(vi.stubEnv, {
+      issuer: "https://moodle.example.org",
+      clientId: "c",
+      deploymentId: "1",
+    });
+    checkCode.mockResolvedValue({ ok: true, entry: { ...entry, moodle: true } });
+  });
+
+  it("screens the answer with the question as context", async () => {
+    await submitAnswer({ code: entry.code, questionId: "q1", answer: "4" });
+    expect(screen).toHaveBeenCalledWith({ text: "4", previous: "What is 2+2?", surface: "quiz" });
+  });
+
+  it("a blocked answer gets the block text, no grade, no count and no Moodle receipt", async () => {
+    screen.mockResolvedValue(blocked);
+    const result = await submitAnswer({
+      code: entry.code,
+      questionId: "q1",
+      answer: "bad",
+      attemptId: ATTEMPT,
+      slot: 0,
+    });
+    expect(result).toEqual({ ok: false, message: BLOCK });
+    expect(generate).not.toHaveBeenCalled();
+    expect(recordQuizAnswer).not.toHaveBeenCalled();
+  });
+
+  it("a failed check lets the answer through to grading (fail open)", async () => {
+    screen.mockResolvedValue({ outcome: "failed", failure: "timeout" });
+    const result = await submitAnswer({ code: entry.code, questionId: "q1", answer: "4" });
+    expect(result).toMatchObject({ ok: true, result: "correct" });
+  });
+
+  it("starting a discussion screens the seeded answer and seeds nothing on a block", async () => {
+    screen.mockResolvedValue(blocked);
+    const result = await startDiscussion({
+      code: entry.code,
+      questionId: "q1",
+      answer: "bad",
+      result: "correct",
+      feedback: "ok",
+    });
+    expect(result).toEqual({ ok: false, message: BLOCK });
+    expect(screen).toHaveBeenCalledWith({ text: "bad", previous: "What is 2+2?", surface: "quiz" });
+    expect(createThread).not.toHaveBeenCalled();
+    expect(saveMessages).not.toHaveBeenCalled();
   });
 });
 

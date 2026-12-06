@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  blockedCompletion,
   buildUpstreamChatBody,
   extractCodingUsage,
+  lastUserText,
   openaiError,
   parseBearerKey,
+  previousAssistantText,
 } from "@/lib/coding-proxy";
 
 // The pure helpers behind the OpenAI-compatible coding proxy: bearer-key parsing,
@@ -220,5 +223,103 @@ describe("openaiError", () => {
     expect(openaiError("boom")).toEqual({
       error: { message: "boom", type: "invalid_request_error", code: null, param: null },
     });
+  });
+});
+
+describe("youth protection helpers", () => {
+  it("lastUserText takes a user message's string content or its text parts", () => {
+    expect(lastUserText([{ role: "user", content: "hi" }])).toBe("hi");
+    expect(
+      lastUserText([
+        {
+          role: "user",
+          content: [
+            { type: "text", text: "a" },
+            { type: "image_url", image_url: { url: "data:," } },
+            { type: "text", text: "b" },
+          ],
+        },
+      ]),
+    ).toBe("a\nb");
+  });
+
+  it("lastUserText is null for a tool step, an assistant message, an image-only or empty message", () => {
+    expect(
+      lastUserText([
+        { role: "user", content: "x" },
+        { role: "tool", content: "r" },
+      ]),
+    ).toBeNull();
+    expect(lastUserText([{ role: "assistant", content: "x" }])).toBeNull();
+    expect(lastUserText([{ role: "user", content: [{ type: "image_url" }] }])).toBeNull();
+    expect(lastUserText([{ role: "user", content: "  " }])).toBeNull();
+    expect(lastUserText([])).toBeNull();
+    expect(lastUserText(["garbage" as unknown])).toBeNull();
+  });
+
+  it("previousAssistantText skips tool-call-only assistant messages", () => {
+    expect(
+      previousAssistantText([
+        { role: "assistant", content: "said this" },
+        { role: "assistant", content: null, tool_calls: [] },
+        { role: "tool", content: "r" },
+        { role: "user", content: "now" },
+      ]),
+    ).toBe("said this");
+    expect(previousAssistantText([{ role: "user", content: "now" }])).toBeUndefined();
+  });
+
+  const opts = (clientBody: Record<string, unknown>) => ({
+    clientBody,
+    model: "m",
+    id: "chatcmpl-x",
+    created: 1,
+  });
+
+  it("blockedCompletion answers a non-streaming client with one chat.completion", () => {
+    const answer = blockedCompletion("Blocked.", opts({ stream: false }));
+    expect(answer.contentType).toBe("application/json");
+    expect(JSON.parse(answer.body)).toEqual({
+      id: "chatcmpl-x",
+      object: "chat.completion",
+      created: 1,
+      model: "m",
+      choices: [
+        {
+          index: 0,
+          message: { role: "assistant", content: "Blocked." },
+          finish_reason: "stop",
+          logprobs: null,
+        },
+      ],
+      usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 },
+    });
+  });
+
+  it("blockedCompletion streams the text, a stop chunk, usage only when asked, and [DONE]", () => {
+    const frames = (body: string) =>
+      body
+        .split("\n\n")
+        .filter(Boolean)
+        .map((frame) => frame.replace(/^data: /, ""));
+    const plain = frames(blockedCompletion("Blocked.", opts({ stream: true })).body);
+    expect(plain).toHaveLength(3);
+    expect(JSON.parse(plain[0] ?? "").choices[0].delta).toEqual({
+      role: "assistant",
+      content: "Blocked.",
+    });
+    expect(JSON.parse(plain[1] ?? "").choices[0].finish_reason).toBe("stop");
+    expect(plain[2]).toBe("[DONE]");
+
+    const withUsage = frames(
+      blockedCompletion("Blocked.", opts({ stream: true, stream_options: { include_usage: true } }))
+        .body,
+    );
+    expect(withUsage).toHaveLength(4);
+    expect(JSON.parse(withUsage[2] ?? "")).toMatchObject({
+      choices: [],
+      usage: { total_tokens: 0 },
+    });
+    expect(blockedCompletion("x", opts({ stream: true })).contentType).toBe("text/event-stream");
   });
 });

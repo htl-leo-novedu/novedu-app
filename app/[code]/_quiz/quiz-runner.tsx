@@ -508,7 +508,8 @@ export function QuizRunner({
         </>
       )}
 
-      {error ? <FieldError>{error}</FieldError> : null}
+      {/* pre-line: a youth protection block text is two paragraphs (German, English). */}
+      {error ? <FieldError className="whitespace-pre-line">{error}</FieldError> : null}
 
       {discussion ? (
         <DialogShell

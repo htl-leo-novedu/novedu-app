@@ -143,4 +143,5 @@ export const INCIDENT_2026_09_25: DiagnosticsDto = {
       bins: impactBins,
     },
   },
+  youthProtection: { state: "empty" },
 };

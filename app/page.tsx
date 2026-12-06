@@ -15,9 +15,11 @@ import { RefreshSection, RefreshSkeleton } from "./_home/refresh-section";
 import { TeacherHeader, TeacherIntroNote } from "./_home/teacher-header";
 import { TeacherKpiSection, TeacherKpiSkeleton } from "./_home/teacher-kpi-section";
 import { TopActivitiesSection, TopActivitiesSkeleton } from "./_home/top-activities-section";
+import { YouthProtectionWarning } from "./_home/youth-protection-warning";
 
 // The start page (docs/home.md), by EFFECTIVE role. A teacher gets the dashboard
-// over their OWN codes: the greeting with the Teacher Guide, the new-badges
+// over their OWN codes: the youth protection warning when the check is off or
+// broken (docs/youth-protection.md), the greeting with the Teacher Guide, the new-badges
 // strip, the attention bar, the KPIs, the top activities and their badges (the
 // strip and the badges are the student page's own sections). Everyone else — students, and a teacher in
 // view-as-student mode — gets the student home built from their OWN usage:
@@ -52,6 +54,7 @@ export default async function Home() {
     return (
       <Main>
         <PageBody>
+          <YouthProtectionWarning />
           <TeacherHeader
             givenName={givenName}
             note={

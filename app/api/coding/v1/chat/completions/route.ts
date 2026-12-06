@@ -1,12 +1,23 @@
+import { randomUUID } from "node:crypto";
 import { readBoundedJson } from "@/lib/bounded-json";
 import { checkCode, effectiveLlm } from "@/lib/code-store";
 import { loadCoding } from "@/lib/coding-fetch";
 import { errorResponse, invalidApiKey, serviceUnavailable } from "@/lib/coding-http";
 import { lookupCodingKey } from "@/lib/coding-key-store";
-import { buildUpstreamChatBody, extractCodingUsage, parseBearerKey } from "@/lib/coding-proxy";
+import {
+  blockedCompletion,
+  buildUpstreamChatBody,
+  chatMessageView,
+  extractCodingUsage,
+  lastUserText,
+  parseBearerKey,
+  previousAssistantText,
+} from "@/lib/coding-proxy";
 import { type ChatEndpoint, resolveChatEndpoint } from "@/lib/llm/endpoint";
 import { recordError } from "@/lib/telemetry";
 import { recordLlmUsage } from "@/lib/usage-store";
+import { dropBlockedExchanges } from "@/lib/youth-protection/blocked";
+import { blockMessageOf, screen, youthProtection } from "@/lib/youth-protection/screen";
 
 // PUBLIC, NON-ENTRA route (excluded from the proxy.ts gate, like /api/files): the
 // OpenAI-compatible Chat Completions endpoint for the "coding" module. An external
@@ -170,8 +181,43 @@ export async function POST(req: Request): Promise<Response> {
   if (!parsed.ok) {
     return errorResponse(parsed.message, parsed.status, "invalid_request_error", parsed.code);
   }
+  // 5a. Youth protection (docs/youth-protection.md), while the auth header above is
+  // still in flight. Earlier blocked exchanges the client re-sends are dropped; the
+  // newest message is screened only when it is the student's own text (a tool step
+  // passes). A block is answered here as a normal completion; no model runs and
+  // nothing is metered.
+  const clientBody = parsed.value;
+  const clientMessages = Array.isArray(clientBody.messages) ? clientBody.messages : [];
+  const messages = dropBlockedExchanges(
+    clientMessages,
+    chatMessageView,
+    youthProtection().blockTexts(),
+  );
+  const studentText = lastUserText(messages);
+  if (studentText !== null) {
+    const blocked = blockMessageOf(
+      await screen({
+        text: studentText,
+        previous: previousAssistantText(messages),
+        surface: "coding",
+      }),
+    );
+    if (blocked) {
+      const answer = blockedCompletion(blocked, {
+        clientBody,
+        model: llm.model,
+        id: `chatcmpl-${randomUUID()}`,
+        created: Math.floor(Date.now() / 1000),
+      });
+      return new Response(answer.body, {
+        status: 200,
+        headers: { "Content-Type": answer.contentType, "Cache-Control": "no-store" },
+      });
+    }
+  }
+
   const upstreamBody = endpoint.adaptBody(
-    buildUpstreamChatBody(parsed.value, {
+    buildUpstreamChatBody(messages === clientMessages ? clientBody : { ...clientBody, messages }, {
       instructions: loaded.coding.instructions,
       model: llm.model,
       reasoning: llm.reasoning,

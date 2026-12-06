@@ -128,6 +128,25 @@ export function buildCognitiveServicesCredential(): TokenCredential {
   }
 }
 
+// How this app authenticates against the Decisions endpoint of the youth protection
+// check (docs/youth-protection.md): a SERVICE PRINCIPAL of the stage, in the tenant of
+// the Azure OpenAI resource that serves the check, holding `Cognitive Services OpenAI
+// User` on that resource only. Like the Foundry service principal it reaches a
+// resource in ANOTHER tenant, so neither the Managed Identity nor the `az` profile
+// can; its settings carry their own names (`YOUTH_PROTECTION_*`,
+// lib/youth-protection/config.ts) for the same reason the chains avoid
+// `DefaultAzureCredential`. The secret comes from the stage's Key Vault; it is the
+// only youth protection secret allowed, and it never reaches logs or telemetry.
+//
+// SERVER-ONLY: handles Azure credentials. Never import from client components.
+export function buildYouthProtectionCredential(principal: {
+  tenantId: string;
+  clientId: string;
+  secret: string;
+}): TokenCredential {
+  return new ClientSecretCredential(principal.tenantId, principal.clientId, principal.secret);
+}
+
 // The ONE way this app READS its own telemetry — the Application Insights query
 // API behind the LLM diagnostics page (`lib/diagnostics-client.ts`,
 // docs/diagnostics.md). Same explicit chain and the same reason to avoid

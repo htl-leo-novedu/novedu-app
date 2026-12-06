@@ -1,5 +1,5 @@
 // Novedu's fake LLM: an OpenAI-compatible stand-in for a real model, built on
-// CopilotKit's aimock. It openly says it is fake — every default reply names
+// CopilotKit's aimock, plus a fake Decisions endpoint for the youth protection check. It openly says it is fake — every default reply names
 // itself. All behaviour lives in `fakeReply` (fake-llm/markers.mjs); this file
 // only starts the server.
 //
@@ -16,6 +16,7 @@
 // "generating" note to be observable.
 
 import { LLMock } from "@copilotkit/aimock";
+import { decisionsMount } from "./decisions.mjs";
 import { fakeReply } from "./markers.mjs";
 
 const port = Number(process.env.FAKE_LLM_PORT);
@@ -41,6 +42,8 @@ const mock = new LLMock({
 // exactly like the catch-all below, which serves every other model id.
 mock.on({ model: "novedu-fake" }, fakeReply);
 mock.on({ predicate: () => true }, fakeReply);
+// The youth protection check's Decisions endpoint (fake-llm/decisions.mjs).
+mock.mount("/v1/decisions", decisionsMount);
 
 await mock.start();
 console.log(`fake-llm: listening on http://${host}:${port}/v1`);

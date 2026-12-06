@@ -571,6 +571,29 @@ registration's values takes `az containerapp update --set-env-vars` (a new
 revision); the account links students made survive it, because they are keyed
 by the issuer, not the client id.
 
+### Youth protection
+
+The youth protection check (`docs/youth-protection.md`) calls the Decisions API of
+`oai-rstropek-sweden` (deployment `gpt-6-luna`, *OpenRouter* below). The stages run
+in another tenant than that resource, so no managed identity reaches it: each stage
+has its **own service principal** in the resource's tenant, holding *Cognitive
+Services OpenAI User* on that resource only. Its client secret sits in the stage's
+vault as `YOUTH-PROTECTION-CLIENT-SECRET`, wired as the Key Vault reference
+`youth-protection-client-secret` → `YOUTH_PROTECTION_CLIENT_SECRET`, never a plain
+value on the container app; the vault secret's `expires` attribute carries the
+secret's expiry. The plain settings:
+
+| Variable | Value |
+|---|---|
+| `YOUTH_PROTECTION_ENDPOINT` | `https://oai-rstropek-sweden.openai.azure.com/openai/v1` |
+| `YOUTH_PROTECTION_TENANT_ID` | the tenant of `oai-rstropek-sweden` |
+| `YOUTH_PROTECTION_CLIENT_ID` | the stage's own service principal |
+| `YOUTH_PROTECTION_MODE` | `observe` for a stage's first week, then removed (the rules file says `block`) |
+
+A partial configuration stops the boot. Without any of them the stage runs without
+the check, and every teacher's start page says so. An expired or rejected secret
+shows the same warning until the next successful check.
+
 ### Deliberately not set
 
 - **`AZURE_FOUNDRY_ENDPOINT` (and the `AZURE_FOUNDRY_*` service-principal
@@ -623,8 +646,9 @@ developer's git-ignored `.env`, so the local `@live-llm` OpenRouter legs
 
 `oai-rstropek-sweden` is **not** part of the Novedu environment: it sits in the
 *Microsoft Azure Sponsorship* subscription, reached through the developer's
-default `az` profile, not `~/.htl-azure-novedu`, and no Novedu identity holds a
-role on it. OpenRouter BYOK for Azure takes an API key only (no Entra
+default `az` profile, not `~/.htl-azure-novedu`. The only Novedu identities with a
+role on it are the stages' youth protection service principals (*Youth protection*
+above). OpenRouter BYOK for Azure takes an API key only (no Entra
 credential), so that resource keeps local (key) auth enabled. Rotating its key:
 put the resource's second key into the workspace's BYOK entry, verify a request
 still answers on Azure, then regenerate the first key.
