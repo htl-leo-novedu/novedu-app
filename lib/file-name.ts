@@ -36,6 +36,12 @@ export function validateFileName(name: unknown): FileNameValidation {
   return { ok: true, name: trimmed };
 }
 
+// The largest image a teacher may upload, in bytes (5 MB). The upload form checks
+// it before the bytes leave the browser; `lib/image-service.ts` enforces it before
+// writing and again while streaming. `lib/answer-images.ts` has its own
+// same-named constant for STUDENT photos, a different subsystem.
+export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
 /** Image content types the app accepts for hosted images. */
 export type ImageMime = "image/png" | "image/jpeg" | "image/svg+xml";
 

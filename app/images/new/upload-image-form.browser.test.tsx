@@ -15,8 +15,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
 vi.mock("next/link", () => import("@/tests/mocks/next-link"));
 
 import { UploadImageForm } from "@/app/images/new/upload-image-form";
-
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+import { MAX_IMAGE_BYTES } from "@/lib/file-name";
 
 /** Puts a file on the picker the way a teacher would, so React sees the change. */
 function attach(file: File) {

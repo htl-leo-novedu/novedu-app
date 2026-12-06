@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // The image service is the auth-free policy pipeline shared by the web action
@@ -28,7 +27,8 @@ vi.mock("@/lib/image-store", () => ({
 }));
 vi.mock("@/lib/telemetry", () => ({ recordError: mocks.recordError }));
 
-import { createImageForUser, MAX_IMAGE_BYTES } from "@/lib/image-service";
+import { MAX_IMAGE_BYTES } from "@/lib/file-name";
+import { createImageForUser } from "@/lib/image-service";
 
 /** A `File`-like source of `size` bytes — what both channels hand the service. */
 function content(size: number, type = "image/png"): Blob {
@@ -401,16 +401,5 @@ describe("createImageForUser — insert outcome and cleanup", () => {
       content: content(10),
     });
     expect(result).toMatchObject({ ok: false, reason: "unavailable" });
-  });
-});
-
-// The upload form is a CLIENT component and cannot import this server module, so
-// it carries its own copy of the ceiling. The two must never drift — a form that
-// admits more than the service does would fail the teacher after the upload.
-describe("the client copy of MAX_IMAGE_BYTES", () => {
-  it("matches the form's literal", () => {
-    const source = readFileSync("app/images/new/upload-image-form.tsx", "utf8");
-    expect(source).toMatch(/const MAX_IMAGE_BYTES = 5 \* 1024 \* 1024;/);
-    expect(MAX_IMAGE_BYTES).toBe(5 * 1024 * 1024);
   });
 });
