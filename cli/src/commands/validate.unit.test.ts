@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 import { runValidate } from "./validate";
 
 // In-process, no network: drive the real validate handler (real loader + real
@@ -47,10 +47,8 @@ describe("runValidate — tutors (local files)", () => {
   it("rejects a tutor naming a tool the catalog does not offer", async () => {
     const outcome = await runValidate(`${tutorsDir}broken-tools-tutor.yaml`, "tutor");
 
-    expect(outcome.result.ok).toBe(false);
-    if (!outcome.result.ok) {
-      expect(outcome.result.errors[0]?.code).toBe("TUTOR_SCHEMA_ERROR");
-    }
+    assert(!outcome.result.ok);
+    expect(outcome.result.errors[0]?.code).toBe("TUTOR_SCHEMA_ERROR");
   });
 
   // The real-model fixture tutors back e2e chat specs, where a schema break would
@@ -149,18 +147,14 @@ describe("runValidate — evals (local files)", () => {
   it("rejects the committed broken eval with EVAL_SCHEMA errors", async () => {
     const outcome = await runValidate(`${evalsDir}broken-eval.yaml`, "eval");
 
-    expect(outcome.result.ok).toBe(false);
-    if (!outcome.result.ok) {
-      expect(outcome.result.errors[0]?.code).toBe("EVAL_SCHEMA");
-    }
+    assert(!outcome.result.ok);
+    expect(outcome.result.errors[0]?.code).toBe("EVAL_SCHEMA");
   });
 
   it("reports a missing eval file as an EVAL_READ error (no throw)", async () => {
     const outcome = await runValidate(`${evalsDir}does-not-exist.yaml`, "eval");
 
-    expect(outcome.result.ok).toBe(false);
-    if (!outcome.result.ok) {
-      expect(outcome.result.errors[0]?.code).toBe("EVAL_READ");
-    }
+    assert(!outcome.result.ok);
+    expect(outcome.result.errors[0]?.code).toBe("EVAL_READ");
   });
 });

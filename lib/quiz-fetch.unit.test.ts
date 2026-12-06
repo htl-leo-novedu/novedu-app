@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { assert, beforeEach, describe, expect, it, vi } from "vitest";
 
 // loadQuiz renders the quiz-level `instructions` host text (with inline `{{fragment}}`
 // markers resolved) into the server-only `Quiz.instructionsPreamble`. Hermetic: the
@@ -71,29 +71,25 @@ describe("loadQuiz — instructionsPreamble", () => {
       [LIB_URL]: LIB_YAML,
     };
     const result = await loadQuiz(QUIZ_URL);
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.quiz.instructionsPreamble).toContain("SAFETY-MARKER");
-      expect(result.quiz.instructionsPreamble).toContain("LANG-MARKER respond in German.");
-      // Textual placement: the lang marker sits before the safety marker.
-      expect(result.quiz.instructionsPreamble.indexOf("LANG-MARKER")).toBeLessThan(
-        result.quiz.instructionsPreamble.indexOf("SAFETY-MARKER"),
-      );
-    }
+    assert(result.ok);
+    expect(result.quiz.instructionsPreamble).toContain("SAFETY-MARKER");
+    expect(result.quiz.instructionsPreamble).toContain("LANG-MARKER respond in German.");
+    // Textual placement: the lang marker sits before the safety marker.
+    expect(result.quiz.instructionsPreamble.indexOf("LANG-MARKER")).toBeLessThan(
+      result.quiz.instructionsPreamble.indexOf("SAFETY-MARKER"),
+    );
   });
 
   it("leaves the preamble empty for a plain quiz (no fragments) and does not leak it", async () => {
     state.bodies = { [QUIZ_URL]: quizYaml() };
     const result = await loadQuiz(QUIZ_URL);
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.quiz.instructionsPreamble).toBe("");
-      // The public projection never carries the server-only fragment fields.
-      const pub = toPublicQuiz(result.quiz);
-      expect(pub).not.toHaveProperty("instructionsPreamble");
-      expect(pub).not.toHaveProperty("instructions");
-      expect(pub).not.toHaveProperty("fragmentBlock");
-    }
+    assert(result.ok);
+    expect(result.quiz.instructionsPreamble).toBe("");
+    // The public projection never carries the server-only fragment fields.
+    const pub = toPublicQuiz(result.quiz);
+    expect(pub).not.toHaveProperty("instructionsPreamble");
+    expect(pub).not.toHaveProperty("instructions");
+    expect(pub).not.toHaveProperty("fragmentBlock");
   });
 
   it("fails closed when a referenced fragment library cannot be fetched", async () => {
@@ -111,27 +107,23 @@ describe("loadQuiz — instructionsPreamble", () => {
       [LIB_URL]: LIB_YAML,
     };
     const result = await loadQuiz(QUIZ_URL);
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      // Guard: the preamble really is non-empty, so the projection is exercised on the
-      // path that matters (an all-empty preamble would strip trivially).
-      expect(result.quiz.instructionsPreamble).toContain("SAFETY-MARKER");
-      const pub = toPublicQuiz(result.quiz);
-      expect(pub).not.toHaveProperty("instructionsPreamble");
-      expect(pub).not.toHaveProperty("fragmentBlock");
-      // The server-only fragment text must not appear ANYWHERE in the client projection.
-      expect(JSON.stringify(pub)).not.toContain("SAFETY-MARKER");
-    }
+    assert(result.ok);
+    // Guard: the preamble really is non-empty, so the projection is exercised on the
+    // path that matters (an all-empty preamble would strip trivially).
+    expect(result.quiz.instructionsPreamble).toContain("SAFETY-MARKER");
+    const pub = toPublicQuiz(result.quiz);
+    expect(pub).not.toHaveProperty("instructionsPreamble");
+    expect(pub).not.toHaveProperty("fragmentBlock");
+    // The server-only fragment text must not appear ANYWHERE in the client projection.
+    expect(JSON.stringify(pub)).not.toContain("SAFETY-MARKER");
   });
 
   it("carries the effective questionCount into the loaded quiz and its projection", async () => {
     state.bodies = { [QUIZ_URL]: `question_count: 7\n${quizYaml()}` };
     const result = await loadQuiz(QUIZ_URL);
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.quiz.questionCount).toBe(7);
-      expect(toPublicQuiz(result.quiz).questionCount).toBe(7);
-    }
+    assert(result.ok);
+    expect(result.quiz.questionCount).toBe(7);
+    expect(toPublicQuiz(result.quiz).questionCount).toBe(7);
   });
 
   it("fails closed when a fragment file URL uses a disallowed scheme (SSRF gate)", async () => {
@@ -229,8 +221,7 @@ describe("loadQuiz — quiz_files includes", () => {
       [LOOPS_URL]: LOOPS_QUIZ,
     };
     const result = await loadQuiz(QUIZ_URL);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     expect(result.quiz.questions.map((q) => q.id)).toEqual([
       "own",
       "intro/q1",
@@ -259,10 +250,8 @@ quiz_files:
       "https://app.test/api/files/intro.yaml": INTRO_QUIZ,
     };
     const result = await loadQuiz(QUIZ_URL);
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.quiz.questions.map((q) => q.id)).toEqual(["intro/q1", "intro/q2"]);
-    }
+    assert(result.ok);
+    expect(result.quiz.questions.map((q) => q.id)).toEqual(["intro/q1", "intro/q2"]);
   });
 
   it("renders each imported question's sourcePreamble from the SOURCE quiz", async () => {
@@ -289,8 +278,7 @@ questions:
       [LOOPS_URL]: LOOPS_QUIZ,
     };
     const result = await loadQuiz(QUIZ_URL);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     const byId = new Map(result.quiz.questions.map((q) => [q.id, q]));
     expect(byId.get("intro/q1")?.sourcePreamble).toContain("SAFETY-MARKER");
     // Questions from a source WITHOUT instructions carry no preamble; own ones never do.
@@ -305,8 +293,7 @@ questions:
       [LOOPS_URL]: LOOPS_QUIZ,
     };
     const result = await loadQuiz(QUIZ_URL);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     const byId = new Map(result.quiz.questions.map((q) => [q.id, q]));
     // intro: quiz-level imageInput true — q1 inherits it, q2 overrides to false.
     expect(byId.get("intro/q1")?.imageInput).toBe(true);
@@ -326,8 +313,7 @@ questions:
       [LOOPS_URL]: LOOPS_QUIZ,
     };
     const result = await loadQuiz(QUIZ_URL);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     const byId = new Map(result.quiz.questions.map((q) => [q.id, q]));
     expect(byId.get("intro/q1")?.image).toEqual({
       hosted: false,
@@ -347,8 +333,8 @@ questions:
       // LOOPS_URL intentionally absent → 404.
     };
     const result = await loadQuiz(QUIZ_URL);
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.message).toContain('"loops"');
+    assert(!result.ok);
+    expect(result.message).toContain('"loops"');
   });
 
   it("fails closed on an include that does not parse as a quiz", async () => {
@@ -358,8 +344,8 @@ questions:
       [LOOPS_URL]: LOOPS_QUIZ,
     };
     const result = await loadQuiz(QUIZ_URL);
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.message).toContain('"intro"');
+    assert(!result.ok);
+    expect(result.message).toContain('"intro"');
   });
 
   it("fails closed on a nested include (one level deep only)", async () => {
@@ -381,8 +367,8 @@ questions:
       [LOOPS_URL]: LOOPS_QUIZ,
     };
     const result = await loadQuiz(QUIZ_URL);
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.message).toContain("nested");
+    assert(!result.ok);
+    expect(result.message).toContain("nested");
   });
 
   it("fails closed on a duplicate include alias", async () => {
@@ -439,8 +425,7 @@ questions:
       [LOOPS_URL]: LOOPS_QUIZ,
     };
     const result = await loadQuiz(QUIZ_URL);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     // Guard: the preamble really is on the server-side question.
     expect(result.quiz.questions.find((q) => q.id === "intro/q1")?.sourcePreamble).toContain(
       "INTRO-SECRET-PREAMBLE",
@@ -466,13 +451,11 @@ discussion:
       [LIB_URL]: LIB_YAML,
     };
     const result = await loadQuiz(QUIZ_URL);
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.quiz.instructionsPreamble).toContain("SAFETY-MARKER");
-      expect(result.quiz.discussionInstructions).toContain("LANG-MARKER respond in French.");
-      // Each host renders independently — no cross-bleed between the two.
-      expect(result.quiz.discussionInstructions).not.toContain("SAFETY-MARKER");
-    }
+    assert(result.ok);
+    expect(result.quiz.instructionsPreamble).toContain("SAFETY-MARKER");
+    expect(result.quiz.discussionInstructions).toContain("LANG-MARKER respond in French.");
+    // Each host renders independently — no cross-bleed between the two.
+    expect(result.quiz.discussionInstructions).not.toContain("SAFETY-MARKER");
   });
 
   it("fails the whole load when a discussion.instructions marker is broken", async () => {
@@ -498,10 +481,8 @@ discussion:
   instructions: "A literal {{fragment \\"a.b\\"}} stays put."`),
     };
     const result = await loadQuiz(QUIZ_URL);
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.quiz.discussionInstructions).toBe('A literal {{fragment "a.b"}} stays put.');
-    }
+    assert(result.ok);
+    expect(result.quiz.discussionInstructions).toBe('A literal {{fragment "a.b"}} stays put.');
   });
 
   it("collapses a whitespace-only rendered discussion guidance back to undefined", async () => {
@@ -520,8 +501,8 @@ discussion:
 `,
     };
     const result = await loadQuiz(QUIZ_URL);
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.quiz.discussionInstructions).toBeUndefined();
+    assert(result.ok);
+    expect(result.quiz.discussionInstructions).toBeUndefined();
   });
 
   it("ignores an INCLUDED chapter's broken discussion.instructions at runtime", async () => {
@@ -553,8 +534,7 @@ questions:
       [LOOPS_URL]: LOOPS_QUIZ,
     };
     const result = await loadQuiz(QUIZ_URL);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     // The chapter's `instructions` preamble still travels with its questions.
     expect(result.quiz.questions.find((q) => q.id === "intro/q1")?.sourcePreamble).toContain(
       "SAFETY-MARKER",

@@ -1,5 +1,5 @@
 import { RequestContext } from "@mastra/core/request-context";
-import { describe, expect, it, vi } from "vitest";
+import { assert, describe, expect, it, vi } from "vitest";
 import type { CodeEntry } from "@/lib/code-store";
 import {
   EVAL_JUDGE_CONTEXT,
@@ -75,8 +75,7 @@ describe("llmRequestContext", () => {
 
   it("runs the activity's own llm when the code has no override", () => {
     const result = llmRequestContext(noOverride, activity, KEYS, "PROMPT");
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     expect(get(result.context, KEYS.model)).toBe("yaml-model");
     expect(get(result.context, KEYS.reasoning)).toBe("minimal");
     expect(get(result.context, KEYS.instructions)).toBe("PROMPT");
@@ -85,8 +84,7 @@ describe("llmRequestContext", () => {
   it("replaces the llm WHOLESALE with the code's override pair (instructions stay)", () => {
     const entry = { llm: { provider: "SCCH", model: "override-model" } } as Pick<CodeEntry, "llm">;
     const result = llmRequestContext(entry, activity, KEYS, "PROMPT");
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     expect(get(result.context, KEYS.model)).toBe("override-model");
     // The override carries no level, so none is set — not the YAML's.
     expect(result.context.has(KEYS.reasoning)).toBe(false);

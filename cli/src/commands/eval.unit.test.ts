@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Command } from "commander";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from "vitest";
 import { getAccessToken } from "../auth";
 import { cliVersion } from "../version";
 import { expandSources, registerEval, runEvalCommand } from "./eval";
@@ -729,8 +729,7 @@ describe("expandSources", () => {
   it("passes URLs and plain paths through untouched", () => {
     const result = expandSources(["https://example.com/a.eval.yaml", okEval]);
 
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     expect(result.sources[0]).toBe("https://example.com/a.eval.yaml");
     expect(result.sources[1]).toMatch(/^file:\/\/.*test-eval\.yaml$/);
   });
@@ -738,8 +737,7 @@ describe("expandSources", () => {
   it("expands a glob deterministically", () => {
     const result = expandSources([join(evalsDir, "*.yaml")]);
 
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     expect(result.sources).toHaveLength(9);
     expect(result.sources.map((s) => s.split("/").pop())).toEqual([
       "broken-eval.yaml",
@@ -757,15 +755,14 @@ describe("expandSources", () => {
   it("hard-fails a pattern that matches nothing", () => {
     const result = expandSources([join(evalsDir, "*.nope.yaml")]);
 
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.message).toContain("matched no files");
+    assert(!result.ok);
+    expect(result.message).toContain("matched no files");
   });
 
   it("reports duplicates instead of evaluating them twice", () => {
     const result = expandSources([okEval, okEval]);
 
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     expect(result.sources).toHaveLength(1);
     expect(result.duplicates).toHaveLength(1);
   });

@@ -1,6 +1,6 @@
 import { asc, desc } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { assert, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Fake drizzle handle: just enough of the fluent query API for the store's
 // operations. Behavior-level tests — what rows come back / what gets inserted —
@@ -210,13 +210,11 @@ describe("validateCodeRequest", () => {
 
   it("accepts a valid request, normalizing the URL and trimming the note", () => {
     const result = validateCodeRequest(valid);
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.payload.fileUrl).toBe("https://example.com/tutor.yaml");
-      expect(result.payload.validFrom).toEqual(new Date(1_700_000_000 * 1000));
-      expect(result.payload.validUntil).toEqual(new Date(1_700_003_600 * 1000));
-      expect(result.payload.note).toBe("My class");
-    }
+    assert(result.ok);
+    expect(result.payload.fileUrl).toBe("https://example.com/tutor.yaml");
+    expect(result.payload.validFrom).toEqual(new Date(1_700_000_000 * 1000));
+    expect(result.payload.validUntil).toEqual(new Date(1_700_003_600 * 1000));
+    expect(result.payload.note).toBe("My class");
   });
 
   it("normalizes the file URL to URL.href (e.g. percent-encoding)", () => {
@@ -262,35 +260,29 @@ describe("validateCodeRequest", () => {
 
   it("accepts a blank start as an open (null) lower bound", () => {
     const result = validateCodeRequest({ ...valid, start: "" });
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.payload.validFrom).toBeNull();
-      expect(result.payload.validUntil).toEqual(new Date(1_700_003_600 * 1000));
-    }
+    assert(result.ok);
+    expect(result.payload.validFrom).toBeNull();
+    expect(result.payload.validUntil).toEqual(new Date(1_700_003_600 * 1000));
   });
 
   it("accepts a blank end as an open (null) upper bound", () => {
     const result = validateCodeRequest({ ...valid, end: "" });
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.payload.validFrom).toEqual(new Date(1_700_000_000 * 1000));
-      expect(result.payload.validUntil).toBeNull();
-    }
+    assert(result.ok);
+    expect(result.payload.validFrom).toEqual(new Date(1_700_000_000 * 1000));
+    expect(result.payload.validUntil).toBeNull();
   });
 
   it("accepts both bounds blank as an always-valid (null/null) window", () => {
     const result = validateCodeRequest({ ...valid, start: "", end: "" });
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.payload.validFrom).toBeNull();
-      expect(result.payload.validUntil).toBeNull();
-    }
+    assert(result.ok);
+    expect(result.payload.validFrom).toBeNull();
+    expect(result.payload.validUntil).toBeNull();
   });
 
   it("treats blank LLM override fields as no override", () => {
     const result = validateCodeRequest(valid);
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.payload.llm).toBeNull();
+    assert(result.ok);
+    expect(result.payload.llm).toBeNull();
   });
 
   it("accepts a full LLM override pair, trimmed", () => {
@@ -299,10 +291,8 @@ describe("validateCodeRequest", () => {
       llmProvider: " Azure Foundry ",
       llmModel: " gpt-6-luna ",
     });
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.payload.llm).toEqual({ provider: "Azure Foundry", model: "gpt-6-luna" });
-    }
+    assert(result.ok);
+    expect(result.payload.llm).toEqual({ provider: "Azure Foundry", model: "gpt-6-luna" });
   });
 
   it("accepts an OpenRouter override pair", () => {
@@ -311,10 +301,8 @@ describe("validateCodeRequest", () => {
       llmProvider: "OpenRouter",
       llmModel: "z-ai/glm-5.3-flash",
     });
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.payload.llm).toEqual({ provider: "OpenRouter", model: "z-ai/glm-5.3-flash" });
-    }
+    assert(result.ok);
+    expect(result.payload.llm).toEqual({ provider: "OpenRouter", model: "z-ai/glm-5.3-flash" });
   });
 
   it("rejects an unknown override provider, naming the valid ones", () => {
@@ -346,20 +334,18 @@ describe("validateCodeRequest", () => {
       llmModel: "gpt-5.6-terra",
       llmReasoning: " high ",
     });
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.payload.llm).toEqual({
-        provider: "Azure Foundry",
-        model: "gpt-5.6-terra",
-        reasoning: "high",
-      });
-    }
+    assert(result.ok);
+    expect(result.payload.llm).toEqual({
+      provider: "Azure Foundry",
+      model: "gpt-5.6-terra",
+      reasoning: "high",
+    });
   });
 
   it("omits a blank reasoning level from an otherwise full override", () => {
     const result = validateCodeRequest({ ...valid, llmProvider: "SCCH", llmModel: "gemma" });
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.payload.llm).toEqual({ provider: "SCCH", model: "gemma" });
+    assert(result.ok);
+    expect(result.payload.llm).toEqual({ provider: "SCCH", model: "gemma" });
   });
 
   it("rejects a reasoning level without the override pair", () => {

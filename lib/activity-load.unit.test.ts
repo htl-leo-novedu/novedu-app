@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { assert, describe, expect, it, vi } from "vitest";
 import {
   asBool,
   asString,
@@ -147,8 +147,7 @@ describe("resolveInstructions", () => {
       fragmentFetcher(),
       "gizmo",
     );
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     const { instructions } = result.activity;
     expect(instructions.indexOf("LAST-MARKER")).toBeGreaterThanOrEqual(0);
     expect(instructions.indexOf("LAST-MARKER")).toBeLessThan(

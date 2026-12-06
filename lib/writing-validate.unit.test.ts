@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 import { parse as parseYamlText } from "yaml";
 import type { Fetcher } from "@/lib/prompt-fragments";
 import { fixtureResponse, fragmentFetcher, LIB_A_URL } from "@/lib/prompt-fragments/test-fixtures";
@@ -28,14 +28,12 @@ placeholder: ""
 describe("loadAndCheckWriting — positive", () => {
   it("accepts a valid activity and reports its metadata", async () => {
     const result = await loadAndCheckWriting(URL_, fetcherFor(VALID));
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.writingId).toBe("essay");
-      expect(result.model).toBe("some-model");
-      expect(result.provider).toBe("SCCH"); // llm.provider defaults to SCCH
-      expect(result.anonymous).toBe(true);
-      expect(result.title).toBe("Write an essay");
-    }
+    assert(result.ok);
+    expect(result.writingId).toBe("essay");
+    expect(result.model).toBe("some-model");
+    expect(result.provider).toBe("SCCH"); // llm.provider defaults to SCCH
+    expect(result.anonymous).toBe(true);
+    expect(result.title).toBe("Write an essay");
   });
 
   it("accepts and reports an explicit llm.provider", async () => {
@@ -58,11 +56,9 @@ llm:
 instructions: "Coach the student."
 `;
     const result = await loadAndCheckWriting(URL_, fetcherFor(minimal));
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.anonymous).toBe(false);
-      expect(result.title).toBeNull();
-    }
+    assert(result.ok);
+    expect(result.anonymous).toBe(false);
+    expect(result.title).toBeNull();
   });
 });
 
@@ -104,11 +100,9 @@ llm:
   model: m
 instructons: "typo — should be instructions"
 `);
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.errors[0]?.code).toBe("WRITING_SCHEMA_ERROR");
-      expect(result.errors[0]?.zodIssues).toBeTruthy();
-    }
+    assert(!result.ok);
+    expect(result.errors[0]?.code).toBe("WRITING_SCHEMA_ERROR");
+    expect(result.errors[0]?.zodIssues).toBeTruthy();
   });
 });
 
@@ -138,7 +132,7 @@ instructions: |
       URL_,
       fragmentFetcher(new Map([[URL_, fixtureResponse(writing)]])),
     );
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors.map((e) => e.code)).toContain("MISSING_REQUIRED_VARIABLE");
+    assert(!result.ok);
+    expect(result.errors.map((e) => e.code)).toContain("MISSING_REQUIRED_VARIABLE");
   });
 });

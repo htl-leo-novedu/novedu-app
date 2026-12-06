@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 import { parseWriting, toPublicWriting } from "@/lib/writing-yaml";
 
 // The lenient writing YAML parser (mirrors lib/quiz-yaml's parser) and the
@@ -24,8 +24,7 @@ placeholder: "Start here…"
 describe("parseWriting", () => {
   it("parses a complete writing activity", () => {
     const result = parseWriting(VALID);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     const w = result.writing;
     expect(w.id).toBe("essay-feedback");
     expect(w.name).toBe("Persuasive Essay Feedback");
@@ -43,8 +42,7 @@ llm:
   model: m
 instructions: Give feedback.
 `);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     const w = result.writing;
     // The optional fields fall back to sensible defaults / undefined.
     expect(w.id).toBe("writing");
@@ -60,8 +58,7 @@ llm:
   model: m
 instructions: Give feedback.
 `);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     expect(result.writing.anonymous).toBe(false);
   });
 
@@ -72,8 +69,7 @@ llm:
   model: m
 instructions: Give feedback.
 `);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     expect(result.writing.anonymous).toBe(true);
   });
 
@@ -105,8 +101,7 @@ instructions: Give feedback.
 describe("toPublicWriting", () => {
   it("STRIPS the teacher instructions, the model, and the anonymous flag", () => {
     const result = parseWriting(VALID);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     const pub = toPublicWriting(result.writing);
     const serialized = JSON.stringify(pub);
     expect(serialized).not.toContain("writing coach"); // instructions must not leak

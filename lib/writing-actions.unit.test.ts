@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { assert, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The saveWriting server action. The whole app is behind the Entra gate; the
 // writing CODE authorizes the activity (re-verified on every save), the session
@@ -51,8 +51,8 @@ describe("saveWriting — the anonymous rejection (defense in depth)", () => {
   it("REJECTS the save when the activity is anonymous, without touching the store", async () => {
     loadWriting.mockResolvedValue({ ok: true, writing: { anonymous: true } });
     const res = await saveWriting({ code: CODE, text: "my draft" });
-    expect(res.ok).toBe(false);
-    if (!res.ok) expect(res.message).toMatch(/does not save/i);
+    assert(!res.ok);
+    expect(res.message).toMatch(/does not save/i);
     expect(saveSubmission).not.toHaveBeenCalled();
     expect(recordWritingSave).not.toHaveBeenCalled();
   });

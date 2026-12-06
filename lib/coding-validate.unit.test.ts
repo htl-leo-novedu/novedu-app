@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 import { parse as parseYamlText } from "yaml";
 import { checkCodingValue, loadAndCheckCoding } from "@/lib/coding-validate";
 import type { Fetcher } from "@/lib/prompt-fragments";
@@ -25,13 +25,11 @@ instructions: "You are a friendly coding buddy. Keep code beginner-friendly."
 describe("loadAndCheckCoding — positive", () => {
   it("accepts a valid activity and reports its metadata", async () => {
     const result = await loadAndCheckCoding(URL_, fetcherFor(VALID));
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.codingId).toBe("buddy");
-      expect(result.model).toBe("some-model");
-      expect(result.provider).toBe("SCCH"); // llm.provider defaults to SCCH
-      expect(result.title).toBe("Coding Buddy");
-    }
+    assert(result.ok);
+    expect(result.codingId).toBe("buddy");
+    expect(result.model).toBe("some-model");
+    expect(result.provider).toBe("SCCH"); // llm.provider defaults to SCCH
+    expect(result.title).toBe("Coding Buddy");
   });
 
   it("accepts and reports an explicit llm.provider", async () => {
@@ -54,11 +52,9 @@ llm:
 instructions: "Help the student code."
 `;
     const result = await loadAndCheckCoding(URL_, fetcherFor(minimal));
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.codingId).toBe("c");
-      expect(result.title).toBeNull();
-    }
+    assert(result.ok);
+    expect(result.codingId).toBe("c");
+    expect(result.title).toBeNull();
   });
 });
 
@@ -100,11 +96,9 @@ llm:
   model: m
 instructons: "typo — should be instructions"
 `);
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.errors[0]?.code).toBe("CODING_SCHEMA_ERROR");
-      expect(result.errors[0]?.zodIssues).toBeTruthy();
-    }
+    assert(!result.ok);
+    expect(result.errors[0]?.code).toBe("CODING_SCHEMA_ERROR");
+    expect(result.errors[0]?.zodIssues).toBeTruthy();
   });
 
   it("rejects an `anonymous` field — coding is always anonymous, so it is NOT configurable", () => {
@@ -145,7 +139,7 @@ instructions: |
       URL_,
       fragmentFetcher(new Map([[URL_, fixtureResponse(coding)]])),
     );
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors.map((e) => e.code)).toContain("MISSING_REQUIRED_VARIABLE");
+    assert(!result.ok);
+    expect(result.errors.map((e) => e.code)).toContain("MISSING_REQUIRED_VARIABLE");
   });
 });

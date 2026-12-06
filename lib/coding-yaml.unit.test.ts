@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 import { parseCoding } from "@/lib/coding-yaml";
 
 // The lenient coding YAML parser (mirrors lib/writing-yaml's parser). It requires
@@ -19,8 +19,7 @@ instructions: |
 describe("parseCoding", () => {
   it("parses a complete coding activity", () => {
     const result = parseCoding(VALID);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     const c = result.coding;
     expect(c.title).toBe("TypeScript Coding Buddy (Beginners)");
     expect(c.model).toBe("RedHatAI/gemma-4-31B-it-FP8-Dynamic");
@@ -29,8 +28,7 @@ describe("parseCoding", () => {
 
   it("is lenient — only llm.model and instructions are required", () => {
     const result = parseCoding("llm:\n  model: m\ninstructions: Help.\n");
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     expect(result.coding.title).toBeUndefined();
   });
 

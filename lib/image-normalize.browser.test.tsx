@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { assert, expect, test } from "vitest";
 import { normalizeStudentImage } from "@/lib/image-normalize";
 
 // The half of the normalizer that only a REAL browser can prove: decoding,
@@ -99,8 +99,7 @@ async function pixelAt(dataUrl: string, x: number, y: number): Promise<[number, 
 test("caps the longest edge, keeps the aspect ratio, and re-encodes as JPEG", async () => {
   const file = await makeFile("wide.png", "image/png", 1200, 300);
   const result = await normalizeStudentImage(file, { maxEdge: 600 });
-  expect(result.ok).toBe(true);
-  if (!result.ok) return;
+  assert(result.ok);
   expect(result.mimeType).toBe("image/jpeg");
   expect(result.diagnostics.passedThrough).toBe(false);
   expect(result.diagnostics.outputWidth).toBe(600);
@@ -125,8 +124,7 @@ test("flattens transparency onto white, not black", async () => {
   const file = new File([blob], "transparent.png", { type: "image/png" });
 
   const result = await normalizeStudentImage(file, { maxEdge: 20 });
-  expect(result.ok).toBe(true);
-  if (!result.ok) return;
+  assert(result.ok);
   const [r, g, b] = await pixelAt(result.dataUrl, 2, 2);
   expect(r).toBeGreaterThan(240);
   expect(g).toBeGreaterThan(240);
@@ -136,8 +134,7 @@ test("flattens transparency onto white, not black", async () => {
 test("passes an already-fine JPEG through untouched", async () => {
   const file = await makeFile("small.jpg", "image/jpeg", 300, 200);
   const result = await normalizeStudentImage(file, { maxEdge: 2000 });
-  expect(result.ok).toBe(true);
-  if (!result.ok) return;
+  assert(result.ok);
   expect(result.diagnostics.passedThrough).toBe(true);
   expect(result.mimeType).toBe("image/jpeg");
   expect(result.diagnostics.outputBytes).toBe(file.size);
@@ -153,8 +150,7 @@ test("passes an already-fine JPEG through untouched", async () => {
 test("flattens a PNG that could carry alpha, but keeps it lossless", async () => {
   const file = await makeFile("shot.png", "image/png", 300, 200);
   const result = await normalizeStudentImage(file, { maxEdge: 2000 });
-  expect(result.ok).toBe(true);
-  if (!result.ok) return;
+  assert(result.ok);
   expect(result.diagnostics.passedThrough).toBe(false);
   expect(result.mimeType).toBe("image/png");
   expect(result.diagnostics.outputWidth).toBe(300);
@@ -169,8 +165,7 @@ test("re-encodes a small photo that carries a rotation tag", async () => {
   const plain = await makeFile("rotated.jpg", "image/jpeg", 40, 20);
   const file = await withOrientation(plain, 6);
   const result = await normalizeStudentImage(file, { maxEdge: 2000 });
-  expect(result.ok).toBe(true);
-  if (!result.ok) return;
+  assert(result.ok);
   expect(result.diagnostics.exifOrientation).toBe(6);
   expect(result.diagnostics.passedThrough).toBe(false);
   // Orientation 6 is a quarter turn: the decode reports the SWAPPED dimensions,
@@ -189,8 +184,7 @@ test("reports a HEIC no browser could open as such, by its bytes", async () => {
     type: "image/heic",
   });
   const result = await normalizeStudentImage(file);
-  expect(result.ok).toBe(false);
-  if (result.ok) return;
+  assert(!result.ok);
   expect(result.reason).toBe("heif-undecodable");
   expect(result.diagnostics.sniffedContainer).toBe("heif");
   expect(result.message).toContain("HEIC");
@@ -199,8 +193,7 @@ test("reports a HEIC no browser could open as such, by its bytes", async () => {
 test("rejects something that is not an image at all", async () => {
   const file = new File(["this is not a picture"], "notes.txt", { type: "image/jpeg" });
   const result = await normalizeStudentImage(file);
-  expect(result.ok).toBe(false);
-  if (result.ok) return;
+  assert(!result.ok);
   expect(result.reason).toBe("undecodable");
   expect(result.diagnostics.sniffedContainer).toBe("unknown");
 });
@@ -210,8 +203,7 @@ test("rejects something that is not an image at all", async () => {
 test("refuses an oversized pick before decoding it", async () => {
   const file = await makeFile("big.jpg", "image/jpeg", 100, 100);
   const result = await normalizeStudentImage(file, { maxRawBytes: 10 });
-  expect(result.ok).toBe(false);
-  if (result.ok) return;
+  assert(!result.ok);
   expect(result.reason).toBe("raw-too-large");
   expect(result.diagnostics.decodedWidth).toBeUndefined();
 });
@@ -227,8 +219,7 @@ test("reports too-large rather than passing through a file over the send cap", a
   const result = await normalizeStudentImage(file, { maxEdge: 2000, maxOutputBytes: 1024 });
   // Within the edge limit, so only the byte cap stands between it and a
   // pass-through: it is decoded, re-encoded, and still cannot fit.
-  expect(result.ok).toBe(false);
-  if (result.ok) return;
+  assert(!result.ok);
   expect(result.reason).toBe("too-large");
   expect(result.diagnostics.decodedWidth).toBe(400);
 });

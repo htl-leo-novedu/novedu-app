@@ -1,5 +1,5 @@
 import { asc, desc } from "drizzle-orm";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { assert, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Behaviour-level tests for the temporal IMAGE store: create (insert + name-taken
 // guard + the definite/uncertain outcome), the by-name and by-id lookups, and the
@@ -270,7 +270,7 @@ describe("createImage", () => {
       closedBy: null,
     });
     // The returned id is exactly the row's — it is what the byte URL is built from.
-    if (!result.ok) return;
+    assert(result.ok);
     expect(result.id).toBe(inserted?.id);
   });
 
