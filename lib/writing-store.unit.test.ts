@@ -1,141 +1,129 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { getDb } from "@/lib/db";
+import {
+  getSubmission,
+  listSavers,
+  saveSubmission,
+  writersOfTeacherStatement,
+} from "@/lib/writing-store";
+import { seedCode, seedMessage, seedThread, seedUser } from "@/tests/db-fixtures";
+import { setupTestDb } from "@/tests/test-db";
 
-// The writing store's upsert (saveSubmission, one INSERT .. ON CONFLICT DO
-// UPDATE) and its savers list (listSavers, a SELECT + LEFT JOIN + a raw-SQL
-// correlated subquery over Mastra). Behavior-level tests with a fake drizzle
-// handle — what gets written / what comes back — not SQL-text assertions. No
-// database, runs in CI.
+const db = setupTestDb();
 
-const fake = vi.hoisted(() => {
-  const state = {
-    inserted: [] as Record<string, unknown>[],
-    conflicts: [] as { target: unknown; set: Record<string, unknown> }[],
-    insertError: undefined as unknown,
-    rows: [] as unknown[],
-    order: [] as unknown[],
-    selectError: undefined as unknown,
-  };
-  const insert = () => ({
-    values: (values: Record<string, unknown>) => {
-      state.inserted.push(values);
-      return {
-        onConflictDoUpdate: async (config: { target: unknown; set: Record<string, unknown> }) => {
-          if (state.insertError) throw state.insertError;
-          state.conflicts.push(config);
-        },
-      };
-    },
-  });
-  const queryTail = () => {
-    const run = () =>
-      state.selectError ? Promise.reject(state.selectError) : Promise.resolve(state.rows);
-    return {
-      orderBy: (...order: unknown[]) => {
-        state.order = order;
-        return run();
-      },
-      // biome-ignore lint/suspicious/noThenProperty: being awaitable is the point — it mimics drizzle's thenable query builder
-      then: (...args: Parameters<Promise<unknown[]>["then"]>) => run().then(...args),
-    };
-  };
-  const fromTail = () => {
-    const tail = {
-      leftJoin: () => tail,
-      where: () => queryTail(),
-    };
-    return tail;
-  };
-  const select = () => ({ from: () => fromTail() });
-  return { state, db: { insert, select } };
-});
+const CODE = "a1b2c3d4e5";
 
-vi.mock("@/lib/db", () => ({ getDb: () => fake.db }));
+async function seedSubmission(userId: string, at: string, code = CODE) {
+  await db.query(
+    "INSERT INTO novedu_writing_submissions (code, user_id, text, text_updated_at) VALUES ($1, $2, 'text', $3)",
+    [code, userId, at],
+  );
+}
 
-import { desc } from "drizzle-orm";
-import { writingSubmissions } from "@/lib/db/schema";
-import { listSavers, saveSubmission } from "@/lib/writing-store";
+/** One attributed writing chat of `userId` under CODE, with or without a user turn. */
+async function seedChat(threadId: string, userId: string, withUserTurn: boolean) {
+  await seedThread({ id: threadId, resourceId: CODE });
+  await db.query(
+    "INSERT INTO novedu_user_chats (thread_id, code, user_id, created_at) VALUES ($1, $2, $3, now())",
+    [threadId, CODE, userId],
+  );
+  await seedMessage({ id: `${threadId}-a`, threadId, role: "assistant" });
+  if (withUserTurn) await seedMessage({ id: `${threadId}-u`, threadId, role: "user" });
+}
 
-beforeEach(() => {
-  fake.state.inserted = [];
-  fake.state.conflicts = [];
-  fake.state.insertError = undefined;
-  fake.state.rows = [];
-  fake.state.order = [];
-  fake.state.selectError = undefined;
-  vi.useRealTimers();
-});
-
-describe("saveSubmission", () => {
-  it("upserts via a single INSERT .. ON CONFLICT DO UPDATE, stamping the same now on both sides", async () => {
-    vi.useFakeTimers();
+describe("saveSubmission / getSubmission", () => {
+  it("stores the first save and overwrites it on the next (one row, no history)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-07-01T08:00:00Z"));
-    try {
-      await saveSubmission({ code: "a1b2c3d4e5", userId: "student-1", text: "hello" });
-    } finally {
-      vi.useRealTimers();
-    }
-    const now = new Date("2026-07-01T08:00:00Z");
-    expect(fake.state.inserted).toEqual([
-      { code: "a1b2c3d4e5", userId: "student-1", text: "hello", textUpdatedAt: now },
-    ]);
-    expect(fake.state.conflicts).toEqual([
-      {
-        target: [writingSubmissions.code, writingSubmissions.userId],
-        set: { text: "hello", textUpdatedAt: now },
-      },
-    ]);
+    await saveSubmission({ code: CODE, userId: "student-1", text: "first" });
+    vi.setSystemTime(new Date("2026-07-01T09:00:00Z"));
+    await saveSubmission({ code: CODE, userId: "student-1", text: "second" });
+    vi.useRealTimers();
+
+    await expect(getSubmission(CODE, "student-1")).resolves.toEqual({
+      code: CODE,
+      userId: "student-1",
+      text: "second",
+      textUpdatedAt: new Date("2026-07-01T09:00:00Z"),
+    });
+    expect(await db.query("SELECT 1 FROM novedu_writing_submissions")).toHaveLength(1);
+  });
+
+  it("keeps one text per (code, student)", async () => {
+    await saveSubmission({ code: CODE, userId: "student-1", text: "mine" });
+    await saveSubmission({ code: CODE, userId: "student-2", text: "theirs" });
+    await expect(getSubmission(CODE, "student-1")).resolves.toMatchObject({ text: "mine" });
+    await expect(getSubmission("f6g7h8j9k0", "student-1")).resolves.toBeNull();
   });
 
   it("propagates a database error (the caller must not show a save as successful)", async () => {
-    fake.state.insertError = new Error("connection lost");
-    await expect(
-      saveSubmission({ code: "a1b2c3d4e5", userId: "student-1", text: "hello" }),
-    ).rejects.toThrow("connection lost");
+    db.breakConnection();
+    await expect(saveSubmission({ code: CODE, userId: "student-1", text: "x" })).rejects.toThrow();
+  });
+
+  it("reads null instead of throwing when the database is down", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    db.breakConnection();
+    await expect(getSubmission(CODE, "student-1")).resolves.toBeNull();
   });
 });
 
 describe("listSavers", () => {
-  it("maps rows to { userId, displayName, textUpdatedAt, conversationCount }", async () => {
-    fake.state.rows = [
-      {
-        userId: "student-1",
-        displayName: "Ada Lovelace",
-        textUpdatedAt: new Date(0),
-        conversationCount: 3,
-      },
-      // No `novedu_user` row yet — the caller falls back to the raw oid.
-      { userId: "student-2", displayName: null, textUpdatedAt: new Date(0), conversationCount: 0 },
-    ];
-    await expect(listSavers("a1b2c3d4e5")).resolves.toEqual([
-      {
-        userId: "student-1",
-        displayName: "Ada Lovelace",
-        textUpdatedAt: new Date(0),
-        conversationCount: 3,
-      },
+  it("lists the code's savers newest first, with name and conversation count", async () => {
+    await seedUser("student-1", { name: "Ada Lovelace" });
+    await seedSubmission("student-1", "2026-07-01T08:00:00Z");
+    // No `novedu_user` row yet: the caller falls back to the raw id.
+    await seedSubmission("student-2", "2026-07-02T08:00:00Z");
+    await seedSubmission("student-3", "2026-07-03T08:00:00Z", "f6g7h8j9k0");
+    // Two chats with a user turn count; one without a user turn does not, nor does
+    // another student's chat.
+    await seedChat("t1", "student-1", true);
+    await seedChat("t2", "student-1", true);
+    await seedChat("t3", "student-1", false);
+    await seedChat("t4", "student-2", true);
+
+    await expect(listSavers(CODE)).resolves.toEqual([
       {
         userId: "student-2",
         displayName: null,
-        textUpdatedAt: new Date(0),
-        conversationCount: 0,
+        textUpdatedAt: new Date("2026-07-02T08:00:00Z"),
+        conversationCount: 1,
+      },
+      {
+        userId: "student-1",
+        displayName: "Ada Lovelace",
+        textUpdatedAt: new Date("2026-07-01T08:00:00Z"),
+        conversationCount: 2,
       },
     ]);
   });
 
-  it("lists the newest save first (ORDER BY textUpdatedAt DESC)", async () => {
-    fake.state.rows = [];
-    await listSavers("a1b2c3d4e5");
-    expect(fake.state.order).toEqual([desc(writingSubmissions.textUpdatedAt)]);
+  it("searches the id and the display name, case-insensitively", async () => {
+    await seedUser("student-1", { name: "Ada Lovelace" });
+    await seedSubmission("student-1", "2026-07-01T08:00:00Z");
+    await seedSubmission("student-2", "2026-07-02T08:00:00Z");
+    const ids = async (search: string) => (await listSavers(CODE, { search })).map((s) => s.userId);
+    expect(await ids("lovelace")).toEqual(["student-1"]);
+    expect(await ids("STUDENT-2")).toEqual(["student-2"]);
+    expect(await ids("100%")).toEqual([]);
   });
 
   it("returns an empty list instead of throwing when the database is down", async () => {
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    try {
-      fake.state.selectError = new Error("connection lost");
-      await expect(listSavers("a1b2c3d4e5")).resolves.toEqual([]);
-      expect(errorSpy).toHaveBeenCalled();
-    } finally {
-      errorSpy.mockRestore();
-    }
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    db.breakConnection();
+    await expect(listSavers(CODE)).resolves.toEqual([]);
+  });
+});
+
+describe("writersOfTeacherStatement", () => {
+  it("lists the saves on the teacher's own, non-anonymous codes", async () => {
+    await seedCode({ code: CODE, createdBy: "teacher-1", anonymous: false });
+    await seedCode({ code: "anon000001", createdBy: "teacher-1", anonymous: true });
+    await seedCode({ code: "other00001", createdBy: "teacher-2", anonymous: false });
+    await seedSubmission("student-1", "2026-07-01T08:00:00Z");
+    await seedSubmission("student-1", "2026-07-01T08:00:00Z", "anon000001");
+    await seedSubmission("student-1", "2026-07-01T08:00:00Z", "other00001");
+    const res = await getDb().execute(writersOfTeacherStatement("teacher-1"));
+    expect(res.rows).toEqual([{ user_id: "student-1", code: CODE, at: expect.anything() }]);
   });
 });

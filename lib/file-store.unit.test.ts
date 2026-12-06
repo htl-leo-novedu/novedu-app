@@ -1,358 +1,271 @@
-import { asc, desc } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
-// Behavior-level tests for the temporal file store: the create/update/delete
-// transitions, the row-count concurrency guard (affectedRows), and name-taken
-// detection — all over a fake drizzle handle (no real database). These are the
-// fast CI counterpart to the @live e2e lifecycle.
-
-const fake = vi.hoisted(() => {
-  const initial = () => ({
-    // What every `select(...).from(...).where(...)` resolves to (the existence
-    // check inside create, the active row inside update/getActiveFile, the list).
-    rows: [] as Record<string, unknown>[],
-    // What the paginated list's COUNT(*) reports, plus every LIMIT/OFFSET window
-    // the store asked for (so a test can pin the SQL-side paging).
-    total: 0,
-    windows: [] as { offset: number; limit: number }[],
-    // The ORDER BY terms of the most recent row query, so a test can pin that an
-    // explicit sort replaced the default order and the tiebreaker still trails.
-    order: [] as unknown[],
-    selectError: undefined as unknown,
-    inserted: [] as Record<string, unknown>[],
-    insertError: undefined as unknown,
-    // The node-postgres result shape returned by `update(...).set(...).where(...)`.
-    closeResult: { rowCount: 1 } as unknown,
-    updateError: undefined as unknown,
-  });
-  const state = initial();
-
-  // The list's COUNT(*) goes through the same select/from/where chain as its rows,
-  // so the fake tells them apart by the projection: `{ n: … }` is the count.
-  const selectRun = (fields?: Record<string, unknown>) => {
-    if (state.selectError) return Promise.reject(state.selectError);
-    const isCount = fields !== undefined && "n" in fields;
-    return Promise.resolve(isCount ? [{ n: state.total }] : state.rows);
-  };
-  // A lazy thenable so error cases only reject when actually awaited. `orderBy`
-  // returns a builder (not a promise) because the paged query continues with
-  // `.limit(…).offset(…)`; it stays awaitable for the unpaged call.
-  const queryTail = (fields?: Record<string, unknown>) => ({
-    orderBy: (...order: unknown[]) => {
-      state.order = order;
-      return {
-        limit: (limit: number) => ({
-          offset: (offset: number) => {
-            state.windows.push({ offset, limit });
-            return selectRun(fields);
-          },
-        }),
-        // biome-ignore lint/suspicious/noThenProperty: mimicking drizzle's awaitable query builder
-        then: (...args: Parameters<Promise<unknown[]>["then"]>) => selectRun(fields).then(...args),
-      };
-    },
-    // biome-ignore lint/suspicious/noThenProperty: mimicking drizzle's awaitable query builder
-    then: (...args: Parameters<Promise<unknown[]>["then"]>) => selectRun(fields).then(...args),
-  });
-  // `.from(...).$dynamic()` is how the shared `countRows` helper applies its joins
-  // in a loop; the tail still resolves through `queryTail`.
-  const dynamicTail = (fields?: Record<string, unknown>) => {
-    const tail = { leftJoin: () => tail, where: () => queryTail(fields) };
-    return tail;
-  };
-  // `.from(...)` accepts the row query's `.leftJoin(authUsers, …)` (the owner name) as
-  // well as the count's `$dynamic()`; both tails resolve through `queryTail`.
-  const fromTail = (fields?: Record<string, unknown>) => {
-    const tail = {
-      leftJoin: () => tail,
-      where: () => queryTail(fields),
-      $dynamic: () => dynamicTail(fields),
-    };
-    return tail;
-  };
-  const select = (fields?: Record<string, unknown>) => ({ from: () => fromTail(fields) });
-  const insert = () => ({
-    values: async (values: Record<string, unknown>) => {
-      if (state.insertError) throw state.insertError;
-      state.inserted.push(values);
-    },
-  });
-  const update = () => ({
-    set: () => ({
-      where: async () => {
-        if (state.updateError) throw state.updateError;
-        return state.closeResult;
-      },
-    }),
-  });
-  const tx = { select, insert, update };
-  const db = {
-    select,
-    selectDistinct: select,
-    insert,
-    update,
-    transaction: async (cb: (t: typeof tx) => unknown) => cb(tx),
-  };
-  return { state, initial, db };
-});
-
-vi.mock("@/lib/db", () => ({ getDb: () => fake.db }));
-
-import { files } from "@/lib/db/schema";
 import {
   createFile,
   getActiveFile,
+  listFileOwners,
   listFiles,
+  loadWriterVersions,
   softDeleteFiles,
   updateFile,
 } from "@/lib/file-store";
+import { seedUser } from "@/tests/db-fixtures";
+import { setupTestDb } from "@/tests/test-db";
 
-// The pure name/kind helpers (`validateFileName` / `isFileKind`) moved to
-// `lib/file-name.ts` and are covered by `lib/file-name.unit.test.ts`; this file
-// owns the temporal store transitions only.
+// The temporal file store on the in-memory database: every write closes or
+// inserts versions, and exactly one version per name is active. The lost-race
+// paths (the unique-index violation on create, a conditional close hitting no
+// row on update) need two connections and live in the @live-db suite.
 
-// A duplicate-key (unique constraint) violation as drizzle wraps it: cause chain
-// with the Postgres SQLSTATE.
-const uniqueViolation = () =>
-  Object.assign(new Error("Failed query"), {
-    cause: Object.assign(new Error("duplicate key value violates unique constraint"), {
-      code: "23505",
-    }),
-  });
+const db = setupTestDb();
 
-function activeRow(overrides: Record<string, unknown> = {}) {
-  return {
-    id: "11111111-1111-1111-1111-111111111111",
-    name: "linked-lists",
-    kind: "tutor",
-    title: "Linked Lists",
-    description: "A tutor about linked lists",
-    content: "id: x\n",
-    createdBy: "teacher-1",
-    validFrom: new Date("2026-06-10T10:00:00Z"),
-    createdAt: new Date("2026-06-10T10:00:00Z"),
-    ...overrides,
-  };
-}
+const input = (name: string, overrides: Partial<Parameters<typeof createFile>[0]> = {}) => ({
+  name,
+  kind: "tutor" as const,
+  content: `id: ${name}\n`,
+  title: `Title of ${name}`,
+  description: null,
+  ...overrides,
+});
+
+const versions = (name: string) =>
+  db.query(
+    "SELECT kind, content, created_by, closed_by, valid_until IS NULL AS active FROM novedu_files WHERE name = $1 ORDER BY valid_from",
+    [name],
+  );
 
 beforeEach(() => {
-  Object.assign(fake.state, fake.initial());
-});
-
-describe("listFiles", () => {
-  it("returns the active rows, unpaged, without a COUNT or a LIMIT/OFFSET", async () => {
-    fake.state.rows = [activeRow()];
-    await expect(listFiles()).resolves.toEqual({
-      rows: [activeRow()],
-      total: 1,
-      page: 1,
-      pageSize: 1,
-    });
-    expect(fake.state.windows).toEqual([]);
-  });
-
-  it("pushes the skip and the limit into SQL and reports the DB-side total", async () => {
-    fake.state.rows = [activeRow()];
-    fake.state.total = 137;
-
-    const result = await listFiles({ paging: { page: 3, pageSize: 20 } });
-
-    expect(fake.state.windows).toEqual([{ offset: 40, limit: 20 }]);
-    expect(result).toEqual({ rows: [activeRow()], total: 137, page: 3, pageSize: 20 });
-  });
-
-  it("clamps a page past the end onto the last one", async () => {
-    // The fake returns the same rows for every window, so drive the over-shoot
-    // off an empty first page: total says 25 rows exist, page 9 has none.
-    fake.state.rows = [];
-    fake.state.total = 25;
-
-    const result = await listFiles({ paging: { page: 9, pageSize: 20 } });
-
-    expect(fake.state.windows).toEqual([
-      { offset: 160, limit: 20 },
-      { offset: 20, limit: 20 },
-    ]);
-    expect(result?.page).toBe(2);
-  });
-
-  it("returns undefined on a database error", async () => {
-    fake.state.selectError = new Error("down");
-    await expect(listFiles()).resolves.toBeUndefined();
-  });
-
-  it("lets an explicit sort replace the default order, keeping the tiebreaker last", async () => {
-    await listFiles({ sort: { key: "name", dir: "asc" } });
-    expect(fake.state.order).toEqual([asc(files.name), asc(files.id)]);
-
-    await listFiles();
-    expect(fake.state.order).toEqual([desc(files.validFrom), asc(files.id)]);
-  });
-});
-
-describe("getActiveFile", () => {
-  it("maps the active row (with content)", async () => {
-    fake.state.rows = [activeRow()];
-    const file = await getActiveFile("linked-lists");
-    expect(file).toMatchObject({ name: "linked-lists", kind: "tutor", content: "id: x\n" });
-  });
-
-  it("returns null for an unknown / soft-deleted name", async () => {
-    fake.state.rows = [];
-    await expect(getActiveFile("ghost")).resolves.toBeNull();
-  });
-
-  it("returns null for a malformed name without a DB hit", async () => {
-    fake.state.selectError = new Error("must not be reached");
-    await expect(getActiveFile("bad name")).resolves.toBeNull();
-  });
-
-  it("returns undefined on a database error", async () => {
-    fake.state.selectError = new Error("down");
-    await expect(getActiveFile("linked-lists")).resolves.toBeUndefined();
-  });
+  vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
 describe("createFile", () => {
-  const input = {
-    name: "linked-lists",
-    kind: "tutor" as const,
-    content: "id: x\n",
-    title: "Linked Lists",
-    description: "desc",
-  };
-
-  it("inserts a first active version when the name is free", async () => {
-    fake.state.rows = []; // no existing active row
-    const result = await createFile(input, "teacher-1");
-    expect(result).toEqual({ ok: true, name: "linked-lists" });
-    expect(fake.state.inserted).toHaveLength(1);
-    expect(fake.state.inserted[0]).toMatchObject({
+  it("stores a first active version and refuses a taken name", async () => {
+    await expect(createFile(input("linked-lists"), "teacher-1")).resolves.toEqual({
+      ok: true,
       name: "linked-lists",
-      kind: "tutor",
-      createdBy: "teacher-1",
-      validUntil: null,
-      closedBy: null,
     });
-  });
-
-  it("rejects with name-taken when an active row already exists (pre-check)", async () => {
-    fake.state.rows = [{ id: "existing" }];
-    const result = await createFile(input, "teacher-1");
-    expect(result).toEqual({ ok: false, reason: "name-taken" });
-    expect(fake.state.inserted).toHaveLength(0);
-  });
-
-  it("maps a unique-index violation (a create race) to name-taken", async () => {
-    fake.state.rows = [];
-    fake.state.insertError = uniqueViolation();
-    await expect(createFile(input, "teacher-1")).resolves.toEqual({
+    await expect(createFile(input("linked-lists"), "teacher-2")).resolves.toEqual({
       ok: false,
       reason: "name-taken",
     });
+    expect(await versions("linked-lists")).toEqual([
+      {
+        kind: "tutor",
+        content: "id: linked-lists\n",
+        created_by: "teacher-1",
+        closed_by: null,
+        active: true,
+      },
+    ]);
   });
 
-  it("returns reason:error on a generic database failure", async () => {
-    fake.state.rows = [];
-    fake.state.insertError = new Error("connection lost");
-    await expect(createFile(input, "teacher-1")).resolves.toEqual({ ok: false, reason: "error" });
+  it("lets a deleted file's name be used again", async () => {
+    await createFile(input("reused"), "teacher-1");
+    await softDeleteFiles(["reused"], "teacher-1");
+    await expect(createFile(input("reused", { kind: "quiz" }), "teacher-2")).resolves.toEqual({
+      ok: true,
+      name: "reused",
+    });
+    expect((await versions("reused")).map((v) => [v.kind, v.active])).toEqual([
+      ["tutor", false],
+      ["quiz", true],
+    ]);
   });
 
-  it("clamps an over-long title/description to the column widths", async () => {
-    fake.state.rows = [];
+  it("clamps an over-long title and description to the column widths", async () => {
     await createFile(
-      { ...input, title: "T".repeat(600), description: "D".repeat(3000) },
+      input("long", { title: "T".repeat(600), description: "D".repeat(3000) }),
       "teacher-1",
     );
-    const row = fake.state.inserted[0] as { title: string; description: string };
-    expect(row.title.length).toBe(512);
-    expect(row.description.length).toBe(2048);
-  });
-});
-
-describe("updateFile", () => {
-  const input = { content: "id: y\n", title: "t", description: "d" };
-
-  it("closes the active row and inserts a new version, preserving kind", async () => {
-    fake.state.rows = [{ id: "v1", kind: "fragment" }];
-    fake.state.closeResult = { rowCount: 1 };
-    const result = await updateFile("linked-lists", input, "teacher-2");
-    expect(result).toEqual({ ok: true });
-    expect(fake.state.inserted).toHaveLength(1);
-    expect(fake.state.inserted[0]).toMatchObject({
-      name: "linked-lists",
-      kind: "fragment",
-      createdBy: "teacher-2",
-      validUntil: null,
-    });
+    const file = await getActiveFile("long");
+    expect(file?.title).toHaveLength(512);
+    expect(file?.description).toHaveLength(2048);
   });
 
-  it("returns not-found when there is no active row", async () => {
-    fake.state.rows = [];
-    await expect(updateFile("ghost", input, "teacher-2")).resolves.toEqual({
-      ok: false,
-      reason: "not-found",
-    });
-    expect(fake.state.inserted).toHaveLength(0);
-  });
-
-  it("returns not-found when the conditional close affects 0 rows (lost race)", async () => {
-    fake.state.rows = [{ id: "v1", kind: "tutor" }];
-    fake.state.closeResult = { rowCount: 0 };
-    await expect(updateFile("linked-lists", input, "teacher-2")).resolves.toEqual({
-      ok: false,
-      reason: "not-found",
-    });
-    expect(fake.state.inserted).toHaveLength(0); // never minted a second active row
-  });
-
-  it("returns reason:error on a database failure", async () => {
-    fake.state.rows = [{ id: "v1", kind: "tutor" }];
-    fake.state.updateError = new Error("down");
-    await expect(updateFile("linked-lists", input, "teacher-2")).resolves.toEqual({
+  it("is reason:error on a database failure", async () => {
+    db.breakConnection();
+    await expect(createFile(input("x"), "teacher-1")).resolves.toEqual({
       ok: false,
       reason: "error",
     });
   });
 });
 
-// Bulk soft-delete (the list's "Delete Selected", the only delete path) loops the
-// `closeActiveFile` primitive inside ONE transaction. These pin the batch contract:
-// the count of rows actually closed, the already-gone no-op, the `rowCount`
-// absence handling, the failure result on a DB error, and the empty-input
-// short-circuit.
-describe("softDeleteFiles", () => {
-  it("closes every named file and counts the rows actually closed", async () => {
-    fake.state.closeResult = { rowCount: 1 };
-    await expect(softDeleteFiles(["a", "b", "c"], "teacher-3")).resolves.toEqual({
-      ok: true,
-      deleted: 3,
+describe("updateFile", () => {
+  it("closes the active version and adds a new one by the writer, keeping the kind", async () => {
+    await createFile(input("frag", { kind: "fragment" }), "teacher-1");
+    await expect(
+      updateFile("frag", { content: "v2", title: "t", description: "d" }, "teacher-2"),
+    ).resolves.toEqual({ ok: true });
+    expect(await versions("frag")).toEqual([
+      expect.objectContaining({ closed_by: "teacher-2", active: false }),
+      { kind: "fragment", content: "v2", created_by: "teacher-2", closed_by: null, active: true },
+    ]);
+    await expect(getActiveFile("frag")).resolves.toMatchObject({
+      content: "v2",
+      createdBy: "teacher-2",
     });
   });
 
-  it("treats already-gone names as no-op successes (not counted), still ok", async () => {
-    fake.state.closeResult = { rowCount: 0 };
-    await expect(softDeleteFiles(["ghost1", "ghost2"], "teacher-3")).resolves.toEqual({
-      ok: true,
-      deleted: 0,
-    });
-  });
-
-  it("treats a missing rowCount as 0 (not counted, never a false success)", async () => {
-    fake.state.closeResult = {};
-    await expect(softDeleteFiles(["a"], "teacher-3")).resolves.toEqual({ ok: true, deleted: 0 });
-  });
-
-  it("reports failure with deleted 0 when the update throws mid-batch", async () => {
-    fake.state.updateError = new Error("down");
-    await expect(softDeleteFiles(["a", "b"], "teacher-3")).resolves.toEqual({
+  it("is not-found for an unknown or deleted name, and error on a failure", async () => {
+    const edit = { content: "v2", title: null, description: null };
+    await expect(updateFile("ghost", edit, "teacher-1")).resolves.toEqual({
       ok: false,
-      deleted: 0,
+      reason: "not-found",
+    });
+    await createFile(input("gone"), "teacher-1");
+    await softDeleteFiles(["gone"], "teacher-1");
+    await expect(updateFile("gone", edit, "teacher-1")).resolves.toEqual({
+      ok: false,
+      reason: "not-found",
+    });
+    db.breakConnection();
+    await expect(updateFile("gone", edit, "teacher-1")).resolves.toEqual({
+      ok: false,
+      reason: "error",
     });
   });
+});
 
-  it("short-circuits an empty selection without touching the database", async () => {
-    fake.state.updateError = new Error("must not be reached");
+describe("softDeleteFiles", () => {
+  it("closes every named file, recording who, and counts only the rows it closed", async () => {
+    await createFile(input("a"), "teacher-1");
+    await createFile(input("b"), "teacher-1");
+    await createFile(input("keep"), "teacher-1");
+    await expect(softDeleteFiles(["a", "b", "ghost"], "teacher-3")).resolves.toEqual({
+      ok: true,
+      deleted: 2,
+    });
+    expect(await versions("a")).toEqual([expect.objectContaining({ closed_by: "teacher-3" })]);
+    await expect(getActiveFile("a")).resolves.toBeNull();
+    await expect(getActiveFile("keep")).resolves.not.toBeNull();
+  });
+
+  it("needs no statement for an empty selection and fails as a whole otherwise", async () => {
+    db.breakConnection();
     await expect(softDeleteFiles([], "teacher-3")).resolves.toEqual({ ok: true, deleted: 0 });
+    await expect(softDeleteFiles(["a"], "teacher-3")).resolves.toEqual({ ok: false, deleted: 0 });
+  });
+});
+
+describe("getActiveFile", () => {
+  it("is the active version with content, null for unknown, undefined on a failure", async () => {
+    await createFile(input("one", { description: "desc" }), "teacher-1");
+    await expect(getActiveFile("one")).resolves.toEqual({
+      id: expect.any(String),
+      name: "one",
+      kind: "tutor",
+      title: "Title of one",
+      description: "desc",
+      content: "id: one\n",
+      validFrom: expect.any(Date),
+      createdBy: "teacher-1",
+    });
+    await expect(getActiveFile("ghost")).resolves.toBeNull();
+    db.breakConnection();
+    await expect(getActiveFile("one")).resolves.toBeUndefined();
+  });
+
+  it("answers a malformed name with null, without a query", async () => {
+    db.breakConnection();
+    await expect(getActiveFile("bad name")).resolves.toBeNull();
+  });
+});
+
+describe("listFiles", () => {
+  /** Three files written a second apart: c (newest), b, a. */
+  async function seedThree() {
+    await seedUser("teacher-1", { name: "Ada" });
+    for (const [i, name] of ["a", "b", "c"].entries()) {
+      await db.query(
+        `INSERT INTO novedu_files (id, name, kind, title, description, content, created_by, valid_from)
+         VALUES ($1, $2, 'tutor', $3, $4, 'x', $5, $6)`,
+        [
+          `id-${name}`,
+          name,
+          name === "b" ? "Ratio 100% done" : `Title ${name}`,
+          name === "c" ? "about snake_case" : null,
+          name === "a" ? "teacher-2" : "teacher-1",
+          new Date(Date.UTC(2026, 8, 1, 8, 0, i)),
+        ],
+      );
+    }
+  }
+
+  it("lists the active versions newest first, without content, with the owner's name", async () => {
+    await seedThree();
+    await softDeleteFiles(["b"], "teacher-1");
+    const result = await listFiles();
+    expect(result?.rows).toEqual([
+      expect.objectContaining({ name: "c", createdBy: "teacher-1", ownerName: "Ada" }),
+      // teacher-2 never signed in: no name, the page shows the id.
+      expect.objectContaining({ name: "a", createdBy: "teacher-2", ownerName: null }),
+    ]);
+    expect(result?.rows[0]).not.toHaveProperty("content");
+    expect(result?.total).toBe(2);
+  });
+
+  it("filters by a literal, case-insensitive term over name, title and description, and by owner", async () => {
+    await seedThree();
+    const names = async (opts: Parameters<typeof listFiles>[0]) =>
+      (await listFiles(opts))?.rows.map((r) => r.name);
+    expect(await names({ search: "100%" })).toEqual(["b"]);
+    expect(await names({ search: "SNAKE_case" })).toEqual(["c"]);
+    // `_` and `%` match only themselves.
+    expect(await names({ search: "e_c" })).toEqual(["c"]);
+    expect(await names({ search: "a" })).toEqual(["c", "b", "a"]);
+    expect(await names({ createdBy: "teacher-2" })).toEqual(["a"]);
+  });
+
+  it("pages and sorts in SQL, the total over the whole filtered set", async () => {
+    await seedThree();
+    await expect(
+      listFiles({ paging: { page: 2, pageSize: 2 }, sort: { key: "name", dir: "asc" } }),
+    ).resolves.toEqual({
+      rows: [expect.objectContaining({ name: "c" })],
+      total: 3,
+      page: 2,
+      pageSize: 2,
+    });
+    // A page past the end lands on the last one.
+    expect((await listFiles({ paging: { page: 9, pageSize: 2 } }))?.page).toBe(2);
+    // The owner sort orders by what the column shows: the name, else the id.
+    const byOwner = await listFiles({ sort: { key: "owner", dir: "asc" } });
+    expect(byOwner?.rows.map((r) => r.ownerName ?? r.createdBy)).toEqual([
+      "Ada",
+      "Ada",
+      "teacher-2",
+    ]);
+  });
+
+  it("is undefined on a database failure", async () => {
+    db.breakConnection();
+    await expect(listFiles()).resolves.toBeUndefined();
+  });
+
+  it("offers the owners of active files only", async () => {
+    await seedThree();
+    await softDeleteFiles(["a"], "teacher-1");
+    await expect(listFileOwners()).resolves.toEqual([{ userId: "teacher-1", label: "Ada" }]);
+  });
+});
+
+describe("loadWriterVersions", () => {
+  it("counts the most versions the writer wrote of one name and when one first reached n", async () => {
+    await createFile(input("busy"), "teacher-1");
+    for (let i = 2; i <= 3; i++)
+      await updateFile("busy", { content: `v${i}`, title: null, description: null }, "teacher-1");
+    // Versions by someone else never count for teacher-1.
+    await updateFile("busy", { content: "v4", title: null, description: null }, "teacher-2");
+    await createFile(input("quiet"), "teacher-1");
+
+    await expect(loadWriterVersions("teacher-1", 5)).resolves.toEqual({ most: 3 });
+    const reached = await loadWriterVersions("teacher-1", 3);
+    expect(reached).toEqual({ most: 3, reachedOn: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
+    await expect(loadWriterVersions("nobody", 5)).resolves.toEqual({ most: 0 });
+  });
+
+  it("is undefined on a database failure", async () => {
+    db.breakConnection();
+    await expect(loadWriterVersions("teacher-1", 5)).resolves.toBeUndefined();
   });
 });

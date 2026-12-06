@@ -357,11 +357,11 @@ export async function softDeleteFiles(names: string[], userId: string): Promise<
 }
 
 /**
- * The writer-versions statement — exported for its shape test. Over the versions the writer wrote (every row, active or closed,
- * of any name, read through the `created_by` index): the most versions of one
+ * The writer-versions statement. Over the versions the writer wrote (every row,
+ * active or closed, of any name, read through the `created_by` index): the most versions of one
  * name, and the local date some name first reached `n` of them.
  */
-export function writerVersionsStatement(userId: string, n: number): SQL {
+function writerVersionsStatement(userId: string, n: number): SQL {
   return sql`
     SELECT coalesce(max(v.k), 0) AS most,
            ((min(v.valid_from) FILTER (WHERE v.k = ${n}) AT TIME ZONE ${HOME_TIME_ZONE})::date)::text

@@ -1,19 +1,4 @@
-import type { SQL } from "drizzle-orm";
-import { PgDialect } from "drizzle-orm/pg-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
-// The store's own logic, with the database faked: the thread-id guard, the
-// never-throw contract, and the conversions raw `execute()` rows need
-// (timestamps come back as strings). The SQL itself is exercised against a real
-// database by the `@live-db` resume e2e.
-
-const execute = vi.hoisted(() => vi.fn());
-const limit = vi.hoisted(() => vi.fn());
-// The Drizzle select chain `ownsTutorThread` uses, ending in `.limit()`.
-const where = vi.hoisted(() => vi.fn((_condition: unknown) => ({ limit })));
-const select = vi.hoisted(() => vi.fn(() => ({ from: () => ({ where }) })));
-vi.mock("@/lib/db", () => ({ getDb: () => ({ execute, select }) }));
-
 import {
   listOwnTutorThreads,
   loadThreadForChat,
@@ -21,165 +6,225 @@ import {
   TUTOR_HISTORY_LIMIT,
   threadLastMessageAt,
 } from "@/lib/tutor-history-store";
+import { seedMessage, seedThread } from "@/tests/db-fixtures";
+import { setupTestDb } from "@/tests/test-db";
 
-const CODE = "c0de";
-const dialect = new PgDialect();
+const db = setupTestDb();
+
+const CODE = "c0de000000";
+const USER = "student-1";
 const THREAD = "0b6f0c1e-1111-4222-8333-444455556666";
 
-function envelope(text: string): string {
-  return JSON.stringify({ format: 2, parts: [{ type: "text", text }] });
+const envelope = (...parts: object[]) => JSON.stringify({ format: 2, parts });
+const text = (t: string) => envelope({ type: "text", text: t });
+
+/** A thread of `USER` under `code`, linked in novedu_user_chats unless `linked: false`. */
+async function seedOwnThread(id: string, opts: { code?: string; linked?: boolean } = {}) {
+  const code = opts.code ?? CODE;
+  await seedThread({ id, resourceId: code });
+  if (opts.linked !== false) {
+    await db.query(
+      "INSERT INTO novedu_user_chats (thread_id, code, user_id, created_at) VALUES ($1, $2, $3, now())",
+      [id, code, USER],
+    );
+  }
 }
 
 beforeEach(() => {
-  execute.mockReset();
-  limit.mockReset();
-  select.mockClear();
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
 describe("threadLastMessageAt", () => {
-  it("short-circuits a malformed thread id without a query", async () => {
-    expect(await threadLastMessageAt(CODE, "not a uuid; drop")).toBeUndefined();
-    expect(execute).not.toHaveBeenCalled();
-  });
-
-  it("converts the string timestamp to a Date", async () => {
-    execute.mockResolvedValue({ rows: [{ lastAt: "2026-10-09 11:59:00+00" }] });
-    expect(await threadLastMessageAt(CODE, THREAD)).toEqual(new Date("2026-10-09 11:59:00+00"));
+  it("is the newest message's time, only for a thread under that code", async () => {
+    await seedThread({ id: THREAD, resourceId: CODE });
+    await seedMessage({
+      id: "m1",
+      threadId: THREAD,
+      role: "user",
+      createdAt: "2026-10-09T11:00:00Z",
+    });
+    await seedMessage({
+      id: "m2",
+      threadId: THREAD,
+      role: "assistant",
+      createdAt: "2026-10-09T11:59:00Z",
+    });
+    expect(await threadLastMessageAt(CODE, THREAD)).toEqual(new Date("2026-10-09T11:59:00Z"));
+    // The thread exists, but under another code: no time leaks across codes.
+    expect(await threadLastMessageAt("other00001", THREAD)).toBeNull();
   });
 
   it("is null for a thread without messages", async () => {
-    execute.mockResolvedValue({ rows: [{ lastAt: null }] });
+    await seedThread({ id: THREAD, resourceId: CODE });
     expect(await threadLastMessageAt(CODE, THREAD)).toBeNull();
   });
 
+  it("short-circuits a malformed thread id without a query", async () => {
+    db.breakConnection();
+    expect(await threadLastMessageAt(CODE, "not a uuid; drop")).toBeUndefined();
+  });
+
   it("yields undefined on a database error, never throws", async () => {
-    execute.mockRejectedValue(new Error("db down"));
+    db.breakConnection();
     expect(await threadLastMessageAt(CODE, THREAD)).toBeUndefined();
   });
 });
 
 describe("loadThreadForChat", () => {
-  it("short-circuits a malformed thread id without a query", async () => {
-    expect(await loadThreadForChat(CODE, "x".repeat(65))).toBeUndefined();
-    expect(execute).not.toHaveBeenCalled();
-  });
-
-  it("maps rows to AG-UI messages with their stored ids and the last timestamp", async () => {
-    execute.mockResolvedValue({
-      rows: [
-        { id: "u1", role: "user", content: envelope("Hi"), createdAt: "2026-10-09 11:00:00+00" },
-        {
-          id: "a1",
-          role: "assistant",
-          content: envelope("Hello"),
-          createdAt: "2026-10-09 11:00:05+00",
-        },
-      ],
+  it("maps the messages to AG-UI messages with their stored ids, oldest first", async () => {
+    await seedThread({ id: THREAD, resourceId: CODE });
+    await seedMessage({
+      id: "a1",
+      threadId: THREAD,
+      role: "assistant",
+      content: text("Hello"),
+      createdAt: "2026-10-09T11:00:05Z",
+    });
+    await seedMessage({
+      id: "u1",
+      threadId: THREAD,
+      role: "user",
+      content: text("Hi"),
+      createdAt: "2026-10-09T11:00:00Z",
     });
     expect(await loadThreadForChat(CODE, THREAD)).toEqual({
       messages: [
         { id: "u1", role: "user", content: "Hi" },
         { id: "a1", role: "assistant", content: "Hello" },
       ],
-      lastMessageAt: new Date("2026-10-09 11:00:05+00"),
+      lastMessageAt: new Date("2026-10-09T11:00:05Z"),
     });
   });
 
-  it("is empty with a null timestamp for an unknown thread", async () => {
-    execute.mockResolvedValue({ rows: [] });
+  it("is empty with a null timestamp for an unknown thread or another code's thread", async () => {
+    await seedThread({ id: THREAD, resourceId: "other00001" });
+    await seedMessage({ id: "u1", threadId: THREAD, role: "user" });
     expect(await loadThreadForChat(CODE, THREAD)).toEqual({ messages: [], lastMessageAt: null });
   });
 
+  it("short-circuits a malformed thread id without a query", async () => {
+    db.breakConnection();
+    expect(await loadThreadForChat(CODE, "x".repeat(65))).toBeUndefined();
+  });
+
   it("yields undefined on a database error, never throws", async () => {
-    execute.mockRejectedValue(new Error("db down"));
+    db.breakConnection();
     expect(await loadThreadForChat(CODE, THREAD)).toBeUndefined();
   });
 });
 
 describe("listOwnTutorThreads", () => {
-  function row(i: number) {
-    return {
-      threadId: `t-${i}`,
-      lastAt: `2026-10-0${(i % 9) + 1} 10:00:00+00`,
-      userCount: "3", // COUNT(*) comes back as a bigint string
-      previewText: `  question   ${i} `,
-      hasFile: false,
-    };
-  }
-
-  it("converts timestamps and counts and builds the preview", async () => {
-    execute.mockResolvedValue({
-      rows: [row(1), { ...row(2), previewText: null, hasFile: true }],
+  it("lists the student's own conversations under the code, newest activity first", async () => {
+    await seedOwnThread("t-old");
+    await seedMessage({
+      id: "o1",
+      threadId: "t-old",
+      role: "user",
+      content: text("  first   question "),
+      createdAt: "2026-10-01T10:00:00Z",
     });
-    expect(await listOwnTutorThreads("student-1", CODE)).toEqual({
+    await seedMessage({
+      id: "o2",
+      threadId: "t-old",
+      role: "user",
+      content: text("second"),
+      createdAt: "2026-10-01T10:05:00Z",
+    });
+    await seedOwnThread("t-new");
+    await seedMessage({
+      id: "n1",
+      threadId: "t-new",
+      role: "user",
+      content: envelope({ type: "file", data: "data:image/png;base64,AAAA" }),
+      createdAt: "2026-10-02T10:00:00Z",
+    });
+    await seedMessage({
+      id: "n2",
+      threadId: "t-new",
+      role: "assistant",
+      content: text("Nice photo"),
+      createdAt: "2026-10-02T10:01:00Z",
+    });
+
+    expect(await listOwnTutorThreads(USER, CODE)).toEqual({
       threads: [
         {
-          threadId: "t-1",
-          lastActivityAt: new Date("2026-10-02 10:00:00+00"),
-          userMessageCount: 3,
-          preview: { kind: "text", text: "question 1" },
+          threadId: "t-new",
+          lastActivityAt: new Date("2026-10-02T10:01:00Z"),
+          userMessageCount: 1,
+          preview: { kind: "photo" },
         },
         {
-          threadId: "t-2",
-          lastActivityAt: new Date("2026-10-03 10:00:00+00"),
-          userMessageCount: 3,
-          preview: { kind: "photo" },
+          threadId: "t-old",
+          lastActivityAt: new Date("2026-10-01T10:05:00Z"),
+          userMessageCount: 2,
+          preview: { kind: "text", text: "first question" },
         },
       ],
       more: false,
     });
   });
 
-  it("returns at most the limit and flags `more` from the extra row", async () => {
-    execute.mockResolvedValue({
-      rows: Array.from({ length: TUTOR_HISTORY_LIMIT + 1 }, (_, i) => row(i)),
-    });
-    const result = await listOwnTutorThreads("student-1", CODE);
+  it("leaves out other students', other codes', unlinked and user-turn-free threads", async () => {
+    await seedThread({ id: "t-theirs", resourceId: CODE });
+    await db.query(
+      "INSERT INTO novedu_user_chats (thread_id, code, user_id, created_at) VALUES ('t-theirs', $1, 'student-2', now())",
+      [CODE],
+    );
+    await seedMessage({ id: "x1", threadId: "t-theirs", role: "user" });
+    await seedOwnThread("t-other-code", { code: "other00001" });
+    await seedMessage({ id: "x2", threadId: "t-other-code", role: "user" });
+    await seedOwnThread("t-unlinked", { linked: false });
+    await seedMessage({ id: "x3", threadId: "t-unlinked", role: "user" });
+    await seedOwnThread("t-silent");
+    await seedMessage({ id: "x4", threadId: "t-silent", role: "assistant" });
+
+    expect(await listOwnTutorThreads(USER, CODE)).toEqual({ threads: [], more: false });
+  });
+
+  it(`returns at most ${TUTOR_HISTORY_LIMIT} and flags \`more\` beyond that`, async () => {
+    await db.query(
+      `INSERT INTO mastra.mastra_threads (id, "resourceId", title, "createdAt", "updatedAt")
+       SELECT 't-' || i, $1, '', now(), now() FROM generate_series(0, $2::int) AS i`,
+      [CODE, TUTOR_HISTORY_LIMIT],
+    );
+    await db.query(
+      `INSERT INTO novedu_user_chats (thread_id, code, user_id, created_at)
+       SELECT 't-' || i, $1, $2, now() FROM generate_series(0, $3::int) AS i`,
+      [CODE, USER, TUTOR_HISTORY_LIMIT],
+    );
+    await db.query(
+      `INSERT INTO mastra.mastra_messages (id, thread_id, content, role, type, "createdAt", "createdAtZ")
+       SELECT 'm-' || i, 't-' || i, $1, 'user', 'v2', now(), now() FROM generate_series(0, $2::int) AS i`,
+      [text("q"), TUTOR_HISTORY_LIMIT],
+    );
+    const result = await listOwnTutorThreads(USER, CODE);
     expect(result?.threads).toHaveLength(TUTOR_HISTORY_LIMIT);
     expect(result?.more).toBe(true);
   });
 
-  it("binds the user and the code as parameters and never selects whole contents", async () => {
-    execute.mockResolvedValue({ rows: [] });
-    await listOwnTutorThreads("student-1", CODE);
-    const query = execute.mock.calls[0]?.[0] as { queryChunks: unknown[] };
-    const params = query.queryChunks.filter((chunk) => typeof chunk !== "object");
-    expect(params).toEqual(expect.arrayContaining(["student-1", CODE]));
-    const text = dialect.sqlToQuery(query as unknown as SQL).sql;
-    expect(text).not.toMatch(/\bm\.content\b(?!::jsonb)/);
-  });
-
   it("yields undefined on a database error, never throws", async () => {
-    execute.mockRejectedValue(new Error("db down"));
-    expect(await listOwnTutorThreads("student-1", CODE)).toBeUndefined();
+    db.breakConnection();
+    expect(await listOwnTutorThreads(USER, CODE)).toBeUndefined();
   });
 });
 
 describe("ownsTutorThread", () => {
-  it("is true with a matching row, false without", async () => {
-    limit.mockResolvedValueOnce([{ threadId: THREAD }]).mockResolvedValueOnce([]);
-    expect(await ownsTutorThread("student-1", CODE, THREAD)).toBe(true);
-    expect(await ownsTutorThread("student-1", CODE, THREAD)).toBe(false);
-  });
-
-  it("proves ownership by ANDing thread, code and user", async () => {
-    limit.mockResolvedValueOnce([]);
-    await ownsTutorThread("student-1", CODE, THREAD);
-    const { sql, params } = dialect.sqlToQuery(where.mock.calls[0]?.[0] as SQL);
-    expect(sql).toBe(
-      '(("novedu_user_chats"."thread_id" = $1) and ("novedu_user_chats"."code" = $2) and ("novedu_user_chats"."user_id" = $3))',
-    );
-    expect(params).toEqual([THREAD, CODE, "student-1"]);
+  it("is true only when thread, code and user all match", async () => {
+    await seedOwnThread(THREAD);
+    expect(await ownsTutorThread(USER, CODE, THREAD)).toBe(true);
+    expect(await ownsTutorThread("student-2", CODE, THREAD)).toBe(false);
+    expect(await ownsTutorThread(USER, "other00001", THREAD)).toBe(false);
+    expect(await ownsTutorThread(USER, CODE, "0b6f0c1e-0000-4222-8333-444455556666")).toBe(false);
   });
 
   it("is false for a malformed thread id without a query", async () => {
-    expect(await ownsTutorThread("student-1", CODE, "a b")).toBe(false);
-    expect(select).not.toHaveBeenCalled();
+    db.breakConnection();
+    expect(await ownsTutorThread(USER, CODE, "a b")).toBe(false);
   });
 
   it("yields undefined on a database error, never throws", async () => {
-    limit.mockRejectedValue(new Error("db down"));
-    expect(await ownsTutorThread("student-1", CODE, THREAD)).toBeUndefined();
+    db.breakConnection();
+    expect(await ownsTutorThread(USER, CODE, THREAD)).toBeUndefined();
   });
 });

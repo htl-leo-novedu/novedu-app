@@ -103,6 +103,8 @@
     "@biomejs/biome": "2.5.15",
     "@copilotkit/aimock": "1.45.1",
     "@earendil-works/pi-coding-agent": "0.84.3",
+    "@electric-sql/pglite": "0.6.1",
+    "@electric-sql/pglite-socket": "0.3.1",
     "@playwright/test": "^1.64.0",
     "@tailwindcss/postcss": "^4.3.2",
     "@tailwindcss/typography": "^0.5.20",

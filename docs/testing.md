@@ -16,6 +16,8 @@ These must hold; each is explained in its section below:
   `lib/moodle-launch.ts`) stay real in tests; mock the I/O seams around them
   (Testing the chat gate and server components WITHOUT infra).
 - Nothing under test reads `activities/` (Test fixtures).
+- A store test runs its real SQL on the in-memory database; races and lock
+  contention are proven only by `@live-db` e2e on real Postgres (Store tests).
 
 ## Principle
 
@@ -37,8 +39,9 @@ The e2e tiers:
 - **Hermetic** (untagged): only the dev server, the fixtures server and the fake LLM.
   **Runs in CI.**
 - **`@live-db`**: reads or writes app tables. **Runs in CI** against an ephemeral
-  `postgres:18` container ("DB-backed `@live-db` in CI" below), locally against Azure
-  Postgres. Query plans are never asserted: on test-sized tables the planner's choice
+  `postgres:18` container ("DB-backed `@live-db` in CI" below), locally against the
+  same throwaway container by default. `.env`'s Azure database holds real student
+  data: aim a local run there only on purpose. Query plans are never asserted: on test-sized tables the planner's choice
   says nothing about production.
 - **`@live-llm`**: needs a real model or a specific provider (the provider smoke
   tests, vision, a real thinking model's reasoning stream, the health probe, the
@@ -72,6 +75,8 @@ Where a test goes:
 - **Unit** (Vitest project `unit`, Node): `*.unit.test.ts(x)` beside the code it
   tests, CLI ones included (`cli/src/`). A unit test that needs a DOM declares
   `// @vitest-environment jsdom`; real browser behaviour belongs in a component test.
+- **Store** (same project): `lib/*-store.unit.test.ts` run the store's real SQL on an
+  in-memory Postgres ("Store tests" below).
 - **Repo-wide guards** (same project): `tests/unit/*.unit.test.ts`, for rules that
   span the tree rather than one module (route and server-action gates, import
   isolation, schema drift, docs references, RSC boundaries).
@@ -109,9 +114,9 @@ layout assertion is non-vacuous: reintroduce the fault it guards and watch it fa
   `r` failed, and `expect(r.ok && r.x).toBe(false)` passes when it failed. Assert the
   shape in one go (`expect(r).toMatchObject({ ok: false, errors: [{ code }] })`), or
   narrow with Vitest's `assert(r.ok)` and then assert unconditionally.
-- **No unit test reaches a database.** The unit setup blanks `DATABASE_URL`, so an
-  unmocked store fails in `getPool()`; `getDb()` is lazy, so importing `@/lib/db`
-  needs no mock.
+- **Only store tests reach a database**, the in-memory one. The unit setup blanks
+  `DATABASE_URL`, so a store called from any other unit test fails in `getPool()`;
+  `getDb()` is lazy, so importing `@/lib/db` needs no mock.
 - **Don't restate the code.** A test pins behaviour or a rule, not a constant's
   current value or a mock's return value. Share a value between client and server
   through a client-safe module rather than a test that keeps two copies in sync.
@@ -126,6 +131,33 @@ layout assertion is non-vacuous: reintroduce the fault it guards and watch it fa
 - **Guards fail first, then are fixed.** A new guard gets checked once against the
   fault it targets. When `tests/unit/docs-references.unit.test.ts` fails, fix the doc,
   never loosen the test; a path untracked by design goes on its short allowlist.
+
+## Store tests
+
+A store test calls `setupTestDb()` (`tests/test-db.ts`) at module level and then
+calls the store as production does: no mock of `@/lib/db`, no fake query builder.
+Each test worker runs one PGlite (Postgres compiled to WebAssembly), served on a local
+socket so the app's own `getPool()`, node-postgres and Drizzle run unchanged; counts
+come back as strings exactly as from production Postgres. The instance loads a
+template that holds the Drizzle migrations and Mastra's tables, cached under
+`node_modules/.cache/novedu-test-db/` and rebuilt when a migration or the PGlite or
+`@mastra/pg` version changes. Every table is emptied before each test.
+
+- **Seed and assert through tables.** Rows go in through `tests/db-fixtures.ts` or the
+  handle's `query()`, and a test asserts what the store returns or left behind, never
+  the statement it built.
+- **Failure paths are real.** `breakConnection()` points the pool at a closed port,
+  so the next statement fails with no SQLSTATE (`sqlState: "none"` in a store
+  report); a specific SQLSTATE comes from a real violation, such as a value too long
+  for its column (`22001`).
+- **One connection, so no races.** The pool holds one client because PGlite's socket
+  multiplexer interleaves protocol messages under concurrent clients. Locks never
+  contend: advisory locks, `FOR SHARE`/`FOR UPDATE` and unique-index races are proven
+  only by the `@live-db` e2e specs on real Postgres. For the same reason the e2e
+  suite never runs on PGlite.
+- **PGlite runs a newer Postgres major than production.** A statement that works
+  here can still need a newer server than production's; the `@live-db` run on
+  `postgres:18` is the check.
 
 ## Test fixtures
 

@@ -1,86 +1,22 @@
-import { and, desc, eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { setupTestDb } from "@/tests/test-db";
 
-// Fake drizzle handle: just enough of the fluent query API for the key store's
-// operations (mirroring lib/code-store.unit.test.ts). Behavior-level tests — which
-// key comes back / what gets inserted / which tables get deleted — not SQL-text
-// assertions. No database, runs in CI; real concurrent get-or-create is a
-// @live-db concern (docs/testing.md).
-const fake = vi.hoisted(() => {
-  const state = {
-    rows: [] as unknown[],
-    // Queued per-SELECT result sets for a read whose answer CHANGES between calls
-    // (the concurrent-mint race); once exhausted, every read answers `rows`.
-    rowsSequence: [] as unknown[][],
-    inserted: [] as Record<string, unknown>[],
-    // Queued per-INSERT outcomes: a truthy entry is thrown instead of storing the
-    // row, so a test can script "duplicate, then success".
-    insertErrors: [] as unknown[],
-    insertCalls: 0,
-    // Fails EVERY read; `selectErrors` scripts them one by one instead (an
-    // `undefined` entry = that read succeeds), e.g. "the first read is fine, the
-    // duplicate fallback read fails".
-    selectError: undefined as unknown,
-    selectErrors: [] as unknown[],
-    selectCalls: 0,
-    // The ORDER BY terms of the most recent list query, so a test can pin the
-    // newest-first ordering.
-    order: [] as unknown[],
-    // The WHERE terms of the most recent SELECT. Captured because the predicate
-    // IS the authentication here: without it `lookupCodingKey` would answer with
-    // whichever key row happens to come back first, and a behavior-only test
-    // (seed one row, expect that row) could never tell the difference.
-    where: [] as unknown[],
-    // The drizzle table objects passed to db.delete(), in call order.
-    deletedTables: [] as unknown[],
-  };
-  // The query tail is a lazy thenable (NOT an eager promise): the rejected
-  // promise only comes into existence when the store actually awaits it, so
-  // error-path tests don't leak unhandled rejections.
-  const queryTail = () => {
-    const run = () => {
-      state.selectCalls += 1;
-      const error = state.selectErrors.shift() ?? state.selectError;
-      if (error) return Promise.reject(error);
-      return Promise.resolve(state.rowsSequence.shift() ?? state.rows);
-    };
-    return {
-      orderBy: (...order: unknown[]) => {
-        state.order = order;
-        return run();
-      },
-      // biome-ignore lint/suspicious/noThenProperty: being awaitable is the point — it mimics drizzle's thenable query builder
-      then: (...args: Parameters<Promise<unknown[]>["then"]>) => run().then(...args),
-    };
-  };
-  const fromTail = () => {
-    const tail = {
-      leftJoin: () => tail,
-      where: (...conditions: unknown[]) => {
-        state.where = conditions;
-        return queryTail();
-      },
-    };
-    return tail;
-  };
-  const select = () => ({ from: () => fromTail() });
-  const insert = () => ({
-    values: async (values: Record<string, unknown>) => {
-      state.insertCalls += 1;
-      const error = state.insertErrors.shift();
-      if (error) throw error;
-      state.inserted.push(values);
+// The key format stays real; a test can make the generator hand out a key that is
+// already taken, to drive the re-mint branch against the real unique index.
+const keys = vi.hoisted(() => ({
+  next: [] as string[],
+  onGenerate: undefined as (() => void) | undefined,
+}));
+vi.mock("@/lib/coding-key", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/coding-key")>();
+  return {
+    ...actual,
+    generateCodingKey: () => {
+      keys.onGenerate?.();
+      return keys.next.shift() ?? actual.generateCodingKey();
     },
-  });
-  const del = (table: unknown) => ({
-    where: async () => {
-      state.deletedTables.push(table);
-    },
-  });
-  return { state, db: { select, insert, delete: del } };
+  };
 });
-
-vi.mock("@/lib/db", () => ({ getDb: () => fake.db }));
 
 import { generateCodingKey, KEY_PATTERN } from "@/lib/coding-key";
 import {
@@ -88,297 +24,224 @@ import {
   getOrCreateCodingKey,
   getStoredCodingKey,
   listCodingKeys,
+  listOwnKeyDates,
   lookupCodingKey,
 } from "@/lib/coding-key-store";
-import { codingKeys } from "@/lib/db/schema";
+import { getDb } from "@/lib/db";
 
-// Postgres duplicate-key errors arrive wrapped (DrizzleQueryError → cause chain).
-const duplicateKeyError = () =>
-  Object.assign(new Error("Failed query"), {
-    cause: Object.assign(new Error("duplicate key value violates unique constraint"), {
-      code: "23505",
-    }),
-  });
+const db = setupTestDb();
 
-// A stored row as the store reads it back.
-const storedRow = (overrides: Record<string, unknown> = {}) => ({
-  code: "a1b2c3d4e5",
-  userId: "oid-student-1",
-  apiKey: `nvk-${"a".repeat(40)}`,
-  createdAt: new Date("2026-08-20T09:00:00Z"),
-  ...overrides,
+const CODE = "a1b2c3d4e5";
+const USER = "oid-student-1";
+
+afterEach(() => {
+  keys.next = [];
+  keys.onGenerate = undefined;
 });
 
-// The (code AND user) predicate both read paths run — the row a user is handed back.
-const ownRowWhere = [
-  and(eq(codingKeys.code, "a1b2c3d4e5"), eq(codingKeys.userId, "oid-student-1")),
-];
+async function seedKey(code: string, userId: string, apiKey: string, createdAt: string) {
+  await db.query(
+    "INSERT INTO novedu_coding_keys (code, user_id, api_key, created_at) VALUES ($1, $2, $3, $4)",
+    [code, userId, apiKey, createdAt],
+  );
+}
 
-beforeEach(() => {
-  fake.state.rows = [];
-  fake.state.rowsSequence = [];
-  fake.state.inserted = [];
-  fake.state.insertErrors = [];
-  fake.state.insertCalls = 0;
-  fake.state.selectError = undefined;
-  fake.state.selectErrors = [];
-  fake.state.selectCalls = 0;
-  fake.state.order = [];
-  fake.state.where = [];
-  fake.state.deletedTables = [];
-});
+const keyCount = async () =>
+  Number((await db.query("SELECT count(*) AS n FROM novedu_coding_keys"))[0]?.n);
+
+/** Silences and returns the store's error log for one test. */
+const errorLog = () => vi.spyOn(console, "error").mockImplementation(() => {});
 
 describe("getOrCreateCodingKey", () => {
   it("mints and stores a fresh key on the first visit", async () => {
-    const row = await getOrCreateCodingKey("a1b2c3d4e5", "oid-student-1");
-    expect(row).toMatchObject({ code: "a1b2c3d4e5", userId: "oid-student-1" });
+    const row = await getOrCreateCodingKey(CODE, USER);
+    expect(row).toMatchObject({ code: CODE, userId: USER });
     expect(row?.apiKey).toMatch(KEY_PATTERN);
     expect(row?.createdAt).toBeInstanceOf(Date);
-    // The read found nothing, so exactly one write followed it.
-    expect(fake.state.selectCalls).toBe(1);
-    expect(fake.state.inserted).toHaveLength(1);
-    expect(fake.state.inserted[0]).toEqual(row);
+    await expect(getStoredCodingKey(CODE, USER)).resolves.toEqual({ status: "found", key: row });
   });
 
-  it("returns the stored key on a revisit (idempotent) with ONE read and no write", async () => {
-    const existing = storedRow();
-    fake.state.rows = [existing];
-
-    const first = await getOrCreateCodingKey("a1b2c3d4e5", "oid-student-1");
-    expect(first).toEqual(existing);
-    // The dominant path — one page view, one SELECT, never a guaranteed-failing
-    // INSERT behind it.
-    expect(fake.state.selectCalls).toBe(1);
-    expect(fake.state.insertCalls).toBe(0);
-    // The read is scoped to this user's own row, never the first key of the code.
-    expect(fake.state.where).toEqual(ownRowWhere);
-
-    // A second revisit reads the same row again.
-    await expect(getOrCreateCodingKey("a1b2c3d4e5", "oid-student-1")).resolves.toEqual(existing);
-    expect(fake.state.insertCalls).toBe(0);
+  it("returns the stored key on every revisit and stores nothing more", async () => {
+    const first = await getOrCreateCodingKey(CODE, USER);
+    await expect(getOrCreateCodingKey(CODE, USER)).resolves.toEqual(first);
+    await expect(getOrCreateCodingKey(CODE, USER)).resolves.toEqual(first);
+    expect(await keyCount()).toBe(1);
   });
 
-  it("hands back the winner's row when a concurrent first visit wins the INSERT race", async () => {
-    // The read saw nothing, then the INSERT hit the pair's PK: the other request
-    // stored its key in between, and the re-read finds it.
-    const winner = storedRow();
-    fake.state.rowsSequence = [[], [winner]];
-    fake.state.insertErrors = [duplicateKeyError()];
-
-    await expect(getOrCreateCodingKey("a1b2c3d4e5", "oid-student-1")).resolves.toEqual(winner);
-    // Nothing of ours was stored — the duplicate resolved to the winner's row.
-    expect(fake.state.inserted).toHaveLength(0);
-    expect(fake.state.selectCalls).toBe(2);
+  it("keeps one key per (code, user): another user or code gets its own", async () => {
+    const own = await getOrCreateCodingKey(CODE, USER);
+    const otherUser = await getOrCreateCodingKey(CODE, "oid-student-2");
+    const otherCode = await getOrCreateCodingKey("f6g7h8j9k0", USER);
+    expect(new Set([own?.apiKey, otherUser?.apiKey, otherCode?.apiKey]).size).toBe(3);
   });
 
-  it("re-mints when the duplicate was an api_key collision (no row for the user)", async () => {
-    // Duplicate + an empty re-read means the KEY value was taken, not the pair.
-    fake.state.insertErrors = [duplicateKeyError()];
-    fake.state.rows = [];
+  it("hands back the winner's key when two first visits race", async () => {
+    // Both reads see nothing; the second INSERT hits the pair's primary key and
+    // re-reads the winner's row.
+    const [a, b] = await Promise.all([
+      getOrCreateCodingKey(CODE, USER),
+      getOrCreateCodingKey(CODE, USER),
+    ]);
+    expect(a?.apiKey).toBe(b?.apiKey);
+    expect(await keyCount()).toBe(1);
+  });
 
-    const row = await getOrCreateCodingKey("a1b2c3d4e5", "oid-student-1");
+  it("re-mints when the minted key value is already taken", async () => {
+    const taken = generateCodingKey();
+    await seedKey("f6g7h8j9k0", "oid-student-2", taken, "2026-08-20T09:00:00Z");
+    keys.next = [taken];
+
+    const row = await getOrCreateCodingKey(CODE, USER);
     expect(row?.apiKey).toMatch(KEY_PATTERN);
-    // The second attempt landed, and with a different key than the first.
-    expect(fake.state.inserted).toHaveLength(1);
-    expect(fake.state.inserted[0]).toEqual(row);
-    // The initial read plus the duplicate's re-read.
-    expect(fake.state.selectCalls).toBe(2);
+    expect(row?.apiKey).not.toBe(taken);
+    expect(await keyCount()).toBe(2);
   });
 
   it("gives up after the attempt cap instead of looping forever", async () => {
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    try {
-      // A systematic duplicate error with no readable row: every attempt re-mints.
-      fake.state.insertErrors = Array.from({ length: 20 }, duplicateKeyError);
-      await expect(getOrCreateCodingKey("a1b2c3d4e5", "oid-student-1")).resolves.toBeNull();
-      expect(fake.state.insertCalls).toBe(10);
-      expect(fake.state.selectCalls).toBe(11);
-      expect(errorSpy).toHaveBeenCalled();
-    } finally {
-      errorSpy.mockRestore();
-    }
+    const log = errorLog();
+    const taken = generateCodingKey();
+    await seedKey("f6g7h8j9k0", "oid-student-2", taken, "2026-08-20T09:00:00Z");
+    keys.next = Array.from({ length: 20 }, () => taken);
+
+    await expect(getOrCreateCodingKey(CODE, USER)).resolves.toBeNull();
+    // Ten attempts drew ten keys from the generator; the rest are untouched.
+    expect(keys.next).toHaveLength(10);
+    expect(log).toHaveBeenCalled();
   });
 
-  it("returns null, retries nothing and logs no key value when the insert fails for another reason", async () => {
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    try {
-      fake.state.insertErrors = [new Error("connection lost")];
-      await expect(getOrCreateCodingKey("a1b2c3d4e5", "oid-student-1")).resolves.toBeNull();
-      // Not retried — only a duplicate key is a retryable outcome.
-      expect(fake.state.selectCalls).toBe(1);
-      expect(errorSpy.mock.calls.flat().join(" ")).not.toMatch(/nvk-/);
-    } finally {
-      errorSpy.mockRestore();
-    }
+  it("returns null and logs no key value when the insert fails for another reason", async () => {
+    const log = errorLog();
+    const key = generateCodingKey();
+    keys.next = [key];
+    // The read succeeded; the server is gone by the time the INSERT runs.
+    keys.onGenerate = () => db.breakConnection();
+    await expect(getOrCreateCodingKey(CODE, USER)).resolves.toBeNull();
+    expect(log.mock.calls.flat().join(" ")).not.toContain(key);
   });
 
-  it("returns null instead of throwing when the initial read fails", async () => {
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    try {
-      fake.state.selectError = new Error("connection lost");
-      await expect(getOrCreateCodingKey("a1b2c3d4e5", "oid-student-1")).resolves.toBeNull();
-      // A key is never minted on a read that might have hidden an existing one.
-      expect(fake.state.insertCalls).toBe(0);
-    } finally {
-      errorSpy.mockRestore();
-    }
-  });
-
-  it("returns null instead of throwing when the duplicate's re-read fails", async () => {
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    try {
-      // The initial read succeeds; only the read behind the duplicate fails.
-      fake.state.selectErrors = [undefined, new Error("connection lost")];
-      fake.state.insertErrors = [duplicateKeyError()];
-      await expect(getOrCreateCodingKey("a1b2c3d4e5", "oid-student-1")).resolves.toBeNull();
-    } finally {
-      errorSpy.mockRestore();
-    }
+  it("returns null instead of throwing when the database is unreachable", async () => {
+    errorLog();
+    db.breakConnection();
+    await expect(getOrCreateCodingKey(CODE, USER)).resolves.toBeNull();
   });
 });
 
 describe("getStoredCodingKey", () => {
-  it("returns the stored row with ONE read and never inserts", async () => {
-    const existing = storedRow();
-    fake.state.rows = [existing];
-
-    await expect(getStoredCodingKey("a1b2c3d4e5", "oid-student-1")).resolves.toEqual({
-      status: "found",
-      key: existing,
-    });
-    expect(fake.state.selectCalls).toBe(1);
-    expect(fake.state.insertCalls).toBe(0);
-    expect(fake.state.where).toEqual(ownRowWhere);
+  it("returns the user's own row, never another user's key for the code", async () => {
+    await seedKey(CODE, "oid-student-2", generateCodingKey(), "2026-08-19T09:00:00Z");
+    const own = await getOrCreateCodingKey(CODE, USER);
+    await expect(getStoredCodingKey(CODE, USER)).resolves.toEqual({ status: "found", key: own });
   });
 
-  it("reports 'none' — NOT a mint — when the user holds no key for the code", async () => {
-    await expect(getStoredCodingKey("a1b2c3d4e5", "oid-student-1")).resolves.toEqual({
-      status: "none",
-    });
+  it("reports 'none' and mints nothing when the user holds no key", async () => {
+    await expect(getStoredCodingKey(CODE, USER)).resolves.toEqual({ status: "none" });
     // The whole point of the read-only path: viewing a code attributes nothing.
-    expect(fake.state.insertCalls).toBe(0);
+    expect(await keyCount()).toBe(0);
   });
 
   it("keeps a database failure distinct from 'none' so the caller can say so", async () => {
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    try {
-      fake.state.selectError = new Error("connection lost");
-      await expect(getStoredCodingKey("a1b2c3d4e5", "oid-student-1")).resolves.toEqual({
-        status: "error",
-      });
-      expect(fake.state.insertCalls).toBe(0);
-      expect(errorSpy.mock.calls.flat().join(" ")).not.toMatch(/nvk-/);
-    } finally {
-      errorSpy.mockRestore();
-    }
+    errorLog();
+    db.breakConnection();
+    await expect(getStoredCodingKey(CODE, USER)).resolves.toEqual({ status: "error" });
   });
 });
 
 describe("lookupCodingKey", () => {
-  it("resolves a stored key to its (code, userId) pair", async () => {
-    fake.state.rows = [{ code: "a1b2c3d4e5", userId: "oid-student-1" }];
-    await expect(lookupCodingKey(generateCodingKey())).resolves.toEqual({
+  // The predicate is the authentication: the lookup maps a bearer to the
+  // (code, userId) the coding routes then trust (docs/coding.md).
+  it("resolves a key to the pair it was issued for, among several keys", async () => {
+    const mine = generateCodingKey();
+    await seedKey("f6g7h8j9k0", "oid-student-2", generateCodingKey(), "2026-08-19T09:00:00Z");
+    await seedKey(CODE, USER, mine, "2026-08-20T09:00:00Z");
+    await seedKey(CODE, "oid-student-3", generateCodingKey(), "2026-08-21T09:00:00Z");
+    await expect(lookupCodingKey(mine)).resolves.toEqual({
       status: "found",
-      code: "a1b2c3d4e5",
-      userId: "oid-student-1",
+      code: CODE,
+      userId: USER,
     });
   });
 
   it("misses on an unknown (but well-formed) key", async () => {
-    fake.state.rows = [];
+    await seedKey(CODE, USER, generateCodingKey(), "2026-08-20T09:00:00Z");
     await expect(lookupCodingKey(generateCodingKey())).resolves.toEqual({ status: "miss" });
   });
 
-  // The predicate is the authentication: this lookup is what maps a bearer to
-  // the (code, userId) pair the coding routes then trust. Seeding one row and
-  // expecting it back cannot catch a dropped WHERE — the fake would hand the
-  // same row to a store that selected the whole table — so pin the term itself.
-  // Without it, dropping `.where(...)` returns the FIRST key row in the table,
-  // i.e. any other student's activity and identity (docs/coding.md).
-  it("looks the key up BY the key, not by whatever row comes back first", async () => {
-    const apiKey = generateCodingKey();
-    fake.state.rows = [{ code: "a1b2c3d4e5", userId: "oid-student-1" }];
-
-    await lookupCodingKey(apiKey);
-
-    expect(fake.state.where).toEqual([eq(codingKeys.apiKey, apiKey)]);
-  });
-
-  // The proxy's fast path: junk bearers — an activity code among them — never
-  // reach SQL.
+  // The proxy's fast path: junk bearers, an activity code among them, never reach
+  // SQL. With the connection broken, a round-trip would answer "error".
   it.each(["", "a1b2c3d4e5", "nvk-", `nvk-${"a".repeat(41)}`, `NVK-${"a".repeat(40)}`])(
     "misses on the malformed key %j without a database round-trip",
     async (key) => {
-      fake.state.selectError = new Error("must not be reached");
+      db.breakConnection();
       await expect(lookupCodingKey(key)).resolves.toEqual({ status: "miss" });
-      expect(fake.state.selectCalls).toBe(0);
     },
   );
 
-  it("reports an error (NOT a miss) when the database is down", async () => {
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    try {
-      fake.state.selectError = new Error("connection lost");
-      // A transient outage must stay distinguishable from "no such key" — the
-      // route turns this into its retryable 503, not the permanent-sounding 401.
-      await expect(lookupCodingKey(generateCodingKey())).resolves.toEqual({ status: "error" });
-      // The failing key value must not leak into the log line.
-      expect(errorSpy.mock.calls.flat().join(" ")).not.toMatch(/nvk-/);
-    } finally {
-      errorSpy.mockRestore();
-    }
+  it("reports an error (NOT a miss) when the database is down, without the key in the log", async () => {
+    const log = errorLog();
+    db.breakConnection();
+    const key = generateCodingKey();
+    // The route turns this into its retryable 503, not the permanent-sounding 401.
+    await expect(lookupCodingKey(key)).resolves.toEqual({ status: "error" });
+    expect(log.mock.calls.flat().join(" ")).not.toContain(key);
   });
 });
 
 describe("listCodingKeys", () => {
-  it("carries the display name from the join — null when there is none", async () => {
-    const rows = [
+  it("lists the code's holders newest first, with the display name or null", async () => {
+    await db.query(
+      `INSERT INTO novedu_user (id, name, email, email_verified, created_at, updated_at)
+       VALUES ($1, 'Alex Muster', 'alex@example.test', true, now(), now())`,
+      [USER],
+    );
+    await seedKey(CODE, USER, generateCodingKey(), "2026-08-19T09:00:00Z");
+    // A user with no `novedu_user` row yet: the page falls back to the id.
+    await seedKey(CODE, "oid-student-2", generateCodingKey(), "2026-08-20T09:00:00Z");
+    await seedKey("f6g7h8j9k0", "oid-student-3", generateCodingKey(), "2026-08-21T09:00:00Z");
+
+    await expect(listCodingKeys(CODE)).resolves.toEqual([
       {
-        userId: "oid-student-1",
-        displayName: "Alex Muster",
+        userId: "oid-student-2",
+        displayName: null,
         createdAt: new Date("2026-08-20T09:00:00Z"),
       },
-      // A user with no `novedu_user` row yet; the page falls back to the oid.
-      { userId: "oid-student-2", displayName: null, createdAt: new Date("2026-08-19T09:00:00Z") },
-    ];
-    fake.state.rows = rows;
-    await expect(listCodingKeys("a1b2c3d4e5")).resolves.toEqual(rows);
-  });
-
-  it("orders newest issuance first", async () => {
-    // The fake doesn't sort — it records the ORDER BY the store asked for.
-    await listCodingKeys("a1b2c3d4e5");
-    expect(fake.state.order).toEqual([desc(codingKeys.createdAt)]);
+      { userId: USER, displayName: "Alex Muster", createdAt: new Date("2026-08-19T09:00:00Z") },
+    ]);
   });
 
   it("returns an empty list instead of throwing when the database is down", async () => {
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    try {
-      fake.state.selectError = new Error("connection lost");
-      await expect(listCodingKeys("a1b2c3d4e5")).resolves.toEqual([]);
-    } finally {
-      errorSpy.mockRestore();
-    }
+    errorLog();
+    db.breakConnection();
+    await expect(listCodingKeys(CODE)).resolves.toEqual([]);
+  });
+});
+
+describe("listOwnKeyDates", () => {
+  it("returns the Vienna-local issue dates of the user's own keys, oldest first", async () => {
+    // 23:30 UTC on New Year's Eve is already the first in Vienna.
+    await seedKey("f6g7h8j9k0", USER, generateCodingKey(), "2026-12-31T23:30:00Z");
+    await seedKey(CODE, USER, generateCodingKey(), "2026-08-20T09:00:00Z");
+    await seedKey(CODE, "oid-student-2", generateCodingKey(), "2026-09-01T09:00:00Z");
+    await expect(listOwnKeyDates(USER)).resolves.toEqual(["2026-08-20", "2027-01-01"]);
   });
 });
 
 describe("deleteCodingKeysForCodes", () => {
-  it("drops the selection's key rows in ONE statement on the given executor", async () => {
-    // The bulk delete hands it its transaction handle — same code path either way.
-    await deleteCodingKeysForCodes(fake.db as never, ["aaaaaaaaaa", "bbbbbbbbbb"]);
-    expect(fake.state.deletedTables).toEqual([codingKeys]);
+  it("drops the selected codes' keys and keeps the rest", async () => {
+    await seedKey("aaaaaaaaaa", USER, generateCodingKey(), "2026-08-20T09:00:00Z");
+    await seedKey("bbbbbbbbbb", USER, generateCodingKey(), "2026-08-20T09:00:00Z");
+    await seedKey("cccccccccc", USER, generateCodingKey(), "2026-08-20T09:00:00Z");
+    await deleteCodingKeysForCodes(getDb(), ["aaaaaaaaaa", "bbbbbbbbbb"]);
+    expect(await db.query("SELECT code FROM novedu_coding_keys")).toEqual([{ code: "cccccccccc" }]);
   });
 
-  it("propagates a database error so the bulk transaction rolls back", async () => {
-    const failing = {
-      delete: () => ({
-        where: async () => {
-          throw new Error("connection lost");
-        },
+  it("joins the caller's transaction: a rollback keeps the keys", async () => {
+    await seedKey("aaaaaaaaaa", USER, generateCodingKey(), "2026-08-20T09:00:00Z");
+    await expect(
+      getDb().transaction(async (tx) => {
+        await deleteCodingKeysForCodes(tx, ["aaaaaaaaaa"]);
+        throw new Error("a later step of the bulk delete failed");
       }),
-    };
-    await expect(deleteCodingKeysForCodes(failing as never, ["aaaaaaaaaa"])).rejects.toThrow(
-      "connection lost",
-    );
+    ).rejects.toThrow("a later step");
+    expect(await keyCount()).toBe(1);
   });
 });

@@ -473,12 +473,12 @@ function openReportsOfTeacherStatement(teacherId: string): SQL {
 }
 
 /**
- * The teacher statement — exported for its shape test. One row of scalar subselects: the open reports per own code (as JSON),
+ * The teacher statement. One row of scalar subselects: the open reports per own code (as JSON),
  * how many reports the teacher resolved (`resolved_by`, any code), and the
  * local dates of the first `resolvedCap` of them. The resolved ones are read
  * through the partial `resolved_by` index.
  */
-export function teacherReportsStatement(teacherId: string, resolvedCap: number): SQL {
+function teacherReportsStatement(teacherId: string, resolvedCap: number): SQL {
   const resolvedByTeacher = sql`r.resolved_by = ${teacherId} AND r.resolved_at IS NOT NULL`;
   return sql`
     SELECT

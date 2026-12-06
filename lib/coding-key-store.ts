@@ -133,7 +133,9 @@ export async function getOrCreateCodingKey(
       return row;
     } catch (error) {
       if (!isUniqueViolation(error)) {
-        console.error(`coding-key-store: minting a key for code ${code} failed`, error);
+        // Never the raw error: Drizzle's message embeds the INSERT's parameters,
+        // the minted key among them.
+        reportStoreFailure("coding-key-store", `mint a key for code ${code}`, error);
         return null;
       }
       let existing: CodingKeyRow[];
@@ -182,7 +184,8 @@ export async function lookupCodingKey(apiKey: string): Promise<CodingKeyLookup> 
     const row = rows[0];
     return row ? { status: "found", code: row.code, userId: row.userId } : { status: "miss" };
   } catch (error) {
-    console.error("coding-key-store: key lookup failed", error);
+    // Never the raw error: Drizzle's message embeds the bearer key it looked up.
+    reportStoreFailure("coding-key-store", "key lookup", error);
     return { status: "error" };
   }
 }
