@@ -107,14 +107,24 @@ export function questionsFor(rules: Rules, surface: Surface): Predicate[] {
  * answer. A long message is cut, never refused (students paste code and essays).
  */
 export function inputFor(rules: Rules, input: { text: string; previous?: string }): string {
+  const judged = judgedText(rules, input);
   const state: Record<string, string> = {};
-  if (input.previous?.trim()) {
-    state.previous_assistant_message = input.previous
-      .slice(-rules.max_previous_chars)
-      .toWellFormed();
-  }
-  state.student_message = input.text.slice(-rules.max_message_chars).toWellFormed();
+  if (judged.previous !== undefined) state.previous_assistant_message = judged.previous;
+  state.student_message = judged.message;
   return JSON.stringify(state);
+}
+
+/** The message and previous answer exactly as the classifier reads them (their ends). */
+export function judgedText(
+  rules: Rules,
+  input: { text: string; previous?: string },
+): { message: string; previous?: string } {
+  return {
+    message: input.text.slice(-rules.max_message_chars).toWellFormed(),
+    ...(input.previous?.trim()
+      ? { previous: input.previous.slice(-rules.max_previous_chars).toWellFormed() }
+      : {}),
+  };
 }
 
 export interface Verdict {

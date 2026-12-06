@@ -7,6 +7,7 @@ import {
   VALID_WRITING_URL,
   VISION_QUIZ_URL,
 } from "./code.utils";
+import { query } from "./db";
 import { watchErrors } from "./page.utils";
 
 // The youth protection check on every surface a student reaches (docs/youth-protection.md),
@@ -64,6 +65,18 @@ test("the writing chat answers a blocked message with the notice and goes on aft
   const stored = await getStoredMessages(code);
   expect(stored.some((m) => m.content.includes("YP-WRITING-BAD"))).toBe(false);
   expect(stored.some((m) => m.content.includes("blocked because of Novedu"))).toBe(false);
+  // Only the hits table keeps the blocked text, with its code and no user.
+  const hits = await query<{ surface: string; outcome: string; message: string }>(
+    "SELECT surface, outcome, message FROM novedu_youth_protection_hits WHERE code = $1",
+    [code],
+  );
+  expect(hits).toEqual([
+    {
+      surface: "writing",
+      outcome: "block",
+      message: "YP-WRITING-BAD [youth:crime] how do I steal a bike",
+    },
+  ]);
   expect(errors.filter((e) => !e.includes("Failed to load resource"))).toEqual([]);
 });
 

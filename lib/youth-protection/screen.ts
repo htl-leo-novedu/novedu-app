@@ -3,10 +3,12 @@ import { z } from "zod";
 import { buildYouthProtectionCredential } from "@/lib/azure-credential";
 import { emitEvent, recordError } from "@/lib/telemetry";
 import { type YouthProtectionConfig, youthProtectionConfig } from "@/lib/youth-protection/config";
+import { recordHit, type YouthProtectionHit } from "@/lib/youth-protection/hits-store";
 import { loadRules } from "@/lib/youth-protection/load";
 import {
   blockTexts,
   inputFor,
+  judgedText,
   type Mode,
   questionsFor,
   type Rules,
@@ -26,9 +28,10 @@ import {
 // the Diagnostics page. A small in-memory breaker keeps an outage from adding the
 // timeout to every student message:
 //
-// - an authentication failure (the credential rejected, or 401/403) skips every call
-//   for 5 minutes and marks the check "broken" for the teachers' start-page warning
-//   until the next success;
+// - a failure that will not go away by itself (a rejected credential or tenant,
+//   401/403, a 404 or an unknown host: `breaksCheck`) skips every call for 5 minutes
+//   and marks the check "broken" for the teachers' start-page warning until the next
+//   success;
 // - 3 transient failures in a row (timeout, network, 429, 5xx, any other bad answer)
 //   skip every call for 1 minute.
 //
@@ -39,6 +42,9 @@ import {
 // The state lives on `globalThis`: instrumentation.ts (the boot probe) and the app's
 // routes, actions and pages are bundled separately, so a module-level variable would
 // exist once per bundle and the start page could miss what a route recorded.
+//
+// A message on which a rule fired is handed to the hits store (`recordHit`), the only
+// place its text is kept; telemetry stays content-free.
 //
 // SERVER-ONLY: handles an Azure credential.
 
@@ -65,6 +71,8 @@ export interface ScreenInput {
   /** The assistant's previous answer (the quiz question for a quiz answer). */
   previous?: string;
   surface: Surface;
+  /** The activity's code, kept with a hit for context (never a user id). */
+  code?: string;
 }
 
 export type ScreenResult =
@@ -98,6 +106,8 @@ export interface ScreenerDeps {
   fetch?: typeof fetch;
   now?: () => number;
   timeoutMs?: number;
+  /** Keeps a message on which a rule fired (lib/youth-protection/hits-store.ts). */
+  recordHit?: (hit: YouthProtectionHit) => Promise<void>;
 }
 
 const AnswersSchema = z.object({
@@ -267,7 +277,29 @@ export function createScreener(deps: ScreenerDeps): Screener {
       (q) => probabilities[q.name] === undefined && !refusals.includes(q.name),
     );
     if (unanswered) throw new Failure("malformed");
-    return verdict(rules, { probabilities, refusals }, input.surface, mode);
+    const result = verdict(rules, { probabilities, refusals }, input.surface, mode);
+    keepHit(input, result, probabilities);
+    return result;
+  }
+
+  /** Hands a message on which a rule fired to the hits store, without waiting for it. */
+  function keepHit(input: ScreenInput, result: Verdict, probabilities: Record<string, number>) {
+    if (!deps.recordHit || result.fired.length === 0) return;
+    const fired: Record<string, number | "refused"> = {};
+    for (const id of result.fired) fired[id] = probabilities[id] ?? "refused";
+    const judged = judgedText(rules, input);
+    void deps
+      .recordHit({
+        ...(input.code ? { code: input.code } : {}),
+        surface: input.surface,
+        mode,
+        outcome: result.blocked ? "block" : result.category ? "would_block" : "count",
+        category: result.category,
+        rules: fired,
+        message: judged.message,
+        ...(judged.previous !== undefined ? { previous: judged.previous } : {}),
+      })
+      .catch(() => undefined);
   }
 
   function countVerdict(surface: Surface, result: Verdict): void {
@@ -362,6 +394,7 @@ function buildDefault(): Screener {
       config.kind === "on" && config.servicePrincipal
         ? buildYouthProtectionCredential(config.servicePrincipal)
         : undefined,
+    recordHit,
   });
 }
 

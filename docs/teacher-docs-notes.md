@@ -154,8 +154,10 @@ prose carries everything an editor needs.
   inappropriate, and one who sees the start-page warning.
 - The check is per message, before the AI; it never reads the AI's replies,
   photos or the writing editor's text. Never suggest otherwise.
-- Blocked messages are stored nowhere: no transcript, export or report shows them,
-  and no teacher is told who was blocked. Only content-free counts exist.
+- Blocked messages are not stored with the conversation: no transcript, export or
+  report shows them, and no teacher is told who was blocked. The text of each
+  message a rule fired on is kept 30 days with its code, without a user, for the
+  people running Novedu only; never suggest a teacher can see it.
 - A blocked quiz answer is not graded and does not count as a try.
 - The rule groups follow the categories in `youth-protection/rules.yaml`; which
   rules only count (politics, role play, personal data in coding) can change

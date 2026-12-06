@@ -196,6 +196,7 @@ export async function POST(req: Request): Promise<Response> {
         text: student.text,
         previous: previousAssistantText(messages, student.index),
         surface: "coding",
+        code: entry.code,
       }),
     );
     if (blocked) {

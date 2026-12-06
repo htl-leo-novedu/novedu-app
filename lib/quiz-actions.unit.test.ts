@@ -204,7 +204,12 @@ describe("youth protection on quiz answers", () => {
 
   it("screens the answer with the question as context", async () => {
     await submitAnswer({ code: entry.code, questionId: "q1", answer: "4" });
-    expect(screen).toHaveBeenCalledWith({ text: "4", previous: "What is 2+2?", surface: "quiz" });
+    expect(screen).toHaveBeenCalledWith({
+      text: "4",
+      previous: "What is 2+2?",
+      surface: "quiz",
+      code: expect.any(String),
+    });
   });
 
   it("a blocked answer gets the block text, no grade, no count and no Moodle receipt", async () => {
@@ -237,7 +242,12 @@ describe("youth protection on quiz answers", () => {
       feedback: "ok",
     });
     expect(result).toEqual({ ok: false, message: BLOCK });
-    expect(screen).toHaveBeenCalledWith({ text: "bad", previous: "What is 2+2?", surface: "quiz" });
+    expect(screen).toHaveBeenCalledWith({
+      text: "bad",
+      previous: "What is 2+2?",
+      surface: "quiz",
+      code: expect.any(String),
+    });
     expect(createThread).not.toHaveBeenCalled();
     expect(saveMessages).not.toHaveBeenCalled();
   });

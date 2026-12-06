@@ -19,8 +19,11 @@ These must hold; each is explained below:
   `lib/youth-protection/screen.ts` before a model sees it (What is screened).
 - The check fails open but counted: it never throws, and a failure never blocks a
   message (Failures).
-- A blocked message reaches neither the model nor storage, and a blocked exchange the
-  client re-sends is dropped from later model input (What a block looks like).
+- A blocked message reaches neither the model nor the conversation storage, and a
+  blocked exchange the client re-sends is dropped from later model input (What a block
+  looks like).
+- The text of a message a rule fired on is kept only in `novedu_youth_protection_hits`:
+  no user id, 30 days, no reader in the app (What is kept).
 - The Decisions call authenticates only as the stage's own service principal, or with
   no token at all against a loopback endpoint (Configuration).
 - Telemetry carries no message text, and the body of a Decisions error answer is never
@@ -161,6 +164,33 @@ text would reach the model on the next turn, and the notice would become the
 "previous answer" the next message is judged against. In the chats the drop also keeps
 them out of what memory stores.
 
+## What is kept
+
+Counts alone cannot tell a false positive from a real hit, so every screened message on
+which a rule fired is kept in `novedu_youth_protection_hits`
+(`lib/youth-protection/hits-store.ts`): blocked, would-block in observe mode, or only
+counted. A row holds the time, the code, the surface, the mode, the outcome (`block`,
+`would_block`, `count`), the deciding category, each fired rule with its probability
+(or `refused`), and the message and the assistant's previous answer cut exactly as the
+check judged them. Messages that passed are not kept; whether harmful messages get
+through is the evals' question.
+
+- **No user id**, ever: the table must not become a user↔message link. The code is kept
+  for the activity's context; a code and a time can point to a class, an accepted risk.
+- **30 days.** Each insert first deletes the expired rows, so no job is needed. A
+  code's rows go with the code (`deleteCodesAndData`).
+- **No reader in the app**, not even the teacher-only Diagnostics page, since every
+  teacher could see it there. The people running Novedu query it directly
+  (`docs/database.md`), for example:
+
+  ```sql
+  SELECT created_at, surface, outcome, category, rules, message, previous
+  FROM novedu_youth_protection_hits ORDER BY created_at DESC LIMIT 50;
+  ```
+
+- The insert runs beside the answer and never delays or fails it; a database error is
+  reported without its parameters (`reportStoreFailure`).
+
 ## What teachers see
 
 - **Start page:** while the check is off or broken (a rejected credential, a wrong
@@ -177,8 +207,9 @@ them out of what memory stores.
 Content-free, per `docs/telemetry.md`: `youth_protection.check` per screened message
 (surface, outcome `pass`/`block`/`observe`/`failed`/`skipped`, mode, category) and
 `youth_protection.rule` per fired rule (surface, rule, category, effect `block`,
-`would_block` or `count`). No message text, no user id, no code. The body of an error
-answer is never read, since it may echo the student's text.
+`would_block` or `count`). No message text, no user id, no code; the text is kept only
+in the hits table (What is kept). The body of an error answer is never read, since it
+may echo the student's text.
 
 The Decisions call is a `fetch` span like the LLM calls, but its path ends in
 `/decisions`, so the diagnostics LLM tables, which match `/chat/completions`, leave it

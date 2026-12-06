@@ -252,6 +252,7 @@ Each table's meaning and rules live in its feature doc:
 | `novedu_usage_by_code`, `novedu_usage_by_user` | `docs/usage-metering.md` |
 | `novedu_achievements`, `novedu_quiz_results`, `novedu_user_settings` | `docs/home.md` |
 | `novedu_moodle_links`, `novedu_moodle_targets` | `docs/moodle.md` |
+| `novedu_youth_protection_hits` | `docs/youth-protection.md` |
 | `novedu_user`, `novedu_session`, `novedu_account`, `novedu_verification` | `docs/auth.md` |
 | `novedu_device_code` | `docs/api.md` |
 | `novedu_drizzle_migrations` | Drizzle's bookkeeping (`lib/db/migrate.ts`) |
@@ -260,7 +261,7 @@ Mastra's own tables live in schema `mastra`.
 
 ## Deletion
 
-There is no garbage collection. Codes and their data live until a teacher deletes
+There is no garbage collection (one exception below). Codes and their data live until a teacher deletes
 them with "Delete Selected" on `/codes`, the only delete path (`deleteCodesAndData`
 in `lib/code-stats-store.ts`, whose comments give the order). The rules it follows:
 
@@ -272,6 +273,8 @@ in `lib/code-stats-store.ts`, whose comments give the order). The rules it follo
   deleted last, so a failure leaves the code listed and the delete safe to retry.
 - `novedu_achievements` rows are never deleted: an earned badge holds no code
   (`docs/home.md`).
+- `novedu_youth_protection_hits` is the one table with its own expiry: rows older
+  than 30 days are deleted on every insert (`docs/youth-protection.md`).
 
 ## Store failures
 

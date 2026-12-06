@@ -1,5 +1,6 @@
 import type { MastraDBMessage } from "@mastra/core/memory";
 import type { InputProcessor } from "@mastra/core/processors";
+import { USAGE_CODE } from "@/lib/usage-context-keys";
 import { dropBlockedExchanges, type MessageView } from "@/lib/youth-protection/blocked";
 import type { Surface } from "@/lib/youth-protection/rules";
 import { blockMessageOf, blockTextsOrNone, screen } from "@/lib/youth-protection/screen";
@@ -58,7 +59,9 @@ function previousAssistantText(
 export function youthProtectionProcessor(surface: ChatSurface): InputProcessor {
   return {
     id: `youth-protection-${surface}`,
-    async processInput({ messages, messageList, abort }) {
+    async processInput({ messages, messageList, abort, requestContext }) {
+      // The verified code the route set for usage metering, kept with a hit.
+      const code = requestContext?.get(USAGE_CODE);
       const kept = dropBlockedExchanges(messages, view, blockTextsOrNone());
       const source = messageList.makeMessageSourceChecker();
       for (const [index, message] of kept.entries()) {
@@ -66,7 +69,9 @@ export function youthProtectionProcessor(surface: ChatSurface): InputProcessor {
         const text = messageText(message);
         if (!text.trim()) continue;
         const previous = previousAssistantText(kept, index);
-        const blocked = blockMessageOf(await screen({ text, previous, surface }));
+        const blocked = blockMessageOf(
+          await screen({ text, previous, surface, ...(typeof code === "string" ? { code } : {}) }),
+        );
         if (blocked) abort(blocked);
       }
       return kept === messages ? messages : [...kept];

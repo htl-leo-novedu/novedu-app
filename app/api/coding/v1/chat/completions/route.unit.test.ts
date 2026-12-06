@@ -579,7 +579,12 @@ describe("POST /api/coding/v1/chat/completions — youth protection", () => {
         ],
       }),
     );
-    expect(screen).toHaveBeenCalledWith({ text: "second", previous: "answer", surface: "coding" });
+    expect(screen).toHaveBeenCalledWith({
+      text: "second",
+      previous: "answer",
+      surface: "coding",
+      code: CODE,
+    });
     expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 
@@ -645,6 +650,11 @@ describe("POST /api/coding/v1/chat/completions — youth protection", () => {
       { role: "system", content: "TEACHER PROMPT" },
       { role: "user", content: "next" },
     ]);
-    expect(screen).toHaveBeenCalledWith({ text: "next", previous: undefined, surface: "coding" });
+    expect(screen).toHaveBeenCalledWith({
+      text: "next",
+      previous: undefined,
+      surface: "coding",
+      code: CODE,
+    });
   });
 });

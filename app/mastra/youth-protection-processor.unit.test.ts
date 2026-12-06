@@ -36,7 +36,11 @@ const abort = vi.fn((reason?: string) => {
  * the client's new messages (Mastra's source tag "input"); the rest came from memory.
  * By default only the newest message is new, as in a normal turn.
  */
-async function run(messages: MastraDBMessage[], fresh: MastraDBMessage[] = messages.slice(-1)) {
+async function run(
+  messages: MastraDBMessage[],
+  fresh: MastraDBMessage[] = messages.slice(-1),
+  requestContext?: { get: (key: string) => unknown },
+) {
   const processor = youthProtectionProcessor("tutor");
   const messageList = {
     makeMessageSourceChecker: () => ({
@@ -44,7 +48,7 @@ async function run(messages: MastraDBMessage[], fresh: MastraDBMessage[] = messa
     }),
   };
   // biome-ignore lint/style/noNonNullAssertion: the processor implements processInput
-  return processor.processInput!({ messages, messageList, abort } as never);
+  return processor.processInput!({ messages, messageList, abort, requestContext } as never);
 }
 
 const pass = { outcome: "checked", verdict: { blocked: false, message: null } } as const;
@@ -61,6 +65,18 @@ describe("youthProtectionProcessor", () => {
     const messages = [text("user", "q1"), text("assistant", "a1"), text("user", "q2")];
     expect(await run(messages)).toBe(messages);
     expect(screen).toHaveBeenCalledWith({ text: "q2", previous: "a1", surface: "tutor" });
+  });
+
+  it("passes the verified code the route set, for the hits store", async () => {
+    const context = { get: (key: string) => (key === "usageCode" ? "c0de" : undefined) };
+    const q = text("user", "q");
+    await run([q], [q], context);
+    expect(screen).toHaveBeenCalledWith({
+      text: "q",
+      previous: undefined,
+      surface: "tutor",
+      code: "c0de",
+    });
   });
 
   it("aborts with the block text on a block", async () => {

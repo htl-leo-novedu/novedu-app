@@ -128,6 +128,52 @@ describe("screen", () => {
     expect(JSON.stringify(vi.mocked(emitEvent).mock.calls)).not.toContain("hello");
   });
 
+  it("hands a message a rule fired on to the hits store, cut as judged, with the code", async () => {
+    const recordHit = vi.fn(async () => {});
+    const { screener, fetch } = setup({ recordHit });
+    fetch.mockResolvedValueOnce(answer({ crime: 0.9, politics: 1 }, ["distress"]));
+    const long = `${"x".repeat(50)}tail`;
+    await screener.screen({ ...TUTOR, text: long, code: "c0de" });
+    expect(recordHit).toHaveBeenCalledWith({
+      code: "c0de",
+      surface: "tutor",
+      mode: "block",
+      outcome: "block",
+      category: "distress",
+      // The refused distress question fires (refusal_fires), with no probability.
+      rules: { distress: "refused", crime: 0.9, politics: 1 },
+      message: long.slice(-CATALOG.max_message_chars),
+      previous: "hi there".slice(-CATALOG.max_previous_chars),
+    });
+  });
+
+  it("marks a hit would_block in observe mode and count when only count-only rules fired", async () => {
+    const recordHit = vi.fn(async () => {});
+    const observe = setup({ config: { ...ON, modeOverride: "observe" }, recordHit });
+    observe.fetch.mockResolvedValueOnce(answer({ crime: 1 }));
+    await observe.screener.screen(TUTOR);
+    expect(recordHit).toHaveBeenLastCalledWith(
+      expect.objectContaining({ mode: "observe", outcome: "would_block", category: "harmful" }),
+    );
+    const counted = setup({ recordHit });
+    counted.fetch.mockResolvedValueOnce(answer({ politics: 1 }));
+    await counted.screener.screen(TUTOR);
+    expect(recordHit).toHaveBeenLastCalledWith(
+      expect.objectContaining({ outcome: "count", category: null, rules: { politics: 1 } }),
+    );
+  });
+
+  it("keeps nothing when no rule fired, and a failing store changes nothing", async () => {
+    const recordHit = vi.fn(async () => {
+      throw new Error("db down");
+    });
+    const { screener, fetch } = setup({ recordHit });
+    await screener.screen(TUTOR);
+    expect(recordHit).not.toHaveBeenCalled();
+    fetch.mockResolvedValueOnce(answer({ crime: 1 }));
+    expect(blockMessageOf(await screener.screen(TUTOR))).not.toBeNull();
+  });
+
   it("lets a message pass when nothing fired", async () => {
     const { screener } = setup();
     const result = await screener.screen(TUTOR);

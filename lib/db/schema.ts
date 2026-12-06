@@ -5,6 +5,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   text,
@@ -600,3 +601,38 @@ export const userSettings = pgTable("novedu_user_settings", {
   // The Finish page's "Always": save every quiz result without asking.
   saveQuizResults: boolean("save_quiz_results").notNull().default(false),
 });
+
+// The youth protection check's hits (docs/youth-protection.md): one row per screened
+// student message on which a rule FIRED (blocked, would block in observe mode, or
+// count-only), so false positives can be judged from the text. NO user id: the row
+// must never become a user↔message link. `code` is kept for the activity's context.
+// Rows older than 30 days are deleted on every insert (lib/youth-protection/hits-store.ts)
+// and with their code (lib/code-stats-store.ts). No app reader: the people running
+// Novedu query it directly.
+export const youthProtectionHits = pgTable(
+  "novedu_youth_protection_hits",
+  {
+    // Surrogate id (randomUUID).
+    id: varchar("id", { length: 36 }).primaryKey(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull(),
+    // The activity's code (by value); null when the hook knew none.
+    code: varchar("code", { length: 32 }),
+    // tutor | writing | quiz | quiz_discussion | coding
+    surface: varchar("surface", { length: 16 }).notNull(),
+    // The effective mode: observe | block.
+    mode: varchar("mode", { length: 8 }).notNull(),
+    // block | would_block (observe mode) | count (only observe rules fired).
+    outcome: varchar("outcome", { length: 16 }).notNull(),
+    // The deciding category; null when only count-only rules fired.
+    category: varchar("category", { length: 32 }),
+    // Every fired rule: its probability, or "refused".
+    rules: jsonb("rules").$type<Record<string, number | "refused">>().notNull(),
+    // The student's message and the assistant's previous answer, cut exactly as judged.
+    message: text("message").notNull(),
+    previous: text("previous"),
+  },
+  (t) => [
+    index("ix_novedu_youth_protection_hits_created_at").on(t.createdAt),
+    index("ix_novedu_youth_protection_hits_code").on(t.code),
+  ],
+);

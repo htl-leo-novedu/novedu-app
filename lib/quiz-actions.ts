@@ -115,7 +115,7 @@ export async function submitAnswer(
   // Youth protection (docs/youth-protection.md), with the question as the context the
   // answer replies to. A blocked answer is not graded, counted or receipted: the
   // student sees the block text as the field error and can answer again.
-  const blocked = await screenAnswer(answer, ctx.question.question);
+  const blocked = await screenAnswer(answer, ctx.question.question, ctx.code);
   if (blocked) return { ok: false, message: blocked };
 
   // The effective llm: the quiz YAML's, or the code's override.
@@ -177,8 +177,12 @@ export async function submitAnswer(
 }
 
 /** The block text for a quiz answer, or null when it may pass (photos are not screened). */
-async function screenAnswer(answer: string, question: string): Promise<string | null> {
-  return blockMessageOf(await screen({ text: answer, previous: question, surface: "quiz" }));
+async function screenAnswer(
+  answer: string,
+  question: string,
+  code: string,
+): Promise<string | null> {
+  return blockMessageOf(await screen({ text: answer, previous: question, surface: "quiz", code }));
 }
 
 /**
@@ -242,7 +246,7 @@ export async function startDiscussion(
 
   // The answer is seeded into the discussion as the student's message, and this
   // action can be called with any answer, so it is screened again here.
-  const blocked = await screenAnswer(answer, ctx.question.question);
+  const blocked = await screenAnswer(answer, ctx.question.question, ctx.code);
   if (blocked) return { ok: false, message: blocked };
 
   const resourceId = ctx.code;
