@@ -50,6 +50,11 @@ test("a teacher persona signs in to the teacher home and signs out again", {
   await expect(page.getByRole("heading", { level: 1, name: "Welcome back, Anna" })).toBeVisible();
   await expect(page.getByRole("img", { name: "Teacher" })).toBeVisible();
   await expect(ribbon(page)).toContainText("DEMO");
+  // The demo image runs without youth protection, and teachers are told
+  // (docs/youth-protection.md); the warning is never hidden, also not here.
+  await expect(page.getByTestId("youth-protection-warning")).toContainText(
+    "Novedu runs without youth protection",
+  );
 
   await page.getByRole("button", { name: /Anna Berger/ }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();

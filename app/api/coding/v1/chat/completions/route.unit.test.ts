@@ -33,6 +33,16 @@ vi.mock("@/lib/llm/foundry-endpoint", () => ({
   foundryChatCompletionsUrl: () => "https://res.openai.azure.com/openai/v1/chat/completions",
 }));
 
+// The youth protection check: off unless a test says otherwise; the block notice the
+// proxy recognises in a re-sent history is NOTICE.
+const NOTICE = "Blockiert.\n\nBlocked.";
+const screen = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/youth-protection/screen", async (importActual) => ({
+  ...(await importActual<typeof import("@/lib/youth-protection/screen")>()),
+  screen,
+  blockTextsOrNone: () => new Set(["Blockiert. Blocked."]),
+}));
+
 import { POST } from "@/app/api/coding/v1/chat/completions/route";
 
 const CODE = "abc123code";
@@ -95,6 +105,7 @@ beforeEach(() => {
     coding: { instructions: "TEACHER PROMPT", model: "gemma-pinned" },
   });
   foundryBearerToken.mockResolvedValue("entra-token");
+  screen.mockResolvedValue({ outcome: "off" });
   fetchSpy = vi.spyOn(globalThis, "fetch");
 });
 
@@ -545,5 +556,105 @@ describe("POST /api/coding/v1/chat/completions — forwarding via Azure Foundry"
     const res = await POST(postStream(stream));
     expect(res.status).toBe(413);
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/coding/v1/chat/completions — youth protection", () => {
+  const blocked = { outcome: "checked", verdict: { blocked: true, message: NOTICE } };
+  const okUpstream = () =>
+    new Response(JSON.stringify({ id: "cmpl-1", choices: [] }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+
+  it("screens the student's newest text with the previous assistant answer", async () => {
+    fetchSpy.mockResolvedValue(okUpstream());
+    await POST(
+      post({
+        ...chatBody(),
+        messages: [
+          { role: "user", content: "first" },
+          { role: "assistant", content: "answer" },
+          { role: "user", content: [{ type: "text", text: "second" }] },
+        ],
+      }),
+    );
+    expect(screen).toHaveBeenCalledWith({
+      text: "second",
+      previous: "answer",
+      surface: "coding",
+      code: CODE,
+    });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not screen an agent's tool step", async () => {
+    fetchSpy.mockResolvedValue(okUpstream());
+    await POST(
+      post({
+        ...chatBody(),
+        messages: [
+          { role: "user", content: "fix it" },
+          { role: "assistant", content: null, tool_calls: [{ id: "t1" }] },
+          { role: "tool", tool_call_id: "t1", content: "file contents" },
+        ],
+      }),
+    );
+    expect(screen).not.toHaveBeenCalled();
+  });
+
+  it("answers a block as a normal completion, without calling or metering the model", async () => {
+    screen.mockResolvedValue(blocked);
+    const res = await POST(post(chatBody()));
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json).toMatchObject({
+      object: "chat.completion",
+      model: "gemma-pinned",
+      choices: [{ message: { role: "assistant", content: NOTICE }, finish_reason: "stop" }],
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(recordLlmUsage).not.toHaveBeenCalled();
+  });
+
+  it("streams the block when the client asked to stream", async () => {
+    screen.mockResolvedValue(blocked);
+    const res = await POST(post({ ...chatBody(), stream: true }));
+    expect(res.headers.get("content-type")).toBe("text/event-stream");
+    const text = await res.text();
+    expect(text).toContain('"finish_reason":"stop"');
+    expect(text.trimEnd().endsWith("data: [DONE]")).toBe(true);
+  });
+
+  it("a failed check forwards the request (fail open)", async () => {
+    screen.mockResolvedValue({ outcome: "failed", failure: "timeout" });
+    fetchSpy.mockResolvedValue(okUpstream());
+    const res = await POST(post(chatBody()));
+    expect(await res.json()).toEqual({ id: "cmpl-1", choices: [] });
+  });
+
+  it("drops an earlier blocked exchange from what goes upstream", async () => {
+    fetchSpy.mockResolvedValue(okUpstream());
+    await POST(
+      post({
+        ...chatBody(),
+        messages: [
+          { role: "user", content: "bad" },
+          { role: "assistant", content: NOTICE },
+          { role: "user", content: "next" },
+        ],
+      }),
+    );
+    const sent = JSON.parse((fetchSpy.mock.calls[0] as [string, RequestInit])[1].body as string);
+    expect(sent.messages).toEqual([
+      { role: "system", content: "TEACHER PROMPT" },
+      { role: "user", content: "next" },
+    ]);
+    expect(screen).toHaveBeenCalledWith({
+      text: "next",
+      previous: undefined,
+      surface: "coding",
+      code: CODE,
+    });
   });
 });

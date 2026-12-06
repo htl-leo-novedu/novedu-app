@@ -1,3 +1,4 @@
+import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { INCIDENT_2026_09_25 } from "@/lib/diagnostics-report.fixture";
@@ -32,6 +33,7 @@ import { FailedCallsSection } from "./failed-calls-section";
 import { ImpactSection } from "./impact-section";
 import { KpiSection } from "./kpi-section";
 import { ReportSection } from "./report-section";
+import { YouthProtectionSection } from "./youth-protection-section";
 
 const dto = INCIDENT_2026_09_25;
 const p = <T,>(s: SectionState<T>) => Promise.resolve(s);
@@ -131,7 +133,7 @@ describe("FailedCallsSection", () => {
 
 describe("ReportSection", () => {
   it("hands the assembled DTO to the copy button", async () => {
-    const { llm, errors, failedCalls, impact, ...meta } = dto;
+    const { llm, errors, failedCalls, impact, youthProtection, ...meta } = dto;
     renderToStaticMarkup(
       await ReportSection({
         meta,
@@ -139,8 +141,37 @@ describe("ReportSection", () => {
         errors: p(errors),
         failedCalls: p(failedCalls),
         impact: p(impact),
+        youthProtection: p(youthProtection),
       }),
     );
     expect(copyButton).toHaveBeenCalledWith({ dto });
+  });
+});
+
+describe("YouthProtectionSection", () => {
+  it("shows nothing when no check failed", async () => {
+    const node = await YouthProtectionSection({ youthProtection: p({ state: "empty" }) });
+    expect(node).toBeNull();
+  });
+
+  it("warns how many messages went through unchecked, by failure and surface", async () => {
+    const html = renderToStaticMarkup(
+      (await YouthProtectionSection({
+        youthProtection: p({
+          state: "ok",
+          data: {
+            unchecked: 4,
+            groups: [
+              { failure: "timeout", surface: "tutor", count: 3 },
+              { failure: "server_error", surface: "coding", count: 1 },
+              { failure: "auth", surface: "probe", count: 1 },
+            ],
+          },
+        }),
+      })) as ReactElement,
+    );
+    expect(html).toContain('role="alert"');
+    expect(html).toContain("about 4 student messages went through unchecked");
+    expect(html).toContain("tutor timeout 3, coding server_error 1, boot credential check auth 1");
   });
 });

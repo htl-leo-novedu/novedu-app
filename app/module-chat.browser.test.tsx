@@ -11,6 +11,7 @@ import { render } from "vitest-browser-react";
 // per-module tests mock ModuleChat away and never re-check it.
 const providerSpy = vi.hoisted(() => vi.fn());
 const chatSpy = vi.hoisted(() => vi.fn());
+const assistantSpy = vi.hoisted(() => vi.fn());
 
 vi.mock("@copilotkit/react-core/v2", () => ({
   CopilotKitProvider: ({ children, ...props }: { children: ReactNode }) => {
@@ -21,8 +22,13 @@ vi.mock("@copilotkit/react-core/v2", () => ({
     chatSpy({ agentId, ...props });
     return <div data-testid="ck-chat">{agentId}</div>;
   },
+  CopilotChatAssistantMessage: (props: { message: { content?: string } }) => {
+    assistantSpy(props);
+    return <div data-testid="ck-assistant">{props.message.content}</div>;
+  },
 }));
 
+import { BlockTextsProvider } from "@/app/block-notice";
 import { MarkdownRenderer } from "@/app/markdown-renderer";
 import { ModuleChat } from "@/app/module-chat";
 
@@ -98,9 +104,40 @@ test("wires the shared markdown renderer for assistant messages", async () => {
   );
 
   // The same renderer everywhere, so math/code/markdown match across modules.
-  expect(chatSpy.mock.lastCall?.[0].messageView?.assistantMessage?.markdownRenderer).toBe(
-    MarkdownRenderer,
+  const AssistantMessage = chatSpy.mock.lastCall?.[0].messageView?.assistantMessage;
+  const screen = await render(<AssistantMessage message={{ id: "m1", content: "Hi" }} />);
+  await expect.element(screen.getByTestId("ck-assistant")).toHaveTextContent("Hi");
+  expect(assistantSpy.mock.lastCall?.[0].markdownRenderer).toBe(MarkdownRenderer);
+});
+
+test("renders a youth protection block text as the notice, not as an AI answer", async () => {
+  const BLOCK = "Blockiert, frag deine Lehrkraft.\n\nBlocked, ask your teacher.";
+  await render(
+    <ModuleChat
+      agentId={AGENT_ID}
+      threadId={THREAD_ID}
+      headers={RUNTIME_HEADERS}
+      providerKey={PROVIDER_KEY}
+    />,
   );
+  const AssistantMessage = chatSpy.mock.lastCall?.[0].messageView?.assistantMessage;
+  assistantSpy.mockClear();
+  const screen = await render(
+    // The server's set holds the normalized form; the chat's copy may reflow.
+    <BlockTextsProvider texts={["Blockiert, frag deine Lehrkraft. Blocked, ask your teacher."]}>
+      <AssistantMessage message={{ id: "m2", content: BLOCK }} />
+    </BlockTextsProvider>,
+  );
+  const notice = screen.getByTestId("block-notice");
+  await expect.element(notice).toBeVisible();
+  await expect
+    .element(notice.getByText("Blockiert, frag deine Lehrkraft."))
+    .toHaveAttribute("lang", "de");
+  await expect
+    .element(notice.getByText("Blocked, ask your teacher."))
+    .toHaveAttribute("lang", "en");
+  // No CopilotKit message, so no copy toolbar.
+  expect(assistantSpy).not.toHaveBeenCalled();
 });
 
 test("overrides the cursor slot with a readable 'Generating…' note", async () => {

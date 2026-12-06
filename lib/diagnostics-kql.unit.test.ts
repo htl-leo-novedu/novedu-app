@@ -6,6 +6,7 @@ import {
   buildLlmCallsQuery,
   buildLlmErrorBreakdownQuery,
   buildLlmFailedSampleQuery,
+  buildYouthProtectionFailuresQuery,
   ERROR_BREAKDOWN_CAP,
   FAILED_SAMPLE_CAP,
   type KqlWindow,
@@ -90,12 +91,23 @@ describe("student impact", () => {
   });
 });
 
-it("builds the five queries from their builders", () => {
+describe("youth protection", () => {
+  it("reads failed and skipped checks from the recordError dependency rows", () => {
+    const q = buildYouthProtectionFailuresQuery(W);
+    expect(q).toContain('target == "exception"');
+    expect(q).toContain('customDimensions["novedu.area"]) == "youth-protection"');
+    expect(q).toContain('customDimensions["novedu.youth.failure"]');
+    expect(q).toContain('customDimensions["novedu.youth.surface"]');
+  });
+});
+
+it("builds the six queries from their builders", () => {
   expect(buildDiagnosticsQueries(W)).toEqual({
     llmCalls: buildLlmCallsQuery(W),
     llmErrorBreakdown: buildLlmErrorBreakdownQuery(W),
     llmFailedSample: buildLlmFailedSampleQuery(W),
     chatFailures: buildChatFailuresQuery(W),
     chatTurns: buildChatTurnsQuery(W),
+    youthProtectionFailures: buildYouthProtectionFailuresQuery(W),
   });
 });

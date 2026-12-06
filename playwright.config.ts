@@ -105,6 +105,14 @@ const ENTRA_PROJECTS = [
   },
 ];
 
+const YOUTH_PROTECTION_ENV = {
+  YOUTH_PROTECTION_ENDPOINT: FAKE_LLM_BASE,
+  YOUTH_PROTECTION_TENANT_ID: "",
+  YOUTH_PROTECTION_CLIENT_ID: "",
+  YOUTH_PROTECTION_CLIENT_SECRET: "",
+  YOUTH_PROTECTION_MODE: "block",
+};
+
 const ENTRA_SERVERS = [
   // The fake LLM comes FIRST: web servers start in array order, and the app
   // lists the SCCH models once at boot (app/mastra/scch.ts), so the fake must
@@ -125,6 +133,11 @@ const ENTRA_SERVERS = [
     env: {
       SCCH_BASE_URL: FAKE_LLM_BASE,
       SCCH_API_KEY: "fake-llm",
+      // The youth protection check against the fake's Decisions endpoint
+      // (fake-llm/decisions.mjs): a loopback endpoint is called without a token, so the
+      // service principal settings `.env` may hold are blanked, and the mode is pinned
+      // to block whatever rules.yaml ships with.
+      ...YOUTH_PROTECTION_ENV,
       USAGE_COST_HF_API_BASE: `${FIXTURES_BASE}/prices/hf/api`,
       USAGE_COST_OPENROUTER_MODELS_URL: `${FIXTURES_BASE}/prices/openrouter/models`,
       ...MOODLE_ENV,

@@ -15,6 +15,7 @@ import { deleteTargetsForCode } from "@/lib/moodle-store";
 import { deleteResultsForCode } from "@/lib/quiz-result-store";
 import { reportStoreFailure } from "@/lib/store-failure";
 import { THREAD_ID_PATTERN } from "@/lib/thread-token";
+import { deleteHitsForCode } from "@/lib/youth-protection/hits-store";
 
 // Read-side queries (and the destructive delete) behind a code's stats — shared
 // by every module (tutor conversations, quiz discussions, …).
@@ -301,7 +302,7 @@ async function deleteCodeConversations(code: string): Promise<boolean> {
  * (attribution), recent_codes (shortcuts), writing_submissions (the writing
  * module's saved texts), reports (student-submitted reports, which have NO FK
  * to the code and so must be dropped explicitly), saved quiz results and Moodle
- * hand-in targets (each through its store, which reveals nothing about them) first, then the code row LAST
+ * hand-in targets and youth protection hits (each through its store, which reveals nothing about them) first, then the code row LAST
  * (while it exists the code still appears in the list, so a mid-way failure is
  * safe to retry). The coding module's key rows are NOT here — `deleteCodesAndData`
  * drops them for the whole batch in one statement before this loop. Throws on a
@@ -314,6 +315,7 @@ async function deleteCodeRows(executor: DbExecutor, code: string): Promise<void>
   await executor.delete(reports).where(eq(reports.code, code));
   await deleteResultsForCode(executor, code);
   await deleteTargetsForCode(executor, code);
+  await deleteHitsForCode(executor, code);
   await executor.delete(codesTable).where(eq(codesTable.code, code));
 }
 

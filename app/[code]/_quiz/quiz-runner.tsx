@@ -38,6 +38,7 @@ import {
 } from "@/lib/quiz-types";
 import { buildRuntimeHeaders } from "@/lib/runtime-headers";
 import { cn } from "@/lib/utils";
+import { BlockNotice } from "../../block-notice";
 import { MarkdownRenderer } from "../../markdown-renderer";
 import { HandIn } from "./hand-in";
 import { QuizDiscussion } from "./quiz-discussion";
@@ -165,6 +166,8 @@ export function QuizRunner({
     answerRef.current?.focus();
   });
   const [error, setError] = useState<string | null>(null);
+  // The youth protection block text for the answer or the discussion just sent.
+  const [blockNotice, setBlockNotice] = useState<string | null>(null);
   const [counts, setCounts] = useState<VerdictCounts>({ correct: 0, partial: 0, incorrect: 0 });
   const [answered, setAnswered] = useState(0);
   const [finished, setFinished] = useState(false);
@@ -263,6 +266,7 @@ export function QuizRunner({
     if ((!trimmed && images.length === 0) || grading) return;
     setGrading(true);
     setError(null);
+    setBlockNotice(null);
     const answeredSlot = slot;
     const res = await submitAnswer({
       code,
@@ -273,7 +277,8 @@ export function QuizRunner({
     });
     setGrading(false);
     if (!res.ok) {
-      setError(res.message);
+      if (res.blocked) setBlockNotice(res.message);
+      else setError(res.message);
       return;
     }
     if (moodle && res.receipt && answeredSlot !== undefined) {
@@ -288,6 +293,7 @@ export function QuizRunner({
     if (!verdict || openingDiscussion || discussion) return;
     setOpeningDiscussion(true);
     setError(null);
+    setBlockNotice(null);
     const res = await startDiscussion({
       code,
       questionId: question.id,
@@ -300,7 +306,8 @@ export function QuizRunner({
     });
     setOpeningDiscussion(false);
     if (!res.ok) {
-      setError(res.message);
+      if (res.blocked) setBlockNotice(res.message);
+      else setError(res.message);
       return;
     }
     setDiscussion({
@@ -320,6 +327,7 @@ export function QuizRunner({
     setImages([]);
     setImageError(null);
     setError(null);
+    setBlockNotice(null);
   }
 
   // Show the new current slot, restoring its parked draft if it was skipped.
@@ -390,6 +398,10 @@ export function QuizRunner({
             disabled={grading}
             placeholder="Type your answer…"
           />
+          {/* Right under the field it is about; the student edits and sends again. */}
+          {blockNotice ? (
+            <BlockNotice text={blockNotice} role="status" className="mb-3 max-w-none" />
+          ) : null}
           {imageError ? (
             <ImageErrorNotice
               className="mb-3"
@@ -509,6 +521,7 @@ export function QuizRunner({
       )}
 
       {error ? <FieldError>{error}</FieldError> : null}
+      {verdict && blockNotice ? <BlockNotice text={blockNotice} role="status" /> : null}
 
       {discussion ? (
         <DialogShell

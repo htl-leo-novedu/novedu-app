@@ -223,6 +223,11 @@ describe("deleteCodesAndData", () => {
       "INSERT INTO novedu_coding_keys (code, user_id, api_key, created_at) VALUES ($1, 's1', $2, now())",
       [code, `nvk-${code}`],
     );
+    await db.query(
+      `INSERT INTO novedu_youth_protection_hits (id, created_at, code, surface, mode, outcome, rules, message)
+       VALUES ($1, now(), $2, 'tutor', 'block', 'block', '{}', 'x')`,
+      [`h-${code}`, code],
+    );
   }
 
   const TABLES = [
@@ -234,6 +239,7 @@ describe("deleteCodesAndData", () => {
     "novedu_quiz_results",
     "novedu_moodle_targets",
     "novedu_coding_keys",
+    "novedu_youth_protection_hits",
   ];
 
   /** Which codes still have rows, per table, Mastra's included. */

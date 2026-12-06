@@ -105,6 +105,9 @@ test.describe("as the teacher principal", () => {
   test("the start page is the teacher dashboard and opens without errors", async ({ page }) => {
     const errors = watchErrors(page);
     await expectTeacherHomeRendered(page);
+    // The suite runs with youth protection on (against the fake Decisions endpoint),
+    // so no warning; the demo suite sees it with the check off (demo-login.spec.ts).
+    await expect(page.getByTestId("youth-protection-warning")).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 

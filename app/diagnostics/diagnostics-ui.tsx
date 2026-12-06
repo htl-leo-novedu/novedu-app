@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { DashboardCard, EmptyRange } from "@/components/dashboard-ui";
+import { bannerVariants } from "@/components/ui/banner";
 import type { DiagnosticsFailure, SectionState } from "@/lib/diagnostics-shape";
 import type { TelemetryMode } from "@/lib/telemetry-mode";
-import { cn } from "@/lib/utils";
 
 // Shared chrome of the diagnostics page (docs/diagnostics.md). Pure presentation,
 // server-safe; the card recipe is the usage dashboard's. Every data card carries
@@ -90,8 +90,6 @@ export function StateCard<T>({
   );
 }
 
-const BANNER = "rounded-lg border px-4 py-3 text-sm";
-
 export function NotConfiguredCard() {
   return (
     <SectionCard testId="diagnostics-not-configured" title="Not configured" state="unavailable">
@@ -106,13 +104,7 @@ export function NotConfiguredCard() {
 
 export function TelemetryModeBanner({ mode }: { mode: TelemetryMode }) {
   return (
-    <p
-      className={cn(
-        BANNER,
-        "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-200",
-      )}
-      data-testid="diagnostics-telemetry-banner"
-    >
+    <p className={bannerVariants({ tone: "warning" })} data-testid="diagnostics-telemetry-banner">
       This server does not send its telemetry to Application Insights right now (mode:{" "}
       <strong>{mode}</strong>), so its own recent data may be missing from these charts.
     </p>
@@ -121,7 +113,7 @@ export function TelemetryModeBanner({ mode }: { mode: TelemetryMode }) {
 
 export function RangeNotice({ children }: { children: ReactNode }) {
   return (
-    <p className={cn(BANNER, "border-foreground/15 bg-card")} role="status">
+    <p className={bannerVariants({ tone: "neutral" })} role="status">
       {children}
     </p>
   );

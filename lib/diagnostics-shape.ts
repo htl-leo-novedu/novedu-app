@@ -183,6 +183,20 @@ export interface StudentImpact {
   bins: ImpactBin[];
 }
 
+export interface YouthProtectionFailureGroup {
+  /** The failure kind (`timeout`, `auth`, `skipped`, …), lib/youth-protection/screen.ts. */
+  failure: string;
+  /** The surface (`tutor`, `coding`, …), or `probe` for the boot's token check. */
+  surface: string;
+  count: number;
+}
+
+export interface YouthProtectionFailures {
+  /** Student messages that went through unchecked (the probe's rows excluded). */
+  unchecked: number;
+  groups: YouthProtectionFailureGroup[];
+}
+
 /** Everything the page shows and the report copies — JSON-serialisable. */
 export interface DiagnosticsDto {
   range: { from: string; to: string; bin: BinSize; preset?: DiagnosticsPreset; tz?: string };
@@ -194,6 +208,7 @@ export interface DiagnosticsDto {
   errors: SectionState<ErrorBreakdownData>;
   failedCalls: SectionState<FailedCallsData>;
   impact: SectionState<StudentImpact>;
+  youthProtection: SectionState<YouthProtectionFailures>;
 }
 
 // --- Table access ------------------------------------------------------------
@@ -536,4 +551,33 @@ export function shapeImpact(
       })),
     },
   };
+}
+
+// --- Youth protection --------------------------------------------------------
+
+const YOUTH_COLUMNS = ["failure", "surface", "failed"] as const;
+
+/** Failed and skipped youth protection checks (docs/youth-protection.md). */
+export function shapeYouthProtection(result: QueryResult): SectionState<YouthProtectionFailures> {
+  if (!result.ok) return { state: "unavailable", failure: result.failure };
+  const rows = readTable(result.table, YOUTH_COLUMNS);
+  if (!rows) return UNAVAILABLE_ERROR;
+  const groups = rows
+    .map((row) => ({
+      failure: str(row("failure")) || "unknown",
+      surface: str(row("surface")) || "unknown",
+      count: num(row("failed")),
+    }))
+    .filter((group) => group.count > 0)
+    .sort(
+      (a, b) =>
+        b.count - a.count ||
+        a.failure.localeCompare(b.failure) ||
+        a.surface.localeCompare(b.surface),
+    );
+  if (groups.length === 0) return { state: "empty" };
+  const unchecked = groups
+    .filter((group) => group.surface !== "probe")
+    .reduce((sum, group) => sum + group.count, 0);
+  return { state: "ok", data: { unchecked, groups } };
 }

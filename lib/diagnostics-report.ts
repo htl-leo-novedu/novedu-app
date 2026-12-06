@@ -208,6 +208,14 @@ function impactLine(dto: DiagnosticsDto): string {
   return `Student impact — ${count(i.failedTurns)} failed chat turns${groups}${share}; chat turn p95 ${formatDurationMs(i.turnP95Ms)}`;
 }
 
+function youthProtectionLine(dto: DiagnosticsDto): string {
+  const yp = dto.youthProtection;
+  if (yp.state === "unavailable") return unavailable("Youth protection", yp);
+  if (yp.state === "empty") return "Youth protection — no failed checks in this range.";
+  const groups = yp.data.groups.map((g) => `${g.surface} ${g.failure} ${count(g.count)}`);
+  return `Youth protection — ${count(yp.data.unchecked)} messages went through unchecked (${groups.join(", ")})`;
+}
+
 // --- Report ------------------------------------------------------------------
 
 export function formatDiagnosticsReport(dto: DiagnosticsDto, locale: { timeZone: string }): string {
@@ -232,6 +240,6 @@ export function formatDiagnosticsReport(dto: DiagnosticsDto, locale: { timeZone:
       `Note:      this server does not send telemetry to Application Insights (mode: ${dto.telemetryMode}); its own recent data may be missing`,
     );
   }
-  lines.push("", ...providerBlocks(dto, multiDay), "", impactLine(dto));
+  lines.push("", ...providerBlocks(dto, multiDay), "", impactLine(dto), youthProtectionLine(dto));
   return `${lines.join("\n")}\n`;
 }

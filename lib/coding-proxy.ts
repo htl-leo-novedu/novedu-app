@@ -146,3 +146,104 @@ export function extractCodingUsage(bodyText: string, isStream: boolean): CodingU
   }
   return found;
 }
+
+// ---- youth protection (docs/youth-protection.md) ----------------------------------
+
+/** The text of a Chat Completions message: string content, or its `text` parts. */
+function chatMessageText(message: unknown): string {
+  if (!isRecord(message)) return "";
+  const { content } = message;
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return "";
+  return content
+    .flatMap((part) =>
+      isRecord(part) && part.type === "text" && typeof part.text === "string" ? [part.text] : [],
+    )
+    .join("\n");
+}
+
+function chatMessageRole(message: unknown): string {
+  return isRecord(message) && typeof message.role === "string" ? message.role : "";
+}
+
+/** How `dropBlockedExchanges` reads a Chat Completions message. */
+export const chatMessageView = { role: chatMessageRole, text: chatMessageText };
+
+/**
+ * The student message to screen: the last `user` message with text, unless a `tool`
+ * message follows it. An agent loop sends many requests per human turn, and all but
+ * the first carry tool results after the student's message, so only the human turn is
+ * screened. Anything else after it (a client's system reminder, a hand-crafted
+ * assistant message) does not exempt it. Null when there is nothing to screen.
+ */
+export function studentMessage(
+  messages: readonly unknown[],
+): { text: string; index: number } | null {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const role = chatMessageRole(messages[i]);
+    if (role === "tool") return null;
+    if (role !== "user") continue;
+    const text = chatMessageText(messages[i]);
+    return text.trim() === "" ? null : { text, index: i };
+  }
+  return null;
+}
+
+/** The text of the nearest assistant message before `messages[index]`, as context. */
+export function previousAssistantText(
+  messages: readonly unknown[],
+  index: number,
+): string | undefined {
+  for (let i = index - 1; i >= 0; i--) {
+    if (chatMessageRole(messages[i]) !== "assistant") continue;
+    const text = chatMessageText(messages[i]);
+    if (text.trim()) return text;
+  }
+  return undefined;
+}
+
+/**
+ * A valid Chat Completions answer carrying the block text, in the form the client
+ * asked for: a JSON `chat.completion`, or a short SSE stream (the text, a
+ * `finish_reason: "stop"` chunk, a zero usage chunk when the client asked for usage,
+ * `[DONE]`). No model ran, so nothing is metered.
+ */
+export function blockedCompletion(
+  text: string,
+  opts: { clientBody: Record<string, unknown>; model: string; id: string; created: number },
+): { contentType: string; body: string } {
+  const { id, created, model } = opts;
+  const usage = { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 };
+  if (opts.clientBody.stream !== true) {
+    return {
+      contentType: "application/json",
+      body: JSON.stringify({
+        id,
+        object: "chat.completion",
+        created,
+        model,
+        choices: [
+          {
+            index: 0,
+            message: { role: "assistant", content: text },
+            finish_reason: "stop",
+            logprobs: null,
+          },
+        ],
+        usage,
+      }),
+    };
+  }
+  const chunk = (choices: unknown[], extra: Record<string, unknown> = {}) =>
+    `data: ${JSON.stringify({ id, object: "chat.completion.chunk", created, model, choices, ...extra })}\n\n`;
+  const options = opts.clientBody.stream_options;
+  const wantsUsage = isRecord(options) && options.include_usage === true;
+  return {
+    contentType: "text/event-stream",
+    body:
+      chunk([{ index: 0, delta: { role: "assistant", content: text }, finish_reason: null }]) +
+      chunk([{ index: 0, delta: {}, finish_reason: "stop" }]) +
+      (wantsUsage ? chunk([], { usage }) : "") +
+      "data: [DONE]\n\n",
+  };
+}

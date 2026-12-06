@@ -26,6 +26,24 @@ describe("memory-backed agents", () => {
       expect(await agent.listConfiguredOutputProcessors()).toContain(reasoningStrippingProcessor);
     },
   );
+
+  // Every memory-backed agent is a student chat, and every new student message is
+  // screened before the model sees it (docs/youth-protection.md).
+  it.each(memoryAgents)("%s screens student input for youth protection", async (_key, agent) => {
+    const ids = (await agent.listConfiguredInputProcessors()).map((p) => p.id);
+    expect(ids.some((id) => id.startsWith("youth-protection-"))).toBe(true);
+  });
+});
+
+describe("agents without memory", () => {
+  // The grader is screened in `submitAnswer` instead (it also serves the teacher-only
+  // eval route, and a tripwire under structured output reads as "could not be graded").
+  it("the quiz evaluator carries no youth protection processor", async () => {
+    const ids = (await mastra.getAgent("quizEvaluator").listConfiguredInputProcessors()).map(
+      (p) => p.id,
+    );
+    expect(ids.some((id) => id.startsWith("youth-protection-"))).toBe(false);
+  });
 });
 
 describe("writing feedback agent", () => {

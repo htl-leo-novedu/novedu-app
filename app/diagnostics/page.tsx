@@ -17,6 +17,7 @@ import { KpiSection } from "./kpi-section";
 import { loadDiagnostics } from "./load";
 import { RangeControls } from "./range-controls";
 import { ReportPending, ReportSection } from "./report-section";
+import { YouthProtectionSection } from "./youth-protection-section";
 
 // Teacher-only LLM diagnostics (docs/diagnostics.md): how the upstream LLM calls
 // behaved and what students experienced, read from the App Insights data the app
@@ -113,6 +114,9 @@ export default async function DiagnosticsPage({
         </p>
         <Suspense key={`report-${k}`} fallback={<ReportPending />}>
           <ReportSection meta={meta} {...data} />
+        </Suspense>
+        <Suspense key={`youth-${k}`} fallback={null}>
+          <YouthProtectionSection youthProtection={data.youthProtection} />
         </Suspense>
         <Suspense key={`kpi-${k}`} fallback={<KpiSkeleton />}>
           <KpiSection llm={data.llm} impact={data.impact} />

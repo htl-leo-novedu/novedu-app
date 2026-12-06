@@ -13,6 +13,7 @@ import { chatMemory } from "./agent-context";
 import { modelEntry } from "./model-entry";
 import { reasoningStrippingProcessor } from "./reasoning-processor";
 import { selectTutorTools } from "./tutor-tools";
+import { youthProtectionProcessor } from "./youth-protection-processor";
 
 // A single agent that is configured entirely by a tutor-definition YAML. The
 // tutor's URL arrives per request via `requestContext` (set by the CopilotKit
@@ -147,4 +148,7 @@ export const tutorAgent = new Agent({
   // Reasoning is a live-only artefact: this drops it after the response has
   // streamed and before memory persists the turn (app/mastra/reasoning-processor.ts).
   outputProcessors: [reasoningStrippingProcessor],
+  // Every new student message is screened before the model sees it
+  // (app/mastra/youth-protection-processor.ts).
+  inputProcessors: [youthProtectionProcessor("tutor")],
 });

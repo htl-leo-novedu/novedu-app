@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  blockedCompletion,
   buildUpstreamChatBody,
   extractCodingUsage,
   openaiError,
   parseBearerKey,
+  previousAssistantText,
+  studentMessage,
 } from "@/lib/coding-proxy";
 
 // The pure helpers behind the OpenAI-compatible coding proxy: bearer-key parsing,
@@ -220,5 +223,120 @@ describe("openaiError", () => {
     expect(openaiError("boom")).toEqual({
       error: { message: "boom", type: "invalid_request_error", code: null, param: null },
     });
+  });
+});
+
+describe("youth protection helpers", () => {
+  it("studentMessage takes a user message's string content or its text parts", () => {
+    expect(studentMessage([{ role: "user", content: "hi" }])).toEqual({ text: "hi", index: 0 });
+    expect(
+      studentMessage([
+        {
+          role: "user",
+          content: [
+            { type: "text", text: "a" },
+            { type: "image_url", image_url: { url: "data:," } },
+            { type: "text", text: "b" },
+          ],
+        },
+      ])?.text,
+    ).toBe("a\nb");
+  });
+
+  it("studentMessage still screens the student's text when a non-tool message follows it", () => {
+    // A client's trailing reminder or a hand-crafted assistant message is no tool step.
+    expect(
+      studentMessage([
+        { role: "user", content: "bad" },
+        { role: "system", content: "." },
+      ]),
+    ).toEqual({ text: "bad", index: 0 });
+    expect(
+      studentMessage([
+        { role: "user", content: "bad" },
+        { role: "assistant", content: "x" },
+      ]),
+    ).toEqual({ text: "bad", index: 0 });
+  });
+
+  it("studentMessage is null for a tool step, no user message, an image-only or empty message", () => {
+    expect(
+      studentMessage([
+        { role: "user", content: "x" },
+        { role: "assistant", content: null, tool_calls: [] },
+        { role: "tool", content: "r" },
+      ]),
+    ).toBeNull();
+    expect(studentMessage([{ role: "assistant", content: "x" }])).toBeNull();
+    expect(studentMessage([{ role: "user", content: [{ type: "image_url" }] }])).toBeNull();
+    expect(studentMessage([{ role: "user", content: "  " }])).toBeNull();
+    expect(studentMessage([])).toBeNull();
+    expect(studentMessage(["garbage" as unknown])).toBeNull();
+  });
+
+  it("previousAssistantText reads back from the student's message, skipping tool-call-only ones", () => {
+    const messages = [
+      { role: "assistant", content: "said this" },
+      { role: "assistant", content: null, tool_calls: [] },
+      { role: "tool", content: "r" },
+      { role: "user", content: "now" },
+      { role: "assistant", content: "after" },
+    ];
+    expect(previousAssistantText(messages, 3)).toBe("said this");
+    expect(previousAssistantText([{ role: "user", content: "now" }], 0)).toBeUndefined();
+  });
+
+  const opts = (clientBody: Record<string, unknown>) => ({
+    clientBody,
+    model: "m",
+    id: "chatcmpl-x",
+    created: 1,
+  });
+
+  it("blockedCompletion answers a non-streaming client with one chat.completion", () => {
+    const answer = blockedCompletion("Blocked.", opts({ stream: false }));
+    expect(answer.contentType).toBe("application/json");
+    expect(JSON.parse(answer.body)).toEqual({
+      id: "chatcmpl-x",
+      object: "chat.completion",
+      created: 1,
+      model: "m",
+      choices: [
+        {
+          index: 0,
+          message: { role: "assistant", content: "Blocked." },
+          finish_reason: "stop",
+          logprobs: null,
+        },
+      ],
+      usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 },
+    });
+  });
+
+  it("blockedCompletion streams the text, a stop chunk, usage only when asked, and [DONE]", () => {
+    const frames = (body: string) =>
+      body
+        .split("\n\n")
+        .filter(Boolean)
+        .map((frame) => frame.replace(/^data: /, ""));
+    const plain = frames(blockedCompletion("Blocked.", opts({ stream: true })).body);
+    expect(plain).toHaveLength(3);
+    expect(JSON.parse(plain[0] ?? "").choices[0].delta).toEqual({
+      role: "assistant",
+      content: "Blocked.",
+    });
+    expect(JSON.parse(plain[1] ?? "").choices[0].finish_reason).toBe("stop");
+    expect(plain[2]).toBe("[DONE]");
+
+    const withUsage = frames(
+      blockedCompletion("Blocked.", opts({ stream: true, stream_options: { include_usage: true } }))
+        .body,
+    );
+    expect(withUsage).toHaveLength(4);
+    expect(JSON.parse(withUsage[2] ?? "")).toMatchObject({
+      choices: [],
+      usage: { total_tokens: 0 },
+    });
+    expect(blockedCompletion("x", opts({ stream: true })).contentType).toBe("text/event-stream");
   });
 });

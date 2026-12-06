@@ -1,10 +1,15 @@
 "use client";
 
-import { CopilotChat, CopilotKitProvider } from "@copilotkit/react-core/v2";
+import {
+  CopilotChat,
+  CopilotChatAssistantMessage,
+  CopilotKitProvider,
+} from "@copilotkit/react-core/v2";
 import "@copilotkit/react-core/v2/styles.css";
 import type { ComponentProps, HTMLAttributes, ReactNode } from "react";
 import type { RuntimeHeaders } from "@/lib/runtime-headers";
 import { cn } from "@/lib/utils";
+import { BlockNotice, useIsBlockText } from "./block-notice";
 import { MarkdownRenderer } from "./markdown-renderer";
 
 // The one live-chat primitive. Every module's chat (tutor / writing / quiz) is
@@ -35,6 +40,25 @@ function GenerationCursor({ className, ...props }: HTMLAttributes<HTMLDivElement
     </div>
   );
 }
+
+// Every assistant message renders through CopilotKit's own component with the
+// swapped markdown renderer, except a youth protection block notice: it arrives as
+// a plain assistant text (the input processor's tripwire) and renders as the notice
+// instead, without the copy toolbar (app/block-notice.tsx).
+function AssistantMessage(props: ComponentProps<typeof CopilotChatAssistantMessage>) {
+  const content = props.message.content;
+  if (useIsBlockText(content) && content !== undefined) {
+    return (
+      <div data-testid="copilot-assistant-message" data-message-id={props.message.id}>
+        <BlockNotice text={content} />
+      </div>
+    );
+  }
+  return <CopilotChatAssistantMessage {...props} markdownRenderer={MarkdownRenderer} />;
+}
+// The slot is typed as the library component itself, statics (Toolbar, CopyButton, …)
+// included, so the wrapper carries them along.
+const AssistantMessageSlot = Object.assign(AssistantMessage, CopilotChatAssistantMessage);
 
 export type ModuleChatProps = {
   /** The module runtime's agentId — must match the registered agent. */
@@ -113,7 +137,7 @@ export function ModuleChat({
           // a teacher's reasoning block small and muted. It renders through
           // CopilotKit's own Streamdown, so math inside reasoning is not typeset.
           messageView={{
-            assistantMessage: { markdownRenderer: MarkdownRenderer },
+            assistantMessage: AssistantMessageSlot,
             cursor: GenerationCursor,
           }}
           attachments={attachments}

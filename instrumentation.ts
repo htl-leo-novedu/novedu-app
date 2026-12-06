@@ -12,6 +12,11 @@ import type { Instrumentation } from "next";
 //      auto-instrumentation can patch the HTTP and `pg` modules before anything
 //      opens a connection. No-op when no destination is configured. Also
 //      records a content-free `app_started` event.
+//   1a. Youth protection (docs/youth-protection.md): read and validate
+//      `youth-protection/rules.yaml` and the `YOUTH_PROTECTION_*` settings. A broken
+//      rules file or a partial configuration stops the boot here, never later on a
+//      student message. A configured service principal gets one token request in the
+//      background, so a rejected secret shows on the teachers' start page at once.
 //   2. Log the image storage root's state (`verifyImageRoot`, `lib/image-fs.ts`)
 //      — independent of the database, so it runs even when DATABASE_URL is
 //      unset below. A missing/misconfigured root only warns: the app keeps
@@ -56,6 +61,11 @@ export async function register(): Promise<void> {
   const { initTelemetry, emitEvent } = await import("@/lib/telemetry");
   await initTelemetry();
   emitEvent("app_started", { runtime: "nodejs" });
+
+  const { youthProtection } = await import("@/lib/youth-protection/screen");
+  const screener = youthProtection();
+  console.log(`instrumentation: youth protection ${screener.status()}`);
+  void screener.probe();
 
   try {
     const { verifyImageRoot } = await import("@/lib/image-fs");

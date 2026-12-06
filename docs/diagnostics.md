@@ -76,6 +76,9 @@ and names the local zone once, on its Range line.
 - Student impact counts the failed turns `RunErrorReportingRunner` records
   (`docs/chat.md`). They meet the LLM calls by time only, and a send that dies in the
   browser never reaches the server, so it is missing here.
+- Youth protection counts the checks that failed or were skipped, the `recordError`
+  rows of area `youth-protection` (`docs/youth-protection.md`); each let a student
+  message through unchecked. The page shows them only when there are any.
 - Outside the Azure telemetry mode (OTLP wins when both are set, usually locally),
   this process's own recent calls never reach App Insights; the page shows a banner.
 - Further facts the queries rely on (a 503 recorded as a success, bare-host targets,
@@ -120,7 +123,7 @@ hermetic `e2e/diagnostics.spec.ts` sees the not-configured card in CI but settle
 sections on a machine whose `.env` holds a connection string.
 
 `e2e/diagnostics.live.spec.ts` (`@live @live-telemetry`, `npm run
-test:e2e:telemetry`) proves the real endpoint accepts all five queries. It is local
+test:e2e:telemetry`) proves the real endpoint accepts all six queries. It is local
 only, needs `.env` and `az login`, and skips without the connection string
 (`docs/testing.md`).
 

@@ -6,6 +6,7 @@ import type {
   LlmData,
   SectionState,
   StudentImpact,
+  YouthProtectionFailures,
 } from "@/lib/diagnostics-shape";
 import { CopyReportButton } from "./copy-report-button";
 
@@ -13,7 +14,10 @@ import { CopyReportButton } from "./copy-report-button";
 // sections, so the button only becomes usable once the page has settled — and the
 // report it copies is assembled from exactly the data on screen.
 
-export type ReportMeta = Omit<DiagnosticsDto, "llm" | "errors" | "failedCalls" | "impact">;
+export type ReportMeta = Omit<
+  DiagnosticsDto,
+  "llm" | "errors" | "failedCalls" | "impact" | "youthProtection"
+>;
 
 export async function ReportSection({
   meta,
@@ -21,15 +25,21 @@ export async function ReportSection({
   errors,
   failedCalls,
   impact,
+  youthProtection,
 }: {
   meta: ReportMeta;
   llm: Promise<SectionState<LlmData>>;
   errors: Promise<SectionState<ErrorBreakdownData>>;
   failedCalls: Promise<SectionState<FailedCallsData>>;
   impact: Promise<SectionState<StudentImpact>>;
+  youthProtection: Promise<SectionState<YouthProtectionFailures>>;
 }) {
-  const [l, e, f, i] = await Promise.all([llm, errors, failedCalls, impact]);
-  return <CopyReportButton dto={{ ...meta, llm: l, errors: e, failedCalls: f, impact: i }} />;
+  const [l, e, f, i, y] = await Promise.all([llm, errors, failedCalls, impact, youthProtection]);
+  return (
+    <CopyReportButton
+      dto={{ ...meta, llm: l, errors: e, failedCalls: f, impact: i, youthProtection: y }}
+    />
+  );
 }
 
 export function ReportPending() {

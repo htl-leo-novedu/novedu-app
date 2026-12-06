@@ -26,6 +26,7 @@ import {
 import { newThread } from "@/lib/thread-token";
 import { setUsageContext } from "@/lib/usage-context-keys";
 import { recordQuizAnswer } from "@/lib/usage-store";
+import { blockMessageOf, screen } from "@/lib/youth-protection/screen";
 
 // The student-facing quiz server actions. The whole app sits behind the Entra
 // gate, so any caller is authenticated; the quiz CODE (a `novedu_codes` row with
@@ -53,14 +54,14 @@ import { recordQuizAnswer } from "@/lib/usage-store";
  */
 export type SubmitAnswerResult =
   | { ok: true; result: QuizVerdict; feedback: string; receipt?: Receipt }
-  | { ok: false; message: string };
+  | { ok: false; message: string; blocked?: true };
 
 /** `saved: false` = an automatic save found the setting off; the Finish page asks instead. */
 export type SaveQuizResultResult = { ok: true; saved: boolean } | { ok: false; message: string };
 
 export type StartDiscussionResult =
   | { ok: true; threadId: string; threadToken: string }
-  | { ok: false; message: string };
+  | { ok: false; message: string; blocked?: true };
 
 // The three messages that seed a discussion thread's MEMORY (question / answer /
 // verdict+feedback) so the agent recalls full context. Server-internal only —
@@ -110,6 +111,12 @@ export async function submitAnswer(
   const checked = validateAnswerImages(input.images, effectiveImageInput(ctx.quiz, ctx.question));
   if (!checked.ok) return checked;
   const images = checked.images;
+
+  // Youth protection (docs/youth-protection.md), with the question as the context the
+  // answer replies to. A blocked answer is not graded, counted or receipted: the
+  // student sees the block notice (`blocked`) and can answer again.
+  const blocked = await screenAnswer(answer, ctx.question.question, ctx.code);
+  if (blocked) return { ok: false, message: blocked, blocked: true };
 
   // The effective llm: the quiz YAML's, or the code's override.
   const requestContext = new RequestContext();
@@ -167,6 +174,15 @@ export async function submitAnswer(
     console.error("quiz-actions: grading failed", error);
     return { ok: false, message: "The answer could not be graded right now. Please try again." };
   }
+}
+
+/** The block text for a quiz answer, or null when it may pass (photos are not screened). */
+async function screenAnswer(
+  answer: string,
+  question: string,
+  code: string,
+): Promise<string | null> {
+  return blockMessageOf(await screen({ text: answer, previous: question, surface: "quiz", code }));
 }
 
 /**
@@ -227,6 +243,11 @@ export async function startDiscussion(
   const checked = validateAnswerImages(input.images, effectiveImageInput(ctx.quiz, ctx.question));
   if (!checked.ok) return checked;
   const images = checked.images;
+
+  // The answer is seeded into the discussion as the student's message, and this
+  // action can be called with any answer, so it is screened again here.
+  const blocked = await screenAnswer(answer, ctx.question.question, ctx.code);
+  if (blocked) return { ok: false, message: blocked, blocked: true };
 
   const resourceId = ctx.code;
   const { threadId, threadToken } = newThread(resourceId, ctx.userId);

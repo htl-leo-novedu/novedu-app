@@ -399,8 +399,8 @@ so it is unsuitable on both counts.
 
 RBAC mode, soft delete 90 days, no purge protection. The `novedu-dev` group is
 Key Vault Secrets Officer, the stage's app identity is Key Vault Secrets User.
-It holds the five secrets of *Configuration* below and the stage's Moodle key
-(*Moodle hand-in*). Secret values go in as *Access*, "What stays with a human"
+It holds the five secrets of *Configuration* below, the stage's Moodle key
+(*Moodle hand-in*) and its youth protection secret (*Youth protection*). Secret values go in as *Access*, "What stays with a human"
 says.
 
 ### Storage account `stnovedudev` / `stnoveduprod`
@@ -495,7 +495,8 @@ new secret version needs no change to the app.
 | `OPENROUTER-API-KEY` | `openrouter-api-key` | `OPENROUTER_API_KEY` | each stage its own key in the OpenRouter workspace `rs-htl-leonding`: dev `novedu-dev`, prod `novedu-prod` (*OpenRouter* below) |
 | `APPLICATIONINSIGHTS-CONNECTION-STRING` | `appinsights-connection-string` | `APPLICATIONINSIGHTS_CONNECTION_STRING` | the stage's own `appi-novedu-<stage>` |
 
-Each vault also holds its stage's own Moodle key (*Moodle hand-in*).
+Each vault also holds its stage's own Moodle key (*Moodle hand-in*) and youth
+protection secret (*Youth protection*).
 
 Apart from the SCCH key no secret is shared between the stages, so
 compromising dev's vault tells nobody anything about prod.
@@ -510,7 +511,8 @@ app reads. The stages configure none (*Deliberately not set*).
 ### Environment variables
 
 Plain values on the container app, beside the five secret references (the
-Moodle settings: *Moodle hand-in*):
+Moodle settings: *Moodle hand-in*; the youth protection settings: *Youth
+protection*):
 
 | Variable | Value |
 |---|---|
@@ -571,6 +573,42 @@ registration's values takes `az containerapp update --set-env-vars` (a new
 revision); the account links students made survive it, because they are keyed
 by the issuer, not the client id.
 
+### Youth protection
+
+The youth protection check (`docs/youth-protection.md`) calls the Decisions API of
+`oai-rstropek-sweden` (deployment `gpt-6-luna`, *OpenRouter* below). The stages run
+in another tenant than that resource (`022e4faf-c745-475a-be06-06b1e1c9e39d`, reached
+with the default `az` profile), so no managed identity reaches it: each stage has its
+**own service principal** there, the app registrations *Novedu Youth Protection
+(dev)* and *Novedu Youth Protection (prod)*.
+
+Their only role is the custom role *Novedu Decisions User* on `oai-rstropek-sweden`.
+It holds just the data action `Microsoft.CognitiveServices/accounts/OpenAI/decisions/write`
+and is assignable on that resource only. The built-in *Cognitive Services OpenAI
+User* does not include the Decisions API (a token works, the call answers `401`), and
+*OpenAI Contributor* could also change deployments. The Foundry local-dev service
+principal (`docs/ai-models.md`) holds the same role, so local development can run
+the check.
+
+The client secret (`novedu-<stage>`, expiring 2028-12-06) sits in the stage's vault as
+`YOUTH-PROTECTION-CLIENT-SECRET`, wired as the Key Vault reference
+`youth-protection-client-secret` → `YOUTH_PROTECTION_CLIENT_SECRET`, never a plain
+value on the container app; the vault secret's `expires` attribute carries the same
+date. A rotation pipes `az ad app credential reset --query password -o tsv` (default
+profile) straight into *Setting or rotating a secret* below. The plain settings:
+
+| Variable | Value |
+|---|---|
+| `YOUTH_PROTECTION_ENDPOINT` | `https://oai-rstropek-sweden.openai.azure.com/openai/v1` |
+| `YOUTH_PROTECTION_TENANT_ID` | `022e4faf-c745-475a-be06-06b1e1c9e39d` (both stages) |
+| `YOUTH_PROTECTION_CLIENT_ID` | dev `43e12f84-431f-492e-a073-5fcd2aafe75e`, prod `067ef72c-00cb-4ac6-b94b-1a4caf21195d` |
+| `YOUTH_PROTECTION_MODE` | `observe` for a stage's first week, then removed (the rules file says `block`) |
+
+A partial configuration stops the boot. Without any of them the stage runs without
+the check, and every teacher's start page says so. An expired or rejected secret, a
+wrong tenant or a wrong endpoint or deployment shows the same warning until the next
+successful check.
+
 ### Deliberately not set
 
 - **`AZURE_FOUNDRY_ENDPOINT` (and the `AZURE_FOUNDRY_*` service-principal
@@ -623,8 +661,9 @@ developer's git-ignored `.env`, so the local `@live-llm` OpenRouter legs
 
 `oai-rstropek-sweden` is **not** part of the Novedu environment: it sits in the
 *Microsoft Azure Sponsorship* subscription, reached through the developer's
-default `az` profile, not `~/.htl-azure-novedu`, and no Novedu identity holds a
-role on it. OpenRouter BYOK for Azure takes an API key only (no Entra
+default `az` profile, not `~/.htl-azure-novedu`. The only Novedu identities with a
+role on it are the stages' youth protection service principals (*Youth protection*
+above) and the Foundry local-dev service principal. OpenRouter BYOK for Azure takes an API key only (no Entra
 credential), so that resource keeps local (key) auth enabled. Rotating its key:
 put the resource's second key into the workspace's BYOK entry, verify a request
 still answers on Azure, then regenerate the first key.

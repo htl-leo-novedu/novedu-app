@@ -16,7 +16,7 @@ RUN npm install --no-save --no-audit --no-fund --legacy-peer-deps \
     && rm /tmp/novedu-package.json \
     && npm cache clean --force
 
-COPY fake-llm/server.mjs fake-llm/markers.mjs ./
+COPY fake-llm/server.mjs fake-llm/markers.mjs fake-llm/decisions.mjs ./
 
 USER node
 ENV FAKE_LLM_HOST=0.0.0.0 \

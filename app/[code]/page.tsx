@@ -1,10 +1,12 @@
 import { after } from "next/server";
 import { Notice } from "@/components/notice";
 import { Main } from "@/components/page-main";
-import { checkCode } from "@/lib/code-store";
+import { type CodeEntry, checkCode } from "@/lib/code-store";
 import { recordRecentCode, removeRecentCode } from "@/lib/recent-code-store";
 import { getSession } from "@/lib/session";
 import { newThread } from "@/lib/thread-token";
+import { blockTextsOrNone } from "@/lib/youth-protection/screen";
+import { BlockTextsProvider } from "../block-notice";
 import { CodeError } from "../code-error";
 import { RenderCoding } from "./render-coding";
 import { RenderQuiz } from "./render-quiz";
@@ -69,8 +71,24 @@ export default async function CodePage({ params }: { params: Promise<{ code: str
   // (app/tutor-chat.tsx).
   const { threadId, threadToken } = newThread(code, userId);
 
-  // Dispatch by module. The registry holds the non-rendering seams; rendering is
-  // a thin switch so no React/JSX lives in the server-only registry.
+  // The youth protection block texts, so a chat shows a block as the notice
+  // (app/block-notice.tsx); the quiz answer gets its own flag from submitAnswer.
+  return (
+    <BlockTextsProvider texts={[...blockTextsOrNone()]}>
+      {renderModule(entry, code, userId, threadId, threadToken)}
+    </BlockTextsProvider>
+  );
+}
+
+// Dispatch by module. The registry holds the non-rendering seams; rendering is a
+// thin switch so no React/JSX lives in the server-only registry.
+function renderModule(
+  entry: CodeEntry,
+  code: string,
+  userId: string,
+  threadId: string,
+  threadToken: string,
+) {
   switch (entry.module) {
     case "tutor":
       return (

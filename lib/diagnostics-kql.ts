@@ -33,7 +33,8 @@ export type DiagnosticsQueryName =
   | "llmErrorBreakdown"
   | "llmFailedSample"
   | "chatFailures"
-  | "chatTurns";
+  | "chatTurns"
+  | "youthProtectionFailures";
 
 export interface KqlWindow {
   from: Date;
@@ -150,6 +151,25 @@ export function buildChatTurnsQuery(w: KqlWindow): string {
   ].join("\n");
 }
 
+/**
+ * Q6 — youth protection checks that could not run (recordError rows of area
+ * `youth-protection`, docs/youth-protection.md) by failure kind and surface. Each one
+ * let a student message through unchecked; `skipped` counts the breaker's pauses.
+ * The boot probe's rows (surface `probe`) say only that the credential was rejected.
+ */
+export function buildYouthProtectionFailuresQuery(w: KqlWindow): string {
+  return [
+    "dependencies",
+    timeFilter(w),
+    '| where type == "Dependency" and target == "exception" and name == "exception"',
+    '| where tostring(customDimensions["novedu.area"]) == "youth-protection"',
+    '| extend failure = tostring(customDimensions["novedu.youth.failure"]),',
+    '    surface = tostring(customDimensions["novedu.youth.surface"])',
+    "| summarize failed = sum(itemCount), lastSeen = max(timestamp) by failure, surface",
+    "| order by failed desc",
+  ].join("\n");
+}
+
 export function buildDiagnosticsQueries(w: KqlWindow): Record<DiagnosticsQueryName, string> {
   return {
     llmCalls: buildLlmCallsQuery(w),
@@ -157,5 +177,6 @@ export function buildDiagnosticsQueries(w: KqlWindow): Record<DiagnosticsQueryNa
     llmFailedSample: buildLlmFailedSampleQuery(w),
     chatFailures: buildChatFailuresQuery(w),
     chatTurns: buildChatTurnsQuery(w),
+    youthProtectionFailures: buildYouthProtectionFailuresQuery(w),
   };
 }
