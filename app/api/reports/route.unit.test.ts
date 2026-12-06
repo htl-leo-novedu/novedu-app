@@ -9,7 +9,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ listReports: vi.fn() }));
 
-vi.mock("@/lib/db", () => ({ getDb: () => ({}) }));
 vi.mock("@/lib/report-store", () => ({ listReports: mocks.listReports }));
 
 vi.mock("@/auth", () => ({ auth: { api: { getSession: vi.fn() } } }));

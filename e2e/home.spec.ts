@@ -120,10 +120,9 @@ test.describe("as the teacher principal", () => {
 test.describe("as a brand-new student", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test("the empty state: level 1, no streak, an empty calendar, no strip", async ({
-    page,
-    context,
-  }) => {
+  // The sections' empty-state texts are pinned in app/_home/sections.unit.test.tsx;
+  // this test proves a new account's real data reaches them as "empty".
+  test("the empty state: level 1, an empty calendar, no strip", async ({ page, context }) => {
     // Surname first, like the school's directory: the greeting uses the given name.
     const principal = await signInFreshStudent(context, "Newcomer Nova", "Nova");
     try {
@@ -136,10 +135,7 @@ test.describe("as a brand-new student", () => {
         "aria-valuetext",
         "0 XP, level 1, 100 XP to level 2",
       );
-      await expect(progress).toContainText("0weeks in a row");
-      await expect(progress.getByText("Be active this week to start a streak.")).toBeVisible();
 
-      await expect(page.getByText("Your first active day will show up here.")).toBeVisible();
       await expect(
         page.locator('[data-level="1"], [data-level="2"], [data-level="3"]'),
       ).toHaveCount(0);
@@ -149,15 +145,10 @@ test.describe("as a brand-new student", () => {
 
       await expect(page.getByText(/new badges? since your last visit/)).toHaveCount(0);
       await expect(page.getByText("Badges you're close to will show up here.")).toBeVisible();
-      await expect(page.getByText(/^Save a result on a quiz's summary page/)).toBeVisible();
-      await expect(page.getByText("Activities you open show up here")).toBeVisible();
       await expect(page.getByText("0 earned")).toBeVisible();
-      // Coding is listed like every family; the Secret column only says more exist.
+      // Coding is listed like every family.
       await expect(page.locator('[data-family="coding"]')).toContainText("Connected");
       await expect(page.locator('[data-family="quiz"]')).toContainText("First Result");
-      await expect(page.locator('[data-family="secret"]')).toHaveText(
-        "SecretSecret badges show up here once you earn them.",
-      );
       expect(errors).toEqual([]);
     } finally {
       await deletePrincipal(principal.id);

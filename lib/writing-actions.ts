@@ -2,6 +2,7 @@
 
 import { after } from "next/server";
 import { verifyStudentActivity } from "@/lib/activity-gate";
+import { reportStoreFailure } from "@/lib/store-failure";
 import { recordWritingSave } from "@/lib/usage-store";
 import { loadWriting } from "@/lib/writing-fetch";
 import { saveSubmission } from "@/lib/writing-store";
@@ -54,7 +55,7 @@ export async function saveWriting(input: SaveWritingInput): Promise<SaveWritingR
     after(() => recordWritingSave({ code: entry.code, userId }));
     return { ok: true };
   } catch (error) {
-    console.error("writing-actions: saving a submission failed", error);
+    reportStoreFailure("writing-actions", "saving a submission", error);
     return { ok: false, message: "Your text could not be saved right now. Please try again." };
   }
 }

@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { mintSessionToken } from "./api-auth.utils";
 
-// GET /api/me — the CLI/API bearer channel end-to-end: proxy-matcher exclusion
-// (401, not a sign-in redirect), the `lib/api-auth.ts` gate and the teacher
-// flag, over real HTTP against the dev server.
+// GET /api/me — the CLI/API bearer channel end-to-end: the `lib/api-auth.ts`
+// gate and the teacher flag, over real HTTP against the dev server. The bare
+// request's 401 (the proxy-matcher exclusion) is a row in api-gate.spec.ts.
 //
 // The credential is a REAL better-auth session token: `mintSessionToken` writes
 // the principal into `novedu_user` and a session row into `novedu_session` (the
@@ -40,14 +40,6 @@ test("non-teacher session token → identity with isTeacher: false", async ({ re
     userId: "e2e-api-user",
     isTeacher: false,
   });
-});
-
-test("no token → 401 with WWW-Authenticate, not a sign-in redirect", async ({ request }) => {
-  const response = await request.get("/api/me", { maxRedirects: 0 });
-  expect(response.status()).toBe(401);
-  expect(response.headers()["www-authenticate"]).toBe("Bearer");
-  // { message } is the ONE failure key on the bearer channel (docs/api.md).
-  expect(await response.json()).toEqual({ message: "Unauthorized" });
 });
 
 test("garbage token → 401", async ({ request }) => {

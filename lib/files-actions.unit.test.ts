@@ -25,7 +25,6 @@ const mocks = vi.hoisted(() => ({
   }),
 }));
 
-vi.mock("@/lib/db", () => ({ getDb: () => ({}) }));
 vi.mock("@/lib/student-mode", () => ({ requireTeacherUserId: mocks.requireTeacherUserId }));
 vi.mock("@/lib/app-origin", () => ({ resolveAppOrigin: mocks.resolveAppOrigin }));
 vi.mock("@/lib/tutors", () => ({

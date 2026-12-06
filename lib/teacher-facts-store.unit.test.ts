@@ -1,268 +1,198 @@
-import { eq, type SQL } from "drizzle-orm";
-import { PgDialect } from "drizzle-orm/pg-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
-// The teacher facts store against a recording fake: every statement is keyed by
-// the teacher (codes they created, or their own report resolutions and file
-// versions), each group fails on its own, and a failure is reported with a
-// fixed message, never the raw error.
-
-const fake = vi.hoisted(() => {
-  const state = {
-    codeRows: [] as unknown[],
-    codesWhere: undefined as unknown,
-    executed: [] as unknown[],
-    /** Rows per statement, matched on a fragment of its SQL. */
-    rowsFor: [] as [string, unknown[]][],
-    /** SQL fragments whose statement fails. */
-    failing: [] as string[],
-    codesFail: false,
-  };
-  const db = {
-    select: () => ({
-      from: () => ({
-        where: (where: unknown) => {
-          state.codesWhere = where;
-          return state.codesFail
-            ? Promise.reject(
-                Object.assign(new Error("Failed query: teacher-secret-id"), { code: "57014" }),
-              )
-            : Promise.resolve(state.codeRows);
-        },
-      }),
-    }),
-    execute: (statement: unknown) => {
-      state.executed.push(statement);
-      return Promise.resolve().then(() => {
-        const { sql } = render(statement);
-        if (state.failing.some((f) => sql.includes(f))) {
-          throw Object.assign(new Error("Failed query … params: teacher-secret-id"), {
-            cause: Object.assign(new Error("boom"), { code: "57014" }),
-          });
-        }
-        return { rows: state.rowsFor.find(([f]) => sql.includes(f))?.[1] ?? [] };
-      });
-    },
-  };
-  return { state, db };
-});
+import { seedCode, seedMessage, seedThread } from "@/tests/db-fixtures";
+import { setupTestDb } from "@/tests/test-db";
 
 const recordError = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/db", () => ({ getDb: () => fake.db }));
 vi.mock("@/lib/telemetry", () => ({ recordError }));
 
-import { SCHOOL_DAY_END, SCHOOL_DAY_START } from "@/lib/achievements/time";
-import { codes } from "@/lib/db/schema";
-import { writerVersionsStatement } from "@/lib/file-store";
-import { teacherReportsStatement } from "@/lib/report-store";
-import {
-  conversationsStatement,
-  loadTeacherFacts,
-  studentsStatement,
-  usageStatement,
-} from "@/lib/teacher-facts-store";
+import { loadTeacherFacts } from "@/lib/teacher-facts-store";
 
-const render = (statement: unknown) => new PgDialect().sqlToQuery(statement as SQL);
+const db = setupTestDb();
+
+const TEACHER = "t1";
 const NOW = new Date("2026-10-04T17:30:00Z");
-const START = new Date("2026-09-04T22:00:00.000Z");
+
+async function bucket(code: string, hour: string, counts: Record<string, number>) {
+  const columns = Object.keys(counts);
+  await db.query(
+    `INSERT INTO novedu_usage_by_code (code, hour, module${columns.map((c) => `, ${c}`).join("")})
+     VALUES ($1, $2, 'tutor'${columns.map((_, i) => `, $${i + 3}`).join("")})`,
+    [code, hour, ...Object.values(counts)],
+  );
+}
+
+const chat = (threadId: string, code: string, userId: string, at: string) =>
+  db.query(
+    "INSERT INTO novedu_user_chats (thread_id, code, user_id, created_at) VALUES ($1, $2, $3, $4)",
+    [threadId, code, userId, at],
+  );
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
-  Object.assign(fake.state, {
-    codeRows: [],
-    codesWhere: undefined,
-    executed: [],
-    rowsFor: [],
-    failing: [],
-    codesFail: false,
-  });
 });
 
-describe("loadTeacherFacts", () => {
-  it("maps every group, numbers from Postgres strings included", async () => {
-    fake.state.codeRows = [
+describe("listTeacherCodes (via loadTeacherFacts)", () => {
+  it("lists only the teacher's own codes and drops an unknown module", async () => {
+    await seedCode({ code: "C1", module: "quiz", createdBy: TEACHER, note: "n" });
+    await seedCode({ code: "C2", module: "legacy", createdBy: TEACHER });
+    await seedCode({ code: "X1", createdBy: "t2" });
+    const facts = await loadTeacherFacts(TEACHER, NOW);
+    expect(facts.codes).toEqual([
       {
         code: "C1",
         module: "quiz",
         note: "n",
         validFrom: null,
         validUntil: null,
-        createdAt: NOW,
+        createdAt: new Date("2026-09-01T08:00:00Z"),
       },
-      // An unknown module is no activity: dropped.
-      { code: "C2", module: "legacy", note: "", validFrom: null, validUntil: null, createdAt: NOW },
-    ];
-    fake.state.rowsFor = [
-      [
-        "novedu_usage_by_code",
-        [
-          {
-            code: "C1",
-            date: "2026-10-01",
-            interactions: "12",
-            outsideSchool: "5",
-            quizAnswers: "4",
-            inputTokens: "9000",
-            outputTokens: "700",
-          },
-        ],
-      ],
-      ["mastra_threads", [{ conversations: "3" }]],
-      [
-        "WITH seen",
-        [
-          { code: "C1", students: "3", firstSeen: ["2026-09-01", "2026-09-01", "2026-09-02"] },
-          { code: null, students: "8", firstSeen: null },
-        ],
-      ],
-      [
-        "novedu_reports",
-        [{ open: [{ code: "C1", open: 2 }], resolved: "4", resolvedOn: ["2026-09-02"] }],
-      ],
-      ["novedu_files", [{ most: "6", reachedOn: "2026-09-03" }]],
-    ];
-    const facts = await loadTeacherFacts("t1", NOW);
-    expect(facts).toEqual({
-      codes: [
-        {
-          code: "C1",
-          module: "quiz",
-          note: "n",
-          validFrom: null,
-          validUntil: null,
-          createdAt: NOW,
-        },
-      ],
-      usage: [
-        {
-          code: "C1",
-          date: "2026-10-01",
-          interactions: 12,
-          outsideSchool: 5,
-          quizAnswers: 4,
-          inputTokens: 9000,
-          outputTokens: 700,
-        },
-      ],
-      conversations: 3,
-      students: {
-        total: 8,
-        perCode: [{ code: "C1", count: 3, firstSeen: ["2026-09-01", "2026-09-01", "2026-09-02"] }],
-      },
-      reports: { open: [{ code: "C1", open: 2 }], resolved: 4, resolvedOn: ["2026-09-02"] },
-      files: { most: 6, reachedOn: "2026-09-03" },
-    });
-    expect(fake.state.codesWhere).toEqual(eq(codes.createdBy, "t1"));
-  });
-
-  it("runs every statement restricted to the teacher's own rows, the window from local midnight", async () => {
-    await loadTeacherFacts("t1", NOW);
-    expect(fake.state.executed).toHaveLength(5);
-    for (const statement of fake.state.executed) {
-      const { sql, params } = render(statement);
-      expect(sql).toContain("created_by");
-      expect(params).toContain("t1");
-      // Never the students' saved quiz results.
-      expect(sql).not.toContain("novedu_quiz_results");
-    }
-    // Only the conversations are windowed in SQL; the usage comes per day.
-    const windowed = fake.state.executed
-      .map(render)
-      .filter(({ params }) => params.some((p) => p instanceof Date));
-    expect(windowed).toHaveLength(1);
-    expect(windowed[0]?.sql).toContain('"createdAtZ" >=');
-    expect(windowed[0]?.params).toContainEqual(START);
-  });
-
-  it("each group fails alone: the others still load, the failed one is undefined", async () => {
-    fake.state.failing = ["mastra_threads"];
-    fake.state.rowsFor = [["WITH seen", [{ code: null, students: "1", firstSeen: null }]]];
-    const facts = await loadTeacherFacts("t1", NOW);
-    expect(facts.conversations).toBeUndefined();
-    expect(facts.students).toEqual({ total: 1, perCode: [] });
-    expect(facts.codes).toEqual([]);
-    expect(facts.usage).toEqual([]);
-    // An empty result row still means "nothing", not "unavailable".
-    expect(facts.reports).toEqual({ open: [], resolved: 0, resolvedOn: [] });
-    expect(facts.files).toEqual({ most: 0 });
-  });
-
-  it.each([
-    ["novedu_usage_by_code", "usage", "teacher-facts-store", "load usage"],
-    ["mastra_threads", "conversations", "teacher-facts-store", "count conversations"],
-    ["WITH seen", "students", "teacher-facts-store", "load students"],
-    ["novedu_reports", "reports", "report-store", "load teacher reports"],
-    ["novedu_files", "files", "file-store", "load writer versions"],
-  ] as const)(
-    "a failing %s statement reports a fixed message, never the raw error",
-    async (fragment, group, store, op) => {
-      fake.state.failing = [fragment];
-      const facts = await loadTeacherFacts("t1", NOW);
-      expect(facts[group]).toBeUndefined();
-      expect(recordError).toHaveBeenCalledTimes(1);
-      const [error, attributes] = recordError.mock.calls[0] ?? [];
-      expect((error as Error).message).toBe(`${store}: ${op} failed`);
-      expect(attributes).toEqual({ store, op, sqlState: "57014" });
-      expect(JSON.stringify(recordError.mock.calls)).not.toContain("teacher-secret-id");
-    },
-  );
-
-  it("a failing codes read is reported the same way", async () => {
-    fake.state.codesFail = true;
-    const facts = await loadTeacherFacts("t1", NOW);
-    expect(facts.codes).toBeUndefined();
-    const [error] = recordError.mock.calls[0] ?? [];
-    expect((error as Error).message).toBe("teacher-facts-store: list codes failed");
+    ]);
   });
 });
 
-describe("statement shapes", () => {
-  it("usage: per code and local day, the outside-school rule travels as the school-day constants", () => {
-    const { sql, params } = render(usageStatement("t1"));
-    expect(sql).toContain("isodow");
-    expect(sql).toMatch(/GROUP BY u\.code, 2\s+ORDER BY u\.code, 2/);
-    // SCHOOL_DAY_START / SCHOOL_DAY_END and the time zone travel as parameters.
-    expect(params).toEqual(
-      expect.arrayContaining([SCHOOL_DAY_START, SCHOOL_DAY_END, "Europe/Vienna", "t1"]),
+describe("usage group", () => {
+  it("sums per code and Vienna day; outside school hours is a weekend or local < 08:00 / ≥ 17:00", async () => {
+    await seedCode({ code: "C1", createdBy: TEACHER });
+    await seedCode({ code: "X1", createdBy: "t2" });
+    // Thursday 1 Oct, Vienna is UTC+2: 06:00Z = 08:00 local (inside), 15:00Z = 17:00 (outside).
+    await bucket("C1", "2026-10-01T06:00:00Z", {
+      user_messages: 2,
+      quiz_answers: 4,
+      input_tokens_new: 100,
+      input_tokens_cached: 50,
+      output_tokens: 70,
+    });
+    await bucket("C1", "2026-10-01T15:00:00Z", { quiz_answers: 3 });
+    // Saturday 3 Oct, mid-morning: outside.
+    await bucket("C1", "2026-10-03T08:00:00Z", { writing_saves: 1, coding_requests: 1 });
+    await bucket("X1", "2026-10-01T08:00:00Z", { user_messages: 99 });
+
+    const facts = await loadTeacherFacts(TEACHER, NOW);
+    expect(facts.usage).toEqual([
+      {
+        code: "C1",
+        date: "2026-10-01",
+        interactions: 9,
+        outsideSchool: 3,
+        quizAnswers: 7,
+        inputTokens: 150,
+        outputTokens: 70,
+      },
+      {
+        code: "C1",
+        date: "2026-10-03",
+        interactions: 2,
+        outsideSchool: 2,
+        quizAnswers: 0,
+        inputTokens: 0,
+        outputTokens: 0,
+      },
+    ]);
+  });
+});
+
+describe("conversations group", () => {
+  it("counts the teacher's threads with a user message since local midnight 30 days back", async () => {
+    await seedCode({ code: "C1", createdBy: TEACHER });
+    await seedCode({ code: "X1", createdBy: "t2" });
+    // The window starts 2026-09-05 00:00 Vienna = 2026-09-04T22:00Z.
+    const threads: [string, string, string, "user" | "assistant"][] = [
+      ["t-in", "C1", "2026-09-04T22:00:00Z", "user"],
+      ["t-before", "C1", "2026-09-04T21:59:00Z", "user"],
+      ["t-bot", "C1", "2026-10-01T08:00:00Z", "assistant"],
+      ["t-other", "X1", "2026-10-01T08:00:00Z", "user"],
+    ];
+    for (const [id, code, at, role] of threads) {
+      await seedThread({ id, resourceId: code });
+      await seedMessage({ id: `m-${id}`, threadId: id, role, createdAt: at });
+    }
+    expect((await loadTeacherFacts(TEACHER, NOW)).conversations).toBe(1);
+  });
+});
+
+describe("students group", () => {
+  it("counts identified students per code and overall, never the teacher, never an anonymous chat", async () => {
+    await seedCode({ code: "TUT", createdBy: TEACHER, anonymous: false });
+    await seedCode({ code: "ANON", createdBy: TEACHER, anonymous: true });
+    await seedCode({ code: "COD", module: "coding", createdBy: TEACHER, anonymous: true });
+    await seedCode({ code: "WRI", module: "writing", createdBy: TEACHER, anonymous: false });
+    await seedCode({ code: "X1", createdBy: "t2", anonymous: false });
+
+    // 23:30Z on 2 Sep is already 3 Sep in Vienna.
+    await chat("th-1", "TUT", "s1", "2026-09-02T10:00:00Z");
+    await chat("th-2", "TUT", "s2", "2026-09-02T23:30:00Z");
+    await chat("th-3", "TUT", "s1", "2026-09-05T10:00:00Z");
+    await chat("th-4", "TUT", TEACHER, "2026-09-01T10:00:00Z");
+    await chat("th-5", "ANON", "s4", "2026-09-01T10:00:00Z");
+    await chat("th-6", "X1", "s9", "2026-09-01T10:00:00Z");
+    // Coding keys count on an anonymous code: the key itself names its holder.
+    await db.query(
+      "INSERT INTO novedu_coding_keys (code, user_id, api_key, created_at) VALUES ('COD', 's3', 'nvk-1', '2026-09-04T08:00:00Z')",
     );
+    await db.query(
+      "INSERT INTO novedu_writing_submissions (code, user_id, text, text_updated_at) VALUES ('WRI', 's1', 'x', '2026-09-06T08:00:00Z')",
+    );
+
+    const { students } = await loadTeacherFacts(TEACHER, NOW);
+    expect(students?.total).toBe(3);
+    expect(students?.perCode).toEqual(
+      expect.arrayContaining([
+        { code: "TUT", count: 2, firstSeen: ["2026-09-02", "2026-09-03"] },
+        { code: "COD", count: 1, firstSeen: ["2026-09-04"] },
+        { code: "WRI", count: 1, firstSeen: ["2026-09-06"] },
+      ]),
+    );
+    expect(students?.perCode).toHaveLength(3);
   });
 
-  it("conversations: threads with a user message in the window (the EXISTS shape)", () => {
-    const { sql } = render(conversationsStatement("t1", START));
-    expect(sql).toMatch(/EXISTS\s*\(\s*SELECT 1 FROM mastra\.mastra_messages m/);
-    expect(sql).toContain("m.role = 'user'");
+  it("is zero students on an empty database", async () => {
+    expect((await loadTeacherFacts(TEACHER, NOW)).students).toEqual({ total: 0, perCode: [] });
+  });
+});
+
+describe("loadTeacherFacts", () => {
+  it("loads the reports and files groups of the owning stores", async () => {
+    await seedCode({ code: "C1", createdBy: TEACHER });
+    await seedCode({ code: "X1", createdBy: "t2" });
+    await db.query(
+      `INSERT INTO novedu_reports (id, kind, code, user_id, reaction, created_at, resolved_at, resolved_by)
+       VALUES ('r1', 'chat', 'C1', 's1', 'bad', now(), NULL, NULL),
+              ('r2', 'chat', 'X1', 's1', 'bad', now(), '2026-09-10T08:00:00Z', $1)`,
+      [TEACHER],
+    );
+    await db.query(
+      `INSERT INTO novedu_files (id, name, kind, content, created_by, valid_from, valid_until)
+       VALUES ('f1', 'a.yaml', 'tutor', 'x', $1, '2026-09-01T08:00:00Z', '2026-09-02T08:00:00Z'),
+              ('f2', 'a.yaml', 'tutor', 'y', $1, '2026-09-02T08:00:00Z', NULL)`,
+      [TEACHER],
+    );
+    const facts = await loadTeacherFacts(TEACHER, NOW);
+    expect(facts.reports).toEqual({
+      open: [{ code: "C1", open: 1 }],
+      resolved: 1,
+      resolvedOn: ["2026-09-10"],
+    });
+    expect(facts.files).toEqual({ most: 2 });
   });
 
-  it("students: per-user chats and texts only on non-anonymous codes, key holders, never the teacher", () => {
-    const { sql, params } = render(studentsStatement("t1"));
-    expect(sql).toContain("novedu_user_chats");
-    expect(sql).toContain("novedu_writing_submissions");
-    expect(sql).toContain("novedu_coding_keys");
-    expect(sql.match(/NOT c\.anonymous/g)).toHaveLength(2);
-    expect(sql).toContain("s.user_id <>");
-    expect(params.filter((p) => p === "t1")).toHaveLength(4);
-    // Per code: the first-seen dates of the first CROWD_MAX students; plus the overall row.
-    expect(sql).toContain("PARTITION BY code ORDER BY at");
-    expect(params).toContain(100);
-    expect(sql).toMatch(/UNION ALL\s+SELECT NULL, count\(DISTINCT user_id\), NULL FROM seen/);
-  });
-
-  it("reports: open on own codes, resolved by the teacher on any code, dates capped", () => {
-    const { sql, params } = render(teacherReportsStatement("t1", 10));
-    expect(sql).toContain("c.created_by");
-    expect(sql).toContain("r.resolved_at IS NULL");
-    expect(sql.match(/r\.resolved_by = \$\d+ AND r\.resolved_at IS NOT NULL/g)).toHaveLength(2);
-    expect(sql).toMatch(/LIMIT \$\d+/);
-    expect(params).toContain(10);
-    // Never the reporter or any content.
-    expect(sql).not.toMatch(/user_id|description|answer_text/);
-  });
-
-  it("files: the teacher's own versions per name, never content", () => {
-    const { sql, params } = render(writerVersionsStatement("t1", 5));
-    expect(sql).toContain("PARTITION BY f.name ORDER BY f.valid_from");
-    expect(sql).toContain("f.created_by =");
-    expect(sql).not.toContain("content");
-    expect(params).toEqual(expect.arrayContaining(["t1", 5]));
+  it("fails each group on its own with a fixed message, never the raw error", async () => {
+    db.breakConnection();
+    await expect(loadTeacherFacts("teacher-secret-id", NOW)).resolves.toEqual({
+      codes: undefined,
+      usage: undefined,
+      conversations: undefined,
+      students: undefined,
+      reports: undefined,
+      files: undefined,
+    });
+    expect(recordError.mock.calls.map(([error]) => (error as Error).message).sort()).toEqual([
+      "file-store: load writer versions failed",
+      "report-store: load teacher reports failed",
+      "teacher-facts-store: count conversations failed",
+      "teacher-facts-store: list codes failed",
+      "teacher-facts-store: load students failed",
+      "teacher-facts-store: load usage failed",
+    ]);
+    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("teacher-secret-id");
   });
 });

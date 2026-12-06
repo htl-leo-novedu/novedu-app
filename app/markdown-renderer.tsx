@@ -25,7 +25,7 @@ import { CodeBlock } from "./code-block";
 // the `content-none` modifiers drop the plugin's backticks around inline code —
 // `!important`, because CopilotKit's chat wraps every message in its own
 // `cpk:prose`, whose backtick rule sits in the same `utilities` layer with the
-// same specificity and loads later (tests/component/markdown-renderer.browser.test.tsx);
+// same specificity and loads later (app/markdown-renderer.browser.test.tsx);
 // fenced code opts out entirely via `not-prose` (CodeBlock owns its chrome).
 export function MarkdownRenderer({ content, className }: { content: string; className?: string }) {
   return (

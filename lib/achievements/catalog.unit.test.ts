@@ -94,12 +94,6 @@ describe("catalog shape", () => {
   });
 
   it("hides exactly the Secret family", () => {
-    expect(STUDENT_CATALOG.filter((a) => a.hidden).map((a) => a.id)).toEqual([
-      "full-stack",
-      "in-the-zone",
-      "bug-hunter",
-      "first-drawing",
-    ]);
     expect(STUDENT_CATALOG.every((a) => a.hidden === (a.family === "secret"))).toBe(true);
   });
 

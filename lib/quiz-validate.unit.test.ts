@@ -38,15 +38,13 @@ questions:
 describe("loadAndCheckQuiz — positive", () => {
   it("accepts a valid quiz and reports its metadata", async () => {
     const result = await loadAndCheckQuiz(URL_, fetcherFor(VALID));
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.quizId).toBe("capitals");
-      expect(result.model).toBe("some-model");
-      expect(result.provider).toBe("SCCH"); // llm.provider defaults to SCCH
-      expect(result.questionCount).toBe(2);
-      expect(result.anonymous).toBe(false);
-      expect(result.title).toBe("Capitals Quiz");
-    }
+    assert(result.ok);
+    expect(result.quizId).toBe("capitals");
+    expect(result.model).toBe("some-model");
+    expect(result.provider).toBe("SCCH"); // llm.provider defaults to SCCH
+    expect(result.questionCount).toBe(2);
+    expect(result.anonymous).toBe(false);
+    expect(result.title).toBe("Capitals Quiz");
   });
 
   it("accepts and reports an explicit llm.provider", async () => {
@@ -61,8 +59,7 @@ questions:
     evaluation: "grade"
 `;
     const result = await loadAndCheckQuiz(URL_, fetcherFor(foundry));
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.provider).toBe("Azure Foundry");
+    expect(result).toMatchObject({ ok: true, provider: "Azure Foundry" });
   });
 
   it("accepts the two-level imageInput flags (llm-level default + per-question override)", async () => {
@@ -92,31 +89,26 @@ questions:
     evaluation: "grade"
 `;
     const result = await loadAndCheckQuiz(URL_, fetcherFor(minimal));
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.anonymous).toBe(true);
-      expect(result.title).toBeNull();
-    }
+    assert(result.ok);
+    expect(result.anonymous).toBe(true);
+    expect(result.title).toBeNull();
   });
 });
 
 describe("loadAndCheckQuiz — negative", () => {
   it("rejects a fetch failure as FETCH_FAILED (no throw)", async () => {
     const result = await loadAndCheckQuiz(URL_, fetcherFor("", false));
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("FETCH_FAILED");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "FETCH_FAILED" }] });
   });
 
   it("rejects invalid YAML as YAML_PARSE_ERROR", async () => {
     const result = await loadAndCheckQuiz(URL_, fetcherFor("id: q\n  bad: : :"));
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("YAML_PARSE_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "YAML_PARSE_ERROR" }] });
   });
 
   it("rejects a disallowed URL scheme as INVALID_URL", async () => {
     const result = await loadAndCheckQuiz("file:///etc/passwd", fetcherFor(VALID));
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("INVALID_URL");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "INVALID_URL" }] });
   });
 });
 
@@ -131,8 +123,7 @@ questions:
     question: "Q?"
     evaluation: "grade"
 `);
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("QUIZ_SCHEMA_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "QUIZ_SCHEMA_ERROR" }] });
   });
 
   it("rejects a quiz with no questions and no includes (QUIZ_NO_QUESTIONS)", () => {
@@ -144,8 +135,7 @@ llm:
   model: m
 questions: []
 `);
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("QUIZ_NO_QUESTIONS");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "QUIZ_NO_QUESTIONS" }] });
   });
 
   it("rejects a non-positive or non-integer question_count", () => {
@@ -160,8 +150,8 @@ questions:
     question: "Q?"
     evaluation: "grade"
 `);
-      expect(result.ok, `question_count: ${bad}`).toBe(false);
-      if (!result.ok) expect(result.errors[0]?.code).toBe("QUIZ_SCHEMA_ERROR");
+      assert(!result.ok, `question_count: ${bad}`);
+      expect(result.errors[0]?.code).toBe("QUIZ_SCHEMA_ERROR");
     }
   });
 
@@ -193,8 +183,8 @@ questions:
     question: "Q?"
     evaluation: "grade"
 `);
-      expect(result.ok, alias).toBe(false);
-      if (!result.ok) expect(result.errors[0]?.code).toBe("QUIZ_SCHEMA_ERROR");
+      assert(!result.ok, alias);
+      expect(result.errors[0]?.code).toBe("QUIZ_SCHEMA_ERROR");
     }
   });
 
@@ -208,11 +198,9 @@ questions:
     question: "Q?"
     evaluation: "grade"
 `);
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.errors[0]?.code).toBe("QUIZ_QUESTION_ID_RESERVED_SLASH");
-      expect(result.errors[0]?.questionId).toBe("intro/q1");
-    }
+    assert(!result.ok);
+    expect(result.errors[0]?.code).toBe("QUIZ_QUESTION_ID_RESERVED_SLASH");
+    expect(result.errors[0]?.questionId).toBe("intro/q1");
   });
 
   it("rejects a duplicate quiz_files alias (DUPLICATE_QUIZ_INCLUDE_ALIAS)", () => {
@@ -230,11 +218,9 @@ questions:
     question: "Q?"
     evaluation: "grade"
 `);
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.errors[0]?.code).toBe("DUPLICATE_QUIZ_INCLUDE_ALIAS");
-      expect(result.errors[0]?.fileAlias).toBe("intro");
-    }
+    assert(!result.ok);
+    expect(result.errors[0]?.code).toBe("DUPLICATE_QUIZ_INCLUDE_ALIAS");
+    expect(result.errors[0]?.fileAlias).toBe("intro");
   });
 
   it("rejects an unsupported llm.provider", () => {
@@ -248,8 +234,7 @@ questions:
     question: "Q?"
     evaluation: "grade"
 `);
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("QUIZ_SCHEMA_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "QUIZ_SCHEMA_ERROR" }] });
   });
 
   it("rejects a question missing its evaluation", () => {
@@ -261,8 +246,7 @@ questions:
   - id: a
     question: "Q?"
 `);
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("QUIZ_SCHEMA_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "QUIZ_SCHEMA_ERROR" }] });
   });
 
   it("rejects a non-boolean imageInput", () => {
@@ -276,8 +260,7 @@ questions:
     question: "Q?"
     evaluation: "grade"
 `);
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("QUIZ_SCHEMA_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "QUIZ_SCHEMA_ERROR" }] });
   });
 
   it("rejects an unrecognized (misspelled) key", () => {
@@ -291,11 +274,9 @@ questions:
     question: "Q?"
     evaluation: "grade"
 `);
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.errors[0]?.code).toBe("QUIZ_SCHEMA_ERROR");
-      expect(result.errors[0]?.zodIssues).toBeTruthy();
-    }
+    assert(!result.ok);
+    expect(result.errors[0]?.code).toBe("QUIZ_SCHEMA_ERROR");
+    expect(result.errors[0]?.zodIssues).toBeTruthy();
   });
 });
 
@@ -316,11 +297,9 @@ questions:
 `),
       URL_,
     );
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.errors[0]?.code).toBe("DUPLICATE_QUIZ_QUESTION_ID");
-      expect(result.errors[0]?.questionId).toBe("dup");
-    }
+    assert(!result.ok);
+    expect(result.errors[0]?.code).toBe("DUPLICATE_QUIZ_QUESTION_ID");
+    expect(result.errors[0]?.questionId).toBe("dup");
   });
 });
 
@@ -432,8 +411,7 @@ questions:
     evaluation: "grade"
 `;
     const result = await loadAndCheckQuiz(URL_, fetcherMap({ [URL_]: quiz, [LIB_URL]: LIB_YAML }));
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("DUPLICATE_QUIZ_QUESTION_ID");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "DUPLICATE_QUIZ_QUESTION_ID" }] });
   });
 });
 
@@ -472,10 +450,8 @@ describe("loadAndCheckQuiz — text files", () => {
       URL_,
       fetcherMap({ [URL_]: quiz, [TEXT_URL]: COURSE_BODY }),
     );
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.errors.map((e) => e.code)).toContain("TEXT_FILE_RANGE_OUT_OF_BOUNDS");
-    }
+    assert(!result.ok);
+    expect(result.errors.map((e) => e.code)).toContain("TEXT_FILE_RANGE_OUT_OF_BOUNDS");
   });
 });
 
@@ -516,8 +492,8 @@ describe("loadAndCheckQuiz — quiz_files includes", () => {
       BASE,
       fetcherMap({ [BASE]: quiz, [INTRO_URL]: INTRO_QUIZ }),
     );
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.questionCount).toBe(3); // 1 own + 2 imported
+    assert(result.ok);
+    expect(result.questionCount).toBe(3); // 1 own + 2 imported
   });
 
   it("accepts a compound quiz with ZERO own questions (includes supply the pool)", async () => {
@@ -526,19 +502,16 @@ describe("loadAndCheckQuiz — quiz_files includes", () => {
       BASE,
       fetcherMap({ [BASE]: quiz, [INTRO_URL]: INTRO_QUIZ }),
     );
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.questionCount).toBe(2);
+    expect(result).toMatchObject({ ok: true, questionCount: 2 });
   });
 
   it("QUIZ_INCLUDE_UNREADABLE for an unfetchable include (alias + URL carried)", async () => {
     const quiz = compound("  - id: intro\n    url: ./missing.yaml");
     const result = await loadAndCheckQuiz(BASE, fetcherMap({ [BASE]: quiz }));
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.errors[0]?.code).toBe("QUIZ_INCLUDE_UNREADABLE");
-      expect(result.errors[0]?.fileAlias).toBe("intro");
-      expect(result.errors[0]?.url).toBe("https://example.com/missing.yaml");
-    }
+    assert(!result.ok);
+    expect(result.errors[0]?.code).toBe("QUIZ_INCLUDE_UNREADABLE");
+    expect(result.errors[0]?.fileAlias).toBe("intro");
+    expect(result.errors[0]?.url).toBe("https://example.com/missing.yaml");
   });
 
   it("QUIZ_INCLUDE_UNREADABLE wraps a schema failure inside the included quiz", async () => {
@@ -551,11 +524,9 @@ questions:
 `; // no llm.model → schema error inside the include
     const quiz = compound("  - id: intro\n    url: ./intro.yaml");
     const result = await loadAndCheckQuiz(BASE, fetcherMap({ [BASE]: quiz, [INTRO_URL]: broken }));
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.errors[0]?.code).toBe("QUIZ_INCLUDE_UNREADABLE");
-      expect(result.errors[0]?.fileAlias).toBe("intro");
-    }
+    assert(!result.ok);
+    expect(result.errors[0]?.code).toBe("QUIZ_INCLUDE_UNREADABLE");
+    expect(result.errors[0]?.fileAlias).toBe("intro");
   });
 
   it("QUIZ_INCLUDE_UNREADABLE wraps duplicate question ids inside the included quiz", async () => {
@@ -573,11 +544,9 @@ questions:
 `;
     const quiz = compound("  - id: intro\n    url: ./intro.yaml");
     const result = await loadAndCheckQuiz(BASE, fetcherMap({ [BASE]: quiz, [INTRO_URL]: withDup }));
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.errors[0]?.code).toBe("QUIZ_INCLUDE_UNREADABLE");
-      expect(result.errors[0]?.message).toContain("dup");
-    }
+    assert(!result.ok);
+    expect(result.errors[0]?.code).toBe("QUIZ_INCLUDE_UNREADABLE");
+    expect(result.errors[0]?.message).toContain("dup");
   });
 
   it("QUIZ_INCLUDE_UNREADABLE wraps a broken fragment block inside the included quiz", async () => {
@@ -600,8 +569,7 @@ questions:
       BASE,
       fetcherMap({ [BASE]: quiz, [INTRO_URL]: withBadFragments }),
     );
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("QUIZ_INCLUDE_UNREADABLE");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "QUIZ_INCLUDE_UNREADABLE" }] });
   });
 
   it("QUIZ_INCLUDE_NESTED when an included quiz itself declares quiz_files", async () => {
@@ -619,11 +587,9 @@ questions:
 `;
     const quiz = compound("  - id: intro\n    url: ./intro.yaml");
     const result = await loadAndCheckQuiz(BASE, fetcherMap({ [BASE]: quiz, [INTRO_URL]: nested }));
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.errors[0]?.code).toBe("QUIZ_INCLUDE_NESTED");
-      expect(result.errors[0]?.fileAlias).toBe("intro");
-    }
+    assert(!result.ok);
+    expect(result.errors[0]?.code).toBe("QUIZ_INCLUDE_NESTED");
+    expect(result.errors[0]?.fileAlias).toBe("intro");
   });
 
   it("surfaces EVERY broken include at once, in declared order", async () => {
@@ -631,10 +597,8 @@ questions:
       "  - id: one\n    url: ./missing-one.yaml\n  - id: two\n    url: ./missing-two.yaml",
     );
     const result = await loadAndCheckQuiz(BASE, fetcherMap({ [BASE]: quiz }));
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.errors.map((e) => e.fileAlias)).toEqual(["one", "two"]);
-    }
+    assert(!result.ok);
+    expect(result.errors.map((e) => e.fileAlias)).toEqual(["one", "two"]);
   });
 });
 
@@ -664,8 +628,8 @@ questions:
   it("blocks the save on a broken marker in discussion.instructions", async () => {
     const quiz = withDiscussion('    {{fragment "lib.nope"}}');
     const result = await loadAndCheckQuiz(URL_, fetcherMap({ [URL_]: quiz, [LIB_URL]: LIB_YAML }));
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors.map((e) => e.code)).toContain("FRAGMENT_NOT_FOUND");
+    assert(!result.ok);
+    expect(result.errors.map((e) => e.code)).toContain("FRAGMENT_NOT_FOUND");
   });
 
   it("QUIZ_INCLUDE_UNREADABLE wraps a broken discussion.instructions inside an included quiz", async () => {
@@ -689,10 +653,8 @@ questions:
       BASE,
       fetcherMap({ [BASE]: quiz, [INTRO_URL]: brokenInclude, [LIB_URL]: LIB_YAML }),
     );
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.errors[0]?.code).toBe("QUIZ_INCLUDE_UNREADABLE");
-      expect(result.errors[0]?.fileAlias).toBe("intro");
-    }
+    assert(!result.ok);
+    expect(result.errors[0]?.code).toBe("QUIZ_INCLUDE_UNREADABLE");
+    expect(result.errors[0]?.fileAlias).toBe("intro");
   });
 });

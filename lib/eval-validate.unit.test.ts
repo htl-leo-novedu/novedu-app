@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 import { loadAndCheckEval } from "@/lib/eval-validate";
 import type { Fetcher } from "@/lib/prompt-fragments";
 
@@ -57,8 +57,7 @@ describe("loadAndCheckEval — the target's llm", () => {
       }),
       { allowedSchemes: schemes },
     );
-    expect(withLevel.ok).toBe(true);
-    if (!withLevel.ok) return;
+    assert(withLevel.ok);
     expect(withLevel.llm.reasoning).toBe("high");
 
     const plain = await loadAndCheckEval(
@@ -66,8 +65,7 @@ describe("loadAndCheckEval — the target's llm", () => {
       stubFetcher({ [EVAL_URL]: VALID_EVAL, [QUIZ_URL]: QUIZ }),
       { allowedSchemes: schemes },
     );
-    expect(plain.ok).toBe(true);
-    if (!plain.ok) return;
+    assert(plain.ok);
     expect(plain.llm.reasoning).toBeUndefined();
   });
 });
@@ -78,8 +76,7 @@ describe("loadAndCheckEval — happy path", () => {
 
     const result = await loadAndCheckEval(EVAL_URL, fetcher, { allowedSchemes: schemes });
 
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     expect(result.evalFile.id).toBe("sorting-eval");
     expect(result.targetUrl).toBe(QUIZ_URL);
     expect(result.caseCount).toBe(2);
@@ -97,8 +94,8 @@ describe("loadAndCheckEval — happy path", () => {
 
     const result = await loadAndCheckEval(EVAL_URL, fetcher, { allowedSchemes: schemes });
 
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.targetUrl).toBe(QUIZ_URL);
+    assert(result.ok);
+    expect(result.targetUrl).toBe(QUIZ_URL);
   });
 
   it("resolves a file: target next to a file: eval", async () => {
@@ -109,8 +106,8 @@ describe("loadAndCheckEval — happy path", () => {
 
     const result = await loadAndCheckEval(evalUrl, fetcher, { allowedSchemes: schemes });
 
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.targetUrl).toBe(quizUrl);
+    assert(result.ok);
+    expect(result.targetUrl).toBe(quizUrl);
   });
 });
 
@@ -120,8 +117,7 @@ describe("loadAndCheckEval — failures", () => {
       allowedSchemes: schemes,
     });
 
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("EVAL_READ");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "EVAL_READ" }] });
   });
 
   it("reports unparseable YAML as EVAL_PARSE", async () => {
@@ -129,8 +125,7 @@ describe("loadAndCheckEval — failures", () => {
 
     const result = await loadAndCheckEval(EVAL_URL, fetcher, { allowedSchemes: schemes });
 
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("EVAL_PARSE");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "EVAL_PARSE" }] });
   });
 
   it("reports schema issues one per zod issue, each led by its dotted path", async () => {
@@ -150,8 +145,7 @@ questions:
 
     const result = await loadAndCheckEval(EVAL_URL, fetcher, { allowedSchemes: schemes });
 
-    expect(result.ok).toBe(false);
-    if (result.ok) return;
+    assert(!result.ok);
     expect(result.errors.every((e) => e.code === "EVAL_SCHEMA")).toBe(true);
     expect(result.errors.some((e) => e.message.startsWith("questions.0.answers.1.expect"))).toBe(
       true,
@@ -164,8 +158,8 @@ questions:
 
     const result = await loadAndCheckEval(EVAL_URL, fetcher, { allowedSchemes: schemes });
 
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("EVAL_SCHEMA");
+    assert(!result.ok);
+    expect(result.errors[0]?.code).toBe("EVAL_SCHEMA");
   });
 
   it("maps a quiz that will not load onto EVAL_TARGET_ERROR", async () => {
@@ -173,11 +167,9 @@ questions:
 
     const result = await loadAndCheckEval(EVAL_URL, fetcher, { allowedSchemes: schemes });
 
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.errors[0]?.code).toBe("EVAL_TARGET_ERROR");
-      expect(result.errors[0]?.url).toBe(QUIZ_URL);
-    }
+    assert(!result.ok);
+    expect(result.errors[0]?.code).toBe("EVAL_TARGET_ERROR");
+    expect(result.errors[0]?.url).toBe(QUIZ_URL);
   });
 
   it("blocks a target whose scheme is not allowed", async () => {
@@ -191,8 +183,7 @@ questions:
       allowedSchemes: ["http:", "https:"],
     });
 
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("EVAL_TARGET_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "EVAL_TARGET_ERROR" }] });
   });
 
   it("cross-checks every question id against the RESOLVED quiz pool", async () => {
@@ -201,11 +192,9 @@ questions:
 
     const result = await loadAndCheckEval(EVAL_URL, fetcher, { allowedSchemes: schemes });
 
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.errors[0]?.code).toBe("EVAL_UNKNOWN_QUESTION");
-      expect(result.errors[0]?.questionId).toBe("q9");
-    }
+    assert(!result.ok);
+    expect(result.errors[0]?.code).toBe("EVAL_UNKNOWN_QUESTION");
+    expect(result.errors[0]?.questionId).toBe("q9");
   });
 });
 
@@ -299,8 +288,7 @@ describe("loadAndCheckEval — the tutor kind", () => {
 
     const result = await loadAndCheckEval(EVAL_URL, fetcher, { allowedSchemes: schemes });
 
-    expect(result.ok).toBe(false);
-    if (result.ok) return;
+    assert(!result.ok);
     expect(result.errors[0]?.code).toBe("EVAL_SCHEMA");
     expect(result.errors[0]?.message).toContain("must end with a `student` turn");
   });
@@ -314,8 +302,8 @@ describe("loadAndCheckEval — the tutor kind", () => {
       const result = await loadAndCheckEval(EVAL_URL, stubFetcher(tutorFiles(broken)), {
         allowedSchemes: schemes,
       });
-      expect(result.ok, turn).toBe(false);
-      if (!result.ok) expect(result.errors[0]?.code).toBe("EVAL_SCHEMA");
+      assert(!result.ok, turn);
+      expect(result.errors[0]?.code).toBe("EVAL_SCHEMA");
     }
   });
 
@@ -334,12 +322,10 @@ questions:
       allowedSchemes: schemes,
     });
 
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.errors[0]?.code).toBe("EVAL_SCHEMA");
-      // The tutor arm's own problems, not "no union member matched".
-      expect(result.errors.some((e) => e.message.startsWith("conversations"))).toBe(true);
-    }
+    assert(!result.ok);
+    expect(result.errors[0]?.code).toBe("EVAL_SCHEMA");
+    // The tutor arm's own problems, not "no union member matched".
+    expect(result.errors.some((e) => e.message.startsWith("conversations"))).toBe(true);
   });
 
   it("rejects an unknown kind rather than silently defaulting to quiz", async () => {
@@ -348,8 +334,7 @@ questions:
       allowedSchemes: schemes,
     });
 
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("EVAL_SCHEMA");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "EVAL_SCHEMA" }] });
   });
 
   it("reports a tutor eval whose target is a QUIZ as a target error", async () => {
@@ -360,8 +345,7 @@ questions:
       { allowedSchemes: schemes },
     );
 
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("EVAL_TARGET_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "EVAL_TARGET_ERROR" }] });
   });
 
   it("passes the lenient path but fails the strict one on a broken UNUSED fragment", async () => {
@@ -378,8 +362,7 @@ questions:
       allowedSchemes: schemes,
       strictTarget: true,
     });
-    expect(strict.ok).toBe(false);
-    if (!strict.ok) expect(strict.errors[0]?.code).toBe("FRAGMENT_TEMPLATE_ERROR");
+    expect(strict).toMatchObject({ ok: false, errors: [{ code: "FRAGMENT_TEMPLATE_ERROR" }] });
   });
 });
 
@@ -417,8 +400,7 @@ describe("loadAndCheckEval — required_tools", () => {
         { allowedSchemes: schemes },
       );
 
-      expect(result.ok, value).toBe(false);
-      if (result.ok) continue;
+      assert(!result.ok, value);
       expect(result.errors[0]?.code).toBe("EVAL_SCHEMA");
       // The dotted path leads the message, so an author sees WHICH conversation.
       expect(result.errors[0]?.message).toContain("conversations.0.required_tools");
@@ -439,8 +421,7 @@ describe("loadAndCheckEval — required_tools", () => {
       },
     );
 
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("EVAL_SCHEMA");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "EVAL_SCHEMA" }] });
   });
 
   it("rejects a tool the target tutor is not granted, naming it and the grant", async () => {
@@ -456,13 +437,11 @@ describe("loadAndCheckEval — required_tools", () => {
       { allowedSchemes: schemes },
     );
 
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.errors[0]?.code).toBe("EVAL_UNGRANTED_TOOL");
-      expect(result.errors[0]?.message).toContain("random_number");
-      expect(result.errors[0]?.message).toContain("(none)");
-      expect(result.errors[0]?.url).toBe(TUTOR_URL);
-    }
+    assert(!result.ok);
+    expect(result.errors[0]?.code).toBe("EVAL_UNGRANTED_TOOL");
+    expect(result.errors[0]?.message).toContain("random_number");
+    expect(result.errors[0]?.message).toContain("(none)");
+    expect(result.errors[0]?.url).toBe(TUTOR_URL);
   });
 });
 
@@ -492,7 +471,6 @@ questions:
       allowedSchemes: schemes,
       strictTarget: true,
     });
-    expect(strict.ok).toBe(false);
-    if (!strict.ok) expect(strict.errors[0]?.code).toBe("DUPLICATE_QUIZ_QUESTION_ID");
+    expect(strict).toMatchObject({ ok: false, errors: [{ code: "DUPLICATE_QUIZ_QUESTION_ID" }] });
   });
 });

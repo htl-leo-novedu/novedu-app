@@ -16,7 +16,6 @@ const mocks = vi.hoisted(() => ({
   providerUnavailableReason: vi.fn(),
 }));
 
-vi.mock("@/lib/db", () => ({ getDb: () => ({}) }));
 vi.mock("@/app/mastra", () => ({
   mastra: { getAgent: () => ({ generate: mocks.generate }) },
 }));

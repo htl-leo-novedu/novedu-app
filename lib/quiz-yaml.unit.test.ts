@@ -31,8 +31,7 @@ questions:
 describe("parseQuiz", () => {
   it("parses a complete quiz", () => {
     const result = parseQuiz(VALID);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     const q = result.quiz;
     expect(q.id).toBe("countries-basics");
     expect(q.title).toBe("World Geography Quiz");
@@ -53,8 +52,7 @@ questions:
     question: Q
     evaluation: E
 `);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     expect(result.quiz.anonymous).toBe(true);
     expect(result.quiz.shuffle).toBe(true);
   });
@@ -71,8 +69,7 @@ questions:
     question: Q
     evaluation: E
 `);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     expect(result.quiz).not.toHaveProperty("immediateFeedback");
   });
 
@@ -101,8 +98,8 @@ questions:
     ],
   ])("rejects %s with a friendly message", (_label, content) => {
     const result = parseQuiz(content);
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(typeof result.message).toBe("string");
+    assert(!result.ok);
+    expect(typeof result.message).toBe("string");
   });
 
   it("accepts numeric scalar ids/titles (YAML types them by value)", () => {
@@ -120,8 +117,7 @@ questions:
     question: Q2
     evaluation: E2
 `);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     expect(result.quiz.questions.map((q) => q.id)).toEqual(["1", "2"]);
     expect(result.quiz.questions[0]?.title).toBe("2024");
   });
@@ -140,8 +136,7 @@ questions:
       alt: A diagram
       credit: CC BY 4.0
 `);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     expect(result.quiz.questions[0]?.image).toEqual({
       hosted: true,
       src: "diagram",
@@ -161,8 +156,7 @@ questions:
     image:
       src: ./pic.png
 `);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     expect(result.quiz.questions[0]?.image).toEqual({ hosted: false, src: "./pic.png" });
   });
 
@@ -175,8 +169,7 @@ questions:
     question: Q
     evaluation: E
 `);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     expect(result.quiz.questions[0]?.image).toBeUndefined();
   });
 
@@ -195,8 +188,7 @@ questions:
     evaluation: E2
     image: not-an-object
 `);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     expect(result.quiz.questions.map((q) => q.id)).toEqual(["a", "b"]);
     expect(result.quiz.questions[0]?.image).toBeUndefined();
     expect(result.quiz.questions[1]?.image).toBeUndefined();
@@ -221,8 +213,7 @@ questions:
     evaluation: E2
     imageInput: false
 `);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     expect(result.quiz.imageInput).toBe(true);
     expect(result.quiz.questions[0]?.imageInput).toBeUndefined();
     expect(result.quiz.questions[1]?.imageInput).toBe(false);
@@ -239,8 +230,7 @@ questions:
     evaluation: E
     imageInput: 1
 `);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     expect(result.quiz.imageInput).toBe(false);
     expect(result.quiz.questions[0]?.imageInput).toBeUndefined();
   });
@@ -267,8 +257,8 @@ questions:
     question: Q
     evaluation: E
 `);
-      expect(result.ok, `question_count: ${malformed}`).toBe(true);
-      if (result.ok) expect(result.quiz.questionCount).toBeUndefined();
+      assert(result.ok, `question_count: ${malformed}`);
+      expect(result.quiz.questionCount).toBeUndefined();
     }
   });
 
@@ -284,8 +274,7 @@ questions:
     question: Q
     evaluation: E
 `);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     expect(result.quiz.quizFiles).toEqual([{ id: "intro", url: "./intro-quiz.yaml" }]);
   });
 
@@ -297,8 +286,7 @@ quiz_files:
   - id: intro
     url: ./intro-quiz.yaml
 `);
-    expect(withIncludes.ok).toBe(true);
-    if (withIncludes.ok) expect(withIncludes.quiz.questions).toEqual([]);
+    expect(withIncludes).toMatchObject({ ok: true, quiz: { questions: [] } });
 
     const withoutIncludes = parseQuiz(`
 llm:
@@ -326,8 +314,7 @@ questions:
     question: Q3
     evaluation: E3
 `);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     expect(result.quiz.questions.map((q) => q.id)).toEqual(["a", "c"]);
   });
 });
@@ -335,8 +322,7 @@ questions:
 describe("toPublicQuiz", () => {
   it("strips evaluation prompts and server-only fields", () => {
     const result = parseQuiz(VALID);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     const pub = toPublicQuiz(result.quiz);
     const serialized = JSON.stringify(pub);
     expect(serialized).not.toContain("Canberra"); // evaluation text must not leak

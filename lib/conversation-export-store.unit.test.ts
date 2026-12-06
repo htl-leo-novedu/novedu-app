@@ -1,182 +1,142 @@
-import type { SQL } from "drizzle-orm";
-import { PgDialect } from "drizzle-orm/pg-core";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-// The store over a fake `execute` that records each statement (rendered to SQL
-// text via drizzle's own dialect) and answers from a per-call script — the
-// lib/code-stats-store.unit.test.ts pattern. The live SQL itself is proven by
-// e2e/api-conversations.live.spec.ts.
-
-const fake = vi.hoisted(() => {
-  const state = {
-    responses: [] as Record<string, unknown>[][],
-    statements: [] as unknown[],
-    executeError: undefined as unknown,
-  };
-  const db = {
-    execute: async (statement: unknown) => {
-      state.statements.push(statement);
-      if (state.executeError) throw state.executeError;
-      return { rows: state.responses.shift() ?? [] };
-    },
-  };
-  return { state, db };
-});
-
-vi.mock("@/lib/db", () => ({ getDb: () => fake.db }));
-
+import { describe, expect, it, vi } from "vitest";
 import { decodeCursor, MAX_MESSAGES_PER_CONVERSATION } from "@/lib/conversation-export";
 import { listConversationPage } from "@/lib/conversation-export-store";
+import { seedMessage, seedThread } from "@/tests/db-fixtures";
+import { setupTestDb } from "@/tests/test-db";
 
-const dialect = new PgDialect();
-function rendered(index: number): { sql: string; params: unknown[] } {
-  return dialect.sqlToQuery(fake.state.statements[index] as SQL);
-}
+const db = setupTestDb();
 
-function thread(id: string, createdAt = "2026-10-07T09:00:00.000000") {
-  return { id, createdAt };
-}
+const CODE = "k7f3qz0000";
 
-function message(
-  threadId: string,
-  role: string,
-  text: string,
-  createdAt = "2026-10-07 09:00:01.5+00",
-) {
-  return {
-    threadId,
-    role,
+const text = (t: string) => JSON.stringify({ format: 2, parts: [{ type: "text", text: t }] });
+
+/** A thread under `code` with one user and one assistant message. */
+async function seedConversation(id: string, createdAt: string, code = CODE) {
+  await seedThread({ id, resourceId: code, createdAt });
+  await seedMessage({
+    id: `${id}-u`,
+    threadId: id,
+    role: "user",
+    content: text(`q ${id}`),
     createdAt,
-    content: JSON.stringify({ parts: [{ type: "text", text }] }),
-  };
+  });
+  await seedMessage({
+    id: `${id}-a`,
+    threadId: id,
+    role: "assistant",
+    content: text(`a ${id}`),
+    createdAt: new Date(Date.parse(createdAt) + 2000).toISOString(),
+  });
 }
-
-beforeEach(() => {
-  fake.state.responses = [];
-  fake.state.statements = [];
-  fake.state.executeError = undefined;
-  vi.spyOn(console, "error").mockImplementation(() => {});
-});
 
 describe("listConversationPage", () => {
-  it("returns a cursor and drops the extra row when limit + 1 threads come back", async () => {
-    fake.state.responses = [
-      [
-        thread("t1", "2026-10-07T09:00:00.000001"),
-        thread("t2", "2026-10-07T09:00:00.000002"),
-        thread("t3"),
-      ],
-      [message("t1", "user", "a"), message("t2", "user", "b")],
-    ];
-    const page = await listConversationPage("k7f3qz", { limit: 2 });
-    expect(page?.conversations.map((c) => c.threadId)).toEqual(["t1", "t2"]);
-    expect(decodeCursor(page?.nextCursor ?? "")).toEqual({
-      createdAt: "2026-10-07T09:00:00.000002",
-      id: "t2",
+  it("walks the code's conversations page by page, oldest first", async () => {
+    await seedConversation("t1", "2026-10-07T09:00:00Z");
+    await seedConversation("t2", "2026-10-07T09:01:00Z");
+    await seedConversation("t3", "2026-10-07T09:02:00Z");
+
+    const first = await listConversationPage(CODE, { limit: 2 });
+    expect(first?.conversations.map((c) => c.threadId)).toEqual(["t1", "t2"]);
+    const after = decodeCursor(first?.nextCursor ?? "");
+    expect(after).toEqual({ createdAt: "2026-10-07T09:01:00.000000", id: "t2" });
+
+    const second = await listConversationPage(CODE, { after: after ?? undefined, limit: 2 });
+    expect(second?.conversations.map((c) => c.threadId)).toEqual(["t3"]);
+    expect(second?.nextCursor).toBeNull();
+  });
+
+  it("orders threads with the same start by id, so the cursor never skips one", async () => {
+    await seedConversation("t-b", "2026-10-07T09:00:00Z");
+    await seedConversation("t-a", "2026-10-07T09:00:00Z");
+    const first = await listConversationPage(CODE, { limit: 1 });
+    expect(first?.conversations.map((c) => c.threadId)).toEqual(["t-a"]);
+    const second = await listConversationPage(CODE, {
+      after: decodeCursor(first?.nextCursor ?? "") ?? undefined,
+      limit: 1,
     });
-    // The thread statement asks for limit + 1; the message statement covers exactly the page.
-    expect(rendered(0).params).toEqual(["k7f3qz", 3]);
-    expect(rendered(1).params).toEqual(["t1", "t2", MAX_MESSAGES_PER_CONVERSATION + 1]);
+    expect(second?.conversations.map((c) => c.threadId)).toEqual(["t-b"]);
   });
 
-  it("returns a null cursor when exactly limit threads come back", async () => {
-    fake.state.responses = [
-      [thread("t1"), thread("t2")],
-      [message("t1", "user", "a"), message("t2", "user", "b")],
-    ];
-    const page = await listConversationPage("k7f3qz", { limit: 2 });
-    expect(page?.conversations).toHaveLength(2);
-    expect(page?.nextCursor).toBeNull();
-  });
-
-  it("runs no message statement for an empty page", async () => {
-    fake.state.responses = [[]];
-    expect(await listConversationPage("k7f3qz", { limit: 25 })).toEqual({
-      conversations: [],
-      nextCursor: null,
-    });
-    expect(fake.state.statements).toHaveLength(1);
-  });
-
-  it("passes the cursor position into the thread statement", async () => {
-    fake.state.responses = [[]];
-    await listConversationPage("k7f3qz", {
-      after: { createdAt: "2026-10-07T09:00:00.000002", id: "t2" },
-      limit: 25,
-    });
-    const { sql, params } = rendered(0);
-    expect(sql).toContain('(t."createdAt", t.id) >');
-    expect(params).toEqual(["k7f3qz", "2026-10-07T09:00:00.000002", "t2", 26]);
-  });
-
-  it("groups messages per thread, converts wire timestamps and keeps the cursor when a thread drops", async () => {
-    fake.state.responses = [
-      [thread("t1"), thread("t2"), thread("t3")],
-      [
-        message("t1", "user", "hi", "2026-10-07 09:00:01.5+00"),
-        message("t1", "assistant", "hello", "2026-10-07 09:00:03+00"),
-        // t2's only user row is malformed content → no user message survives → dropped.
-        { threadId: "t2", role: "user", createdAt: "2026-10-07 09:00:04+00", content: "broken" },
-      ],
-    ];
-    const page = await listConversationPage("k7f3qz", { limit: 2 });
+  it("exports the messages in order, as plain text with UTC timestamps", async () => {
+    await seedConversation("t1", "2026-10-07T09:00:01.5Z");
+    const page = await listConversationPage(CODE, { limit: 5 });
     expect(page?.conversations).toEqual([
       {
         threadId: "t1",
         startedAt: "2026-10-07T09:00:01.500Z",
-        endedAt: "2026-10-07T09:00:03.000Z",
+        endedAt: "2026-10-07T09:00:03.500Z",
         truncated: false,
         messages: [
-          { role: "user", createdAt: "2026-10-07T09:00:01.500Z", content: "hi" },
-          { role: "assistant", createdAt: "2026-10-07T09:00:03.000Z", content: "hello" },
+          { role: "user", createdAt: "2026-10-07T09:00:01.500Z", content: "q t1" },
+          { role: "assistant", createdAt: "2026-10-07T09:00:03.500Z", content: "a t1" },
         ],
       },
     ]);
-    expect(page?.nextCursor).not.toBeNull();
   });
 
-  it("keeps the last MAX messages of a thread that returned MAX + 1 rows and marks it truncated", async () => {
-    const stamp = (i: number) => new Date(Date.UTC(2026, 9, 7, 9, 0, 0) + i * 1000).toISOString();
-    const rows = Array.from({ length: MAX_MESSAGES_PER_CONVERSATION + 1 }, (_, i) =>
-      message("t1", i % 2 === 0 ? "user" : "assistant", `m${i}`, stamp(i)),
+  it("leaves out other codes' threads and threads without a user message", async () => {
+    await seedConversation("t1", "2026-10-07T09:00:00Z", "other00001");
+    await seedThread({ id: "t2", resourceId: CODE });
+    await seedMessage({ id: "t2-a", threadId: "t2", role: "assistant" });
+    await seedThread({ id: "t3", resourceId: CODE });
+    await expect(listConversationPage(CODE, { limit: 5 })).resolves.toEqual({
+      conversations: [],
+      nextCursor: null,
+    });
+  });
+
+  it("fails the page (undefined, never a throw) on a message whose content is not JSON", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await seedConversation("t1", "2026-10-07T09:00:00Z");
+    await seedMessage({ id: "t1-x", threadId: "t1", role: "assistant", content: "broken" });
+    await expect(listConversationPage(CODE, { limit: 5 })).resolves.toBeUndefined();
+  });
+
+  it("exports a photo as a placeholder with its type and size, never its bytes", async () => {
+    const data = `data:image/png;base64,${Buffer.from("12345678").toString("base64")}`;
+    await seedThread({ id: "t1", resourceId: CODE });
+    await seedMessage({
+      id: "t1-u",
+      threadId: "t1",
+      role: "user",
+      content: JSON.stringify({
+        format: 2,
+        parts: [
+          { type: "text", text: "Look:" },
+          { type: "file", data },
+        ],
+      }),
+    });
+    const page = await listConversationPage(CODE, { limit: 5 });
+    expect(page?.conversations[0]?.messages[0]?.content).toEqual([
+      { type: "text", text: "Look:" },
+      { type: "image", mimeType: "image/png", bytes: 8 },
+    ]);
+    expect(JSON.stringify(page)).not.toContain("base64");
+  });
+
+  it(`keeps the last ${MAX_MESSAGES_PER_CONVERSATION} messages of a longer thread and marks it truncated`, async () => {
+    await seedThread({ id: "t1", resourceId: CODE });
+    const total = MAX_MESSAGES_PER_CONVERSATION + 3;
+    await db.query(
+      `INSERT INTO mastra.mastra_messages (id, thread_id, content, role, type, "createdAt", "createdAtZ")
+       SELECT 'm' || i, 't1', json_build_object('parts', json_build_array(json_build_object('type', 'text', 'text', 'm' || i)))::text,
+              CASE WHEN i % 2 = 0 THEN 'user' ELSE 'assistant' END, 'v2',
+              timestamp '2026-10-07 09:00:00' + i * interval '1 second',
+              timestamptz '2026-10-07 09:00:00+00' + i * interval '1 second'
+       FROM generate_series(0, $1::int - 1) AS i`,
+      [total],
     );
-    fake.state.responses = [
-      [thread("t1"), thread("t2")],
-      [...rows, message("t2", "user", "short")],
-    ];
-    const page = await listConversationPage("k7f3qz", { limit: 5 });
-    const [long, short] = page?.conversations ?? [];
-    expect(long?.truncated).toBe(true);
-    expect(long?.messages).toHaveLength(MAX_MESSAGES_PER_CONVERSATION);
-    expect(long?.messages[0]?.content).toBe("m1");
-    expect(long?.startedAt).toBe(stamp(1));
-    expect(short?.truncated).toBe(false);
-    // The cap is applied in SQL — ids picked by a window before any content is read.
-    expect(rendered(1).sql).toMatch(/ROW_NUMBER\(\) OVER \(\s*PARTITION BY k\.thread_id/);
+    const [conversation] = (await listConversationPage(CODE, { limit: 5 }))?.conversations ?? [];
+    expect(conversation?.truncated).toBe(true);
+    expect(conversation?.messages).toHaveLength(MAX_MESSAGES_PER_CONVERSATION);
+    expect(conversation?.messages[0]?.content).toBe(`m${total - MAX_MESSAGES_PER_CONVERSATION}`);
+    expect(conversation?.messages.at(-1)?.content).toBe(`m${total - 1}`);
   });
 
   it("returns undefined and never throws on a database error", async () => {
-    fake.state.executeError = new Error("connection lost");
-    await expect(listConversationPage("k7f3qz", { limit: 25 })).resolves.toBeUndefined();
-  });
-
-  it("never touches the identity tables and reads content only through the jsonb rebuild", async () => {
-    fake.state.responses = [[thread("t1")], [message("t1", "user", "a")]];
-    await listConversationPage("k7f3qz", {
-      after: { createdAt: "2026-10-07T09:00:00.000000", id: "t0" },
-      limit: 5,
-    });
-    expect(fake.state.statements).toHaveLength(2);
-    for (const index of [0, 1]) {
-      const { sql } = rendered(index);
-      expect(sql).not.toMatch(/novedu_user/);
-      expect(sql).not.toMatch(/novedu_/);
-    }
-    // Statement 1 reads no content at all; statement 2 only inside the rebuild.
-    expect(rendered(0).sql).not.toMatch(/content/);
-    const messageSql = rendered(1).sql;
-    expect(messageSql.match(/m\.content/g)).toEqual(["m.content", "m.content"]);
-    expect(messageSql).toContain("(m.content::jsonb)->'parts'");
-    expect(messageSql).toMatch(/\)::text AS content/);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    db.breakConnection();
+    await expect(listConversationPage(CODE, { limit: 25 })).resolves.toBeUndefined();
   });
 });

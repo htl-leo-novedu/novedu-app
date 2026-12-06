@@ -6,9 +6,8 @@ import { VALID_CODING_URL, VALID_TUTOR_URL } from "./code.utils";
 import { setEditorContent } from "./page.utils";
 
 // @live end-to-end CRUD over BOTH a hosted YAML file and a tutor link ("tutor
-// code"), as a teacher, against the real database (the dev server authenticates
-// with the local `az login` identity). Writes real rows, so it is excluded from
-// CI like the other live specs. The tutor link shares the canonical fixture
+// code"), as a teacher, against the real database. Tagged @live-db, so CI runs it
+// against its Postgres container. The tutor link shares the canonical fixture
 // tutor YAML (VALID_TUTOR_URL → the local fixtures server's test-tutor.yaml).
 // Covers the DB-side filtering (Apply → ?q=) on both list pages.
 

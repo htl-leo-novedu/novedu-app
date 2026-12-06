@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { assert, describe, expect, it, vi } from "vitest";
 
 // Layer-2 validator seam + the runtime-light readAnonymousFlag, both keyed by
 // FileKind. The underlying loaders (lib/tutors, lib/quiz-validate, lib/quiz-fetch,
@@ -155,12 +155,10 @@ describe("provider availability gate (app-only, on top of the CLI-shared core)",
       vi.stubEnv("AZURE_FOUNDRY_ENDPOINT", "");
       okFoundry(kind);
       const result = await fileValidators[kind].validate(URL_, fetcher);
-      expect(result.ok).toBe(false);
-      if (!result.ok) {
-        expect(result.errors).toEqual([
-          { code: "PROVIDER_UNAVAILABLE", message: expect.stringContaining("Azure Foundry") },
-        ]);
-      }
+      assert(!result.ok);
+      expect(result.errors).toEqual([
+        { code: "PROVIDER_UNAVAILABLE", message: expect.stringContaining("Azure Foundry") },
+      ]);
     });
   }
 

@@ -16,6 +16,8 @@ These must hold; each is explained in its section below:
   `lib/moodle-launch.ts`) stay real in tests; mock the I/O seams around them
   (Testing the chat gate and server components WITHOUT infra).
 - Nothing under test reads `activities/` (Test fixtures).
+- A store test runs its real SQL on the in-memory database; races and lock
+  contention are proven only by `@live-db` e2e on real Postgres (Store tests).
 
 ## Principle
 
@@ -37,8 +39,9 @@ The e2e tiers:
 - **Hermetic** (untagged): only the dev server, the fixtures server and the fake LLM.
   **Runs in CI.**
 - **`@live-db`**: reads or writes app tables. **Runs in CI** against an ephemeral
-  `postgres:18` container ("DB-backed `@live-db` in CI" below), locally against Azure
-  Postgres. Query plans are never asserted: on test-sized tables the planner's choice
+  `postgres:18` container ("DB-backed `@live-db` in CI" below), locally against the
+  same throwaway container by default. `.env`'s Azure database holds real student
+  data: aim a local run there only on purpose. Query plans are never asserted: on test-sized tables the planner's choice
   says nothing about production.
 - **`@live-llm`**: needs a real model or a specific provider (the provider smoke
   tests, vision, a real thinking model's reasoning stream, the health probe, the
@@ -69,12 +72,16 @@ Tagging:
 
 Where a test goes:
 
-- **Unit** (Vitest project `unit`, Node): `*.unit.test.ts(x)` next to the code, or
-  anything under `tests/unit/`. CLI unit tests sit beside their source in `cli/src/`
-  and ride the same project. A unit test that needs a DOM declares
+- **Unit** (Vitest project `unit`, Node): `*.unit.test.ts(x)` beside the code it
+  tests, CLI ones included (`cli/src/`). A unit test that needs a DOM declares
   `// @vitest-environment jsdom`; real browser behaviour belongs in a component test.
+- **Store** (same project): `lib/*-store.unit.test.ts` run the store's real SQL on an
+  in-memory Postgres ("Store tests" below).
+- **Repo-wide guards** (same project): `tests/unit/*.unit.test.ts`, for rules that
+  span the tree rather than one module (route and server-action gates, import
+  isolation, schema drift, docs references, RSC boundaries).
 - **Component** (project `component`, real Chromium via Playwright):
-  `*.browser.test.ts(x)`, or anything under `tests/component/`.
+  `*.browser.test.ts(x)` beside the component.
 - **CLI integration** (`cli/vitest.config.mts`): `cli/test/`, against the built binary
   and the fixtures server.
 - **e2e** (Playwright): `e2e/*.spec.ts`, tiered by tag as above.
@@ -104,17 +111,53 @@ layout assertion is non-vacuous: reintroduce the fault it guards and watch it fa
   first test: fine for a value read once at import, wrong for one read again during a
   test.
 - **No assertion behind a condition.** `if (r.ok) expect(…)` skips its checks when
-  `r` failed, and `expect(r.ok && r.x).toBe(false)` passes when it failed. Narrow
-  with Vitest's `assert(r.ok)`, then assert unconditionally.
+  `r` failed, and `expect(r.ok && r.x).toBe(false)` passes when it failed. Assert the
+  shape in one go (`expect(r).toMatchObject({ ok: false, errors: [{ code }] })`), or
+  narrow with Vitest's `assert(r.ok)` and then assert unconditionally.
+- **Only store tests reach a database**, the in-memory one. The unit setup blanks
+  `DATABASE_URL`, so a store called from any other unit test fails in `getPool()`;
+  `getDb()` is lazy, so importing `@/lib/db` needs no mock.
+- **Don't restate the code.** A test pins behaviour or a rule, not a constant's
+  current value or a mock's return value. Share a value between client and server
+  through a client-safe module rather than a test that keeps two copies in sync.
 - **e2e timeouts come from the config.** A spec sets its own limit only to go above
   it (LLM round-trips).
 - **e2e specs leave their rows behind.** The `setup` project sweeps `e2e-…` codes and
   files older than an hour; images are not swept.
-- **Some unit tests check the source tree** instead of running it:
-  `tests/unit/rsc-boundaries.test.ts` (boundaries Next enforces late or not at all)
-  and `tests/unit/docs-references.test.ts` (docs in step with the tree). When the
-  docs test fails, fix the doc, never loosen the test; a path untracked by design
-  goes on its short allowlist.
+- **One layer per contract.** Assert a rule where it is cheapest to run and add a
+  slower layer only for what it alone can show (the proxy matcher, a real server
+  action round trip, the built CLI binary). A bearer route's 401/403 is a row in
+  `e2e/api-gate.spec.ts`, not a spec of its own.
+- **Guards fail first, then are fixed.** A new guard gets checked once against the
+  fault it targets. When `tests/unit/docs-references.unit.test.ts` fails, fix the doc,
+  never loosen the test; a path untracked by design goes on its short allowlist.
+
+## Store tests
+
+A store test calls `setupTestDb()` (`tests/test-db.ts`) at module level and then
+calls the store as production does: no mock of `@/lib/db`, no fake query builder.
+Each test worker runs one PGlite (Postgres compiled to WebAssembly), served on a local
+socket so the app's own `getPool()`, node-postgres and Drizzle run unchanged; counts
+come back as strings exactly as from production Postgres. The instance loads a
+template that holds the Drizzle migrations and Mastra's tables, cached under
+`node_modules/.cache/novedu-test-db/` and rebuilt when a migration or the PGlite or
+`@mastra/pg` version changes. Every table is emptied before each test.
+
+- **Seed and assert through tables.** Rows go in through `tests/db-fixtures.ts` or the
+  handle's `query()`, and a test asserts what the store returns or left behind, never
+  the statement it built.
+- **Failure paths are real.** `breakConnection()` points the pool at a closed port,
+  so the next statement fails with no SQLSTATE (`sqlState: "none"` in a store
+  report); a specific SQLSTATE comes from a real violation, such as a value too long
+  for its column (`22001`).
+- **One connection, so no races.** The pool holds one client because PGlite's socket
+  multiplexer interleaves protocol messages under concurrent clients. Locks never
+  contend: advisory locks, `FOR SHARE`/`FOR UPDATE` and unique-index races are proven
+  only by the `@live-db` e2e specs on real Postgres. For the same reason the e2e
+  suite never runs on PGlite.
+- **PGlite runs a newer Postgres major than production.** A statement that works
+  here can still need a newer server than production's; the `@live-db` run on
+  `postgres:18` is the check.
 
 ## Test fixtures
 
@@ -296,44 +339,11 @@ are real key pairs; see "Moodle".)
   (`tests/mock-auth-session.ts` builds the shape it resolves to); cookie-side unit
   tests mock `@/lib/session` instead.
 
-## Telemetry tests
-
-The telemetry tests (`lib/telemetry*.unit.test.ts`, `docs/telemetry.md`) are
-secret-free and hermetic: no Aspire, no Azure, no network beyond loopback. Each case
-that starts the real `NodeSDK` lives in its own file on purpose: the SDK registers
-global providers that cannot be replaced within a worker, and Vitest's per-file
-isolation keeps them from leaking.
-
-**Manual acceptance check** (never part of any suite; run once per change to the
-telemetry code):
-
-1. `docker compose -f compose.telemetry.yaml up -d`; open the dashboard login URL from
-   `docker compose -f compose.telemetry.yaml logs aspire`.
-2. `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 npm run dev`; the app log shows
-   `telemetry: mode=otlp`.
-3. Sign in at `http://localhost:3000` as a teacher; upload a self-contained tutor YAML
-   at `/files/new`, mint a code for it at `/codes/new`, open `/<code>`, send one
-   message, get a reply.
-4. In the dashboard: resource `novedu-chat` is listed; Structured Logs shows
-   `app_started`; Traces shows the chat turn as ONE trace with nested SERVER spans
-   (never sibling request spans), `pg.query:*` spans whose `db.query.text` carries `$1`
-   placeholders and no bound values, and a `fetch POST <LLM endpoint>` client span; the
-   resource has no `process.command_args` / `process.owner`; HTTP spans carry no header
-   attributes; Metrics shows `nodejs.eventloop.*`, `v8js.memory.*` and
-   `http.server.request.duration`.
-5. `docker compose -f compose.telemetry.yaml stop`; the app still answers
-   `/api/version` and a chat turn.
-6. `docker compose -f compose.telemetry.yaml start`; a further request shows up in the
-   dashboard after the next export.
-7. `docker compose -f compose.telemetry.yaml down`.
-
-No real student content is used at any step.
-
 ## CI
 
 `.github/workflows/qa.yml` is the source of truth for what runs. Every job is
-**secret-free**, a hard security invariant (`docs/ci-security.md`). CI is slow, so **no
-new job or step** is added: a new check goes into the existing unit suite (it must stay
+**secret-free**, a hard security invariant (`docs/ci-security.md`), and no job or step
+is added: CI is slow, so a new check goes into the existing unit suite (it must stay
 fast) or is run locally.
 
 Besides the unit, component, CLI and `test:e2e:ci` runs, CI proves the demo login is

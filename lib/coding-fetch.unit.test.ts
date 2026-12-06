@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { assert, beforeEach, describe, expect, it, vi } from "vitest";
 
 // loadCoding resolves the document-level fragment block and renders the inline
 // `{{fragment}}` markers in the teacher's `instructions` in place — the proxy then folds that ONE
@@ -43,13 +43,11 @@ instructions: |
       [LIB_A_URL]: LIB_A_YAML,
     };
     const result = await loadCoding(URL_);
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      const { instructions } = result.coding;
-      expect(instructions).toContain("LAST-MARKER");
-      expect(instructions.indexOf("LAST-MARKER")).toBeLessThan(
-        instructions.indexOf("INSTRUCTIONS-MARKER"),
-      );
-    }
+    assert(result.ok);
+    const { instructions } = result.coding;
+    expect(instructions).toContain("LAST-MARKER");
+    expect(instructions.indexOf("LAST-MARKER")).toBeLessThan(
+      instructions.indexOf("INSTRUCTIONS-MARKER"),
+    );
   });
 });

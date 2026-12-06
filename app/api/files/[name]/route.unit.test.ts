@@ -15,7 +15,6 @@ const mocks = vi.hoisted(() => ({
   resolveAppOriginOr: vi.fn(),
 }));
 
-vi.mock("@/lib/db", () => ({ getDb: () => ({}) }));
 vi.mock("@/lib/file-store", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/file-store")>();
   return { ...actual, getActiveFile: mocks.getActiveFile };

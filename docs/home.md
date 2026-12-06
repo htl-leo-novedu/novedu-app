@@ -234,7 +234,7 @@ the Finish page store the attempt's **counts**, never an answer, in
   result. Accepted: only they see it, and the XP it reaches is bounded.
 - **No teacher surface, by construction**: the store's functions are keyed by the
   session user id (plus `deleteResultsForCode`, which returns nothing).
-  `lib/quiz-result-isolation.unit.test.ts` fixes the store's importers and fails
+  `tests/unit/store-isolation.unit.test.ts` fixes the store's importers and fails
   if any other module under `lib/` or `app/` names the table.
 - The Moodle hand-in (`docs/moodle.md`) is a separate box on the Finish page and
   never touches saved results.

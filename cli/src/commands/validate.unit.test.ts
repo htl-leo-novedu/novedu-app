@@ -1,10 +1,11 @@
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 import { runValidate } from "./validate";
 
 // In-process, no network: drive the real validate handler (real loader + real
 // file fetcher) over the synthetic fixtures under `test-fixtures/activities/`.
-// Runs in CI.
+// Runs in CI. The broken file of each activity kind, with its error code, runs
+// through the built binary in cli/test/validate.integration.test.ts.
 const tutorsDir = fileURLToPath(
   new URL("../../../test-fixtures/activities/tutors/", import.meta.url),
 );
@@ -33,25 +34,6 @@ describe("runValidate — tutors (local files)", () => {
     }
   });
 
-  it("rejects a broken tutor with structured errors", async () => {
-    const outcome = await runValidate(`${tutorsDir}broken-tutor.yaml`, "tutor");
-
-    expect(outcome.result.ok).toBe(false);
-    if (!outcome.result.ok) {
-      expect(outcome.result.errors.length).toBeGreaterThan(0);
-      expect(outcome.result.errors[0]?.code).toBeTruthy();
-    }
-  });
-
-  it("reports a missing file as a FETCH_FAILED error (no throw)", async () => {
-    const outcome = await runValidate(`${tutorsDir}does-not-exist.yaml`, "tutor");
-
-    expect(outcome.result.ok).toBe(false);
-    if (!outcome.result.ok) {
-      expect(outcome.result.errors[0]?.code).toBe("FETCH_FAILED");
-    }
-  });
-
   it("accepts a tutor that opts into a built-in tool", async () => {
     const outcome = await runValidate(`${tutorsDir}tools-tutor.yaml`, "tutor");
 
@@ -65,10 +47,8 @@ describe("runValidate — tutors (local files)", () => {
   it("rejects a tutor naming a tool the catalog does not offer", async () => {
     const outcome = await runValidate(`${tutorsDir}broken-tools-tutor.yaml`, "tutor");
 
-    expect(outcome.result.ok).toBe(false);
-    if (!outcome.result.ok) {
-      expect(outcome.result.errors[0]?.code).toBe("TUTOR_SCHEMA_ERROR");
-    }
+    assert(!outcome.result.ok);
+    expect(outcome.result.errors[0]?.code).toBe("TUTOR_SCHEMA_ERROR");
   });
 
   // The real-model fixture tutors back e2e chat specs, where a schema break would
@@ -84,6 +64,17 @@ describe("runValidate — tutors (local files)", () => {
   );
 });
 
+// A missing file is an error result for every activity kind, never a throw.
+it.each([
+  [`${tutorsDir}does-not-exist.yaml`, "tutor"],
+  [`${quizzesDir}does-not-exist.yaml`, "quiz"],
+  [`${codingDir}does-not-exist.yaml`, "coding"],
+] as const)("reports missing %s as FETCH_FAILED (--kind %s)", async (file, kind) => {
+  const outcome = await runValidate(file, kind);
+
+  expect(outcome.result).toMatchObject({ ok: false, errors: [{ code: "FETCH_FAILED" }] });
+});
+
 describe("runValidate — fragment libraries (local files)", () => {
   it("accepts a valid fragment file and lists its fragments", async () => {
     const outcome = await runValidate(`${tutorsDir}test-fragments-a.yaml`, "fragment");
@@ -93,15 +84,6 @@ describe("runValidate — fragment libraries (local files)", () => {
     if (outcome.kind === "fragment" && outcome.result.ok) {
       expect(outcome.result.fragmentFileId).toBe("test-fragments-a");
       expect(outcome.result.fragmentIds.length).toBeGreaterThan(0);
-    }
-  });
-
-  it("rejects a fragment file whose template uses an undeclared variable", async () => {
-    const outcome = await runValidate(`${tutorsDir}broken-template-fragments.yaml`, "fragment");
-
-    expect(outcome.result.ok).toBe(false);
-    if (!outcome.result.ok) {
-      expect(outcome.result.errors.some((e) => e.code === "FRAGMENT_TEMPLATE_ERROR")).toBe(true);
     }
   });
 });
@@ -117,24 +99,6 @@ describe("runValidate — quizzes (local files)", () => {
       expect(outcome.result.questionCount).toBeGreaterThan(0);
     }
   });
-
-  it("rejects the committed broken quiz with a QUIZ_SCHEMA_ERROR", async () => {
-    const outcome = await runValidate(`${quizzesDir}broken-quiz.yaml`, "quiz");
-
-    expect(outcome.result.ok).toBe(false);
-    if (!outcome.result.ok) {
-      expect(outcome.result.errors[0]?.code).toBe("QUIZ_SCHEMA_ERROR");
-    }
-  });
-
-  it("reports a missing file as a FETCH_FAILED error (no throw)", async () => {
-    const outcome = await runValidate(`${quizzesDir}does-not-exist.yaml`, "quiz");
-
-    expect(outcome.result.ok).toBe(false);
-    if (!outcome.result.ok) {
-      expect(outcome.result.errors[0]?.code).toBe("FETCH_FAILED");
-    }
-  });
 });
 
 describe("runValidate — writing activities (local files)", () => {
@@ -145,15 +109,6 @@ describe("runValidate — writing activities (local files)", () => {
     expect(outcome.result.ok).toBe(true);
     if (outcome.kind === "writing" && outcome.result.ok) {
       expect(outcome.result.model).toBe("RedHatAI/gemma-4-31B-it-FP8-Dynamic");
-    }
-  });
-
-  it("rejects the committed broken writing activity with a WRITING_SCHEMA_ERROR", async () => {
-    const outcome = await runValidate(`${writingsDir}broken-writing.yaml`, "writing");
-
-    expect(outcome.result.ok).toBe(false);
-    if (!outcome.result.ok) {
-      expect(outcome.result.errors[0]?.code).toBe("WRITING_SCHEMA_ERROR");
     }
   });
 });
@@ -167,24 +122,6 @@ describe("runValidate — coding activities (local files)", () => {
     if (outcome.kind === "coding" && outcome.result.ok) {
       expect(outcome.result.model).toBe("test-model");
       expect(outcome.result.codingId).toBe("test-coding");
-    }
-  });
-
-  it("rejects the committed broken coding activity with a CODING_SCHEMA_ERROR", async () => {
-    const outcome = await runValidate(`${codingDir}broken-coding.yaml`, "coding");
-
-    expect(outcome.result.ok).toBe(false);
-    if (!outcome.result.ok) {
-      expect(outcome.result.errors[0]?.code).toBe("CODING_SCHEMA_ERROR");
-    }
-  });
-
-  it("reports a missing file as a FETCH_FAILED error (no throw)", async () => {
-    const outcome = await runValidate(`${codingDir}does-not-exist.yaml`, "coding");
-
-    expect(outcome.result.ok).toBe(false);
-    if (!outcome.result.ok) {
-      expect(outcome.result.errors[0]?.code).toBe("FETCH_FAILED");
     }
   });
 });
@@ -210,18 +147,14 @@ describe("runValidate — evals (local files)", () => {
   it("rejects the committed broken eval with EVAL_SCHEMA errors", async () => {
     const outcome = await runValidate(`${evalsDir}broken-eval.yaml`, "eval");
 
-    expect(outcome.result.ok).toBe(false);
-    if (!outcome.result.ok) {
-      expect(outcome.result.errors[0]?.code).toBe("EVAL_SCHEMA");
-    }
+    assert(!outcome.result.ok);
+    expect(outcome.result.errors[0]?.code).toBe("EVAL_SCHEMA");
   });
 
   it("reports a missing eval file as an EVAL_READ error (no throw)", async () => {
     const outcome = await runValidate(`${evalsDir}does-not-exist.yaml`, "eval");
 
-    expect(outcome.result.ok).toBe(false);
-    if (!outcome.result.ok) {
-      expect(outcome.result.errors[0]?.code).toBe("EVAL_READ");
-    }
+    assert(!outcome.result.ok);
+    expect(outcome.result.errors[0]?.code).toBe("EVAL_READ");
   });
 });

@@ -195,7 +195,8 @@ stage isolation".
 - `npm run db:generate` (drizzle-kit, no database connection) writes a migration into
   the committed `drizzle/` folder. Creating and dropping a table in one generate run
   needs a `--hints` argument naming the create; otherwise drizzle-kit cannot tell it
-  from a rename (`npx drizzle-kit generate --help`).
+  from a rename (`npx drizzle-kit generate --help`). A schema change without its
+  migration fails `tests/unit/schema-drift.unit.test.ts`.
 - Startup order (`instrumentation.ts`, whose header lists every step): the read-only **provenance preflight**
   (`lib/db/auth-mode-preflight.ts`, one sign-in mode per database, `docs/auth.md`
   "Demo mode"), then the Drizzle migrations (`lib/db/migrate.ts`), then
@@ -271,3 +272,13 @@ in `lib/code-stats-store.ts`, whose comments give the order). The rules it follo
   deleted last, so a failure leaves the code listed and the delete safe to retry.
 - `novedu_achievements` rows are never deleted: an earned badge holds no code
   (`docs/home.md`).
+
+## Store failures
+
+A Drizzle error's message embeds the statement's parameter values: user ids, a
+student's text, an API key. A store that catches a database error therefore never
+hands it to the console. It reports through `reportStoreFailure`
+(`lib/store-failure.ts`), which logs a fixed message plus the SQLSTATE and records the
+same through `recordError` (`docs/telemetry.md`). Callers outside the stores that
+catch a database error (a server action, a route's session lookup) use it too.
+`tests/unit/store-failure-logging.unit.test.ts` guards the stores.

@@ -1,7 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createImageForUser, MAX_IMAGE_BYTES } from "@/lib/image-service";
+import { MAX_IMAGE_BYTES } from "@/lib/file-name";
+import { createImageForUser } from "@/lib/image-service";
 import { softDeleteImages } from "@/lib/image-store";
 import { requireTeacherUserId } from "@/lib/student-mode";
 

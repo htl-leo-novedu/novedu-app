@@ -7,15 +7,8 @@ import { PageBody } from "@/components/page-main";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldHint, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { imageMimeFromExtension, isImageMime } from "@/lib/file-name";
+import { imageMimeFromExtension, isImageMime, MAX_IMAGE_BYTES } from "@/lib/file-name";
 import { uploadImage } from "@/lib/images-actions";
-
-// The largest image the upload flow accepts (5 MB) — enforced server-side too, but
-// caught here first so a teacher learns before the bytes leave the browser. This
-// literal is the CLIENT copy of `MAX_IMAGE_BYTES` in `lib/image-service.ts` (a
-// client component may not import that server module); the guard test in
-// `lib/image-service.unit.test.ts` fails if the two ever drift.
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 // Upload form: name + a file picker. On submit the file is posted to the
 // `uploadImage` SERVER ACTION as `FormData`, which stores the bytes and writes

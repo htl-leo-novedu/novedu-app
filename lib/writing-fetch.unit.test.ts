@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { assert, beforeEach, describe, expect, it, vi } from "vitest";
 
 // loadWriting resolves the document-level fragment block and renders the inline
 // `{{fragment}}` markers in the teacher's `instructions` in place. Hermetic: the app-hosted seam is
@@ -43,15 +43,13 @@ instructions: |
       [LIB_A_URL]: LIB_A_YAML,
     };
     const result = await loadWriting(URL_);
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      const { instructions } = result.writing;
-      expect(instructions).toContain("LAST-MARKER");
-      expect(instructions).toContain("INSTRUCTIONS-MARKER");
-      expect(instructions.indexOf("LAST-MARKER")).toBeLessThan(
-        instructions.indexOf("INSTRUCTIONS-MARKER"),
-      );
-    }
+    assert(result.ok);
+    const { instructions } = result.writing;
+    expect(instructions).toContain("LAST-MARKER");
+    expect(instructions).toContain("INSTRUCTIONS-MARKER");
+    expect(instructions.indexOf("LAST-MARKER")).toBeLessThan(
+      instructions.indexOf("INSTRUCTIONS-MARKER"),
+    );
   });
 
   it("does not leak the fragment-augmented instructions through toPublicWriting", async () => {
@@ -71,17 +69,15 @@ instructions: |
       [LIB_A_URL]: LIB_A_YAML,
     };
     const result = await loadWriting(URL_);
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      // Guard: the fold really happened, so the projection is exercised on a non-trivial
-      // (fragment-augmented) instructions string.
-      expect(result.writing.instructions).toContain("LAST-MARKER");
-      const pub = toPublicWriting(result.writing);
-      expect(pub).not.toHaveProperty("instructions");
-      expect(pub).not.toHaveProperty("fragmentBlock");
-      // Neither the server-only fragment text nor the teacher's prompt may reach the client.
-      expect(JSON.stringify(pub)).not.toContain("LAST-MARKER");
-      expect(JSON.stringify(pub)).not.toContain("INSTRUCTIONS-MARKER");
-    }
+    assert(result.ok);
+    // Guard: the fold really happened, so the projection is exercised on a non-trivial
+    // (fragment-augmented) instructions string.
+    expect(result.writing.instructions).toContain("LAST-MARKER");
+    const pub = toPublicWriting(result.writing);
+    expect(pub).not.toHaveProperty("instructions");
+    expect(pub).not.toHaveProperty("fragmentBlock");
+    // Neither the server-only fragment text nor the teacher's prompt may reach the client.
+    expect(JSON.stringify(pub)).not.toContain("LAST-MARKER");
+    expect(JSON.stringify(pub)).not.toContain("INSTRUCTIONS-MARKER");
   });
 });

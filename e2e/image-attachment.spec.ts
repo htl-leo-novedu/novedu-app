@@ -6,7 +6,7 @@ import { mintTutorCode, VISION_TUTOR_URL } from "./code.utils";
 // the model actually saw it. The upload-UI GATING (imageInput on/off → whether
 // the attachments config is passed to CopilotKit, plus the upload-failure
 // notice) is our code's contribution and is covered without a browser/LLM in
-// tests/component/tutor-chat.browser.test.tsx.
+// app/tutor-chat.browser.test.tsx.
 // What's left here genuinely needs the SCCH vision model + the database.
 //
 // The vision tutor YAML is served by the shared local fixtures server (see

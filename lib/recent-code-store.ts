@@ -1,6 +1,7 @@
 import { and, desc, eq, notInArray } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { codes, recentCodes } from "@/lib/db/schema";
+import { reportStoreFailure } from "@/lib/store-failure";
 
 // A user's recently used codes (`novedu_recent_codes`), backing the shortcuts on
 // the chat entry page. Server-side bookkeeping around opens: a successful open
@@ -45,7 +46,7 @@ export async function listRecentCodes(userId: string): Promise<RecentCode[]> {
       .orderBy(desc(recentCodes.lastUsed))
       .limit(MAX_RECENT_CODES);
   } catch (error) {
-    console.error("recent-code-store: listing recent codes failed", error);
+    reportStoreFailure("recent-code-store", "listing recent codes", error);
     return [];
   }
 }
@@ -87,7 +88,7 @@ export async function recordRecentCode(userId: string, code: string): Promise<vo
         ),
       );
   } catch (error) {
-    console.error("recent-code-store: recording a recent code failed", error);
+    reportStoreFailure("recent-code-store", "recording a recent code", error);
   }
 }
 
@@ -101,6 +102,6 @@ export async function removeRecentCode(userId: string, code: string): Promise<vo
       .delete(recentCodes)
       .where(and(eq(recentCodes.userId, userId), eq(recentCodes.code, code)));
   } catch (error) {
-    console.error("recent-code-store: removing a recent code failed", error);
+    reportStoreFailure("recent-code-store", "removing a recent code", error);
   }
 }

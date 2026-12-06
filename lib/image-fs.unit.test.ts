@@ -3,7 +3,7 @@ import { chmod, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The filesystem adapter over REAL `mkdtemp` roots: the sentinel contract, the
 // key-containment rules, the exclusive reservation, the byte cap, and the
@@ -141,7 +141,7 @@ describe("verifyImageRoot", () => {
     await rm(root, { recursive: true, force: true });
     const check = await verifyImageRoot();
     expect(check).toMatchObject({ ok: false, reason: "missing", root });
-    if (check.ok) return;
+    assert(!check.ok);
     expect(check.detail).toContain(root);
   });
 

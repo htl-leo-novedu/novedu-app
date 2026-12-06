@@ -1,440 +1,285 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { seedCode, seedMessage, seedThread, seedUser } from "@/tests/db-fixtures";
+import { setupTestDb } from "@/tests/test-db";
 
-// Behavior-level tests for the stats/delete store. The two I/O seams — the
-// Drizzle handle (`@/lib/db`) and the Mastra store (`@/app/mastra`) — are faked;
-// the real logic under test is the by-value SQL result handling, the Mastra
-// v2 → AG-UI message CONVERSION (the part with the most branches), the stats
-// aggregation, and the delete ORDERING. No database, runs in CI.
+// The stats and delete store on the in-memory database. The conversations are
+// deleted through Mastra's own Postgres store on the same pool, so a delete
+// really removes threads and messages; only the switch that makes Mastra's
+// storage unavailable is fake. The Mastra → AG-UI conversion itself is
+// lib/conversation-collapse.unit.test.ts's.
 
-const fake = vi.hoisted(() => {
-  const state = {
-    rows: [] as Record<string, unknown>[],
-    executeError: undefined as unknown,
-    executeCalls: 0,
-    deleteError: undefined as unknown,
-    // The drizzle table objects passed to db.delete(), in call order — so a test
-    // can assert WHICH tables were deleted and in what sequence. A row lock
-    // (`SELECT … FOR <strength>`) lands here too, as `"lock <table> for <strength>"`.
-    deletedTables: [] as unknown[],
-    // The codes the row lock was asked to order by (asserted: code order).
-    lockedTables: [] as unknown[],
-  };
-  const db = {
-    execute: async () => {
-      state.executeCalls += 1;
-      if (state.executeError) throw state.executeError;
-      return { rows: state.rows };
-    },
-    delete: (table: unknown) => ({
-      where: async () => {
-        state.deletedTables.push(table);
-        if (state.deleteError) throw state.deleteError;
-      },
-    }),
-    // The bulk delete batches its row deletes in one transaction; the executor it
-    // hands the callback is the same delete-tracking handle, so a thrown delete
-    // rejects the transaction (the all-or-nothing rollback the real DB gives).
-    transaction: async (cb: (t: unknown) => unknown) => cb(db),
-    // The delete's `SELECT code FROM novedu_codes … ORDER BY code FOR UPDATE`.
-    select: () => ({
-      from: (table: unknown) => ({
-        where: () => ({
-          orderBy: () => ({
-            for: async (strength: string) => {
-              state.lockedTables.push(table);
-              state.deletedTables.push(`lock for ${strength}`);
-              return [];
-            },
-          }),
-        }),
-      }),
-    }),
-  };
-  return { state, db };
-});
+const mastraState = vi.hoisted(() => ({ storage: "real" as "real" | "none" | "failing" }));
 
-const mastra = vi.hoisted(() => {
-  const state = {
-    threads: [] as { id: string }[],
-    deletedThreadIds: [] as string[],
-    storageNull: false,
-    listThreadsError: undefined as unknown,
+vi.mock("@/app/mastra", async () => {
+  const { PostgresStore } = await import("@mastra/pg");
+  const { getPool } = await import("@/lib/db/pool");
+  const failing = {
+    getStore: async () => ({ listThreads: () => Promise.reject(new Error("down")) }),
   };
-  const memory = {
-    listThreads: async () => {
-      if (state.listThreadsError) throw state.listThreadsError;
-      return { threads: state.threads };
-    },
-    deleteThread: async ({ threadId }: { threadId: string }) => {
-      state.deletedThreadIds.push(threadId);
-    },
-  };
-  const storage = { getStore: async () => memory };
   return {
-    state,
-    mastra: { getStorage: () => (state.storageNull ? undefined : storage) },
+    mastra: {
+      getStorage: () =>
+        mastraState.storage === "none"
+          ? undefined
+          : mastraState.storage === "failing"
+            ? failing
+            : new PostgresStore({ id: "test", pool: getPool(), schemaName: "mastra" }),
+    },
   };
 });
-
-vi.mock("@/lib/db", () => ({ getDb: () => fake.db }));
-vi.mock("@/app/mastra", () => ({ mastra: mastra.mastra }));
 
 import {
   deleteCodesAndData,
   getCodeStats,
   getConversationMessages,
   getInteractionCounts,
+  listStudentConversations,
 } from "@/lib/code-stats-store";
-import {
-  codes,
-  codingKeys,
-  moodleTargets,
-  quizResults,
-  recentCodes,
-  reports,
-  userChats,
-  writingSubmissions,
-} from "@/lib/db/schema";
 
-// Convenience: the stored v2 message envelope, JSON-stringified into a row.
-function row(id: string, role: string, content: unknown): Record<string, unknown> {
-  return { id, role, content: JSON.stringify(content) };
+const db = setupTestDb();
+
+const CODE = "aaaaaaaaaa";
+const T1 = "0b6f0c1e-1111-4222-8333-000000000001";
+const T2 = "0b6f0c1e-1111-4222-8333-000000000002";
+const T3 = "0b6f0c1e-1111-4222-8333-000000000003";
+
+const text = (t: string) => JSON.stringify({ format: 2, parts: [{ type: "text", text: t }] });
+
+/** A thread under `code` with one message per `[role, at]`, linked to `userId` if given. */
+async function conversation(
+  id: string,
+  messages: ["user" | "assistant", string][],
+  opts: { code?: string; userId?: string } = {},
+) {
+  const code = opts.code ?? CODE;
+  await seedThread({ id, resourceId: code });
+  for (const [i, [role, at]] of messages.entries())
+    await seedMessage({ id: `${id}-m${i}`, threadId: id, role, createdAt: at });
+  if (opts.userId)
+    await db.query(
+      "INSERT INTO novedu_user_chats (thread_id, code, user_id, created_at) VALUES ($1, $2, $3, now())",
+      [id, code, opts.userId],
+    );
 }
 
 beforeEach(() => {
-  fake.state.rows = [];
-  fake.state.executeError = undefined;
-  fake.state.executeCalls = 0;
-  fake.state.deleteError = undefined;
-  fake.state.deletedTables = [];
-  fake.state.lockedTables = [];
-  mastra.state.threads = [];
-  mastra.state.deletedThreadIds = [];
-  mastra.state.storageNull = false;
-  mastra.state.listThreadsError = undefined;
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  mastraState.storage = "real";
 });
 
 describe("getInteractionCounts", () => {
-  it("returns an empty map without querying when given no codes", async () => {
-    await expect(getInteractionCounts([])).resolves.toEqual(new Map());
-    expect(fake.state.executeCalls).toBe(0);
-  });
-
-  it("maps the aggregate rows to a code → count map", async () => {
-    fake.state.rows = [
-      { code: "aaaaaaaaaa", interactions: 3 },
-      { code: "bbbbbbbbbb", interactions: 1 },
-    ];
-    const counts = await getInteractionCounts(["aaaaaaaaaa", "bbbbbbbbbb", "cccccccccc"]);
-    expect(counts).toEqual(
+  it("counts threads with a user message per code; no codes needs no query", async () => {
+    await conversation(T1, [["user", "2026-09-01T08:00:00Z"]]);
+    await conversation(T2, [["assistant", "2026-09-01T08:00:00Z"]]);
+    await conversation(T3, [["user", "2026-09-01T08:00:00Z"]], { code: "bbbbbbbbbb" });
+    await expect(getInteractionCounts([CODE, "bbbbbbbbbb", "cccccccccc"])).resolves.toEqual(
       new Map([
-        ["aaaaaaaaaa", 3],
+        [CODE, 1],
         ["bbbbbbbbbb", 1],
       ]),
     );
-    // A code with no conversations is simply absent (caller defaults it to 0).
-    expect(counts?.has("cccccccccc")).toBe(false);
-  });
-
-  it("returns undefined instead of throwing when the query fails", async () => {
-    fake.state.executeError = new Error("connection lost");
-    await expect(getInteractionCounts(["aaaaaaaaaa"])).resolves.toBeUndefined();
+    db.breakConnection();
+    await expect(getInteractionCounts([])).resolves.toEqual(new Map());
+    await expect(getInteractionCounts([CODE])).resolves.toBeUndefined();
   });
 });
 
 describe("getCodeStats", () => {
-  it("counts conversations and distinct students, mapping each interaction (non-anonymous)", async () => {
-    const t1 = new Date("2026-06-12T10:00:00Z");
-    const t2 = new Date("2026-06-12T10:05:00Z");
-    // Raw execute() rows arrive with the wire strings for timestamps and SUM —
-    // the store must hand back real Dates and numbers.
-    const raw1 = "2026-06-12 10:00:00+00";
-    const raw2 = "2026-06-12 10:05:00+00";
-    fake.state.rows = [
-      { threadId: "th1", firstAt: raw1, lastAt: raw2, userMessageCount: "3", userId: "stu-1" },
-      // Same student, a second conversation — must count as one student.
-      { threadId: "th2", firstAt: t1, lastAt: t2, userMessageCount: 1, userId: "stu-1" },
-      { threadId: "th3", firstAt: t1, lastAt: t2, userMessageCount: 2, userId: "stu-2" },
-      // Anonymous conversation (no recorded user) — counts toward no student.
-      { threadId: "th4", firstAt: t1, lastAt: t2, userMessageCount: 1, userId: null },
-    ];
-    const stats = await getCodeStats("aaaaaaaaaa", false);
-    expect(stats?.conversations).toBe(4);
-    expect(stats?.studentCount).toBe(2);
-    expect(stats?.interactions[0]).toEqual({
-      threadId: "th1",
-      firstAt: t1,
-      lastAt: t2,
-      userMessageCount: 3,
-      userId: "stu-1",
-      // No name recorded for this row → null (the UI falls back to the oid).
-      userName: null,
-    });
-    expect(stats?.interactions[3]?.userId).toBeNull();
-  });
-
-  it("surfaces the joined display name (non-anonymous), and redacts it for an anonymous code", async () => {
-    const t1 = new Date("2026-06-12T10:00:00Z");
-    const t2 = new Date("2026-06-12T10:05:00Z");
-    const row = {
-      threadId: "th1",
-      firstAt: t1,
-      lastAt: t2,
-      userMessageCount: 3,
-      userId: "stu-1",
-      userName: "Ada Lovelace",
-    };
-    fake.state.rows = [row];
-    expect((await getCodeStats("aaaaaaaaaa", false))?.interactions[0]?.userName).toBe(
-      "Ada Lovelace",
+  beforeEach(async () => {
+    await seedUser("s1", { name: "Sam" });
+    await conversation(
+      T1,
+      [
+        ["user", "2026-09-01T08:00:00Z"],
+        ["assistant", "2026-09-01T08:01:00Z"],
+        ["user", "2026-09-01T08:02:00Z"],
+      ],
+      { userId: "s1" },
     );
-    // Anonymous → the name is nulled at the data layer alongside the id.
-    fake.state.rows = [row];
-    const anon = await getCodeStats("aaaaaaaaaa", true);
-    expect(anon?.interactions[0]?.userName).toBeNull();
-    expect(anon?.interactions[0]?.userId).toBeNull();
+    await conversation(T2, [["user", "2026-09-02T08:00:00Z"]], { userId: "s1" });
+    // Linked to a user who never signed in to the web app: an id, no name.
+    await conversation(T3, [["user", "2026-08-01T08:00:00Z"]], { userId: "s2" });
+    // No user turn: not a conversation.
+    await conversation("t-silent", [["assistant", "2026-09-03T08:00:00Z"]]);
+    await conversation("t-other", [["user", "2026-09-03T08:00:00Z"]], { code: "bbbbbbbbbb" });
   });
 
-  it("redacts every userId and zeroes studentCount for an anonymous code", async () => {
-    // The privacy gate at the DATA LAYER: even if novedu_user_chats holds rows
-    // for this code (e.g. the YAML was toggled non-anonymous after the code was
-    // minted), an anonymous code must never surface who a student is.
-    const t1 = new Date("2026-06-12T10:00:00Z");
-    const t2 = new Date("2026-06-12T10:05:00Z");
-    fake.state.rows = [
-      { threadId: "th1", firstAt: t1, lastAt: t2, userMessageCount: 3, userId: "stu-1" },
-      { threadId: "th2", firstAt: t1, lastAt: t2, userMessageCount: 2, userId: "stu-2" },
-    ];
-    const stats = await getCodeStats("aaaaaaaaaa", true);
-    // Conversations and message counts are still reported — only the identity goes.
-    expect(stats?.conversations).toBe(2);
+  it("lists conversations newest first with the student behind each (non-anonymous)", async () => {
+    await expect(getCodeStats(CODE, false)).resolves.toEqual({
+      conversations: 3,
+      studentCount: 2,
+      interactions: [
+        {
+          threadId: T2,
+          firstAt: new Date("2026-09-02T08:00:00Z"),
+          lastAt: new Date("2026-09-02T08:00:00Z"),
+          userMessageCount: 1,
+          userId: "s1",
+          userName: "Sam",
+        },
+        {
+          threadId: T1,
+          firstAt: new Date("2026-09-01T08:00:00Z"),
+          lastAt: new Date("2026-09-01T08:02:00Z"),
+          userMessageCount: 2,
+          userId: "s1",
+          userName: "Sam",
+        },
+        expect.objectContaining({ threadId: T3, userId: "s2", userName: null }),
+      ],
+    });
+  });
+
+  it("redacts every student for an anonymous code", async () => {
+    const stats = await getCodeStats(CODE, true);
     expect(stats?.studentCount).toBe(0);
-    expect(stats?.interactions.map((i) => i.userId)).toEqual([null, null]);
-    expect(stats?.interactions[0]?.userMessageCount).toBe(3);
+    expect(stats?.interactions.every((i) => i.userId === null && i.userName === null)).toBe(true);
   });
 
-  it("returns zeroes for a code with no conversations", async () => {
-    fake.state.rows = [];
-    await expect(getCodeStats("aaaaaaaaaa", false)).resolves.toEqual({
+  it("is zeroes for an unused code and undefined on a failure", async () => {
+    await expect(getCodeStats("cccccccccc", false)).resolves.toEqual({
       conversations: 0,
       studentCount: 0,
       interactions: [],
     });
+    db.breakConnection();
+    await expect(getCodeStats(CODE, false)).resolves.toBeUndefined();
   });
 
-  it("returns undefined instead of throwing when the query fails", async () => {
-    fake.state.executeError = new Error("connection lost");
-    await expect(getCodeStats("aaaaaaaaaa", false)).resolves.toBeUndefined();
+  it("lists one student's conversations under the code", async () => {
+    await expect(listStudentConversations(CODE, "s1")).resolves.toEqual([
+      expect.objectContaining({ threadId: T2, userMessageCount: 1 }),
+      expect.objectContaining({ threadId: T1, userMessageCount: 2 }),
+    ]);
+    await expect(listStudentConversations("bbbbbbbbbb", "s1")).resolves.toEqual([]);
+    db.breakConnection();
+    await expect(listStudentConversations(CODE, "s1")).resolves.toBeUndefined();
   });
 });
 
-describe("getConversationMessages — Mastra v2 → AG-UI conversion", () => {
-  const CODE = "aaaaaaaaaa";
-  const THREAD = "thread-1";
-
-  it("converts a text-only user message to a plain string content", async () => {
-    fake.state.rows = [
-      row("m1", "user", { format: 2, parts: [{ type: "text", text: "Hi" }], content: "Hi" }),
+describe("getConversationMessages", () => {
+  it("returns the code's thread oldest first, skipping unreadable and non-chat rows, replays collapsed", async () => {
+    await seedThread({ id: T1, resourceId: CODE });
+    const rows: [string, "user" | "assistant" | "system", string, string][] = [
+      ["a", "user", text("hi"), "2026-09-01T08:00:00Z"],
+      ["b", "assistant", text("hello"), "2026-09-01T08:00:01Z"],
+      ["c", "system", text("prompt"), "2026-09-01T08:00:02Z"],
+      ["d", "user", "not json{", "2026-09-01T08:00:03Z"],
+      // A replayed run: the same turn again, then the new one.
+      ["e", "user", text("hi"), "2026-09-01T08:00:04Z"],
+      ["f", "assistant", text("hello"), "2026-09-01T08:00:05Z"],
+      ["g", "user", text("q2"), "2026-09-01T08:00:06Z"],
+      ["h", "assistant", text("ans2"), "2026-09-01T08:00:06Z"],
     ];
-    await expect(getConversationMessages(CODE, THREAD)).resolves.toEqual([
-      { id: "m1", role: "user", content: "Hi" },
+    for (const [id, role, content, createdAt] of [...rows].reverse())
+      await seedMessage({ id, threadId: T1, role, content, createdAt });
+    const messages = await getConversationMessages(CODE, T1);
+    expect(messages?.map((m) => [m.role, m.content])).toEqual([
+      ["user", "hi"],
+      ["assistant", "hello"],
+      ["user", "q2"],
+      ["assistant", "ans2"],
     ]);
+    // Another code never reads this thread.
+    await expect(getConversationMessages("bbbbbbbbbb", T1)).resolves.toEqual([]);
   });
 
-  it("rebuilds assistant text from parts even when the top-level content is absent", async () => {
-    // Some stored rows have no top-level `content` — the text lives only in parts.
-    fake.state.rows = [
-      row("m1", "assistant", { format: 2, parts: [{ type: "text", text: "Hello there" }] }),
-    ];
-    await expect(getConversationMessages(CODE, THREAD)).resolves.toEqual([
-      { id: "m1", role: "assistant", content: "Hello there" },
-    ]);
-  });
-
-  it("concatenates multiple text parts", async () => {
-    fake.state.rows = [
-      row("m1", "assistant", {
-        parts: [
-          { type: "text", text: "foo" },
-          { type: "text", text: "bar" },
-        ],
-      }),
-    ];
-    const messages = await getConversationMessages(CODE, THREAD);
-    expect(messages?.[0]).toEqual({ id: "m1", role: "assistant", content: "foobar" });
-  });
-
-  it("maps an image (file) part on a user message to an inline image part", async () => {
-    const dataUrl = "data:image/png;base64,AAAA";
-    fake.state.rows = [
-      row("m1", "user", {
-        parts: [
-          { type: "text", text: "what colour?" },
-          { type: "file", data: dataUrl },
-        ],
-      }),
-    ];
-    await expect(getConversationMessages(CODE, THREAD)).resolves.toEqual([
-      {
-        id: "m1",
-        role: "user",
-        content: [
-          { type: "text", text: "what colour?" },
-          { type: "image", source: { type: "url", value: dataUrl } },
-        ],
-      },
-    ]);
-  });
-
-  it("emits image-only content when a user message has a file part but no text", async () => {
-    const dataUrl = "data:image/png;base64,BBBB";
-    fake.state.rows = [row("m1", "user", { parts: [{ type: "file", data: dataUrl }] })];
-    const messages = await getConversationMessages(CODE, THREAD);
-    expect(messages?.[0]).toEqual({
-      id: "m1",
-      role: "user",
-      content: [{ type: "image", source: { type: "url", value: dataUrl } }],
-    });
-  });
-
-  it("skips messages whose content is not valid JSON", async () => {
-    fake.state.rows = [
-      { id: "bad", role: "user", content: "not json{" },
-      row("m1", "user", { parts: [{ type: "text", text: "ok" }] }),
-    ];
-    const messages = await getConversationMessages(CODE, THREAD);
-    expect(messages).toEqual([{ id: "m1", role: "user", content: "ok" }]);
-  });
-
-  it("skips roles that are not part of a tutor chat (system/tool/…)", async () => {
-    fake.state.rows = [
-      row("sys", "system", { parts: [{ type: "text", text: "system prompt" }] }),
-      row("m1", "assistant", { parts: [{ type: "text", text: "answer" }] }),
-    ];
-    const messages = await getConversationMessages(CODE, THREAD);
-    expect(messages).toEqual([{ id: "m1", role: "assistant", content: "answer" }]);
-  });
-
-  it("rejects a malformed thread id without querying", async () => {
+  it("rejects a malformed thread id without a query, and is undefined on a failure", async () => {
+    db.breakConnection();
     await expect(getConversationMessages(CODE, "bad id with spaces")).resolves.toEqual([]);
-    expect(fake.state.executeCalls).toBe(0);
-  });
-
-  it("returns undefined instead of throwing when the query fails", async () => {
-    fake.state.executeError = new Error("connection lost");
-    await expect(getConversationMessages(CODE, THREAD)).resolves.toBeUndefined();
+    await expect(getConversationMessages(CODE, T1)).resolves.toBeUndefined();
   });
 });
 
-describe("getConversationMessages collapses replays end to end", () => {
-  it("returns each turn once for a telescoping result set", async () => {
-    const text = (role: string, content: string) =>
-      row(crypto.randomUUID(), role, { parts: [{ type: "text", text: content }], content });
-    fake.state.rows = [
-      text("user", "hi"),
-      text("assistant", "hello"),
-      text("user", "hi"),
-      text("assistant", "hello"),
-      text("user", "q2"),
-      text("assistant", "ans2"),
-    ];
-    const messages = await getConversationMessages("aaaaaaaaaa", "thread-1");
-    expect(messages?.map((m) => m.content)).toEqual(["hi", "hello", "q2", "ans2"]);
-  });
-});
-
-// Bulk delete (the list's "Delete Selected", the only way to delete a code):
-// conversations per code (Mastra), then ALL the app rows in ONE transaction — the
-// selection's coding API keys batched first, then each code's own rows. These pin
-// the batch contract — the row ordering, the all-or-nothing rollback, the
-// Mastra-failure-but-rows-still-attempted paths (storage unavailable AND listThreads
-// throwing), and the empty short-circuit.
 describe("deleteCodesAndData", () => {
-  it("deletes each code's conversations then all app rows (per code) and reports success", async () => {
-    mastra.state.threads = [{ id: "th1" }];
-    const result = await deleteCodesAndData(["aaaaaaaaaa", "bbbbbbbbbb"]);
-    expect(result).toEqual({ ok: true, deleted: 2 });
-    // One thread listed+deleted per code (the fake lists the same set each time).
-    expect(mastra.state.deletedThreadIds).toEqual(["th1", "th1"]);
-    // All in one transaction: the selected code rows locked FOR UPDATE first
-    // (so a concurrent quiz-result save, holding its row FOR SHARE, finishes or
-    // finds the code gone), the selection's coding keys in ONE batched
-    // statement, then the same delete-safe order repeated once per code.
-    expect(fake.state.lockedTables).toEqual([codes]);
-    expect(fake.state.deletedTables).toEqual([
-      "lock for update",
-      codingKeys,
-      userChats,
-      recentCodes,
-      writingSubmissions,
-      reports,
-      quizResults,
-      moodleTargets,
-      codes,
-      userChats,
-      recentCodes,
-      writingSubmissions,
-      reports,
-      quizResults,
-      moodleTargets,
-      codes,
-    ]);
-  });
+  /** Every app-owned row kind of `code`, plus a conversation, so a delete has something to remove. */
+  async function seedEverything(code: string) {
+    await seedCode({ code });
+    const thread = `${code}-thread`;
+    await conversation(thread, [["user", "2026-09-01T08:00:00Z"]], { code, userId: "s1" });
+    await db.query(
+      "INSERT INTO novedu_recent_codes (user_id, code, last_used) VALUES ('s1', $1, now())",
+      [code],
+    );
+    await db.query(
+      "INSERT INTO novedu_writing_submissions (code, user_id, text, text_updated_at) VALUES ($1, 's1', 'x', now())",
+      [code],
+    );
+    await db.query(
+      "INSERT INTO novedu_reports (id, kind, code, user_id, reaction, created_at) VALUES ($1, 'chat', $2, 's1', 'bad', now())",
+      [`r-${code}`, code],
+    );
+    await db.query(
+      `INSERT INTO novedu_quiz_results (id, user_id, code, correct, partial, incorrect, unanswered, total, finished_at)
+       VALUES ($1, 's1', $2, 1, 0, 0, 0, 1, now())`,
+      [`q-${code}`, code],
+    );
+    await db.query(
+      `INSERT INTO novedu_moodle_targets (issuer, user_id, code, lineitem_url, arrived_at)
+       VALUES ('https://moodle.example.org', 's1', $1, 'https://moodle.example.org/li/1', now())`,
+      [code],
+    );
+    await db.query(
+      "INSERT INTO novedu_coding_keys (code, user_id, api_key, created_at) VALUES ($1, 's1', $2, now())",
+      [code, `nvk-${code}`],
+    );
+  }
 
-  it("reports failure with deleted 0 when an app-row delete throws", async () => {
-    fake.state.deleteError = new Error("connection lost");
+  const TABLES = [
+    "novedu_codes",
+    "novedu_user_chats",
+    "novedu_recent_codes",
+    "novedu_writing_submissions",
+    "novedu_reports",
+    "novedu_quiz_results",
+    "novedu_moodle_targets",
+    "novedu_coding_keys",
+  ];
+
+  /** Which codes still have rows, per table, Mastra's included. */
+  async function remaining() {
+    const result: Record<string, string[]> = {};
+    for (const table of TABLES)
+      result[table] = (await db.query(`SELECT code FROM ${table} ORDER BY code`)).map(
+        (r) => r.code,
+      );
+    result.threads = (
+      await db.query('SELECT "resourceId" AS code FROM mastra.mastra_threads ORDER BY 1')
+    ).map((r) => r.code);
+    result.messages = (await db.query("SELECT thread_id FROM mastra.mastra_messages")).map(
+      (r) => r.thread_id,
+    );
+    return result;
+  }
+
+  it("removes the selected codes' conversations and every app row, leaving other codes alone", async () => {
+    for (const code of ["aaaaaaaaaa", "bbbbbbbbbb", "keep000000"]) await seedEverything(code);
     await expect(deleteCodesAndData(["aaaaaaaaaa", "bbbbbbbbbb"])).resolves.toEqual({
-      ok: false,
-      deleted: 0,
+      ok: true,
+      deleted: 2,
     });
+    const left = await remaining();
+    for (const table of TABLES) expect(left[table], table).toEqual(["keep000000"]);
+    expect(left.threads).toEqual(["keep000000"]);
+    expect(left.messages).toEqual(["keep000000-thread"]);
   });
 
-  it("reports failure when conversations can't be removed, but still deletes the rows", async () => {
-    mastra.state.storageNull = true;
-    const result = await deleteCodesAndData(["aaaaaaaaaa", "bbbbbbbbbb"]);
-    expect(result).toEqual({ ok: false, deleted: 2 });
-    expect(fake.state.deletedTables).toEqual([
-      "lock for update",
-      codingKeys,
-      userChats,
-      recentCodes,
-      writingSubmissions,
-      reports,
-      quizResults,
-      moodleTargets,
-      codes,
-      userChats,
-      recentCodes,
-      writingSubmissions,
-      reports,
-      quizResults,
-      moodleTargets,
-      codes,
-    ]);
+  it.each([
+    ["storage is unavailable", "none"],
+    ["listing threads fails", "failing"],
+  ] as const)("reports failure but still deletes the rows when %s", async (_case, storage) => {
+    await seedEverything(CODE);
+    mastraState.storage = storage;
+    await expect(deleteCodesAndData([CODE])).resolves.toEqual({ ok: false, deleted: 1 });
+    const left = await remaining();
+    for (const table of TABLES) expect(left[table], table).toEqual([]);
+    expect(left.threads).toEqual([CODE]);
   });
 
-  it("reports failure (but still deletes the rows) when listing threads throws", async () => {
-    mastra.state.listThreadsError = new Error("mastra down");
-    const result = await deleteCodesAndData(["aaaaaaaaaa"]);
-    expect(result).toEqual({ ok: false, deleted: 1 });
-    expect(mastra.state.deletedThreadIds).toEqual([]);
-    expect(fake.state.deletedTables).toEqual([
-      "lock for update",
-      codingKeys,
-      userChats,
-      recentCodes,
-      writingSubmissions,
-      reports,
-      quizResults,
-      moodleTargets,
-      codes,
-    ]);
-  });
-
-  it("short-circuits an empty selection without touching Mastra or the database", async () => {
-    fake.state.deleteError = new Error("must not be reached");
+  it("fails with nothing deleted when the database is down; an empty selection needs nothing", async () => {
     await expect(deleteCodesAndData([])).resolves.toEqual({ ok: true, deleted: 0 });
-    expect(mastra.state.deletedThreadIds).toEqual([]);
-    expect(fake.state.deletedTables).toEqual([]);
+    mastraState.storage = "none";
+    db.breakConnection();
+    await expect(deleteCodesAndData([CODE])).resolves.toEqual({ ok: false, deleted: 0 });
   });
 });

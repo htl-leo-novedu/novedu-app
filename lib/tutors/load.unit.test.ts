@@ -14,12 +14,10 @@ import {
 describe("loadAndBuildTutorPrompt — happy path", () => {
   it("builds the prompt from the synthetic fixtures with no network", async () => {
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher());
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.prompt).toContain("FIRST-MARKER"); // prose from a fragment
-      expect(result.prompt).toContain("->"); // ASCII diagram, unescaped
-      expect(result.model).toBe("test-model"); // from the tutor's llm.model
-    }
+    assert(result.ok);
+    expect(result.prompt).toContain("FIRST-MARKER"); // prose from a fragment
+    expect(result.prompt).toContain("->"); // ASCII diagram, unescaped
+    expect(result.model).toBe("test-model"); // from the tutor's llm.model
   });
 
   it("applies the defaults for omitted reasoning, imageInput, anonymous and tools", async () => {
@@ -54,15 +52,13 @@ describe("loadAndBuildTutorPrompt — reasoning level", () => {
   it("surfaces an explicit level from the tutor's llm block", async () => {
     const overrides = new Map([[TUTOR_URL, fixtureResponse(withReasoning("high"))]]);
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher(overrides));
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.reasoning).toBe("high");
+    expect(result).toMatchObject({ ok: true, reasoning: "high" });
   });
 
   it("TUTOR_SCHEMA_ERROR for an unknown level", async () => {
     const overrides = new Map([[TUTOR_URL, fixtureResponse(withReasoning("turbo"))]]);
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher(overrides));
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("TUTOR_SCHEMA_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "TUTOR_SCHEMA_ERROR" }] });
   });
 });
 
@@ -75,15 +71,13 @@ describe("loadAndBuildTutorPrompt — image input flag", () => {
   it("surfaces an explicit imageInput: false opt-out from the tutor's llm block", async () => {
     const overrides = new Map([[TUTOR_URL, fixtureResponse(withImageInput("false"))]]);
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher(overrides));
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.imageInput).toBe(false);
+    expect(result).toMatchObject({ ok: true, imageInput: false });
   });
 
   it("TUTOR_SCHEMA_ERROR for a non-boolean imageInput", async () => {
     const overrides = new Map([[TUTOR_URL, fixtureResponse(withImageInput('"yes"'))]]);
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher(overrides));
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("TUTOR_SCHEMA_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "TUTOR_SCHEMA_ERROR" }] });
   });
 });
 
@@ -95,22 +89,19 @@ describe("loadAndBuildTutorPrompt — anonymous flag", () => {
   it("surfaces an explicit anonymous: false opt-in to chat attribution", async () => {
     const overrides = new Map([[TUTOR_URL, fixtureResponse(withAnonymous("false"))]]);
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher(overrides));
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.anonymous).toBe(false);
+    expect(result).toMatchObject({ ok: true, anonymous: false });
   });
 
   it("keeps an explicit anonymous: true anonymous", async () => {
     const overrides = new Map([[TUTOR_URL, fixtureResponse(withAnonymous("true"))]]);
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher(overrides));
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.anonymous).toBe(true);
+    expect(result).toMatchObject({ ok: true, anonymous: true });
   });
 
   it("TUTOR_SCHEMA_ERROR for a non-boolean anonymous", async () => {
     const overrides = new Map([[TUTOR_URL, fixtureResponse(withAnonymous('"no"'))]]);
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher(overrides));
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("TUTOR_SCHEMA_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "TUTOR_SCHEMA_ERROR" }] });
   });
 });
 
@@ -121,8 +112,7 @@ describe("loadAndBuildTutorPrompt — tools opt-in", () => {
   it("surfaces an explicit random_number opt-in", async () => {
     const overrides = new Map([[TUTOR_URL, fixtureResponse(withTools("\n  - random_number"))]]);
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher(overrides));
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.tools).toEqual(["random_number"]);
+    expect(result).toMatchObject({ ok: true, tools: ["random_number"] });
   });
 
   it("UNMENTIONED_TOOL warning when the prompt never names a granted tool", async () => {
@@ -149,44 +139,37 @@ describe("loadAndBuildTutorPrompt — tools opt-in", () => {
   it("accepts an explicitly empty tools list", async () => {
     const overrides = new Map([[TUTOR_URL, fixtureResponse(withTools(" []"))]]);
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher(overrides));
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.tools).toEqual([]);
+    expect(result).toMatchObject({ ok: true, tools: [] });
   });
 
   it("TUTOR_SCHEMA_ERROR for an unknown tool name", async () => {
     const overrides = new Map([[TUTOR_URL, fixtureResponse(withTools("\n  - radix_conversion"))]]);
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher(overrides));
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("TUTOR_SCHEMA_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "TUTOR_SCHEMA_ERROR" }] });
   });
 
   it("TUTOR_SCHEMA_ERROR for a non-list tools value", async () => {
     const overrides = new Map([[TUTOR_URL, fixtureResponse(withTools(" random_number"))]]);
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher(overrides));
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("TUTOR_SCHEMA_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "TUTOR_SCHEMA_ERROR" }] });
   });
 });
 
 describe("loadAndBuildTutorPrompt — title & description", () => {
   it("surfaces the tutor's title and description for the welcome screen", async () => {
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher());
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.title).toBe("Functional Test Tutor");
-      expect(result.description).toContain("Synthetic tutor");
-    }
+    assert(result.ok);
+    expect(result.title).toBe("Functional Test Tutor");
+    expect(result.description).toContain("Synthetic tutor");
   });
 
   it("leaves title undefined when the tutor omits it (description stays required)", async () => {
     const withoutTitle = TUTOR_YAML.replace(/^title: .*\n/m, "");
     const overrides = new Map([[TUTOR_URL, fixtureResponse(withoutTitle)]]);
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher(overrides));
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.title).toBeUndefined();
-      expect(result.description.length).toBeGreaterThan(0);
-    }
+    assert(result.ok);
+    expect(result.title).toBeUndefined();
+    expect(result.description.length).toBeGreaterThan(0);
   });
 });
 
@@ -197,21 +180,18 @@ describe("loadAndBuildTutorPrompt — example questions", () => {
 
   it("surfaces the tutor's example questions for the welcome screen", async () => {
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher());
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.exampleQuestions).toHaveLength(2);
-      expect(result.exampleQuestions[0]).toEqual({
-        title: "First example",
-        question: "What is the first example question?",
-      });
-    }
+    assert(result.ok);
+    expect(result.exampleQuestions).toHaveLength(2);
+    expect(result.exampleQuestions[0]).toEqual({
+      title: "First example",
+      question: "What is the first example question?",
+    });
   });
 
   it("normalizes an omitted exampleQuestions field to an empty array", async () => {
     const overrides = new Map([[TUTOR_URL, fixtureResponse(withoutExampleQuestions())]]);
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher(overrides));
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.exampleQuestions).toEqual([]);
+    expect(result).toMatchObject({ ok: true, exampleQuestions: [] });
   });
 
   it("TUTOR_SCHEMA_ERROR for an example question with an empty title", async () => {
@@ -221,8 +201,7 @@ describe("loadAndBuildTutorPrompt — example questions", () => {
     )}`;
     const overrides = new Map([[TUTOR_URL, fixtureResponse(broken)]]);
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher(overrides));
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("TUTOR_SCHEMA_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "TUTOR_SCHEMA_ERROR" }] });
   });
 });
 
@@ -285,8 +264,7 @@ describe("loadAndBuildTutorPrompt — fragment URL resolution", () => {
     const ftpBody = TUTOR_YAML.replace("lib-a.yaml", "ftp://example.com/frag.yaml");
     const overrides = new Map([[TUTOR_URL, fixtureResponse(ftpBody)]]);
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher(overrides));
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("TUTOR_SCHEMA_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "TUTOR_SCHEMA_ERROR" }] });
   });
 });
 
@@ -295,33 +273,28 @@ describe("loadAndBuildTutorPrompt — failures", () => {
     const result = await loadAndBuildTutorPrompt("ftp://example.com/t.yaml", () => {
       throw new Error("should not fetch");
     });
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("INVALID_URL");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "INVALID_URL" }] });
   });
 
   it("FETCH_FAILED when the tutor URL returns non-2xx", async () => {
     const overrides = new Map([[TUTOR_URL, fixtureResponse("", { ok: false, status: 404 })]]);
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher(overrides));
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.errors[0]?.code).toBe("FETCH_FAILED");
-      expect(result.errors[0]?.status).toBe(404);
-    }
+    assert(!result.ok);
+    expect(result.errors[0]?.code).toBe("FETCH_FAILED");
+    expect(result.errors[0]?.status).toBe(404);
   });
 
   it("FETCH_FAILED when the fetcher throws (network down)", async () => {
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, () =>
       Promise.reject(new Error("ECONNREFUSED")),
     );
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("FETCH_FAILED");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "FETCH_FAILED" }] });
   });
 
   it("YAML_PARSE_ERROR for a malformed tutor body", async () => {
     const overrides = new Map([[TUTOR_URL, fixtureResponse("foo: [1, 2")]]);
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher(overrides));
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("YAML_PARSE_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "YAML_PARSE_ERROR" }] });
   });
 
   it("FRAGMENT_FILE_SCHEMA_ERROR for a default whose type mismatches its property", async () => {
@@ -341,10 +314,8 @@ describe("loadAndBuildTutorPrompt — failures", () => {
     ].join("\n");
     const overrides = new Map([[LIB_A_URL, fixtureResponse(badFragmentFile)]]);
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher(overrides));
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.errors.map((e) => e.code)).toContain("FRAGMENT_FILE_SCHEMA_ERROR");
-    }
+    assert(!result.ok);
+    expect(result.errors.map((e) => e.code)).toContain("FRAGMENT_FILE_SCHEMA_ERROR");
   });
 
   it("reports every failing fragment file, not just the first", async () => {
@@ -353,20 +324,17 @@ describe("loadAndBuildTutorPrompt — failures", () => {
       [LIB_B_URL, fixtureResponse("", { ok: false, status: 503 })],
     ]);
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher(overrides));
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      const failedUrls = result.errors.filter((e) => e.code === "FETCH_FAILED").map((e) => e.url);
-      expect(failedUrls).toContain(LIB_A_URL);
-      expect(failedUrls).toContain(LIB_B_URL);
-    }
+    assert(!result.ok);
+    const failedUrls = result.errors.filter((e) => e.code === "FETCH_FAILED").map((e) => e.url);
+    expect(failedUrls).toContain(LIB_A_URL);
+    expect(failedUrls).toContain(LIB_B_URL);
   });
 });
 
 describe("loadAndBuildTutorPrompt — inline placement", () => {
   it("renders each fragment where its marker sits (textual order, prose between)", async () => {
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher());
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     const first = result.prompt.indexOf("FIRST-MARKER"); // str_frag — placed first
     const middle = result.prompt.indexOf("TUTOR-INSTRUCTIONS-MARKER"); // tutor prose, in the middle
     const last = result.prompt.indexOf("LAST-MARKER"); // safety_frag — placed last
@@ -391,8 +359,7 @@ describe("loadAndBuildTutorPrompt — inline placement", () => {
     ].join("\n");
     const overrides = new Map([[TUTOR_URL, fixtureResponse(noFragmentsTutor)]]);
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher(overrides));
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     expect(result.prompt).toContain('{{fragment "x.y"}}');
     expect(result.prompt).toContain("{{unescaped}}");
   });
@@ -428,8 +395,7 @@ describe("loadAndBuildTutorPrompt — text files", () => {
 
   it("assembles a prompt with the embedded text-file excerpt spliced in", async () => {
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, textFetcher());
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     expect(result.prompt).toContain("Reference solution:");
     expect(result.prompt).toContain("export const first = 1;");
     expect(result.prompt).toContain("export const second = 2;");
@@ -468,11 +434,9 @@ describe("loadAndBuildTutorPrompt — validateLibraries (thorough whole-library 
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher(overrides), {
       validateLibraries: true,
     });
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      const err = result.errors.find((e) => e.code === "FRAGMENT_TEMPLATE_ERROR");
-      expect(err?.fragmentId).toBe("broken_unused");
-      expect(err?.fileAlias).toBe("lib_a");
-    }
+    assert(!result.ok);
+    const err = result.errors.find((e) => e.code === "FRAGMENT_TEMPLATE_ERROR");
+    expect(err?.fragmentId).toBe("broken_unused");
+    expect(err?.fileAlias).toBe("lib_a");
   });
 });

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 import { z } from "zod";
 import type { FetchResponse } from "./fetcher";
 import { assembleFragmentPrompt, assembleFragmentPrompts, loadAndValidate } from "./load";
@@ -47,8 +47,7 @@ describe("assembleFragmentPrompt — text files: parallel fetch", () => {
       {},
       '{{fragment "lib_a.safety_frag"}}\n---\n{{file "course"}}',
     );
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     expect(result.prompt).toContain("LAST-MARKER"); // from the fragment library
     expect(result.prompt).toContain("L1"); // from the text file
     expect(new Set(seen)).toEqual(new Set([LIB_A_URL, COURSE_URL]));
@@ -65,8 +64,8 @@ describe("assembleFragmentPrompt — text files: 200 KB cap", () => {
       {},
       '{{file "course"}}',
     );
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.prompt).toBe(body);
+    assert(result.ok);
+    expect(result.prompt).toBe(body);
   });
 
   it("rejects a body one byte over the cap with TEXT_FILE_TOO_LARGE", async () => {
@@ -78,11 +77,9 @@ describe("assembleFragmentPrompt — text files: 200 KB cap", () => {
       {},
       '{{file "course"}}',
     );
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      const err = result.errors.find((e) => e.code === "TEXT_FILE_TOO_LARGE");
-      expect(err?.fileAlias).toBe("course");
-    }
+    assert(!result.ok);
+    const err = result.errors.find((e) => e.code === "TEXT_FILE_TOO_LARGE");
+    expect(err?.fileAlias).toBe("course");
   });
 });
 
@@ -96,8 +93,7 @@ describe("assembleFragmentPrompt — text files: verbatim splice (never compiled
       {},
       'Material:\n{{file "course"}}',
     );
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     // The fetched body is inserted as a helper return value — Handlebars never re-parses it.
     expect(result.prompt).toContain('{{fragment "x.y"}}');
     expect(result.prompt).toContain("{{ raw }}");
@@ -111,8 +107,8 @@ describe("assembleFragmentPrompt — text files: verbatim splice (never compiled
       {},
       '{{file "course"}}',
     );
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.prompt).toBe(COURSE_BODY);
+    assert(result.ok);
+    expect(result.prompt).toBe(COURSE_BODY);
   });
 });
 
@@ -125,8 +121,7 @@ describe("assembleFragmentPrompt — template-semantics opt-in", () => {
       {},
       'PRE {{file "course"}} POST',
     );
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.prompt).toBe("PRE BODY POST");
+    expect(result).toMatchObject({ ok: true, prompt: "PRE BODY POST" });
   });
 
   it("returns host text byte-verbatim when NEITHER list is declared (no fetch, never compiled)", async () => {
@@ -140,8 +135,8 @@ describe("assembleFragmentPrompt — template-semantics opt-in", () => {
       {},
       hostText,
     );
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.prompt).toBe(hostText);
+    assert(result.ok);
+    expect(result.prompt).toBe(hostText);
   });
 });
 
@@ -154,8 +149,8 @@ describe("assembleFragmentPrompt — line-range: runtime clamp vs. authoring err
       {}, // validateLibraries defaults false → runtime
       '{{file "course" from=4 to=99}}',
     );
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.prompt).toBe("L4\nL5"); // clamped to EOF
+    assert(result.ok);
+    expect(result.prompt).toBe("L4\nL5"); // clamped to EOF
   });
 
   it("authoring errors on a `to` beyond EOF (validateLibraries on fails)", async () => {
@@ -166,10 +161,8 @@ describe("assembleFragmentPrompt — line-range: runtime clamp vs. authoring err
       { validateLibraries: true },
       '{{file "course" from=4 to=99}}',
     );
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.errors.map((e) => e.code)).toContain("TEXT_FILE_RANGE_OUT_OF_BOUNDS");
-    }
+    assert(!result.ok);
+    expect(result.errors.map((e) => e.code)).toContain("TEXT_FILE_RANGE_OUT_OF_BOUNDS");
   });
 
   it("a `from` beyond EOF fails closed even at runtime (an empty splice would drop material)", async () => {
@@ -180,10 +173,8 @@ describe("assembleFragmentPrompt — line-range: runtime clamp vs. authoring err
       {},
       '{{file "course" from=99}}',
     );
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.errors.map((e) => e.code)).toContain("TEXT_FILE_RANGE_OUT_OF_BOUNDS");
-    }
+    assert(!result.ok);
+    expect(result.errors.map((e) => e.code)).toContain("TEXT_FILE_RANGE_OUT_OF_BOUNDS");
   });
 });
 
@@ -210,8 +201,8 @@ describe("assembleFragmentPrompt — text files: URL resolution & failures", () 
       {},
       '{{file "course"}}',
     );
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors.map((e) => e.code)).toContain("FETCH_FAILED");
+    assert(!result.ok);
+    expect(result.errors.map((e) => e.code)).toContain("FETCH_FAILED");
   });
 
   it("fails closed on an alias declared in BOTH lists (one shared namespace)", async () => {
@@ -225,10 +216,8 @@ describe("assembleFragmentPrompt — text files: URL resolution & failures", () 
       {},
       '{{file "shared"}}',
     );
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.errors.map((e) => e.code)).toContain("DUPLICATE_TEXT_FILE_ALIAS");
-    }
+    assert(!result.ok);
+    expect(result.errors.map((e) => e.code)).toContain("DUPLICATE_TEXT_FILE_ALIAS");
   });
 });
 
@@ -241,8 +230,7 @@ describe("assembleFragmentPrompt — same text file placed twice with different 
       {},
       '{{file "course" from=1 to=2}}\n===\n{{file "course" from=4}}',
     );
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.prompt).toBe("L1\nL2\n===\nL4\nL5");
+    expect(result).toMatchObject({ ok: true, prompt: "L1\nL2\n===\nL4\nL5" });
   });
 });
 
@@ -262,8 +250,7 @@ describe("assembleFragmentPrompts — several host texts, one shared block", () 
       {},
       ['{{fragment "lib_a.safety_frag"}}', 'Discuss with care.\n{{file "course" from=1 to=1}}', ""],
     );
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     expect(result.prompts).toHaveLength(3);
     expect(result.prompts[0]).toContain("LAST-MARKER");
     expect(result.prompts[1]).toBe("Discuss with care.\nL1");
@@ -282,8 +269,7 @@ describe("assembleFragmentPrompts — several host texts, one shared block", () 
       // Host 1 is fine; hosts 2 + 3 each reference an undeclared alias.
       ['{{file "course"}}', '{{file "missing"}}', '{{file "also_missing"}}'],
     );
-    expect(result.ok).toBe(false);
-    if (result.ok) return;
+    assert(!result.ok);
     // Both broken hosts surface their own error in the ONE failing result.
     expect(result.errors.length).toBeGreaterThanOrEqual(2);
   });
@@ -296,10 +282,8 @@ describe("assembleFragmentPrompts — several host texts, one shared block", () 
       {},
       ["no markers here", '{{fragment "lib_a.safety_frag"}}'],
     );
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.warnings.map((w) => w.code)).not.toContain("UNUSED_FRAGMENT_FILE");
-    }
+    assert(result.ok);
+    expect(result.warnings.map((w) => w.code)).not.toContain("UNUSED_FRAGMENT_FILE");
   });
 
   it("parse failure in ANY host fails the whole call", async () => {
@@ -322,8 +306,8 @@ describe("assembleFragmentPrompts — several host texts, one shared block", () 
       {},
       hosts,
     );
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.prompts).toEqual(hosts);
+    assert(result.ok);
+    expect(result.prompts).toEqual(hosts);
   });
 });
 
@@ -348,16 +332,14 @@ describe("loadAndValidate", () => {
     ["a schema mismatch", BASE_URL, fixtureResponse("idd: doc\n"), "WRITING_SCHEMA_ERROR"],
   ])("reports %s as its structured error", async (_label, url, body, code) => {
     const result = await load(url, body);
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error.code).toBe(code);
+    assert(!result.ok);
+    expect(result.error.code).toBe(code);
   });
 
   it("attaches the URL and the Zod issues to a schema error", async () => {
     const result = await load(BASE_URL, fixtureResponse("idd: doc\n"));
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error.url).toBe(BASE_URL);
-      expect(result.error.zodIssues).toBeTruthy();
-    }
+    assert(!result.ok);
+    expect(result.error.url).toBe(BASE_URL);
+    expect(result.error.zodIssues).toBeTruthy();
   });
 });

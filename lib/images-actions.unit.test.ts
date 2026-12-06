@@ -15,18 +15,13 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/student-mode", () => ({ requireTeacherUserId: mocks.requireTeacherUserId }));
-vi.mock("@/lib/image-service", () => ({
-  createImageForUser: mocks.createImageForUser,
-  MAX_IMAGE_BYTES: 5 * 1024 * 1024,
-}));
+vi.mock("@/lib/image-service", () => ({ createImageForUser: mocks.createImageForUser }));
 vi.mock("@/lib/image-store", () => ({ softDeleteImages: mocks.softDeleteImages }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 
+import { MAX_IMAGE_BYTES } from "@/lib/file-name";
 import * as actions from "@/lib/images-actions";
 import { deleteSelectedImagesAction, uploadImage } from "@/lib/images-actions";
-
-// 5 MB ceiling the action enforces (matches MAX_IMAGE_BYTES in the service).
-const MAX_BYTES = 5 * 1024 * 1024;
 
 function pngFile(size = 8, name = "red.png"): File {
   return new File([new Uint8Array(size)], name, { type: "image/png" });
@@ -113,13 +108,13 @@ describe("uploadImage — form parsing", () => {
   });
 
   it("refuses a file over 5 MB BEFORE calling the service", async () => {
-    const result = await uploadImage(uploadForm({ file: pngFile(MAX_BYTES + 1) }));
+    const result = await uploadImage(uploadForm({ file: pngFile(MAX_IMAGE_BYTES + 1) }));
     expect(result).toEqual({ ok: false, error: "The image is too large — the maximum is 5 MB." });
     expect(mocks.createImageForUser).not.toHaveBeenCalled();
   });
 
   it("accepts a file of exactly 5 MB", async () => {
-    const result = await uploadImage(uploadForm({ file: pngFile(MAX_BYTES) }));
+    const result = await uploadImage(uploadForm({ file: pngFile(MAX_IMAGE_BYTES) }));
     expect(result).toEqual({ ok: true, name: "diagram" });
   });
 });

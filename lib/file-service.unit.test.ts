@@ -21,7 +21,6 @@ const mocks = vi.hoisted(() => ({
   resolveAppOrigin: vi.fn(),
 }));
 
-vi.mock("@/lib/db", () => ({ getDb: () => ({}) }));
 vi.mock("@/lib/app-origin", () => ({ resolveAppOrigin: mocks.resolveAppOrigin }));
 vi.mock("@/lib/tutors", () => ({
   loadAndBuildTutorPrompt: mocks.loadAndBuildTutorPrompt,

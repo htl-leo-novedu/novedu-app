@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 import { readBoundedFormData } from "@/lib/bounded-form";
 
 // The bounded multipart reader behind the bearer image upload. Real wire bodies
@@ -44,8 +44,7 @@ describe("readBoundedFormData", () => {
     form.set("credit", "CC BY 4.0");
 
     const result = await readBoundedFormData(multipartRequest(form), MAX);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     const file = result.form.get("file");
     expect(file).toBeInstanceOf(File);
     expect(new Uint8Array(await (file as File).arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));

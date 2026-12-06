@@ -85,7 +85,7 @@ export async function getStoredCodingKey(code: string, userId: string): Promise<
     const stored = await readStored(code, userId);
     return stored[0] ? { status: "found", key: stored[0] } : { status: "none" };
   } catch (error) {
-    console.error(`coding-key-store: reading the key for code ${code} failed`, error);
+    reportStoreFailure("coding-key-store", "reading a key", error);
     return { status: "error" };
   }
 }
@@ -117,7 +117,7 @@ export async function getOrCreateCodingKey(
     const stored = await readStored(code, userId);
     if (stored[0]) return stored[0];
   } catch (error) {
-    console.error(`coding-key-store: reading the key for code ${code} failed`, error);
+    reportStoreFailure("coding-key-store", "reading a key", error);
     return null;
   }
 
@@ -133,14 +133,16 @@ export async function getOrCreateCodingKey(
       return row;
     } catch (error) {
       if (!isUniqueViolation(error)) {
-        console.error(`coding-key-store: minting a key for code ${code} failed`, error);
+        // Never the raw error: Drizzle's message embeds the INSERT's parameters,
+        // the minted key among them.
+        reportStoreFailure("coding-key-store", "minting a key", error);
         return null;
       }
       let existing: CodingKeyRow[];
       try {
         existing = await readStored(code, userId);
       } catch (selectError) {
-        console.error(`coding-key-store: reading the key for code ${code} failed`, selectError);
+        reportStoreFailure("coding-key-store", "reading a key", selectError);
         return null;
       }
       // A concurrent first visit stored a key meanwhile — hand back its row …
@@ -182,7 +184,8 @@ export async function lookupCodingKey(apiKey: string): Promise<CodingKeyLookup> 
     const row = rows[0];
     return row ? { status: "found", code: row.code, userId: row.userId } : { status: "miss" };
   } catch (error) {
-    console.error("coding-key-store: key lookup failed", error);
+    // Never the raw error: Drizzle's message embeds the bearer key it looked up.
+    reportStoreFailure("coding-key-store", "key lookup", error);
     return { status: "error" };
   }
 }
@@ -222,7 +225,7 @@ export async function listCodingKeys(code: string): Promise<CodingKeyIssuance[]>
       .where(eq(codingKeys.code, code))
       .orderBy(desc(codingKeys.createdAt));
   } catch (error) {
-    console.error("coding-key-store: listing keys failed", error);
+    reportStoreFailure("coding-key-store", "listing keys", error);
     return [];
   }
 }

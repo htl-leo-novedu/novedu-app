@@ -132,9 +132,11 @@ errors auto-instrumentation misses, notably async DB-driver rejections.
 `recordError()` records on a **root** span because an errored request's own span is
 dropped by sampling; its comment in `lib/telemetry.ts` explains why.
 
-Errors that are caught and swallowed (e.g. a `console.error` in a `lib/*-store.ts`
-that does not rethrow) never reach the hook: call `recordError()` at those sites if
-you want them exported.
+Errors that are caught and swallowed never reach the hook. A store's database
+failure goes through `reportStoreFailure` (`lib/store-failure.ts`), which calls
+`recordError()` with a fixed message and the SQLSTATE (`docs/database.md`, "Store
+failures"); any other site that swallows an error calls `recordError()` itself if it
+should be exported.
 
 ## What the signals look like
 
@@ -228,6 +230,32 @@ means pointing the same variables at an OpenTelemetry Collector.
 
 ## Tests
 
-The telemetry tests (`lib/telemetry*.unit.test.ts`, secret-free and hermetic) and the
-manual acceptance check against Aspire are described in `docs/testing.md`,
-"Telemetry tests".
+The telemetry tests (`lib/telemetry*.unit.test.ts`) are secret-free and hermetic: no
+Aspire, no Azure, no network beyond loopback. Each case that starts the real `NodeSDK`
+lives in its own file on purpose: the SDK registers global providers that cannot be
+replaced within a worker, and Vitest's per-file isolation keeps them from leaking.
+
+**Manual acceptance check** (never part of any suite; run once per change to the
+telemetry code):
+
+1. `docker compose -f compose.telemetry.yaml up -d`; open the dashboard login URL from
+   `docker compose -f compose.telemetry.yaml logs aspire`.
+2. `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 npm run dev`; the app log shows
+   `telemetry: mode=otlp`.
+3. Sign in at `http://localhost:3000` as a teacher; upload a self-contained tutor YAML
+   at `/files/new`, mint a code for it at `/codes/new`, open `/<code>`, send one
+   message, get a reply.
+4. In the dashboard: resource `novedu-chat` is listed; Structured Logs shows
+   `app_started`; Traces shows the chat turn as ONE trace with nested SERVER spans
+   (never sibling request spans), `pg.query:*` spans whose `db.query.text` carries `$1`
+   placeholders and no bound values, and a `fetch POST <LLM endpoint>` client span; the
+   resource has no `process.command_args` / `process.owner`; HTTP spans carry no header
+   attributes; Metrics shows `nodejs.eventloop.*`, `v8js.memory.*` and
+   `http.server.request.duration`.
+5. `docker compose -f compose.telemetry.yaml stop`; the app still answers
+   `/api/version` and a chat turn.
+6. `docker compose -f compose.telemetry.yaml start`; a further request shows up in the
+   dashboard after the next export.
+7. `docker compose -f compose.telemetry.yaml down`.
+
+No real student content is used at any step.

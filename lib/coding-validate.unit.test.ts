@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 import { parse as parseYamlText } from "yaml";
 import { checkCodingValue, loadAndCheckCoding } from "@/lib/coding-validate";
 import type { Fetcher } from "@/lib/prompt-fragments";
@@ -25,13 +25,11 @@ instructions: "You are a friendly coding buddy. Keep code beginner-friendly."
 describe("loadAndCheckCoding — positive", () => {
   it("accepts a valid activity and reports its metadata", async () => {
     const result = await loadAndCheckCoding(URL_, fetcherFor(VALID));
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.codingId).toBe("buddy");
-      expect(result.model).toBe("some-model");
-      expect(result.provider).toBe("SCCH"); // llm.provider defaults to SCCH
-      expect(result.title).toBe("Coding Buddy");
-    }
+    assert(result.ok);
+    expect(result.codingId).toBe("buddy");
+    expect(result.model).toBe("some-model");
+    expect(result.provider).toBe("SCCH"); // llm.provider defaults to SCCH
+    expect(result.title).toBe("Coding Buddy");
   });
 
   it("accepts and reports an explicit llm.provider", async () => {
@@ -43,8 +41,7 @@ llm:
 instructions: "Help the student code."
 `;
     const result = await loadAndCheckCoding(URL_, fetcherFor(foundry));
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.provider).toBe("Azure Foundry");
+    expect(result).toMatchObject({ ok: true, provider: "Azure Foundry" });
   });
 
   it("accepts the minimal shape (no name/title) and defaults title to null", async () => {
@@ -55,11 +52,9 @@ llm:
 instructions: "Help the student code."
 `;
     const result = await loadAndCheckCoding(URL_, fetcherFor(minimal));
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.codingId).toBe("c");
-      expect(result.title).toBeNull();
-    }
+    assert(result.ok);
+    expect(result.codingId).toBe("c");
+    expect(result.title).toBeNull();
   });
 });
 
@@ -74,8 +69,7 @@ llm:
   provider: OpenAI
 instructions: "Help."
 `);
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("CODING_SCHEMA_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "CODING_SCHEMA_ERROR" }] });
   });
 
   it("rejects a missing llm.model", () => {
@@ -83,8 +77,7 @@ instructions: "Help."
 id: c
 instructions: "Help."
 `);
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("CODING_SCHEMA_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "CODING_SCHEMA_ERROR" }] });
   });
 
   it("rejects a missing instructions block", () => {
@@ -93,8 +86,7 @@ id: c
 llm:
   model: m
 `);
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("CODING_SCHEMA_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "CODING_SCHEMA_ERROR" }] });
   });
 
   it("rejects an unrecognized (misspelled) key", () => {
@@ -104,11 +96,9 @@ llm:
   model: m
 instructons: "typo — should be instructions"
 `);
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.errors[0]?.code).toBe("CODING_SCHEMA_ERROR");
-      expect(result.errors[0]?.zodIssues).toBeTruthy();
-    }
+    assert(!result.ok);
+    expect(result.errors[0]?.code).toBe("CODING_SCHEMA_ERROR");
+    expect(result.errors[0]?.zodIssues).toBeTruthy();
   });
 
   it("rejects an `anonymous` field — coding is always anonymous, so it is NOT configurable", () => {
@@ -119,8 +109,7 @@ llm:
   model: m
 instructions: "Help."
 `);
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("CODING_SCHEMA_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "CODING_SCHEMA_ERROR" }] });
   });
 });
 
@@ -132,8 +121,7 @@ instructions: "Help."
 describe("loadAndCheckCoding — shared steps", () => {
   it("reports a schema error of the file with its own code", async () => {
     const result = await loadAndCheckCoding(URL_, fetcherFor("id: x\n"));
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("CODING_SCHEMA_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "CODING_SCHEMA_ERROR" }] });
   });
 
   it("runs the fragment gate over instructions", async () => {
@@ -151,7 +139,7 @@ instructions: |
       URL_,
       fragmentFetcher(new Map([[URL_, fixtureResponse(coding)]])),
     );
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors.map((e) => e.code)).toContain("MISSING_REQUIRED_VARIABLE");
+    assert(!result.ok);
+    expect(result.errors.map((e) => e.code)).toContain("MISSING_REQUIRED_VARIABLE");
   });
 });

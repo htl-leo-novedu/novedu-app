@@ -62,160 +62,39 @@ function runCli(args: string[]): Promise<Run> {
   });
 }
 
+// One valid and one broken file per kind, plus the document-level fragment
+// blocks over a `file:` scheme with a RELATIVE ref. In-process, `runValidate`
+// pins the structured results (validate.unit.test.ts); here the binary proves the
+// bundle carries each kind's validator, the exit code and the printed summary.
+const LOCAL_CASES: [file: string, kind: string, exitCode: number, output: string][] = [
+  [`${tutorsDir}test-tutor.yaml`, "tutor", 0, "Valid tutor"],
+  [`${tutorsDir}broken-tutor.yaml`, "tutor", 1, "Invalid tutor"],
+  [`${tutorsDir}test-fragments-a.yaml`, "fragment", 0, "Valid fragment file"],
+  [`${tutorsDir}broken-template-fragments.yaml`, "fragment", 1, "FRAGMENT_TEMPLATE_ERROR"],
+  [`${quizzesDir}test-quiz.yaml`, "quiz", 0, "Valid quiz"],
+  [`${quizzesDir}broken-quiz.yaml`, "quiz", 1, "QUIZ_SCHEMA_ERROR"],
+  [`${quizzesDir}fragments-quiz.yaml`, "quiz", 0, "Valid quiz"],
+  [`${writingsDir}test-writing.yaml`, "writing", 0, "Valid writing activity"],
+  [`${writingsDir}broken-writing.yaml`, "writing", 1, "WRITING_SCHEMA_ERROR"],
+  [`${writingsDir}fragments-writing.yaml`, "writing", 0, "Valid writing activity"],
+  [`${codingDir}test-coding.yaml`, "coding", 0, "Valid coding activity"],
+  [`${codingDir}broken-coding.yaml`, "coding", 1, "CODING_SCHEMA_ERROR"],
+  [`${codingDir}fragments-coding.yaml`, "coding", 0, "Valid coding activity"],
+];
+
 describe("novedu-cli validate — local files", () => {
-  it("exits 0 for a valid tutor", async () => {
-    const { code, stdout } = await runCli(["validate", `${tutorsDir}test-tutor.yaml`]);
+  it.each(LOCAL_CASES)("%s --kind %s exits %i", async (file, kind, exitCode, output) => {
+    const { code, stdout } = await runCli(["validate", file, "--kind", kind]);
 
-    expect(code).toBe(0);
-    expect(stdout).toContain("Valid tutor");
+    expect(code).toBe(exitCode);
+    expect(stdout).toContain(output);
   });
 
-  it("exits 1 for a broken tutor", async () => {
-    const { code, stdout } = await runCli(["validate", `${tutorsDir}broken-tutor.yaml`]);
-
-    expect(code).toBe(1);
-    expect(stdout).toContain("Invalid tutor");
-  });
-
-  it("emits raw JSON with --json", async () => {
+  it("defaults to --kind tutor and emits raw JSON with --json", async () => {
     const { code, stdout } = await runCli(["validate", `${tutorsDir}test-tutor.yaml`, "--json"]);
 
     expect(code).toBe(0);
     expect(JSON.parse(stdout).ok).toBe(true);
-  });
-
-  it("exits 0 for a valid fragment library with --kind fragment", async () => {
-    const { code, stdout } = await runCli([
-      "validate",
-      `${tutorsDir}test-fragments-a.yaml`,
-      "--kind",
-      "fragment",
-    ]);
-
-    expect(code).toBe(0);
-    expect(stdout).toContain("Valid fragment file");
-  });
-
-  it("exits 1 with FRAGMENT_TEMPLATE_ERROR for a broken fragment template", async () => {
-    const { code, stdout } = await runCli([
-      "validate",
-      `${tutorsDir}broken-template-fragments.yaml`,
-      "--kind",
-      "fragment",
-    ]);
-
-    expect(code).toBe(1);
-    expect(stdout).toContain("FRAGMENT_TEMPLATE_ERROR");
-  });
-
-  it("exits 0 for a valid quiz with --kind quiz", async () => {
-    const { code, stdout } = await runCli([
-      "validate",
-      `${quizzesDir}test-quiz.yaml`,
-      "--kind",
-      "quiz",
-    ]);
-
-    expect(code).toBe(0);
-    expect(stdout).toContain("Valid quiz");
-  });
-
-  it("exits 1 with QUIZ_SCHEMA_ERROR for the committed broken quiz", async () => {
-    const { code, stdout } = await runCli([
-      "validate",
-      `${quizzesDir}broken-quiz.yaml`,
-      "--kind",
-      "quiz",
-    ]);
-
-    expect(code).toBe(1);
-    expect(stdout).toContain("QUIZ_SCHEMA_ERROR");
-  });
-
-  it("exits 0 for a valid writing activity with --kind writing", async () => {
-    const { code, stdout } = await runCli([
-      "validate",
-      `${writingsDir}test-writing.yaml`,
-      "--kind",
-      "writing",
-    ]);
-
-    expect(code).toBe(0);
-    expect(stdout).toContain("Valid writing activity");
-  });
-
-  it("exits 1 with WRITING_SCHEMA_ERROR for the committed broken writing activity", async () => {
-    const { code, stdout } = await runCli([
-      "validate",
-      `${writingsDir}broken-writing.yaml`,
-      "--kind",
-      "writing",
-    ]);
-
-    expect(code).toBe(1);
-    expect(stdout).toContain("WRITING_SCHEMA_ERROR");
-  });
-
-  it("exits 0 for a valid coding activity with --kind coding", async () => {
-    const { code, stdout } = await runCli([
-      "validate",
-      `${codingDir}test-coding.yaml`,
-      "--kind",
-      "coding",
-    ]);
-
-    expect(code).toBe(0);
-    expect(stdout).toContain("Valid coding activity");
-  });
-
-  it("exits 1 with CODING_SCHEMA_ERROR for the committed broken coding activity", async () => {
-    const { code, stdout } = await runCli([
-      "validate",
-      `${codingDir}broken-coding.yaml`,
-      "--kind",
-      "coding",
-    ]);
-
-    expect(code).toBe(1);
-    expect(stdout).toContain("CODING_SCHEMA_ERROR");
-  });
-
-  // Document-level prompt fragments over a `file:` scheme with a RELATIVE ref, proving
-  // the shared orchestrator + LoadOptions flow through each --kind on disk.
-  it("exits 0 for a quiz with a local fragment block (--kind quiz)", async () => {
-    const { code, stdout } = await runCli([
-      "validate",
-      `${quizzesDir}fragments-quiz.yaml`,
-      "--kind",
-      "quiz",
-    ]);
-
-    expect(code).toBe(0);
-    expect(stdout).toContain("Valid quiz");
-  });
-
-  it("exits 0 for a writing activity with a local fragment block (--kind writing)", async () => {
-    const { code, stdout } = await runCli([
-      "validate",
-      `${writingsDir}fragments-writing.yaml`,
-      "--kind",
-      "writing",
-    ]);
-
-    expect(code).toBe(0);
-    expect(stdout).toContain("Valid writing activity");
-  });
-
-  it("exits 0 for a coding activity with a local fragment block (--kind coding)", async () => {
-    const { code, stdout } = await runCli([
-      "validate",
-      `${codingDir}fragments-coding.yaml`,
-      "--kind",
-      "coding",
-    ]);
-
-    expect(code).toBe(0);
-    expect(stdout).toContain("Valid coding activity");
   });
 
   it("rejects an invalid --kind", async () => {
@@ -232,23 +111,13 @@ describe("novedu-cli validate — local files", () => {
 });
 
 describe("novedu-cli validate — served URLs", () => {
-  it("exits 0 for a fixture tutor served over HTTP", async () => {
-    const { code, stdout } = await runCli([
-      "validate",
-      `${fixturesBaseUrl()}/tutors/test-tutor.yaml`,
-    ]);
+  it.each([
+    ["test-tutor.yaml", 0, "Valid tutor"],
+    ["broken-tutor.yaml", 1, "Invalid tutor"],
+  ])("%s served over HTTP exits %i", async (file, exitCode, output) => {
+    const { code, stdout } = await runCli(["validate", `${fixturesBaseUrl()}/tutors/${file}`]);
 
-    expect(code).toBe(0);
-    expect(stdout).toContain("Valid tutor");
-  });
-
-  it("exits 1 for a broken fixture tutor served over HTTP", async () => {
-    const { code, stdout } = await runCli([
-      "validate",
-      `${fixturesBaseUrl()}/tutors/broken-tutor.yaml`,
-    ]);
-
-    expect(code).toBe(1);
-    expect(stdout).toContain("Invalid tutor");
+    expect(code).toBe(exitCode);
+    expect(stdout).toContain(output);
   });
 });

@@ -13,7 +13,6 @@ const mocks = vi.hoisted(() => ({
   resolveAppOriginOr: vi.fn(),
 }));
 
-vi.mock("@/lib/db", () => ({ getDb: () => ({}) }));
 vi.mock("@/lib/code-store", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/code-store")>();
   return { ...actual, listCodes: mocks.listCodes };

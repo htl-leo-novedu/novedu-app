@@ -248,7 +248,7 @@ API surface. Every other route below is a session-token bearer route.
   `api/codes(?:/|$)`, `api/files(?:/|$)`, `api/reports(?:/|$)`, `api/images(?:/|$)`,
   `api/eval(?:/|$)`), never a blanket `/api` prefix. Adding a bearer endpoint is a
   route gated by `requireBearerUser`/`requireBearerTeacher`, its own matcher
-  exclusion, and an entry here. `tests/unit/api-surface.test.ts` checks every `api/`
+  exclusion, and an entry here. `tests/unit/api-surface.unit.test.ts` checks every `api/`
   exclusion is path-bounded and fails on a handler that neither calls a
   `requireBearer*` gate nor is a listed exception.
 - **The service seam.** The bearer write routes and the web server actions run the
@@ -310,5 +310,5 @@ Hermetic, with validation kept real (`docs/testing.md`).
   proves the proxy exclusions: a regression turns the expected 401 into a sign-in
   redirect. Tokens come from `mintSessionToken` (`e2e/api-auth.utils.ts`), a real
   session row, so there is no test seam on this channel.
-- Every bearer route that no per-feature spec covers needs a row in the table-driven
-  `e2e/api-gate.spec.ts`; add the row with the route.
+- Every bearer route needs a row in the table-driven `e2e/api-gate.spec.ts`;
+  add the row with the route.

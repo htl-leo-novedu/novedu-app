@@ -3,6 +3,7 @@ import {
   extensionForImageMime,
   type ImageMime,
   isImageMime,
+  MAX_IMAGE_BYTES,
   validateFileName,
 } from "@/lib/file-name";
 import { deleteObject, writeNewObject } from "@/lib/image-fs";
@@ -26,15 +27,6 @@ import { recordError } from "@/lib/telemetry";
 //
 // SERVER-ONLY: uses the database and the filesystem. Never import from client
 // components.
-
-// The largest image the upload accepts, in bytes (5 MB). Enforced TWICE — here
-// before a single byte is written, and again by the adapter while streaming.
-// `app/images/new/upload-image-form.tsx` carries a client copy of this literal
-// (it is a client component and must not import this server module); a
-// source-text guard in `lib/image-service.unit.test.ts` pins the two equal.
-// `lib/answer-images.ts` has its own same-named constant for STUDENT photos —
-// a different subsystem, deliberately not merged with this one.
-export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 const STORAGE_UNAVAILABLE = "Image storage is unavailable right now. Try again later.";
 

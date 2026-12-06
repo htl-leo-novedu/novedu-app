@@ -166,7 +166,7 @@ export async function listFiles(opts?: {
       },
     });
   } catch (error) {
-    console.error("file-store: listing files failed", error);
+    reportStoreFailure("file-store", "listing files", error);
     return undefined;
   }
 }
@@ -197,7 +197,7 @@ export async function getActiveFile(name: string): Promise<ActiveFile | null | u
       createdBy: entry.createdBy,
     };
   } catch (error) {
-    console.error("file-store: active-file lookup failed", error);
+    reportStoreFailure("file-store", "active-file lookup", error);
     return undefined;
   }
 }
@@ -250,7 +250,7 @@ export async function createFile(
     // is the real guard against a concurrent create racing in after it — it
     // rejected a second active row for the same name, SQLSTATE 23505.
     if (isUniqueViolation(error)) return { ok: false, reason: "name-taken" };
-    console.error("file-store: create failed", error);
+    reportStoreFailure("file-store", "create", error);
     return { ok: false, reason: "error" };
   }
 }
@@ -301,7 +301,7 @@ export async function updateFile(
       return { ok: true };
     });
   } catch (error) {
-    console.error("file-store: update failed", error);
+    reportStoreFailure("file-store", "update", error);
     return { ok: false, reason: "error" };
   }
 }
@@ -351,17 +351,17 @@ export async function softDeleteFiles(names: string[], userId: string): Promise<
       return { ok: true, deleted };
     });
   } catch (error) {
-    console.error("file-store: bulk delete failed", error);
+    reportStoreFailure("file-store", "bulk delete", error);
     return { ok: false, deleted: 0 };
   }
 }
 
 /**
- * The writer-versions statement — exported for its shape test. Over the versions the writer wrote (every row, active or closed,
- * of any name, read through the `created_by` index): the most versions of one
+ * The writer-versions statement. Over the versions the writer wrote (every row,
+ * active or closed, of any name, read through the `created_by` index): the most versions of one
  * name, and the local date some name first reached `n` of them.
  */
-export function writerVersionsStatement(userId: string, n: number): SQL {
+function writerVersionsStatement(userId: string, n: number): SQL {
   return sql`
     SELECT coalesce(max(v.k), 0) AS most,
            ((min(v.valid_from) FILTER (WHERE v.k = ${n}) AT TIME ZONE ${HOME_TIME_ZONE})::date)::text

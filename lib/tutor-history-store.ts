@@ -8,6 +8,7 @@ import {
 } from "@/lib/conversation-collapse";
 import { getDb } from "@/lib/db";
 import { userChats } from "@/lib/db/schema";
+import { reportStoreFailure } from "@/lib/store-failure";
 import { THREAD_ID_PATTERN } from "@/lib/thread-token";
 import { buildPreview } from "@/lib/tutor-history-preview";
 import type { TutorThreadSummary } from "@/lib/tutor-history-types";
@@ -26,7 +27,7 @@ import type { TutorThreadSummary } from "@/lib/tutor-history-types";
 // student-side reader of that table: their `userId` always comes from the
 // caller's SESSION, and no user id is ever returned.
 //
-// Its importers are guard-tested (lib/tutor-history-isolation.unit.test.ts).
+// Its importers are guard-tested (tests/unit/store-isolation.unit.test.ts).
 //
 // SERVER-ONLY: uses the database. Never import from client components.
 
@@ -50,7 +51,7 @@ export async function threadLastMessageAt(
     const lastAt = res.rows[0]?.lastAt ?? null;
     return lastAt === null ? null : new Date(lastAt);
   } catch (error) {
-    console.error("tutor-history-store: reading the thread's last message time failed", error);
+    reportStoreFailure("tutor-history-store", "reading the thread's last message time", error);
     return undefined;
   }
 }
@@ -93,7 +94,7 @@ export async function loadThreadForChat(
       lastMessageAt: last ? new Date(last.createdAt) : null,
     };
   } catch (error) {
-    console.error("tutor-history-store: loading the thread's messages failed", error);
+    reportStoreFailure("tutor-history-store", "loading the thread's messages", error);
     return undefined;
   }
 }
@@ -165,7 +166,7 @@ export async function listOwnTutorThreads(
     }));
     return { threads, more: res.rows.length > TUTOR_HISTORY_LIMIT };
   } catch (error) {
-    console.error("tutor-history-store: listing the student's conversations failed", error);
+    reportStoreFailure("tutor-history-store", "listing the student's conversations", error);
     return undefined;
   }
 }
@@ -195,7 +196,7 @@ export async function ownsTutorThread(
       .limit(1);
     return rows.length > 0;
   } catch (error) {
-    console.error("tutor-history-store: checking conversation ownership failed", error);
+    reportStoreFailure("tutor-history-store", "checking conversation ownership", error);
     return undefined;
   }
 }

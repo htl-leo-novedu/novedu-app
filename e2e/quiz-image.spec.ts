@@ -14,7 +14,7 @@ import { mintCode, VISION_QUIZ_URL } from "./code.utils";
 // Modeled on the tutor's image-attachment.spec.ts (same red.png fixture, same
 // local fixtures server); the Add-photo GATING and the client-side validation
 // are our code's contribution and are covered without a browser/LLM in
-// tests/component/quiz-runner.browser.test.tsx and the quiz-actions unit tests.
+// app/[code]/_quiz/quiz-runner.browser.test.tsx and the quiz-actions unit tests.
 // @live-llm only (not @live-db): an LLM test implies the DB — excluded from CI.
 
 test.use({ storageState: TEACHER_STORAGE_STATE });

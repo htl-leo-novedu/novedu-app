@@ -48,9 +48,6 @@ vi.mock("@/lib/code-stats-store", () => ({
 }));
 // The display-only YAML read (covered by activity-llm.unit.test.ts).
 vi.mock("@/lib/activity-llm", () => ({ loadActivityLlm: mocks.loadActivityLlm }));
-// validateCodeRequest (imported for real above) pulls in @/lib/db, which must not
-// try to talk to a database in unit tests.
-vi.mock("@/lib/db", () => ({ getDb: () => ({}) }));
 
 import {
   createCodeAction,

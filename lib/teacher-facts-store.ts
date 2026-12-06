@@ -72,12 +72,12 @@ const INTERACTIONS = sql.raw(
 );
 
 /**
- * The usage statement — exported for its shape test. Per code and Vienna-local day over the whole history: the sums the
+ * The usage statement. Per code and Vienna-local day over the whole history: the sums the
  * dashboard and the badges read. A bucket is outside school hours on a weekend
  * or outside the local `SCHOOL_DAY_START ≤ h < SCHOOL_DAY_END` (the same rule as
  * `isSchoolHour`).
  */
-export function usageStatement(teacherId: string): SQL {
+function usageStatement(teacherId: string): SQL {
   const local = sql`(u.hour AT TIME ZONE ${HOME_TIME_ZONE})`;
   const outside = sql`(extract(isodow FROM ${local}) > 5
     OR extract(hour FROM ${local}) < ${SCHOOL_DAY_START}
@@ -128,9 +128,9 @@ export async function loadTeacherUsage(teacherId: string): Promise<CodeDay[] | u
 /**
  * The conversations statement: threads of the teacher's codes with a user
  * message in the window — the `EXISTS` shape of `getDashboardKpis`
- * (lib/usage-stats-store.ts), restricted by code. Exported for its shape test.
+ * (lib/usage-stats-store.ts), restricted by code.
  */
-export function conversationsStatement(teacherId: string, start: Date): SQL {
+function conversationsStatement(teacherId: string, start: Date): SQL {
   return sql`
     SELECT count(*) AS conversations
     FROM novedu_codes c
@@ -159,7 +159,7 @@ export async function countTeacherConversations(
 }
 
 /**
- * The identified-students statement — exported for its shape test. Over
+ * The identified-students statement. Over
  * the per-user chats and saved texts of the teacher's non-anonymous codes and
  * the key holders of their coding codes, all time, the teacher's own id
  * excluded (each subselect comes from the store that owns its table): per code,
@@ -167,7 +167,7 @@ export async function countTeacherConversations(
  * first seen; plus one row with a NULL code holding the distinct students
  * overall. Only counts and dates leave it.
  */
-export function studentsStatement(teacherId: string): SQL {
+function studentsStatement(teacherId: string): SQL {
   return sql`
     WITH seen AS (
       SELECT s.code, s.user_id, min(s.at) AS at

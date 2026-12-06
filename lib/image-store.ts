@@ -15,6 +15,7 @@ import { containsAny } from "@/lib/db/text-filter";
 import { validateFileName } from "@/lib/file-name";
 import { deleteObject } from "@/lib/image-fs";
 import { IMAGE_ID_PATTERN } from "@/lib/image-ref";
+import { reportStoreFailure } from "@/lib/store-failure";
 
 // Persistence for app-hosted image metadata in the `novedu_images` SQL table. The
 // bytes live in the configured image storage root (one object per row, keyed by
@@ -153,7 +154,7 @@ export async function listImages(opts?: {
       },
     });
   } catch (error) {
-    console.error("image-store: listing images failed", error);
+    reportStoreFailure("image-store", "listing images", error);
     return undefined;
   }
 }
@@ -173,7 +174,7 @@ export async function getActiveImage(name: string): Promise<ActiveImage | null |
       .where(and(eq(images.name, valid.name), activeRow()));
     return toActiveImage(rows[0]);
   } catch (error) {
-    console.error("image-store: active-image lookup failed", error);
+    reportStoreFailure("image-store", "active-image lookup", error);
     return undefined;
   }
 }
@@ -193,7 +194,7 @@ export async function getActiveImageById(id: string): Promise<ActiveImage | null
       .where(and(eq(images.id, id), activeRow()));
     return toActiveImage(rows[0]);
   } catch (error) {
-    console.error("image-store: active-image lookup by id failed", error);
+    reportStoreFailure("image-store", "active-image lookup by id", error);
     return undefined;
   }
 }
@@ -270,7 +271,7 @@ export async function createImage(
     // is the real guard against a concurrent insert racing in after it — it
     // rejected a second active row for the same name, SQLSTATE 23505.
     if (isUniqueViolation(error)) return { ok: false, reason: "name-taken" };
-    console.error("image-store: creating the image row failed", error);
+    reportStoreFailure("image-store", "creating the image row", error);
     return { ok: false, reason: "error", outcome: classifyDbFailure(error) };
   }
 }
@@ -346,7 +347,7 @@ export async function softDeleteImages(
       return closedPaths;
     });
   } catch (error) {
-    console.error("image-store: bulk delete failed", error);
+    reportStoreFailure("image-store", "bulk delete", error);
     return { ok: false, deleted: 0 };
   }
   for (const key of keys) await deleteObjectBestEffort(key);

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { assert, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The tutor thread actions ("start over", "resume"). The two I/O seams — the session and the code
 // gate — are mocked, but `lib/thread-token` stays REAL (docs/testing.md:
@@ -55,8 +55,7 @@ beforeEach(() => {
 it("mints a thread whose token verifies for (code, session user, thread)", async () => {
   const result = await startNewTutorThread({ code: CODE });
 
-  expect(result.ok).toBe(true);
-  if (!result.ok) return;
+  assert(result.ok);
   expect(
     verifyThreadToken(
       result.threadToken,
@@ -79,8 +78,7 @@ it("mints a DIFFERENT thread each time — a restart never reuses the old one", 
 it("binds the token to the SESSION user, not the caller", async () => {
   const result = await startNewTutorThread({ code: CODE });
 
-  expect(result.ok).toBe(true);
-  if (!result.ok) return;
+  assert(result.ok);
   // The same thread id claimed by anyone else is rejected — that binding is the
   // only thing isolating students' chats (docs/codes.md).
   expect(
@@ -289,8 +287,7 @@ describe("listTutorThreads / openTutorThread", () => {
 
   it("opens an owned thread with a token that verifies for exactly (code, session user, thread)", async () => {
     const result = await openTutorThread({ code: CODE, threadId: THREAD });
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assert(result.ok);
     expect(ownsTutorThread).toHaveBeenCalledWith(USER, CODE, THREAD);
     const secret = getThreadTokenSecret();
     expect(

@@ -110,7 +110,7 @@ export async function insertChatReport(input: ChatReportInput): Promise<boolean>
       });
     return true;
   } catch (error) {
-    console.error("report-store: inserting a chat report failed", error);
+    reportStoreFailure("report-store", "inserting a chat report", error);
     return false;
   }
 }
@@ -140,7 +140,7 @@ export async function insertQuizReport(input: QuizReportInput): Promise<boolean>
       });
     return true;
   } catch (error) {
-    console.error("report-store: inserting a quiz report failed", error);
+    reportStoreFailure("report-store", "inserting a quiz report", error);
     return false;
   }
 }
@@ -163,7 +163,7 @@ export async function countChatReports(
       );
     return rows[0]?.n ?? 0;
   } catch (error) {
-    console.error("report-store: counting chat reports failed", error);
+    reportStoreFailure("report-store", "counting chat reports", error);
     return undefined;
   }
 }
@@ -191,7 +191,7 @@ export async function countQuizReports(
       );
     return rows[0]?.n ?? 0;
   } catch (error) {
-    console.error("report-store: counting quiz reports failed", error);
+    reportStoreFailure("report-store", "counting quiz reports", error);
     return undefined;
   }
 }
@@ -353,7 +353,7 @@ export async function listReports(opts: {
       },
     });
   } catch (error) {
-    console.error("report-store: listing reports failed", error);
+    reportStoreFailure("report-store", "listing reports", error);
     return undefined;
   }
 }
@@ -378,7 +378,7 @@ export async function getReportById(id: string): Promise<ReportListRow | null | 
     if (!row) return null;
     return toListRow(row);
   } catch (error) {
-    console.error("report-store: loading a report failed", error);
+    reportStoreFailure("report-store", "loading a report", error);
     return undefined;
   }
 }
@@ -412,7 +412,7 @@ export async function setReportsResolved(
       );
     return true;
   } catch (error) {
-    console.error("report-store: updating report resolution failed", error);
+    reportStoreFailure("report-store", "updating report resolution", error);
     return false;
   }
 }
@@ -428,7 +428,7 @@ export async function deleteReports(ids: string[]): Promise<boolean> {
     await getDb().delete(reports).where(inArray(reports.id, ids));
     return true;
   } catch (error) {
-    console.error("report-store: deleting reports failed", error);
+    reportStoreFailure("report-store", "deleting reports", error);
     return false;
   }
 }
@@ -473,12 +473,12 @@ function openReportsOfTeacherStatement(teacherId: string): SQL {
 }
 
 /**
- * The teacher statement — exported for its shape test. One row of scalar subselects: the open reports per own code (as JSON),
+ * The teacher statement. One row of scalar subselects: the open reports per own code (as JSON),
  * how many reports the teacher resolved (`resolved_by`, any code), and the
  * local dates of the first `resolvedCap` of them. The resolved ones are read
  * through the partial `resolved_by` index.
  */
-export function teacherReportsStatement(teacherId: string, resolvedCap: number): SQL {
+function teacherReportsStatement(teacherId: string, resolvedCap: number): SQL {
   const resolvedByTeacher = sql`r.resolved_by = ${teacherId} AND r.resolved_at IS NOT NULL`;
   return sql`
     SELECT
