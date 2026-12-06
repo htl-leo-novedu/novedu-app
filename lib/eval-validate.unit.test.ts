@@ -120,8 +120,7 @@ describe("loadAndCheckEval — failures", () => {
       allowedSchemes: schemes,
     });
 
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("EVAL_READ");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "EVAL_READ" }] });
   });
 
   it("reports unparseable YAML as EVAL_PARSE", async () => {
@@ -129,8 +128,7 @@ describe("loadAndCheckEval — failures", () => {
 
     const result = await loadAndCheckEval(EVAL_URL, fetcher, { allowedSchemes: schemes });
 
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("EVAL_PARSE");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "EVAL_PARSE" }] });
   });
 
   it("reports schema issues one per zod issue, each led by its dotted path", async () => {
@@ -191,8 +189,7 @@ questions:
       allowedSchemes: ["http:", "https:"],
     });
 
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("EVAL_TARGET_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "EVAL_TARGET_ERROR" }] });
   });
 
   it("cross-checks every question id against the RESOLVED quiz pool", async () => {
@@ -348,8 +345,7 @@ questions:
       allowedSchemes: schemes,
     });
 
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("EVAL_SCHEMA");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "EVAL_SCHEMA" }] });
   });
 
   it("reports a tutor eval whose target is a QUIZ as a target error", async () => {
@@ -360,8 +356,7 @@ questions:
       { allowedSchemes: schemes },
     );
 
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("EVAL_TARGET_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "EVAL_TARGET_ERROR" }] });
   });
 
   it("passes the lenient path but fails the strict one on a broken UNUSED fragment", async () => {
@@ -378,8 +373,7 @@ questions:
       allowedSchemes: schemes,
       strictTarget: true,
     });
-    expect(strict.ok).toBe(false);
-    if (!strict.ok) expect(strict.errors[0]?.code).toBe("FRAGMENT_TEMPLATE_ERROR");
+    expect(strict).toMatchObject({ ok: false, errors: [{ code: "FRAGMENT_TEMPLATE_ERROR" }] });
   });
 });
 
@@ -439,8 +433,7 @@ describe("loadAndCheckEval — required_tools", () => {
       },
     );
 
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("EVAL_SCHEMA");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "EVAL_SCHEMA" }] });
   });
 
   it("rejects a tool the target tutor is not granted, naming it and the grant", async () => {
@@ -492,7 +485,6 @@ questions:
       allowedSchemes: schemes,
       strictTarget: true,
     });
-    expect(strict.ok).toBe(false);
-    if (!strict.ok) expect(strict.errors[0]?.code).toBe("DUPLICATE_QUIZ_QUESTION_ID");
+    expect(strict).toMatchObject({ ok: false, errors: [{ code: "DUPLICATE_QUIZ_QUESTION_ID" }] });
   });
 });

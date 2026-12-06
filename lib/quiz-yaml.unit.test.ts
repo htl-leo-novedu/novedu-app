@@ -297,8 +297,7 @@ quiz_files:
   - id: intro
     url: ./intro-quiz.yaml
 `);
-    expect(withIncludes.ok).toBe(true);
-    if (withIncludes.ok) expect(withIncludes.quiz.questions).toEqual([]);
+    expect(withIncludes).toMatchObject({ ok: true, quiz: { questions: [] } });
 
     const withoutIncludes = parseQuiz(`
 llm:

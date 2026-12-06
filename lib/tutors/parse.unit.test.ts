@@ -11,8 +11,7 @@ describe("parseYaml", () => {
 
   it("reports YAML_PARSE_ERROR for malformed YAML", () => {
     const result = parseYaml("foo: [1, 2"); // unterminated flow sequence
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error.code).toBe("YAML_PARSE_ERROR");
+    expect(result).toMatchObject({ ok: false, error: { code: "YAML_PARSE_ERROR" } });
   });
 });
 

@@ -221,14 +221,15 @@ describe("validateCodeRequest", () => {
 
   it("normalizes the file URL to URL.href (e.g. percent-encoding)", () => {
     const result = validateCodeRequest({ ...valid, file: " https://example.com/tütor.yaml " });
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.payload.fileUrl).toBe("https://example.com/t%C3%BCtor.yaml");
+    expect(result).toMatchObject({
+      ok: true,
+      payload: { fileUrl: "https://example.com/t%C3%BCtor.yaml" },
+    });
   });
 
   it("treats a missing note as empty", () => {
     const result = validateCodeRequest({ ...valid, note: null });
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.payload.note).toBe("");
+    expect(result).toMatchObject({ ok: true, payload: { note: "" } });
   });
 
   it("rejects an over-long file URL (the column is unbounded text; this is the cap)", () => {

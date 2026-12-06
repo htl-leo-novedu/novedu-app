@@ -47,8 +47,7 @@ llm:
 instructions: "Coach the student."
 `;
     const result = await loadAndCheckWriting(URL_, fetcherFor(foundry));
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.provider).toBe("Azure Foundry");
+    expect(result).toMatchObject({ ok: true, provider: "Azure Foundry" });
   });
 
   it("DEFAULTS anonymous to FALSE (the writing divergence) when omitted", async () => {
@@ -75,8 +74,7 @@ describe("checkWritingValue — schema errors", () => {
 id: w
 instructions: "Coach."
 `);
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("WRITING_SCHEMA_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "WRITING_SCHEMA_ERROR" }] });
   });
 
   it("rejects a missing instructions block", () => {
@@ -85,8 +83,7 @@ id: w
 llm:
   model: m
 `);
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("WRITING_SCHEMA_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "WRITING_SCHEMA_ERROR" }] });
   });
 
   it("rejects an unsupported llm.provider", () => {
@@ -97,8 +94,7 @@ llm:
   provider: OpenAI
 instructions: "Coach."
 `);
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("WRITING_SCHEMA_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "WRITING_SCHEMA_ERROR" }] });
   });
 
   it("rejects an unrecognized (misspelled) key", () => {
@@ -124,8 +120,7 @@ instructons: "typo — should be instructions"
 describe("loadAndCheckWriting — shared steps", () => {
   it("reports a schema error of the file with its own code", async () => {
     const result = await loadAndCheckWriting(URL_, fetcherFor("id: x\n"));
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("WRITING_SCHEMA_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "WRITING_SCHEMA_ERROR" }] });
   });
 
   it("runs the fragment gate over instructions", async () => {

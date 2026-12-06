@@ -61,8 +61,7 @@ questions:
     evaluation: "grade"
 `;
     const result = await loadAndCheckQuiz(URL_, fetcherFor(foundry));
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.provider).toBe("Azure Foundry");
+    expect(result).toMatchObject({ ok: true, provider: "Azure Foundry" });
   });
 
   it("accepts the two-level imageInput flags (llm-level default + per-question override)", async () => {
@@ -103,20 +102,17 @@ questions:
 describe("loadAndCheckQuiz — negative", () => {
   it("rejects a fetch failure as FETCH_FAILED (no throw)", async () => {
     const result = await loadAndCheckQuiz(URL_, fetcherFor("", false));
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("FETCH_FAILED");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "FETCH_FAILED" }] });
   });
 
   it("rejects invalid YAML as YAML_PARSE_ERROR", async () => {
     const result = await loadAndCheckQuiz(URL_, fetcherFor("id: q\n  bad: : :"));
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("YAML_PARSE_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "YAML_PARSE_ERROR" }] });
   });
 
   it("rejects a disallowed URL scheme as INVALID_URL", async () => {
     const result = await loadAndCheckQuiz("file:///etc/passwd", fetcherFor(VALID));
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("INVALID_URL");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "INVALID_URL" }] });
   });
 });
 
@@ -131,8 +127,7 @@ questions:
     question: "Q?"
     evaluation: "grade"
 `);
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("QUIZ_SCHEMA_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "QUIZ_SCHEMA_ERROR" }] });
   });
 
   it("rejects a quiz with no questions and no includes (QUIZ_NO_QUESTIONS)", () => {
@@ -144,8 +139,7 @@ llm:
   model: m
 questions: []
 `);
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("QUIZ_NO_QUESTIONS");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "QUIZ_NO_QUESTIONS" }] });
   });
 
   it("rejects a non-positive or non-integer question_count", () => {
@@ -248,8 +242,7 @@ questions:
     question: "Q?"
     evaluation: "grade"
 `);
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("QUIZ_SCHEMA_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "QUIZ_SCHEMA_ERROR" }] });
   });
 
   it("rejects a question missing its evaluation", () => {
@@ -261,8 +254,7 @@ questions:
   - id: a
     question: "Q?"
 `);
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("QUIZ_SCHEMA_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "QUIZ_SCHEMA_ERROR" }] });
   });
 
   it("rejects a non-boolean imageInput", () => {
@@ -276,8 +268,7 @@ questions:
     question: "Q?"
     evaluation: "grade"
 `);
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("QUIZ_SCHEMA_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "QUIZ_SCHEMA_ERROR" }] });
   });
 
   it("rejects an unrecognized (misspelled) key", () => {
@@ -432,8 +423,7 @@ questions:
     evaluation: "grade"
 `;
     const result = await loadAndCheckQuiz(URL_, fetcherMap({ [URL_]: quiz, [LIB_URL]: LIB_YAML }));
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("DUPLICATE_QUIZ_QUESTION_ID");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "DUPLICATE_QUIZ_QUESTION_ID" }] });
   });
 });
 
@@ -526,8 +516,7 @@ describe("loadAndCheckQuiz — quiz_files includes", () => {
       BASE,
       fetcherMap({ [BASE]: quiz, [INTRO_URL]: INTRO_QUIZ }),
     );
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.questionCount).toBe(2);
+    expect(result).toMatchObject({ ok: true, questionCount: 2 });
   });
 
   it("QUIZ_INCLUDE_UNREADABLE for an unfetchable include (alias + URL carried)", async () => {
@@ -600,8 +589,7 @@ questions:
       BASE,
       fetcherMap({ [BASE]: quiz, [INTRO_URL]: withBadFragments }),
     );
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("QUIZ_INCLUDE_UNREADABLE");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "QUIZ_INCLUDE_UNREADABLE" }] });
   });
 
   it("QUIZ_INCLUDE_NESTED when an included quiz itself declares quiz_files", async () => {

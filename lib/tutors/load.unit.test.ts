@@ -54,15 +54,13 @@ describe("loadAndBuildTutorPrompt — reasoning level", () => {
   it("surfaces an explicit level from the tutor's llm block", async () => {
     const overrides = new Map([[TUTOR_URL, fixtureResponse(withReasoning("high"))]]);
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher(overrides));
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.reasoning).toBe("high");
+    expect(result).toMatchObject({ ok: true, reasoning: "high" });
   });
 
   it("TUTOR_SCHEMA_ERROR for an unknown level", async () => {
     const overrides = new Map([[TUTOR_URL, fixtureResponse(withReasoning("turbo"))]]);
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher(overrides));
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("TUTOR_SCHEMA_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "TUTOR_SCHEMA_ERROR" }] });
   });
 });
 
@@ -75,15 +73,13 @@ describe("loadAndBuildTutorPrompt — image input flag", () => {
   it("surfaces an explicit imageInput: false opt-out from the tutor's llm block", async () => {
     const overrides = new Map([[TUTOR_URL, fixtureResponse(withImageInput("false"))]]);
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher(overrides));
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.imageInput).toBe(false);
+    expect(result).toMatchObject({ ok: true, imageInput: false });
   });
 
   it("TUTOR_SCHEMA_ERROR for a non-boolean imageInput", async () => {
     const overrides = new Map([[TUTOR_URL, fixtureResponse(withImageInput('"yes"'))]]);
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher(overrides));
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("TUTOR_SCHEMA_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "TUTOR_SCHEMA_ERROR" }] });
   });
 });
 
@@ -95,22 +91,19 @@ describe("loadAndBuildTutorPrompt — anonymous flag", () => {
   it("surfaces an explicit anonymous: false opt-in to chat attribution", async () => {
     const overrides = new Map([[TUTOR_URL, fixtureResponse(withAnonymous("false"))]]);
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher(overrides));
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.anonymous).toBe(false);
+    expect(result).toMatchObject({ ok: true, anonymous: false });
   });
 
   it("keeps an explicit anonymous: true anonymous", async () => {
     const overrides = new Map([[TUTOR_URL, fixtureResponse(withAnonymous("true"))]]);
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher(overrides));
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.anonymous).toBe(true);
+    expect(result).toMatchObject({ ok: true, anonymous: true });
   });
 
   it("TUTOR_SCHEMA_ERROR for a non-boolean anonymous", async () => {
     const overrides = new Map([[TUTOR_URL, fixtureResponse(withAnonymous('"no"'))]]);
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher(overrides));
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("TUTOR_SCHEMA_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "TUTOR_SCHEMA_ERROR" }] });
   });
 });
 
@@ -121,8 +114,7 @@ describe("loadAndBuildTutorPrompt — tools opt-in", () => {
   it("surfaces an explicit random_number opt-in", async () => {
     const overrides = new Map([[TUTOR_URL, fixtureResponse(withTools("\n  - random_number"))]]);
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher(overrides));
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.tools).toEqual(["random_number"]);
+    expect(result).toMatchObject({ ok: true, tools: ["random_number"] });
   });
 
   it("UNMENTIONED_TOOL warning when the prompt never names a granted tool", async () => {
@@ -149,22 +141,19 @@ describe("loadAndBuildTutorPrompt — tools opt-in", () => {
   it("accepts an explicitly empty tools list", async () => {
     const overrides = new Map([[TUTOR_URL, fixtureResponse(withTools(" []"))]]);
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher(overrides));
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.tools).toEqual([]);
+    expect(result).toMatchObject({ ok: true, tools: [] });
   });
 
   it("TUTOR_SCHEMA_ERROR for an unknown tool name", async () => {
     const overrides = new Map([[TUTOR_URL, fixtureResponse(withTools("\n  - radix_conversion"))]]);
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher(overrides));
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("TUTOR_SCHEMA_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "TUTOR_SCHEMA_ERROR" }] });
   });
 
   it("TUTOR_SCHEMA_ERROR for a non-list tools value", async () => {
     const overrides = new Map([[TUTOR_URL, fixtureResponse(withTools(" random_number"))]]);
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher(overrides));
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("TUTOR_SCHEMA_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "TUTOR_SCHEMA_ERROR" }] });
   });
 });
 
@@ -210,8 +199,7 @@ describe("loadAndBuildTutorPrompt — example questions", () => {
   it("normalizes an omitted exampleQuestions field to an empty array", async () => {
     const overrides = new Map([[TUTOR_URL, fixtureResponse(withoutExampleQuestions())]]);
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher(overrides));
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.exampleQuestions).toEqual([]);
+    expect(result).toMatchObject({ ok: true, exampleQuestions: [] });
   });
 
   it("TUTOR_SCHEMA_ERROR for an example question with an empty title", async () => {
@@ -221,8 +209,7 @@ describe("loadAndBuildTutorPrompt — example questions", () => {
     )}`;
     const overrides = new Map([[TUTOR_URL, fixtureResponse(broken)]]);
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher(overrides));
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("TUTOR_SCHEMA_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "TUTOR_SCHEMA_ERROR" }] });
   });
 });
 
@@ -285,8 +272,7 @@ describe("loadAndBuildTutorPrompt — fragment URL resolution", () => {
     const ftpBody = TUTOR_YAML.replace("lib-a.yaml", "ftp://example.com/frag.yaml");
     const overrides = new Map([[TUTOR_URL, fixtureResponse(ftpBody)]]);
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher(overrides));
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("TUTOR_SCHEMA_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "TUTOR_SCHEMA_ERROR" }] });
   });
 });
 
@@ -295,8 +281,7 @@ describe("loadAndBuildTutorPrompt — failures", () => {
     const result = await loadAndBuildTutorPrompt("ftp://example.com/t.yaml", () => {
       throw new Error("should not fetch");
     });
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("INVALID_URL");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "INVALID_URL" }] });
   });
 
   it("FETCH_FAILED when the tutor URL returns non-2xx", async () => {
@@ -313,15 +298,13 @@ describe("loadAndBuildTutorPrompt — failures", () => {
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, () =>
       Promise.reject(new Error("ECONNREFUSED")),
     );
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("FETCH_FAILED");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "FETCH_FAILED" }] });
   });
 
   it("YAML_PARSE_ERROR for a malformed tutor body", async () => {
     const overrides = new Map([[TUTOR_URL, fixtureResponse("foo: [1, 2")]]);
     const result = await loadAndBuildTutorPrompt(TUTOR_URL, fixtureFetcher(overrides));
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("YAML_PARSE_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "YAML_PARSE_ERROR" }] });
   });
 
   it("FRAGMENT_FILE_SCHEMA_ERROR for a default whose type mismatches its property", async () => {

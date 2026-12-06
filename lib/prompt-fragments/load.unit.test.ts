@@ -125,8 +125,7 @@ describe("assembleFragmentPrompt — template-semantics opt-in", () => {
       {},
       'PRE {{file "course"}} POST',
     );
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.prompt).toBe("PRE BODY POST");
+    expect(result).toMatchObject({ ok: true, prompt: "PRE BODY POST" });
   });
 
   it("returns host text byte-verbatim when NEITHER list is declared (no fetch, never compiled)", async () => {
@@ -241,8 +240,7 @@ describe("assembleFragmentPrompt — same text file placed twice with different 
       {},
       '{{file "course" from=1 to=2}}\n===\n{{file "course" from=4}}',
     );
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.prompt).toBe("L1\nL2\n===\nL4\nL5");
+    expect(result).toMatchObject({ ok: true, prompt: "L1\nL2\n===\nL4\nL5" });
   });
 });
 

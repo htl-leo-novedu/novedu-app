@@ -43,8 +43,7 @@ llm:
 instructions: "Help the student code."
 `;
     const result = await loadAndCheckCoding(URL_, fetcherFor(foundry));
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.provider).toBe("Azure Foundry");
+    expect(result).toMatchObject({ ok: true, provider: "Azure Foundry" });
   });
 
   it("accepts the minimal shape (no name/title) and defaults title to null", async () => {
@@ -74,8 +73,7 @@ llm:
   provider: OpenAI
 instructions: "Help."
 `);
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("CODING_SCHEMA_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "CODING_SCHEMA_ERROR" }] });
   });
 
   it("rejects a missing llm.model", () => {
@@ -83,8 +81,7 @@ instructions: "Help."
 id: c
 instructions: "Help."
 `);
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("CODING_SCHEMA_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "CODING_SCHEMA_ERROR" }] });
   });
 
   it("rejects a missing instructions block", () => {
@@ -93,8 +90,7 @@ id: c
 llm:
   model: m
 `);
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("CODING_SCHEMA_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "CODING_SCHEMA_ERROR" }] });
   });
 
   it("rejects an unrecognized (misspelled) key", () => {
@@ -119,8 +115,7 @@ llm:
   model: m
 instructions: "Help."
 `);
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("CODING_SCHEMA_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "CODING_SCHEMA_ERROR" }] });
   });
 });
 
@@ -132,8 +127,7 @@ instructions: "Help."
 describe("loadAndCheckCoding — shared steps", () => {
   it("reports a schema error of the file with its own code", async () => {
     const result = await loadAndCheckCoding(URL_, fetcherFor("id: x\n"));
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("CODING_SCHEMA_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "CODING_SCHEMA_ERROR" }] });
   });
 
   it("runs the fragment gate over instructions", async () => {

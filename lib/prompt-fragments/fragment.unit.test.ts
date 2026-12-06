@@ -23,8 +23,7 @@ describe("checkFragmentFileValue", () => {
 
   it("FRAGMENT_FILE_SCHEMA_ERROR for a structurally invalid file (no fragments)", () => {
     const result = checkFragmentFileValue(parse("id: x\nfragments: []\n"));
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("FRAGMENT_FILE_SCHEMA_ERROR");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "FRAGMENT_FILE_SCHEMA_ERROR" }] });
   });
 
   it("DUPLICATE_FRAGMENT_ID_IN_FILE for a repeated fragment id", () => {
@@ -102,15 +101,13 @@ describe("loadAndCheckFragmentFile", () => {
   it("fetches, parses and validates a fragment file by URL", async () => {
     const fetcher = async () => fixtureResponse(LIB_A_YAML);
     const result = await loadAndCheckFragmentFile("https://example.com/lib-a.yaml", fetcher);
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.fragmentFileId).toBe("lib-a");
+    expect(result).toMatchObject({ ok: true, fragmentFileId: "lib-a" });
   });
 
   it("INVALID_URL for a disallowed scheme (no fetch attempted)", async () => {
     const result = await loadAndCheckFragmentFile("ftp://example.com/x.yaml", () => {
       throw new Error("should not fetch");
     });
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0]?.code).toBe("INVALID_URL");
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "INVALID_URL" }] });
   });
 });
