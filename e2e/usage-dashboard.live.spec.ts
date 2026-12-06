@@ -70,6 +70,11 @@ test("the usage dashboard renders seeded token metrics", { tag: ["@live", "@live
             4000000, 2000000, 1000000, 0, 0, 0, 0)`,
       [spendCode],
     );
+    // Two answered youth protection checks on the tutor bucket.
+    await query(
+      `UPDATE novedu_usage_by_code SET yp_checks = 2, yp_input_tokens = 19000 WHERE code = $1`,
+      [tutorCode],
+    );
 
     await page.goto("/usage");
 
@@ -137,6 +142,15 @@ test("the usage dashboard renders seeded token metrics", { tag: ["@live", "@live
     expect(quizValue).toBeGreaterThanOrEqual(QUIZ_ANSWERS);
 
     await expect(page.getByTestId("usage-kpi-chats")).toBeVisible();
+
+    // The youth protection query ran: its card counts at least the seeded checks.
+    const yp = page.getByTestId("usage-youth-protection");
+    await expect(yp.getByRole("heading", { name: "Youth protection" })).toBeVisible();
+    const ypChecks = Number(
+      (await yp.getByTestId("usage-yp-checks").innerText()).replace(/[^0-9]/g, ""),
+    );
+    expect(ypChecks).toBeGreaterThanOrEqual(2);
+    await expect(yp.getByTestId("usage-yp-cost")).toContainText("$");
 
     expect(errors).toEqual([]);
   } finally {

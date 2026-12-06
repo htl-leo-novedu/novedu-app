@@ -500,6 +500,11 @@ export const usageByCode = pgTable(
     codingRequests: integer("coding_requests").notNull().default(0),
     // Successful `board` calls of a tutor in a conversation (docs/tutor-board.md).
     boardDrawings: integer("board_drawings").notNull().default(0),
+    // Answered youth protection checks and their Decisions input tokens
+    // (docs/youth-protection.md). Kept apart from the chat token columns: the
+    // bucket's provider/model describe the chat's LLM, not the check's.
+    ypChecks: integer("yp_checks").notNull().default(0),
+    ypInputTokens: bigint("yp_input_tokens", { mode: "number" }).notNull().default(0),
   },
   (t) => [
     // Per-code cost-over-time is the PK's natural read; the extra index serves the

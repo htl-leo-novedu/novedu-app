@@ -11,6 +11,7 @@ import {
   recordQuizAnswer,
   recordUserMessage,
   recordWritingSave,
+  recordYouthProtectionCheck,
 } from "@/lib/usage-store";
 
 const db = setupTestDb();
@@ -51,6 +52,13 @@ const llm = (overrides: Partial<Parameters<typeof recordLlmUsage>[0]> = {}) =>
     at: AT,
     ...overrides,
   });
+
+const columns = async (table: string) =>
+  (
+    await db.query("SELECT column_name FROM information_schema.columns WHERE table_name = $1", [
+      table,
+    ])
+  ).map((r) => r.column_name);
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -196,14 +204,28 @@ describe("discrete counters", () => {
   });
 });
 
-describe("table structure", () => {
-  const columns = async (table: string) =>
-    (
-      await db.query("SELECT column_name FROM information_schema.columns WHERE table_name = $1", [
-        table,
-      ])
-    ).map((r) => r.column_name);
+describe("recordYouthProtectionCheck", () => {
+  it("adds checks and input tokens to the code's bucket only, leaving chat columns alone", async () => {
+    await llm({ provider: "SCCH", model: "m" });
+    await recordYouthProtectionCheck({ code: CODE, module: "tutor", inputTokens: 9_500, at: AT });
+    await recordYouthProtectionCheck({ code: CODE, module: "tutor", inputTokens: 9_400, at: AT });
+    const [row] = await db.query(
+      "SELECT provider, model, input_tokens_new, yp_checks, yp_input_tokens FROM novedu_usage_by_code",
+    );
+    expect(row).toEqual({
+      provider: "SCCH",
+      model: "m",
+      input_tokens_new: "70",
+      yp_checks: 2,
+      yp_input_tokens: "18900",
+    });
+    // The per-user row holds only the chat generation; the checks never reach it.
+    expect(await byUser()).toEqual([expect.objectContaining({ input_tokens_new: "70" })]);
+    expect(await columns("novedu_usage_by_user")).not.toContain("yp_checks");
+  });
+});
 
+describe("table structure", () => {
   // Never a (user × code) row: each bucket table lacks the other's dimension.
   it("usage_by_code has no user column; usage_by_user no code, module, provider or model", async () => {
     expect(await columns("novedu_usage_by_code")).not.toContain("user_id");

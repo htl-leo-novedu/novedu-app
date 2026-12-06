@@ -308,3 +308,38 @@ export async function getDashboardKpis(opts: {
     return undefined;
   }
 }
+
+/** The youth protection check's usage in the window (docs/youth-protection.md). */
+export interface YouthProtectionUsage {
+  /** Answered checks. */
+  checks: number;
+  /** Their Decisions input tokens. */
+  inputTokens: number;
+}
+
+/**
+ * Answered youth protection checks and their input tokens over the window, across
+ * all codes. Returns `undefined` on a DB error. Never throws.
+ */
+export async function getYouthProtectionUsage(opts: {
+  range: UsageRange;
+  now: Date;
+}): Promise<YouthProtectionUsage | undefined> {
+  const { start } = resolveRange(opts.range, opts.now);
+  try {
+    const res = await getDb().execute<{
+      checks: number | string;
+      inputTokens: number | string;
+    }>(sql`
+      SELECT COALESCE(SUM(u.yp_checks), 0) AS checks,
+             COALESCE(SUM(u.yp_input_tokens), 0) AS "inputTokens"
+        FROM novedu_usage_by_code u
+       WHERE u.hour >= ${start}
+    `);
+    const row = res.rows[0];
+    return { checks: Number(row?.checks ?? 0), inputTokens: Number(row?.inputTokens ?? 0) };
+  } catch (error) {
+    reportStoreFailure("usage-stats-store", "youth protection usage", error);
+    return undefined;
+  }
+}

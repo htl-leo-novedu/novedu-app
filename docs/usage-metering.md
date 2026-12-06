@@ -55,6 +55,7 @@ The recorders are `recordLlmUsage` (tokens and tool calls; the only one that kno
 provider and model) and the `+1` counters `recordUserMessage`, `recordBoardDrawing`,
 `recordQuizAnswer` and `recordWritingSave`. Each writes `usage_by_code` always and
 `usage_by_user` when it has a user id (every current caller has one).
+`recordYouthProtectionCheck` writes `usage_by_code` only.
 
 Each write is one `INSERT … ON CONFLICT DO UPDATE` that adds the deltas in place, so
 concurrent writers on one bucket both land. Provider and model are not increments,
@@ -74,6 +75,7 @@ first-seen value. That is negligible for a cost aggregate.
 | board drawings | `meterBoardDrawing` (`app/mastra/tutor-tools.ts`) | `recordBoardDrawing`, `+1` per successful `board` call in a conversation; a run without a thread (the eval tutor) counts nothing |
 | quiz answers | `submitAnswer` (`lib/quiz-actions.ts`) | `after()` → `recordQuizAnswer` on a successful grade |
 | writing saves | `saveWriting` (`lib/writing-actions.ts`) | `after()` → `recordWritingSave` after a successful save |
+| youth protection checks + their input tokens | `screen()` (`lib/youth-protection/screen.ts`) | `recordYouthProtectionCheck` per answered check, `usage_by_code` only (Youth protection checks) |
 
 Agent runs are attributed by three RequestContext keys (`lib/usage-context-keys.ts`,
 which names the seams that set them). `usageUserId` is set for **all** codes,
@@ -85,6 +87,16 @@ tutor-generation and judging tokens land in the same buckets on purpose: one eva
 is one cost. `cli-eval` is not a `novedu_codes` row. Minted codes are 10 random
 characters, so it cannot collide, and a teacher's eval spend shows as its own group
 instead of being mistaken for a class's usage.
+
+## Youth protection checks
+
+Each answered check (`docs/youth-protection.md`) is one Decisions call of about 10k
+input tokens; output is not charged. It is counted in its own columns,
+`yp_checks` and `yp_input_tokens`, never in the chat token columns: a bucket's
+provider and model describe the chat's LLM, and the cost cards price those columns
+by that model. Blocked and observe-mode checks count, failed and skipped ones do
+not (no answer, no usage). There is no `usage_by_user` column yet; a student quota
+that includes screening would add one.
 
 ## The observability exporter
 

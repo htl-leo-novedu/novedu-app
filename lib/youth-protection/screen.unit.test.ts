@@ -399,3 +399,64 @@ describe("probe", () => {
     expect(recordError).not.toHaveBeenCalled();
   });
 });
+
+describe("usage metering", () => {
+  /** A passing Decisions answer for the given surface's questions, with usage. */
+  const withUsage = async (inputTokens?: number) => {
+    const body = await answer().json();
+    return json(
+      inputTokens === undefined ? body : { ...body, usage: { input_tokens: inputTokens } },
+    );
+  };
+
+  it("meters an answered check under its code and the surface's module", async () => {
+    const recordUsage = vi.fn(async () => {});
+    const { screener, fetch } = setup({ recordUsage });
+    fetch.mockResolvedValueOnce(await withUsage(9_511));
+    await screener.screen({ ...TUTOR, code: "abc" });
+    expect(recordUsage).toHaveBeenCalledWith({ code: "abc", module: "tutor", inputTokens: 9_511 });
+  });
+
+  it("meters a blocked check too, and the quiz discussion under the quiz module", async () => {
+    const recordUsage = vi.fn(async () => {});
+    const { screener, fetch } = setup({ recordUsage });
+    fetch.mockResolvedValueOnce(
+      json({
+        answers: ["distress", "crime", "personal_data", "politics"].map((name) => ({
+          type: "predicate",
+          name,
+          probability: name === "crime" ? 1 : 0,
+        })),
+        usage: { input_tokens: 100 },
+      }),
+    );
+    const result = await screener.screen({ ...TUTOR, surface: "quiz_discussion", code: "q" });
+    expect(recordUsage).toHaveBeenCalledWith({ code: "q", module: "quiz", inputTokens: 100 });
+    expect(result.outcome).toBe("checked");
+  });
+
+  it("counts the check with 0 tokens when the answer carries no usage", async () => {
+    const recordUsage = vi.fn(async () => {});
+    const { screener } = setup({ recordUsage });
+    await screener.screen({ ...TUTOR, code: "abc" });
+    expect(recordUsage).toHaveBeenCalledWith({ code: "abc", module: "tutor", inputTokens: 0 });
+  });
+
+  it("meters nothing without a code or for a failed check, and a failing write changes nothing", async () => {
+    const recordUsage = vi.fn(async () => {
+      throw new Error("db down");
+    });
+    const { screener, fetch } = setup({ recordUsage });
+    await screener.screen(TUTOR);
+    expect(recordUsage).not.toHaveBeenCalled();
+    fetch.mockResolvedValueOnce(json({}, 500));
+    expect(await screener.screen({ ...TUTOR, code: "abc" })).toEqual({
+      outcome: "failed",
+      failure: "server_error",
+    });
+    expect(recordUsage).not.toHaveBeenCalled();
+    fetch.mockResolvedValueOnce(await withUsage(5));
+    expect((await screener.screen({ ...TUTOR, code: "abc" })).outcome).toBe("checked");
+    expect(recordUsage).toHaveBeenCalledTimes(1);
+  });
+});

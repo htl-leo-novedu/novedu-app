@@ -22,6 +22,11 @@ vi.mock("./cost-section", () => ({
   SpendSection: () => <div data-testid="spend-section" />,
 }));
 
+vi.mock("./youth-protection-section", () => ({
+  YP_TITLE: "Youth protection",
+  YouthProtectionSection: () => <div data-testid="yp-section" />,
+}));
+
 import UsagePage from "./page";
 
 async function renderPage(range?: string) {
@@ -52,6 +57,8 @@ describe("teacher", () => {
     expect(html).toContain("spend-section");
     expect(html).toContain("cost-section");
     expect(html.indexOf("spend-section")).toBeLessThan(html.indexOf("cost-section"));
+    // Youth protection in its own row, after the cost cards.
+    expect(html.indexOf("cost-section")).toBeLessThan(html.indexOf("yp-section"));
     expect(html).not.toContain("Access denied");
   });
 });
