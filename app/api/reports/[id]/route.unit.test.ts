@@ -12,7 +12,6 @@ const mocks = vi.hoisted(() => ({
   getConversationMessages: vi.fn(),
 }));
 
-vi.mock("@/lib/db", () => ({ getDb: () => ({}) }));
 vi.mock("@/lib/report-store", () => ({ getReportById: mocks.getReportById }));
 vi.mock("@/lib/code-stats-store", () => ({
   getConversationMessages: mocks.getConversationMessages,

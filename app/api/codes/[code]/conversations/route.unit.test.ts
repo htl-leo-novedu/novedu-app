@@ -12,7 +12,6 @@ const mocks = vi.hoisted(() => ({
   recordError: vi.fn(),
 }));
 
-vi.mock("@/lib/db", () => ({ getDb: () => ({}) }));
 vi.mock("@/lib/code-store", () => ({ getCode: mocks.getCode }));
 vi.mock("@/lib/conversation-export-store", () => ({
   listConversationPage: mocks.listConversationPage,
