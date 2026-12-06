@@ -54,8 +54,8 @@ async function templateKey(): Promise<string> {
 }
 
 async function serve(pg: PGlite): Promise<{ server: PGLiteSocketServer; url: string }> {
-  // Room for a replacement connection: node-postgres drops a client after any query
-  // error and connects anew while the old socket is still closing.
+  // Room for the next pool's connection while `breakConnection`/`restoreConnection`
+  // swap pools and the old socket is still closing.
   const server = new PGLiteSocketServer({ db: pg, port: 0, host: "127.0.0.1", maxConnections: 4 });
   await server.start();
   const { port } = (
@@ -65,7 +65,24 @@ async function serve(pg: PGlite): Promise<{ server: PGLiteSocketServer; url: str
 }
 
 function poolFor(url: string): Pool {
-  return new Pool({ ...buildPoolConfig(url), max: 1 });
+  const pool = new Pool({ ...buildPoolConfig(url), max: 1 });
+  // `pool.query` destroys its client after ANY failed statement (a unique
+  // violation included) and reconnects. Closing the socket right after the
+  // ErrorResponse can drop the statement's trailing Sync from pglite-socket's
+  // queue, leaving PGlite waiting for a Sync that never comes; under a loaded
+  // test run the next connections then fail ("Connection terminated
+  // unexpectedly"). A failed statement leaves a node-postgres client usable, so
+  // the test pool keeps it and only a broken connection is ever replaced.
+  const query = async (...args: unknown[]) => {
+    const client = await pool.connect();
+    try {
+      return await (client.query as (...a: unknown[]) => Promise<unknown>)(...args);
+    } finally {
+      client.release();
+    }
+  };
+  (pool as unknown as { query: typeof query }).query = query;
+  return pool;
 }
 
 /**
