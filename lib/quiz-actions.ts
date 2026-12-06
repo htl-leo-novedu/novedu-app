@@ -54,14 +54,14 @@ import { blockMessageOf, screen } from "@/lib/youth-protection/screen";
  */
 export type SubmitAnswerResult =
   | { ok: true; result: QuizVerdict; feedback: string; receipt?: Receipt }
-  | { ok: false; message: string };
+  | { ok: false; message: string; blocked?: true };
 
 /** `saved: false` = an automatic save found the setting off; the Finish page asks instead. */
 export type SaveQuizResultResult = { ok: true; saved: boolean } | { ok: false; message: string };
 
 export type StartDiscussionResult =
   | { ok: true; threadId: string; threadToken: string }
-  | { ok: false; message: string };
+  | { ok: false; message: string; blocked?: true };
 
 // The three messages that seed a discussion thread's MEMORY (question / answer /
 // verdict+feedback) so the agent recalls full context. Server-internal only —
@@ -114,9 +114,9 @@ export async function submitAnswer(
 
   // Youth protection (docs/youth-protection.md), with the question as the context the
   // answer replies to. A blocked answer is not graded, counted or receipted: the
-  // student sees the block text as the field error and can answer again.
+  // student sees the block notice (`blocked`) and can answer again.
   const blocked = await screenAnswer(answer, ctx.question.question, ctx.code);
-  if (blocked) return { ok: false, message: blocked };
+  if (blocked) return { ok: false, message: blocked, blocked: true };
 
   // The effective llm: the quiz YAML's, or the code's override.
   const requestContext = new RequestContext();
@@ -247,7 +247,7 @@ export async function startDiscussion(
   // The answer is seeded into the discussion as the student's message, and this
   // action can be called with any answer, so it is screened again here.
   const blocked = await screenAnswer(answer, ctx.question.question, ctx.code);
-  if (blocked) return { ok: false, message: blocked };
+  if (blocked) return { ok: false, message: blocked, blocked: true };
 
   const resourceId = ctx.code;
   const { threadId, threadToken } = newThread(resourceId, ctx.userId);

@@ -221,7 +221,7 @@ describe("youth protection on quiz answers", () => {
       attemptId: ATTEMPT,
       slot: 0,
     });
-    expect(result).toEqual({ ok: false, message: BLOCK });
+    expect(result).toEqual({ ok: false, message: BLOCK, blocked: true });
     expect(generate).not.toHaveBeenCalled();
     expect(recordQuizAnswer).not.toHaveBeenCalled();
   });
@@ -241,7 +241,7 @@ describe("youth protection on quiz answers", () => {
       result: "correct",
       feedback: "ok",
     });
-    expect(result).toEqual({ ok: false, message: BLOCK });
+    expect(result).toEqual({ ok: false, message: BLOCK, blocked: true });
     expect(screen).toHaveBeenCalledWith({
       text: "bad",
       previous: "What is 2+2?",

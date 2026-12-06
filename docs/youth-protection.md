@@ -148,11 +148,14 @@ then English.
 
 - **Chats:** the processor calls `abort()`. Mastra emits a `tripwire` chunk, and
   `@ag-ui/mastra` hands it to the chat as a plain assistant text part (no
-  `RUN_ERROR`), so it reads as a normal answer. The model is never called, and an input
+  `RUN_ERROR`). The chat recognises the text against the block texts the code page
+  hands it and renders it as the block notice (`app/block-notice.tsx`), not as an AI
+  answer with a copy toolbar. The model is never called, and an input
   abort stores nothing, so after a reload the blocked exchange is gone; teachers never
   see blocked messages in transcripts or exports.
-- **Quiz answers:** the red field error under the answer. No grade, no answer count,
-  no Moodle receipt; the answer stays editable.
+- **Quiz answers:** the same notice under the answer field, flagged `blocked` by
+  `submitAnswer` (and by `startDiscussion`, shown under the verdict). No grade, no
+  answer count, no Moodle receipt; the answer stays editable.
 - **Coding:** a valid Chat Completions answer in the form the client asked for (JSON,
   or an SSE stream ending in `[DONE]`). No model runs, so nothing is metered.
 

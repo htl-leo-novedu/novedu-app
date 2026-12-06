@@ -42,7 +42,7 @@ Learning about difficult subjects is fine. A history question about a war, a bio
 
 A blocked message never reaches the AI, and the student always sees why:
 
-- **In a chat**, the notice appears as the AI's answer. The student can carry on with another message.
+- **In a chat**, the notice appears where the AI's answer would be, marked with a shield so it is clearly not the AI speaking. The student can carry on with another message.
 - **For a quiz answer**, the notice appears under the answer field. The answer is not graded and does not count as a try, so the student can change it and send it again.
 - **In a coding activity**, the coding assistant shows the notice as the AI's reply.
 

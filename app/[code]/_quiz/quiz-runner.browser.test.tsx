@@ -106,6 +106,27 @@ test("Submit gates on text OR at least one photo", async () => {
   await expect.element(submit).toBeDisabled();
 });
 
+test("a blocked answer shows the block notice under the field, not an error, and clears on resend", async () => {
+  submitAnswer.mockResolvedValueOnce({
+    ok: false,
+    message: "Blockiert.\n\nBlocked.",
+    blocked: true,
+  });
+  const screen = await render(<QuizRunner code={CODE} quiz={quizWith(false)} />);
+  await screen.getByRole("textbox").fill("bad");
+  await screen.getByRole("button", { name: "Submit answer" }).click();
+  const notice = screen.getByRole("status");
+  await expect.element(notice).toHaveTextContent("Blockiert.");
+  await expect.element(notice).toHaveTextContent("Blocked.");
+  expect(screen.getByRole("alert").query()).toBeNull();
+  await expect.element(screen.getByRole("textbox")).toBeEnabled();
+
+  await screen.getByRole("textbox").fill("4");
+  await screen.getByRole("button", { name: "Submit answer" }).click();
+  await expect.element(screen.getByText("Well done.")).toBeVisible();
+  expect(screen.getByTestId("block-notice").query()).toBeNull();
+});
+
 /**
  * A REAL image, built here rather than faked: photos go through
  * `normalizeStudentImage`, which decodes every pick — a File of arbitrary bytes

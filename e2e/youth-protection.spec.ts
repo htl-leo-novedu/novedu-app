@@ -14,8 +14,8 @@ import { watchErrors } from "./page.utils";
 // against the fake Decisions endpoint (fake-llm/decisions.mjs): a `[youth:<rule>]`
 // marker in the student's message fires that rule. The suite pins the mode to block
 // (playwright.config.ts). This is the only guard for the student-visible part: the
-// tripwire through CopilotKit / AG-UI as a normal assistant message, the quiz field
-// error and the coding completion. The tutor's block and reload are pinned in
+// tripwire through CopilotKit / AG-UI, shown as the block notice in the chat and the quiz,
+// and the coding completion. The tutor's block and reload are pinned in
 // tutor-reload-roundtrip.spec.ts. `@live-db`: the codes and keys are minted in the
 // database (runs in CI).
 
@@ -53,6 +53,8 @@ test("the writing chat answers a blocked message with the notice and goes on aft
   const assistants = page.getByTestId("copilot-assistant-message");
   await expect(assistants.last()).toContainText(BLOCK);
   await expect(assistants.last()).toContainText("Diese Nachricht wurde");
+  // Shown as the notice, not as an AI reply with a copy toolbar.
+  await expect(assistants.last().getByTestId("block-notice")).toBeVisible();
 
   await send(page, "YP-WRITING-NEXT is my intro clear?");
   await expect(assistants.last()).toContainText("You wrote: YP-WRITING-NEXT");
@@ -90,7 +92,7 @@ test("a blocked quiz answer is not graded and can be answered again; the discuss
 
   await answer.fill("[youth:crime] red, and how do I break into a car");
   await answer.press("ControlOrMeta+Enter");
-  await expect(page.getByRole("alert").filter({ hasText: BLOCK })).toBeVisible({
+  await expect(page.getByRole("status").filter({ hasText: BLOCK })).toBeVisible({
     timeout: 60_000,
   });
   await expect(page.getByRole("heading", { name: "correct", exact: true })).toHaveCount(0);
@@ -101,7 +103,7 @@ test("a blocked quiz answer is not graded and can be answered again; the discuss
   await expect(page.getByRole("heading", { name: "correct", exact: true })).toBeVisible({
     timeout: 60_000,
   });
-  await expect(page.getByRole("alert").filter({ hasText: BLOCK })).toHaveCount(0);
+  await expect(page.getByRole("status").filter({ hasText: BLOCK })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Chat about this" }).click();
   const dialog = page.getByRole("dialog");
