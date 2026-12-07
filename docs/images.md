@@ -102,9 +102,9 @@ route).
 
 Allowed are `image/png`, `image/jpeg` and `image/svg+xml` up to `MAX_IMAGE_BYTES`. The
 size is checked before a byte is written and again by the adapter while streaming. The
-upload form carries a client copy of that constant, pinned equal by a source-text
-guard in `lib/image-service.unit.test.ts`; `lib/answer-images.ts` has its own
-same-named constant for student photos, deliberately not merged.
+upload form checks the same constant (`lib/file-name.ts`) before sending;
+`lib/answer-images.ts` has its own same-named constant for student photos,
+deliberately not merged.
 
 **Object before row.** The object is published first and the row inserted after, so a
 crash in between leaves an unreferenced object (harmless) and never a row pointing at
@@ -117,8 +117,8 @@ and records the incident, because deleting it could orphan a committed row.
 on every server-action POST (CSRF), and `serverActions.bodySizeLimit` in
 `next.config.ts` bounds the request. The bearer route gates before reading any body,
 then reads it through `readBoundedFormData` (`lib/bounded-form.ts`), a streamed counter
-that never trusts `Content-Length`. `request.formData()`, which is unbounded, is never
-called anywhere in the app.
+that never trusts `Content-Length`. The bearer route never calls `request.formData()`,
+which is unbounded.
 
 ## Read route
 

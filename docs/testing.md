@@ -194,9 +194,10 @@ not test a specific provider or real model behaviour run in CI.
 | fake (default) | `test:e2e`, `test:e2e:ci`, `test:e2e:db`, … | `playwright.config.ts` | everything except `@live-llm` and `@demo` |
 | real | `test:e2e:live-llm` | `playwright.live-llm.config.ts` | only `@live-llm`, against `.env`'s providers |
 
-In fake mode only SCCH is redirected (the app server gets `SCCH_BASE_URL` /
-`SCCH_API_KEY` pointing at the fake); no app code knows about the fake. Fake mode never
-reuses a running dev server, so stop `npm run dev` first.
+In fake mode SCCH is the only LLM provider redirected (the app server gets
+`SCCH_BASE_URL` / `SCCH_API_KEY` pointing at the fake), and `YOUTH_PROTECTION_ENDPOINT`
+points at the fake's Decisions endpoint (`docs/youth-protection.md`); no app code knows
+about the fake. Fake mode never reuses a running dev server, so stop `npm run dev` first.
 
 **What stays real:** a spec is `@live-llm` only if its purpose is a specific provider or
 real model behaviour. Everything else uses the fake.

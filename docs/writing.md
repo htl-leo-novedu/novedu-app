@@ -80,7 +80,8 @@ When the YAML cannot be read, `readAnonymousFlag` still falls back to the privac
 
 `novedu_writing_submissions` holds **one row per `(code, student)`**, upserted on save.
 There is no version history: a save overwrites. Rows exist only for non-anonymous
-codes. `lib/writing-store.ts` is the only module that touches the table.
+codes. `lib/writing-store.ts` is the only module that reads or writes the table;
+deleting a code drops its rows (`deleteCodeRows`, `lib/code-stats-store.ts`).
 
 **Save** (`saveWriting`, `lib/writing-actions.ts`) is the student's only writing
 server action:
