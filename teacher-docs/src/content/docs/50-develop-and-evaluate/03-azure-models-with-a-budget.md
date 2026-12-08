@@ -4,7 +4,7 @@ description: Give your school's Novedu GPT models from your own Azure subscripti
 sidebar:
   order: 3
 audience: operator
-keywords: [Azure, Azure OpenAI, OpenRouter, BYOK, bring your own key, budget, spending limit, hard limit, guardrail, allowlist, workspace, API key, OPENROUTER_API_KEY, GPT, school IT, operator]
+keywords: [Azure, Azure OpenAI, OpenRouter, BYOK, EU API, data region, OPENROUTER_BASE_URL, bring your own key, budget, spending limit, hard limit, guardrail, allowlist, workspace, API key, OPENROUTER_API_KEY, GPT, school IT, operator]
 related:
   - 20-building-activities/02-available-llms
   - 00-introduction/07-environments
@@ -33,6 +33,7 @@ What the setup gives you:
 - **Only the models you chose.** A teacher who names any other OpenRouter model gets an error instead of an answer.
 - **One key per Novedu server.** You can revoke the key of one server without touching any other.
 - **Azure stays your provider.** Every request runs on your own Azure resource, never on OpenRouter's capacity at another vendor.
+- **Processing in the EU.** Through OpenRouter's EU API, OpenRouter processes your students' messages only in the EU, and the workspace can refuse every request that doesn't use the EU API.
 
 Novedu can also connect to Azure directly, as the Azure Foundry provider. That direct route has no spending limit of its own, and Azure doesn't stop either, which is why this chapter routes Azure through OpenRouter.
 
@@ -40,9 +41,10 @@ Novedu can also connect to Azure directly, as the Azure Foundry provider. That d
 
 - An **Azure subscription** in which you may create an Azure OpenAI resource and deploy models.
 - An **OpenRouter account** in which you can create a workspace, with a little credit in it. OpenRouter charges a small fee on BYOK requests (a percentage of its own list price, above a monthly free allowance) and takes it from that credit. OpenRouter's BYOK page lists the current terms.
-- Access to your **Novedu server's settings**, to add one secret setting and restart the server.
+- For the EU API: the OpenRouter **Business plan** for the account. Without it, OpenRouter refuses every request sent to its EU API.
+- Access to your **Novedu server's settings**, to add one secret setting and one plain setting and restart the server.
 
-OpenRouter's website changes from time to time, so a label in this chapter's steps may read slightly differently. OpenRouter's guides on [bring your own key](https://openrouter.ai/docs/guides/overview/auth/byok) and [guardrails](https://openrouter.ai/docs/guides/features/guardrails) describe the current screens.
+OpenRouter's website changes from time to time, so a label in this chapter's steps may read slightly differently. OpenRouter's guides on [bring your own key](https://openrouter.ai/docs/guides/overview/auth/byok), [guardrails](https://openrouter.ai/docs/guides/features/guardrails), and [in-region routing](https://openrouter.ai/docs/guides/features/in-region-routing) describe the current screens.
 
 ## Step 1: Deploy the GPT models in Azure
 
@@ -61,6 +63,8 @@ Anyone who holds the Azure key can use your Azure resource directly, outside the
 2. In the workspace's BYOK settings, add a key for the provider **Azure**: the resource name from step 1, one of the resource's keys, and the resource type **Azure OpenAI**.
 3. Set the shared capacity fallback for Azure to **Never use shared capacity for any model on this provider**.
 
+4. Set the key's **Data region** to **European Union**. The data region decides which OpenRouter API may use the key: a key left on **Global** is never used for requests through the EU API, so with shared capacity switched off every such request would fail.
+
 The shared capacity setting matters. Without it, OpenRouter may answer a request from its own capacity, paid from your OpenRouter credit and not running in your Azure resource, whenever your resource is busy or fails.
 
 ## Step 3: Allow only your GPT models
@@ -69,6 +73,7 @@ The workspace's **default guardrail** holds the rules that apply to every key in
 
 - **Allowed models:** the OpenRouter ids of the models you deployed in step 1, for example `openai/gpt-6-luna` and `openai/gpt-6.1-sol`. OpenRouter's id is the vendor, a slash, and the model name.
 - **Allowed providers:** Azure only.
+- **Data regions:** Europe. OpenRouter then refuses every request that arrives through any other OpenRouter API, so no key in the workspace can send student messages outside the EU by mistake.
 
 From now on, a request for any other model is refused, whichever key in the workspace sends it.
 
@@ -87,7 +92,8 @@ The workspace budget is one shared pool for every key in the workspace. If sever
 
 1. In the workspace, create one API key for each Novedu server, for example one for a test server and one for the production server. Name each key after its server.
 2. Copy the key straight into your Novedu server's secret settings as `OPENROUTER_API_KEY`, the same way your installation keeps its other secrets. Don't save the key anywhere else.
-3. Restart the Novedu server so that it picks up the key.
+3. Add the plain setting `OPENROUTER_BASE_URL` with the value `https://eu.openrouter.ai/api/v1`. Novedu then sends every OpenRouter request through OpenRouter's EU API.
+4. Restart the Novedu server so that it picks up both settings.
 
 Separate keys let you revoke one server's access without touching the other. All keys still draw on the same workspace budget, so heavy use of a test server can use up the budget the production server needs. To protect production, assign the test server's key its own guardrail with a smaller budget and **Include BYOK spend** turned on. A key's own guardrail adds to the workspace's default guardrail, so the allowed models still apply to it.
 
@@ -113,6 +119,7 @@ When OpenRouter refuses a request, the activity gets no answer. The clearest err
 
 - **"OpenRouter answered 404 for model"**: the model isn't on the workspace's list of allowed models, or the name is wrong. Compare the teacher's model id with your list.
 - **"OpenRouter refused the request (upstream 403)"**: the budget is used up, or another guardrail rule refused the request. OpenRouter refuses every request until the next budget period starts. Raise the budget in the workspace, or wait.
+- **"OpenRouter refused the request (upstream 403)" right after the setup**: the server still sends requests to OpenRouter's global API (check that `OPENROUTER_BASE_URL` is set and the server was restarted), or the OpenRouter account isn't on the Business plan, which the EU API requires.
 - **"OpenRouter refused the server's credentials (upstream 401)"**: OpenRouter doesn't accept the server's key, for example because it was deleted. **Health** shows the same problem as **API key rejected**. Put a valid key into the server's settings and restart.
 - **A model that worked yesterday is refused today**: OpenRouter's list of allowed models holds each model at a specific dated version. When OpenRouter moves a model id to a newer version, it may refuse requests until you add the new version to the list, and your Azure deployment may need an upgrade to the same version.
 - **Every request fails after an Azure key change**: OpenRouter still holds the old Azure key. Update the BYOK key in the workspace.
@@ -125,6 +132,7 @@ When OpenRouter refuses a request, the activity gets no answer. The clearest err
 
 ## Data protection with Azure and OpenRouter
 
-- Every request passes through OpenRouter on its way to Azure, so OpenRouter sees what students and teachers write. In OpenRouter's privacy settings, keep the logging of prompts and answers switched off. A guardrail can also enforce zero data retention for a group of models.
+- Every request passes through OpenRouter on its way to Azure, so OpenRouter sees what students and teachers write. Under OpenRouter's data processing agreement, a request sent through the EU API is processed only in the EU, the EEA, the UK, and Switzerland, while its global API processes requests in the US. Personal data of people in the EU must never go through OpenRouter's US API. The EU API setup in steps 2, 3, and 5 covers this.
+- In OpenRouter's privacy settings, keep the logging of prompts and answers switched off. A guardrail can also enforce zero data retention for a group of models.
 - Where Azure processes a request depends on the deployment type you chose in step 1.
 - Decide both together with your school's data protection officer before students use the models.

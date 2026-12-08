@@ -637,7 +637,9 @@ OpenRouter's management API or website:
   through the US API. Regional routing needs the workspace's **Business plan**
   (without it `eu.openrouter.ai` answers `403`), and the BYOK key's *Data region*
   must be *European Union*: a key's region decides which OpenRouter host may use
-  it. The school accepts the Azure deployments' Global deployment type.
+  it. The school accepts the Azure deployments' Global deployment type. The
+  default guardrail policy's *Data regions: Europe* makes the global host refuse
+  every key of the workspace with `403`.
 
 - **BYOK, BYOK-only:** an Azure credential for the Azure OpenAI resource
   `oai-rstropek-sweden` (resource group `oai`, Sweden; deployments
