@@ -116,7 +116,9 @@ prose carries everything an editor needs.
   - BYOK carries an OpenRouter fee taken from OpenRouter credit. No prices,
     percentages or allowances as fixed numbers beyond "a percentage of list
     price above a monthly free allowance".
-- Novedu side: the only setting is `OPENROUTER_API_KEY`, one key per server.
+- Novedu side: `OPENROUTER_API_KEY`, one key per server, plus
+  `OPENROUTER_BASE_URL=https://eu.openrouter.ai/api/v1` for the EU API (Business
+  plan, and the BYOK key's Data region set to European Union).
   Health's OpenRouter line proves only that the key is accepted, not the
   allowlist or BYOK routing; the check step proves those with a real chat, the
   OpenRouter activity log, and a refused off-list model.

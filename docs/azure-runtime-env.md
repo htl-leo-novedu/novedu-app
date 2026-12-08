@@ -618,8 +618,6 @@ successful check.
   missing)`, and `providerUnavailableReason` rejects an activity, code or eval
   request that names Azure Foundry as unavailable on these stages
   (`docs/ai-models.md`). Every default provider is SCCH.
-- **`OPENROUTER_BASE_URL`**: the app talks to the public OpenRouter host; the
-  allowlist lives in the workspace, not in a proxy (*OpenRouter* below).
 - **`STORAGE_TENANT_ID`**: it only pins the tenant of a local `az` credential
   and means nothing to a managed identity.
 - **`OTEL_EXPORTER_OTLP_ENDPOINT`**: it would win over the Application
@@ -631,6 +629,17 @@ successful check.
 `OPENROUTER_API_KEY` reaches one OpenRouter workspace, **`rs-htl-leonding`**
 (`094e1664-2411-43a8-abf7-d895ddb0ab45`), configured outside Azure with
 OpenRouter's management API or website:
+
+- **EU API:** both stages and local development set
+  `OPENROUTER_BASE_URL=https://eu.openrouter.ai/api/v1`. Under OpenRouter's DPA a
+  request sent through the EU API is processed only in the EU/EEA, UK and
+  Switzerland; student messages are EU personal data, so they must never go
+  through the US API. Regional routing needs the workspace's **Business plan**
+  (without it `eu.openrouter.ai` answers `403`), and the BYOK key's *Data region*
+  must be *European Union*: a key's region decides which OpenRouter host may use
+  it. The school accepts the Azure deployments' Global deployment type. The
+  default guardrail policy's *Data regions: Europe* makes the global host refuse
+  every key of the workspace with `403`.
 
 - **BYOK, BYOK-only:** an Azure credential for the Azure OpenAI resource
   `oai-rstropek-sweden` (resource group `oai`, Sweden; deployments
