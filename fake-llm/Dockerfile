@@ -6,7 +6,7 @@
 # aimock is installed at the exact version the root package.json pins, so the
 # image and the e2e suite always run the same fake. It has no dependencies of
 # its own; --legacy-peer-deps keeps its optional test-runner peers out.
-FROM node:24-alpine
+FROM node:26-alpine
 
 WORKDIR /fake-llm
 

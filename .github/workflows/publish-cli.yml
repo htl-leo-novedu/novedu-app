@@ -41,13 +41,13 @@ jobs:
 
       - uses: actions/setup-node@v6
         with:
-          node-version: 24
+          node-version: 26
           registry-url: 'https://registry.npmjs.org'
           # No dependency cache: release builds must resolve fresh, never reuse
           # a possibly-poisoned cache.
 
-      # Trusted Publishing requires npm >= 11.5.1; node 24's bundled npm can be
-      # older, so install the latest npm explicitly.
+      # Trusted Publishing requires npm >= 11.5.1; install the latest npm so the
+      # release never depends on the version Node happens to bundle.
       - name: Ensure modern npm
         run: npm install -g npm@latest
 

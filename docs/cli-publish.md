@@ -54,7 +54,7 @@ publishing breaks.
 `.github/workflows/publish-cli.yml` runs on a `cli-v*` tag. It fails fast when the tag
 and the `cli/package.json` version disagree, smoke-tests the built binary, and
 publishes with `--provenance` over OIDC. It installs the latest npm because trusted
-publishing needs npm 11.5.1 or newer and node 24's bundled npm can be older.
+publishing needs npm 11.5.1 or newer, whatever npm Node bundles.
 
 To cut a release:
 

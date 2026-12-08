@@ -3,14 +3,14 @@
 # non-root user. All configuration (secrets, connection strings) comes
 # from runtime environment variables — nothing from .env is baked in.
 
-FROM node:24-alpine AS deps
+FROM node:26-alpine AS deps
 WORKDIR /app
 # The workspaces (cli, teacher-docs) stay out: nothing in the image needs them.
 # The teacher guide is a separate static site (docs/teacher-docs.md).
 COPY package.json package-lock.json ./
 RUN npm ci
 
-FROM node:24-alpine AS builder
+FROM node:26-alpine AS builder
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 # The build's sign-in mode (docs/auth.md, "Demo mode"): `entra` for the production
@@ -42,7 +42,7 @@ RUN mkdir -p public \
          npm run build; \
        fi
 
-FROM node:24-alpine AS runner
+FROM node:26-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
