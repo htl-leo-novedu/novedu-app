@@ -117,8 +117,8 @@ and records the incident, because deleting it could orphan a committed row.
 on every server-action POST (CSRF), and `serverActions.bodySizeLimit` in
 `next.config.ts` bounds the request. The bearer route gates before reading any body,
 then reads it through `readBoundedFormData` (`lib/bounded-form.ts`), a streamed counter
-that never trusts `Content-Length`. The bearer route never calls `request.formData()`,
-which is unbounded.
+that never trusts `Content-Length`. No route handler calls `request.formData()`,
+which is unbounded (guarded in `tests/unit/api-surface.unit.test.ts`).
 
 ## Read route
 

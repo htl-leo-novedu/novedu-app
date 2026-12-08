@@ -1,6 +1,7 @@
 import { decodeJwt, decodeProtectedHeader } from "jose";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { publicJwks, resetMoodleConfigForTests } from "@/lib/moodle-config";
+import { LTI_MAX_BODY_BYTES } from "@/lib/moodle-http";
 import { LTI, LTI_DL, signMoodleToken } from "@/lib/moodle-launch";
 import { stubMoodleEnv } from "@/tests/fake-moodle";
 
@@ -95,6 +96,17 @@ describe("POST /api/lti/pick", () => {
     const response = await pick("quiz-code1", "forged");
     expect(response.headers.get("location")).toBe("https://novedu.example/lti/pick");
     expect(mocks.getCode).not.toHaveBeenCalled();
+  });
+
+  it("refuses an oversized body with 413", async () => {
+    const response = await POST(
+      new Request("https://novedu.example/api/lti/pick", {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ filler: "x".repeat(LTI_MAX_BODY_BYTES) }),
+      }),
+    );
+    expect(response.status).toBe(413);
   });
 
   it("answers 404 while Moodle is not available", async () => {

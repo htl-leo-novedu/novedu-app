@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { resolveAppOrigin } from "@/lib/app-origin";
+import { readBoundedUrlEncoded } from "@/lib/bounded-form";
 import { extractCode } from "@/lib/code-input";
 import { getCode } from "@/lib/code-store";
 import { moodleAvailable, signWithToolKey } from "@/lib/moodle-config";
-import { notFound, seeOther } from "@/lib/moodle-http";
+import { LTI_MAX_BODY_BYTES, notFound, plain, seeOther } from "@/lib/moodle-http";
 import { deepLinkingResponseClaims, verifyMoodleToken } from "@/lib/moodle-launch";
 import { emitEvent } from "@/lib/telemetry";
 
@@ -33,8 +34,10 @@ export async function POST(request: Request) {
   if (!connection) return notFound();
   const origin = await resolveAppOrigin();
 
-  const form = await request.formData().catch(() => null);
-  const token = form?.get("t");
+  const body = await readBoundedUrlEncoded(request, LTI_MAX_BODY_BYTES);
+  if (!body.ok) return plain(body.status, body.message);
+  const form = body.params;
+  const token = form.get("t");
   const pick = await verifyMoodleToken("pick", token);
   if (!pick || typeof token !== "string") {
     pickEvent("expired");
@@ -45,7 +48,7 @@ export async function POST(request: Request) {
     return seeOther(origin, `/lti/pick?${new URLSearchParams({ t: token, error })}`);
   };
 
-  const input = form?.get("code");
+  const input = form.get("code");
   const code = typeof input === "string" ? extractCode(input) : undefined;
   if (!code) return back("unknown");
   const entry = await getCode(code);
