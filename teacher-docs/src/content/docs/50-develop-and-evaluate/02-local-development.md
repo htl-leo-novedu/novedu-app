@@ -17,7 +17,7 @@ The commands in this chapter are written for a macOS or Linux terminal. On Windo
 ## What you need
 
 - **Git**, to get the source code.
-- **Node.js 24** or newer, to run the app and the tests.
+- **Node.js 26** or newer, to run the app and the tests.
 - **Docker** with Docker Compose, for the database and the fake model. On Windows and macOS, install [Docker Desktop](https://docs.docker.com/desktop/).
 - A code editor, for example Visual Studio Code.
 

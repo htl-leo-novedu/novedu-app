@@ -61,10 +61,14 @@ describe("tutor thread storage", () => {
     const boom = () => {
       throw new DOMException("blocked", "SecurityError");
     };
-    vi.spyOn(Storage.prototype, "getItem").mockImplementation(boom);
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(boom);
-    vi.spyOn(Storage.prototype, "removeItem").mockImplementation(boom);
-    vi.spyOn(Storage.prototype, "key").mockImplementation(boom);
+    // The prototype of the object actually in use, not the global `Storage`:
+    // under jsdom, Node's own Web Storage provides `window.sessionStorage`, whose
+    // class is not jsdom's `Storage`.
+    const proto = Object.getPrototypeOf(window.sessionStorage) as Storage;
+    vi.spyOn(proto, "getItem").mockImplementation(boom);
+    vi.spyOn(proto, "setItem").mockImplementation(boom);
+    vi.spyOn(proto, "removeItem").mockImplementation(boom);
+    vi.spyOn(proto, "key").mockImplementation(boom);
 
     expect(() => writeTutorThread("code-a", PAIR)).not.toThrow();
     expect(readTutorThread("code-a")).toBeNull();

@@ -106,7 +106,7 @@ work but the answers are not real.
 
 ## Prerequisites
 
-- **Node.js 24+** (developed against v24.15).
+- **Node.js 26+** (developed against v26.14).
 - A reachable **OpenAI-compatible model endpoint** (the SCCH vLLM server) for activity chats.
   **Optional:** an **Azure Foundry** resource (passwordless Entra) and/or an
   **OpenRouter** API key as additional providers — see

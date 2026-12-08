@@ -96,7 +96,7 @@ jobs:
       - uses: actions/setup-node@v6
         if: steps.layout.outputs.docs == 'build'
         with:
-          node-version: 24
+          node-version: 26
           cache: npm
 
       - name: Build the teacher guide
