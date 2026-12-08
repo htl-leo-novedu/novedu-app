@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { resetMoodleConfigForTests } from "@/lib/moodle-config";
+import { LTI_MAX_BODY_BYTES } from "@/lib/moodle-http";
 import {
   ARRIVAL_COOKIE,
   LEARNER_ROLE,
@@ -60,6 +61,17 @@ beforeEach(async () => {
 });
 
 describe("POST /api/lti/launch", () => {
+  it("refuses an oversized body with 413", async () => {
+    const response = await POST(
+      new Request("https://novedu.example/api/lti/launch", {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ filler: "x".repeat(LTI_MAX_BODY_BYTES) }),
+      }),
+    );
+    expect(response.status).toBe(413);
+  });
+
   it("answers 404 while Moodle is not available", async () => {
     vi.stubEnv("MOODLE_LTI_ISSUER", "");
     vi.stubEnv("MOODLE_LTI_CLIENT_ID", "");

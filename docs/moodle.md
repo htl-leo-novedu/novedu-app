@@ -70,6 +70,12 @@ issuer and client id, and the key set is public.
 student signs in the usual way, and the two accounts meet only through the
 confirmation below.
 
+The three `POST` routes check availability before they read anything, then read
+the form body through `readBoundedUrlEncoded` (`lib/bounded-form.ts`) under
+`LTI_MAX_BODY_BYTES` (`lib/moodle-http.ts`); a larger body is a `413`. Moodle's
+messages are a few kilobytes, and these routes are open to anyone, so nothing they
+have not verified may cost more than that.
+
 There is no state table and no state cookie: Moodle's launch is a cross-site POST,
 which a `SameSite=Lax` cookie does not survive, so the login `state` is itself a
 signed, expiring token (`lib/moodle-launch.ts`).

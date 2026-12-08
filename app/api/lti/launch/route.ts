@@ -1,7 +1,15 @@
 import { resolveAppOrigin } from "@/lib/app-origin";
+import { readBoundedUrlEncoded } from "@/lib/bounded-form";
 import { getCode } from "@/lib/code-store";
 import { moodleAvailable } from "@/lib/moodle-config";
-import { launchEvent, moodleKeySet, notFound, plain, seeOther } from "@/lib/moodle-http";
+import {
+  LTI_MAX_BODY_BYTES,
+  launchEvent,
+  moodleKeySet,
+  notFound,
+  plain,
+  seeOther,
+} from "@/lib/moodle-http";
 import {
   ARRIVAL_COOKIE,
   ARRIVAL_TTL_SECONDS,
@@ -25,15 +33,17 @@ export async function POST(request: Request) {
   const connection = await moodleAvailable();
   if (!connection) return notFound();
 
-  const form = await request.formData().catch(() => null);
-  const state = await verifyMoodleToken("state", form?.get("state"));
+  const body = await readBoundedUrlEncoded(request, LTI_MAX_BODY_BYTES);
+  if (!body.ok) return plain(body.status, body.message);
+  const form = body.params;
+  const state = await verifyMoodleToken("state", form.get("state"));
   if (!state) {
     launchEvent("state-invalid");
     return plain(401, "This launch from Moodle has expired. Open the activity in Moodle again.");
   }
 
   const message = await readLaunch(
-    form?.get("id_token"),
+    form.get("id_token"),
     connection,
     state.nonce,
     moodleKeySet(connection.jwksUrl),

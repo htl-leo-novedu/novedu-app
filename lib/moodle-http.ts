@@ -16,6 +16,13 @@ export function plain(status: number, text: string): Response {
   });
 }
 
+/**
+ * The cap on a public LTI route's form body, read through `readBoundedUrlEncoded`
+ * (lib/bounded-form.ts). Moodle's largest message, the launch with its signed
+ * `id_token`, is a few kilobytes.
+ */
+export const LTI_MAX_BODY_BYTES = 64 * 1024;
+
 export function notFound(): Response {
   return plain(404, "Not found");
 }

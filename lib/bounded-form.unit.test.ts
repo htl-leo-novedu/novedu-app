@@ -1,5 +1,5 @@
 import { assert, describe, expect, it } from "vitest";
-import { readBoundedFormData } from "@/lib/bounded-form";
+import { readBoundedFormData, readBoundedUrlEncoded } from "@/lib/bounded-form";
 
 // The bounded multipart reader behind the bearer image upload. Real wire bodies
 // throughout (a `Request` built from `FormData` produces the actual multipart
@@ -139,6 +139,74 @@ describe("readBoundedFormData", () => {
     await expect(readBoundedFormData(request, 100)).resolves.toMatchObject({
       ok: false,
       status: 413,
+    });
+  });
+});
+
+// The same bound for the small form-encoded bodies of the public Moodle routes.
+describe("readBoundedUrlEncoded", () => {
+  const post = (body: BodyInit | null) =>
+    new Request("http://localhost/api/lti/launch", { method: "POST", body });
+
+  it("parses a form-encoded body into its fields", async () => {
+    const result = await readBoundedUrlEncoded(
+      post(new URLSearchParams({ state: "s 1", id_token: "a.b.c" })),
+      MAX,
+    );
+    assert(result.ok);
+    expect(Object.fromEntries(result.params)).toEqual({ state: "s 1", id_token: "a.b.c" });
+  });
+
+  it("yields no fields for a request without a body", async () => {
+    const result = await readBoundedUrlEncoded(post(null), MAX);
+    assert(result.ok);
+    expect([...result.params]).toEqual([]);
+  });
+
+  it("accepts exactly maxBytes and 413s one byte more", async () => {
+    const body = "a=".padEnd(64, "x");
+    expect((await readBoundedUrlEncoded(post(body), 64)).ok).toBe(true);
+    await expect(readBoundedUrlEncoded(post(body), 63)).resolves.toEqual({
+      ok: false,
+      status: 413,
+      message: "Request body is too large.",
+    });
+  });
+
+  it("stops reading a chunked body with no Content-Length at the cap", async () => {
+    let pulled = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulled++;
+        controller.enqueue(new Uint8Array(512).fill(97));
+      },
+    });
+    const request = new Request("http://localhost/api/lti/launch", {
+      method: "POST",
+      body: stream,
+      duplex: "half",
+    } as RequestInit & { duplex: "half" });
+
+    const result = await readBoundedUrlEncoded(request, MAX);
+    expect(result).toMatchObject({ ok: false, status: 413 });
+    // An endless stream: only the chunks up to the cap were ever asked for.
+    expect(pulled).toBeLessThan(10);
+  });
+
+  it("400s a body whose stream fails", async () => {
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        controller.error(new Error("reset"));
+      },
+    });
+    const request = new Request("http://localhost/api/lti/launch", {
+      method: "POST",
+      body: stream,
+      duplex: "half",
+    } as RequestInit & { duplex: "half" });
+    await expect(readBoundedUrlEncoded(request, MAX)).resolves.toMatchObject({
+      ok: false,
+      status: 400,
     });
   });
 });

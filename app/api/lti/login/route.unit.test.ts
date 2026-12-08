@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { resetMoodleConfigForTests } from "@/lib/moodle-config";
+import { LTI_MAX_BODY_BYTES } from "@/lib/moodle-http";
 import { verifyMoodleToken } from "@/lib/moodle-launch";
 import { stubMoodleEnv } from "@/tests/fake-moodle";
 
@@ -72,6 +73,28 @@ describe("/api/lti/login", () => {
     expect((await get({ ...PARAMS, client_id: "client-2" })).status).toBe(400);
     const { login_hint: _drop, ...noHint } = PARAMS;
     expect((await get(noHint)).status).toBe(400);
+  });
+
+  it("refuses an oversized body with 413", async () => {
+    const response = await POST(
+      new Request("https://novedu.example/api/lti/login", {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ filler: "x".repeat(LTI_MAX_BODY_BYTES) }),
+      }),
+    );
+    expect(response.status).toBe(413);
+  });
+
+  it("answers 404 without reading the body while Moodle is not available", async () => {
+    vi.stubEnv("MOODLE_LTI_PRIVATE_KEY", "");
+    const request = new Request("https://novedu.example/api/lti/login", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams(PARAMS),
+    });
+    expect((await POST(request)).status).toBe(404);
+    expect(request.bodyUsed).toBe(false);
   });
 
   it("answers 404 while Moodle is not available", async () => {

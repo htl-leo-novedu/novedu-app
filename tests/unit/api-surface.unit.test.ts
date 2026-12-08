@@ -85,4 +85,12 @@ describe("app/api route handlers", () => {
     expect(handlers).toEqual(expect.arrayContaining(Object.keys(NON_BEARER_HANDLERS)));
     expect(ungated).toEqual([]);
   });
+
+  // `request.formData()` buffers a body of any size. Handlers read form bodies
+  // through lib/bounded-form.ts, which counts the bytes and stops at a cap.
+  it("none reads a form body without a byte cap", () => {
+    const routes = sourceFiles("app").filter((f) => f.endsWith("/route.ts"));
+    expect(routes.length).toBeGreaterThanOrEqual(20);
+    expect(routes.filter((file) => /\.formData\(/.test(readModule(file)))).toEqual([]);
+  });
 });
