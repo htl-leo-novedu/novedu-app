@@ -17,7 +17,7 @@ These must hold; each is explained below:
 - Ids and counts only: the exporter never reads span `input`/`output` (The
   observability exporter).
 - Usage rows are never deleted, not even with their code (The two tables).
-- `lib/usage-store.ts` is the only access, never throws, and writes off the response
+- `lib/usage-store.ts` is the only writer, never throws, and writes off the response
   path (The write seam).
 
 ## The two tables
@@ -44,7 +44,7 @@ trade-off: "student X's usage on code Y" is unanswerable, by design.
 
 ## The write seam
 
-`lib/usage-store.ts` is the only access to both tables. Like
+`lib/usage-store.ts` is the only writer of both tables. Like
 `lib/user-chat-store.ts` it never throws: a failed upsert goes through
 `reportStoreFailure` and is dropped, so a lost increment can never break a chat, a
 grade, a save or the coding proxy. All writes run off the response path (the

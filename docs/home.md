@@ -28,9 +28,10 @@ These must hold; each is explained in its section below:
   catalog, XP, evaluation, the teacher rules). Each file's header says what it
   owns.
 - `lib/student-facts-store.ts`, `lib/teacher-facts-store.ts`: the fact groups.
-  They never throw, and every foreign table is read through the store that owns
-  it (`lib/coding-key-store.ts`, `lib/quiz-result-store.ts`, `lib/report-store.ts`,
-  `lib/user-chat-store.ts`, `lib/writing-store.ts`, `lib/file-store.ts`).
+  They never throw, and a table another store owns is read through that store
+  (`lib/coding-key-store.ts`, `lib/quiz-result-store.ts`, `lib/report-store.ts`,
+  `lib/user-chat-store.ts`, `lib/writing-store.ts`, `lib/file-store.ts`); the usage
+  buckets, `novedu_codes` and Mastra's threads and messages are queried directly.
 - `lib/achievement-store.ts`: the only access to `novedu_achievements`.
   `lib/quiz-result-store.ts`: the only access to `novedu_quiz_results`.
   `lib/user-settings-store.ts`: the only access to `novedu_user_settings`.

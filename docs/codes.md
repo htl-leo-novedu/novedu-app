@@ -121,7 +121,7 @@ The compiler names every seam that is an exhaustive `Record` or `switch`
   `lib/achievements/derive.ts`; the student achievement families
   (`lib/achievements/catalog.ts`, `app/_home/badge-disc.tsx`, the `--fam-*` tokens).
   `KIND_COUNT` follows `CODE_MODULES`, so a new module raises the "Full Toolkit" bar;
-- the CLI: `formatOutcome` and a `format<Kind>Result` (`cli/src/format.ts`),
+- the CLI: `formatOutcome` (`cli/src/commands/validate.ts`) and a `format<Kind>Result` (`cli/src/format.ts`),
   `GROUP_MODULES` (`lib/registry-schema.ts`), the kind lists in the CLI help texts,
   `cli/package.json`'s description and `cli/README.md`; `EVAL_KINDS` +
   `evalRunners` only if the kind gets evals;

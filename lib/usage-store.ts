@@ -3,7 +3,7 @@ import { getDb } from "@/lib/db";
 import { usageByCode, usageByUser } from "@/lib/db/schema";
 import { reportStoreFailure } from "@/lib/store-failure";
 
-// The write seam for usage metering — the ONLY access to `novedu_usage_by_code`
+// The write seam for usage metering — the ONLY writer of `novedu_usage_by_code`
 // and `novedu_usage_by_user`. Mirrors lib/user-chat-store.ts discipline: it NEVER
 // throws (errors go through `reportStoreFailure`), so a lost increment can never
 // break a chat, a grade, a save, or the coding proxy. Every write is an
