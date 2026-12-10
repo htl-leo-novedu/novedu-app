@@ -66,7 +66,7 @@ function LevelRow({
     <div className="flex items-center gap-5">
       <div className="flex flex-col leading-none">
         <span className={cn(META_LABEL, "mb-1")}>Level</span>
-        <b className="font-extrabold text-5xl tabular-nums tracking-tighter md:text-6xl">{level}</b>
+        <b className="text-5xl font-extrabold tracking-tighter tabular-nums md:text-6xl">{level}</b>
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <Meter
@@ -132,7 +132,7 @@ function Streak({
     <>
       <div className="flex items-center gap-2.5">
         <FlameIcon className="size-7 text-fam-rhythm" />
-        <b className="font-bold text-2xl tabular-nums tracking-tight">{weeks}</b>
+        <b className="text-2xl font-bold tracking-tight tabular-nums">{weeks}</b>
         <span className="font-medium">{weeks === 1 ? "week in a row" : "weeks in a row"}</span>
       </div>
       <div>
@@ -144,7 +144,7 @@ function Streak({
               className={cn(
                 "size-5.5 rounded-md",
                 active ? "bg-fam-rhythm" : "bg-heat-0",
-                i === recent.length - 1 && "outline-2 outline-fam-rhythm outline-offset-2",
+                i === recent.length - 1 && "outline-2 outline-offset-2 outline-fam-rhythm",
               )}
             />
           ))}

@@ -48,7 +48,7 @@ export function ReportPending() {
       <Button variant="outline" disabled>
         Copy report
       </Button>
-      <span className="text-foreground/60 text-xs" role="status">
+      <span className="text-xs text-foreground/60" role="status">
         Waiting for all sections…
       </span>
     </div>

@@ -224,7 +224,7 @@ export function WritingSurface({
         >
           <section className={cn(PANE_BASE, "flex-[var(--editor-grow,1)_1_0] gap-3")}>
             <div className="flex flex-wrap items-center justify-between gap-4">
-              {writing.title ? <h1 className="font-semibold text-xl">{writing.title}</h1> : null}
+              {writing.title ? <h1 className="text-xl font-semibold">{writing.title}</h1> : null}
               <div className="flex flex-wrap items-center gap-2">
                 <Button variant="outline" onClick={() => setPreviewOpen(true)}>
                   Read formatted
@@ -292,7 +292,7 @@ export function WritingSurface({
             >
               <button
                 type="button"
-                className="relative z-1 flex h-11 w-6 cursor-pointer items-center justify-center rounded-lg border border-foreground/25 bg-background text-foreground text-lg leading-none hover:bg-foreground/5"
+                className="relative z-1 flex h-11 w-6 cursor-pointer items-center justify-center rounded-lg border border-foreground/25 bg-background text-lg leading-none text-foreground hover:bg-foreground/5"
                 // Toggling must not also start a resize drag.
                 onPointerDown={(event) => event.stopPropagation()}
                 onClick={() => setChatOpen((open) => !open)}

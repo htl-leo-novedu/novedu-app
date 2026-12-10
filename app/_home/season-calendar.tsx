@@ -262,7 +262,7 @@ export function SeasonCalendar({
                     cell.today && "ring-2 ring-foreground ring-offset-2 ring-offset-card",
                     // The day cursor is an outline OVER today's ring, so it stays
                     // visible when it sits on today (where focus lands first).
-                    cursor === index && "outline-2 outline-brand-deep outline-offset-4",
+                    cursor === index && "outline-2 outline-offset-4 outline-brand-deep",
                   )}
                 >
                   {top ? (
@@ -285,7 +285,7 @@ export function SeasonCalendar({
                         showPin(index, event.currentTarget);
                       }}
                       className={cn(
-                        "absolute inset-0 z-10 m-auto grid size-5 cursor-pointer place-items-center rounded-full shadow-md ring-2 ring-card transition-transform duration-200 ease-out hover:scale-110 focus-visible:scale-110 focus-visible:outline-2 focus-visible:outline-foreground focus-visible:outline-offset-4 md:size-6 [&_svg]:size-3 md:[&_svg]:size-3.5",
+                        "absolute inset-0 z-10 m-auto grid size-5 cursor-pointer place-items-center rounded-full shadow-md ring-2 ring-card transition-transform duration-200 ease-out hover:scale-110 focus-visible:scale-110 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground md:size-6 [&_svg]:size-3 md:[&_svg]:size-3.5",
                         FAMILY_BG[top.family] ?? "bg-foreground",
                         familyInk(top.family),
                         cell.pins.some((p) => p.isNew) &&
@@ -296,7 +296,7 @@ export function SeasonCalendar({
                       {/* The count bubble sits on a 16px disc corner, so its numeral
                           is below the type scale's smallest step. */}
                       {cell.pins.length > 1 ? (
-                        <span className="absolute -top-2 -right-2 grid h-4 min-w-4 place-items-center rounded-full bg-foreground px-1 font-bold text-[0.625rem] text-background ring-2 ring-card">
+                        <span className="absolute -top-2 -right-2 grid h-4 min-w-4 place-items-center rounded-full bg-foreground px-1 text-[0.625rem] font-bold text-background ring-2 ring-card">
                           {cell.pins.length}
                         </span>
                       ) : null}

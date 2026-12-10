@@ -55,7 +55,7 @@ export default async function CodeStatsPage({
 
         {/* The page title lives in the status bar ("Code Stats"); this is just
             context — which code this detail belongs to. */}
-        <p className="mb-5 text-foreground/70 text-sm" title={entry.fileUrl}>
+        <p className="mb-5 text-sm text-foreground/70" title={entry.fileUrl}>
           {entry.note ? `${entry.note} · ` : null}
           <code className="rounded-sm bg-foreground/10 px-1.5 py-px text-[0.85em]">
             {entry.code}
@@ -66,7 +66,7 @@ export default async function CodeStatsPage({
             this pair instead of the activity YAML's llm values (editable on the
             code's edit page). */}
         {entry.llm ? (
-          <p className="mb-5 text-foreground/70 text-sm">
+          <p className="mb-5 text-sm text-foreground/70">
             LLM override: <code className="text-[0.85em]">{entry.llm.provider}</code> ·{" "}
             <code className="text-[0.85em]">{entry.llm.model}</code>
             {entry.llm.reasoning ? (

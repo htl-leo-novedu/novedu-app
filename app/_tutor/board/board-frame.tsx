@@ -68,7 +68,7 @@ function BoardPill({ toolCallId }: { toolCallId: string }) {
       type="button"
       data-testid="board-pill"
       onClick={ctx.openBoard}
-      className="my-1 inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-foreground/25 bg-background px-3 text-foreground/70 text-xs hover:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+      className="my-1 inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-foreground/25 bg-background px-3 text-xs text-foreground/70 hover:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <span aria-hidden="true">▦</span>
       {label}
@@ -278,7 +278,7 @@ function LaptopPane({
     <section
       aria-label="Board"
       data-testid="board-pane"
-      className="flex min-h-0 min-w-0 flex-[1.35] flex-col border-foreground/15 border-l bg-canvas"
+      className="flex min-h-0 min-w-0 flex-[1.35] flex-col border-l border-foreground/15 bg-canvas"
     >
       <header className="flex shrink-0 items-center gap-3 px-4 py-2">
         <h2 className={PANE_HEADING}>Board</h2>
@@ -329,12 +329,12 @@ function BoardRail({ unseen, onOpen }: { unseen: boolean; onOpen: () => void }) 
       onClick={onOpen}
       aria-label={unseen ? "Show board (changed)" : "Show board"}
       data-testid="board-rail"
-      className="relative flex w-11 shrink-0 cursor-pointer flex-col items-center gap-3 border-foreground/15 border-l bg-canvas pt-3 hover:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2"
+      className="relative flex w-11 shrink-0 cursor-pointer flex-col items-center gap-3 border-l border-foreground/15 bg-canvas pt-3 hover:bg-foreground/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
-      <span aria-hidden="true" className="font-semibold text-sm">
+      <span aria-hidden="true" className="text-sm font-semibold">
         ‹
       </span>
-      <span className="font-semibold text-xs [writing-mode:vertical-rl]">Board</span>
+      <span className="text-xs font-semibold [writing-mode:vertical-rl]">Board</span>
       {unseen ? (
         <span
           data-testid="board-unseen"
@@ -389,7 +389,7 @@ function PhoneSheet({
         aria-label="Board"
         data-testid="board-sheet"
         data-state="peek"
-        className="flex h-[60px] shrink-0 items-center gap-3 border-foreground/15 border-b bg-canvas px-4"
+        className="flex h-[60px] shrink-0 items-center gap-3 border-b border-foreground/15 bg-canvas px-4"
       >
         <div className="relative h-10 w-14 shrink-0 overflow-hidden rounded border border-foreground/15 bg-card">
           {current ? (
@@ -448,7 +448,7 @@ function PhoneSheet({
       aria-label="Board"
       data-testid="board-sheet"
       data-state={sheet.state}
-      className="flex shrink-0 basis-[46%] flex-col border-foreground/15 border-b bg-canvas"
+      className="flex shrink-0 basis-[46%] flex-col border-b border-foreground/15 bg-canvas"
     >
       <header className="flex shrink-0 items-center gap-2 px-4 py-2">
         <h2 className={PANE_HEADING}>Board</h2>
@@ -544,7 +544,7 @@ function CameraBoard({
         type="button"
         onClick={onOpenFull}
         aria-label="Show board full screen"
-        className="absolute inset-0 cursor-zoom-in focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2"
+        className="absolute inset-0 cursor-zoom-in focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
       />
       {canZoom ? (
         <button

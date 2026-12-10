@@ -22,7 +22,7 @@ export function EnsureRange() {
   }, [router, pathname, searchParams]);
 
   return (
-    <p className="text-foreground/60 text-sm" role="status">
+    <p className="text-sm text-foreground/60" role="status">
       Resolving your time zone…
     </p>
   );

@@ -157,12 +157,15 @@ of them documented API (the file header has the detail):
   for text after a tool call), and a tool call names that id as its
   `parentMessageId`;
 - the in-memory runner pushes its history into a `ReplaySubject` before `connect`
-  returns, which is how the filter tells historic events from live ones.
+  returns, which is how the filter tells historic events from live ones;
+- the in-memory runner's replay ends with its own thread state as an empty and a full
+  `MESSAGES_SNAPSHOT`, built from the message lists the browser sent, so it carries
+  a re-sent blocked exchange.
 
 So the filter drops every event of a stored message (text, reasoning, tool calls
-parented on it), the reasoning of every finished run (reasoning is never stored, so
-the snapshot cannot place it), and turns a historic `RUN_ERROR` into a
-`RUN_FINISHED`. A run still in flight (a reload mid-answer) passes, reasoning
+parented on it), the runner's own `MESSAGES_SNAPSHOT`s, the reasoning of every
+finished run (reasoning is never stored, so the snapshot cannot place it), and turns
+a historic `RUN_ERROR` into a `RUN_FINISHED`. A run still in flight (a reload mid-answer) passes, reasoning
 included. A refused rule, an empty thread or a database error fall back to the plain
 inner connect, never a `RUN_ERROR`. The snapshot carries text only, except a reply's
 successful `board` calls, which keep the live stream's shape so the board pane can

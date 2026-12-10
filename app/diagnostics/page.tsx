@@ -108,7 +108,7 @@ export default async function DiagnosticsPage({
         {banner}
         {controls}
         {rangeNotice}
-        <p className="text-foreground/70 text-sm" data-testid="diagnostics-range">
+        <p className="text-sm text-foreground/70" data-testid="diagnostics-range">
           <LocalTime seconds={range.from.getTime() / 1000} /> –{" "}
           <LocalTime seconds={range.to.getTime() / 1000} />
         </p>

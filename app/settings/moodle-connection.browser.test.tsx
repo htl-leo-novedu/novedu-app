@@ -26,7 +26,7 @@ test("with a key but no connection it lists the addresses and says what is missi
   const screen = await render(<MoodleConnection view={VIEW} />);
   await expect
     .element(screen.getByTestId("moodle-connection-state"))
-    .toHaveTextContent(/Not connected yet/);
+    .toMatchTextContent(/Not connected yet/);
   await expect.element(screen.getByText(VIEW.toolUrl)).toBeVisible();
   await expect.element(screen.getByText(VIEW.loginUrl)).toBeVisible();
   await expect.element(screen.getByText(VIEW.jwksUrl)).toBeVisible();
@@ -39,7 +39,7 @@ test("connected names the Plattform-ID", async () => {
   );
   await expect
     .element(screen.getByTestId("moodle-connection-state"))
-    .toHaveTextContent("Connected to https://moodle.example.org.");
+    .toMatchTextContent("Connected to https://moodle.example.org.");
 });
 
 test("each copy button copies its value", async () => {

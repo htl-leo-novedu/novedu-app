@@ -71,7 +71,7 @@ export function HandIn({
       className={cn(cardVariants({ pad: "compact" }), "flex flex-col gap-3")}
       data-testid="moodle-hand-in"
     >
-      <h2 id="hand-in-heading" className="font-semibold text-sm">
+      <h2 id="hand-in-heading" className="text-sm font-semibold">
         Hand in to Moodle
       </h2>
       {state.kind === "done" ? (
@@ -84,7 +84,7 @@ export function HandIn({
           <p className="text-sm">
             Moodle receives: {describeCounts(counts, total)} ({percent} %).
           </p>
-          <p className="text-foreground/65 text-sm">
+          <p className="text-sm text-foreground/65">
             Your teacher sees this in Moodle under your name.
           </p>
           {state.kind === "refused" ? (
@@ -92,7 +92,7 @@ export function HandIn({
           ) : (
             <>
               {handedInAt ? (
-                <p className="text-foreground/65 text-sm">
+                <p className="text-sm text-foreground/65">
                   You already handed in on <LocalTime seconds={seconds(handedInAt)} />. Handing in
                   again replaces it.
                 </p>

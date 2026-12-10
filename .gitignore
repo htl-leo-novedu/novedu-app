@@ -8,7 +8,7 @@ docs/superpowers/specs
 # impeccable's engine binary: the launcher downloads + verifies it into ~/.impeccable/ on first run
 .agents/skills/impeccable/scripts/bin/
 
-.vitest-attachments/
+.vitest/
 __screenshots__/
 
 # dependencies

@@ -12,7 +12,7 @@ playwright-report
 blob-report
 playwright/.cache
 e2e/.auth
-.vitest-attachments
+.vitest
 __screenshots__
 .env*
 *.pem

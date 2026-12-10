@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils";
 // its entire content — the shell resets it so a dialog reads the same from
 // every mount point.
 const dialogShellVariants = cva(
-  "m-auto w-[min(48rem,92vw)] flex-col overflow-hidden whitespace-normal rounded-xl border border-foreground/15 bg-background p-0 text-foreground backdrop:bg-foreground/45 open:flex dark:backdrop:bg-black/60",
+  "m-auto w-[min(48rem,92vw)] flex-col overflow-hidden rounded-xl border border-foreground/15 bg-background p-0 whitespace-normal text-foreground backdrop:bg-foreground/45 open:flex dark:backdrop:bg-black/60",
   {
     variants: {
       size: {
@@ -99,7 +99,7 @@ export function DialogShell({
     >
       <div className={HEADER}>
         {/* The empty span keeps Close right-aligned when there is no title. */}
-        {title != null ? <h3 className="font-semibold text-base">{title}</h3> : <span />}
+        {title != null ? <h3 className="text-base font-semibold">{title}</h3> : <span />}
         <Button variant="outline" onClick={onClose}>
           Close
         </Button>

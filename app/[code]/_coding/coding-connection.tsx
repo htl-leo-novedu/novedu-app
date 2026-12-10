@@ -70,7 +70,7 @@ export function CodingConnection({
 
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="font-semibold text-sm">
+          <span className="text-sm font-semibold">
             little-coder <code>models.json</code>
           </span>
           <CopyIconButton text={modelsJson} label="Copy models.json" />
@@ -93,7 +93,7 @@ export function CodingConnection({
 
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="font-semibold text-sm">Run</span>
+          <span className="text-sm font-semibold">Run</span>
           <CopyIconButton text={runCommand} label="Copy command" />
         </div>
         <pre className={CODE_PANEL}>

@@ -13,8 +13,8 @@ test("names the demo installation, with no way to hide it", async () => {
 
     const ribbon = screen.getByRole("complementary", { name: "Environment" });
     await expect.element(ribbon).toBeVisible();
-    await expect.element(ribbon).toHaveTextContent(/^DEMO · Demo installation/);
-    await expect.element(ribbon).toHaveTextContent(/never real student data\.$/);
+    await expect.element(ribbon).toMatchTextContent(/^DEMO · Demo installation/);
+    await expect.element(ribbon).toMatchTextContent(/never real student data\.$/);
     expect(screen.getByRole("button").query()).toBeNull();
   } finally {
     sessionStorage.removeItem("novedu-env-ribbon-dismissed");

@@ -29,7 +29,7 @@ const roughUsd = new Intl.NumberFormat("en-US", {
 });
 
 function Sub({ children }: { children: string }) {
-  return <span className="mt-1.5 block font-normal text-foreground/60 text-xs">{children}</span>;
+  return <span className="mt-1.5 block text-xs font-normal text-foreground/60">{children}</span>;
 }
 
 export async function YouthProtectionSection({ range, now }: { range: UsageRange; now: Date }) {
@@ -81,7 +81,7 @@ export async function YouthProtectionSection({ range, now }: { range: UsageRange
             }
           />
         </dl>
-        <p className="mt-3 border-foreground/15 border-t pt-2 text-foreground/60 text-xs">
+        <p className="mt-3 border-t border-foreground/15 pt-2 text-xs text-foreground/60">
           A rough estimate at OpenAI's list price for the Decisions API, $0.10 per 1M input tokens.
           Output is free. The Azure invoice may differ slightly.
         </p>

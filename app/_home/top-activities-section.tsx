@@ -68,7 +68,7 @@ export async function TopActivitiesSection({ userId }: { userId: string }) {
           {top.map((activity, i) => (
             <tr
               key={activity.code}
-              className="max-sm:grid max-sm:grid-cols-[1.5rem_minmax(0,1fr)_auto] max-sm:gap-x-2.5 max-sm:gap-y-0.5 max-sm:border-foreground/8 max-sm:border-b max-sm:py-2.5 max-sm:last:border-b-0 sm:[&:last-child>td]:border-b-0"
+              className="max-sm:grid max-sm:grid-cols-[1.5rem_minmax(0,1fr)_auto] max-sm:gap-x-2.5 max-sm:gap-y-0.5 max-sm:border-b max-sm:border-foreground/8 max-sm:py-2.5 max-sm:last:border-b-0 sm:[&:last-child>td]:border-b-0"
             >
               <td className={cn(TD, "text-foreground/65 tabular-nums max-sm:row-span-3")}>
                 {i + 1}
@@ -76,11 +76,11 @@ export async function TopActivitiesSection({ userId }: { userId: string }) {
               <td className={cn(TD, "min-w-0 max-sm:col-start-2 max-sm:row-start-1")}>
                 <Link
                   href={`/codes/${encodeURIComponent(activity.code)}`}
-                  className="block font-semibold text-sm no-underline hover:underline hover:underline-offset-3"
+                  className="block text-sm font-semibold no-underline hover:underline hover:underline-offset-3"
                 >
                   {activity.label}
                 </Link>
-                <span className="block font-mono text-foreground/65 text-xs tracking-wide">
+                <span className="block font-mono text-xs tracking-wide text-foreground/65">
                   {activity.code}
                 </span>
               </td>
@@ -92,7 +92,7 @@ export async function TopActivitiesSection({ userId }: { userId: string }) {
               <td
                 className={cn(
                   TD,
-                  "font-bold tabular-nums max-sm:col-span-2 max-sm:col-start-2 max-sm:font-semibold max-sm:text-sm sm:text-right",
+                  "font-bold tabular-nums max-sm:col-span-2 max-sm:col-start-2 max-sm:text-sm max-sm:font-semibold sm:text-right",
                 )}
               >
                 {formatCount(activity.interactions)}
@@ -131,7 +131,7 @@ export async function TopActivitiesSection({ userId }: { userId: string }) {
         <span className={HOME_CAPTION}>Most interactions in the last 30 days</span>
       </div>
       {body}
-      <div className="mt-3.5 flex flex-wrap justify-between gap-x-4 gap-y-1.5 border-foreground/15 border-t pt-3">
+      <div className="mt-3.5 flex flex-wrap justify-between gap-x-4 gap-y-1.5 border-t border-foreground/15 pt-3">
         <span className={HOME_CAPTION}>
           Interactions = chat messages, quiz answers, writing saves and coding requests. Your own
           test runs count too.

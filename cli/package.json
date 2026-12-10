@@ -25,12 +25,12 @@
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
-    "commander": "^15.0.0",
+    "commander": "^15.1.0",
     "handlebars": "^4.7.10",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "tsdown": "^0.23.1"
+    "tsdown": "^0.23.9"
   }
 }

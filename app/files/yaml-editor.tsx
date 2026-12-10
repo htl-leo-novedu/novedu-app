@@ -88,7 +88,7 @@ export function YamlEditor({
             className="hidden"
             onChange={onUpload}
           />
-          <span className="text-foreground/55 text-xs">
+          <span className="text-xs text-foreground/55">
             Uploading replaces the editor contents.
           </span>
         </div>

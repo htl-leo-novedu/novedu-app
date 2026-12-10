@@ -33,7 +33,7 @@ function GenerationCursor({ className, ...props }: HTMLAttributes<HTMLDivElement
   return (
     <div
       data-testid="chat-generating-note"
-      className={cn("ml-1 text-muted-foreground text-sm", className)}
+      className={cn("ml-1 text-sm text-muted-foreground", className)}
       {...props}
     >
       Generating…

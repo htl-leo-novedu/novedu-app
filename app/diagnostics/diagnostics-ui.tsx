@@ -50,7 +50,7 @@ const UNAVAILABLE_COPY: Record<DiagnosticsFailure, string> = {
 
 export function Unavailable({ failure }: { failure: DiagnosticsFailure }) {
   return (
-    <p className="py-8 text-center text-foreground/60 text-sm" role="status">
+    <p className="py-8 text-center text-sm text-foreground/60" role="status">
       {UNAVAILABLE_COPY[failure]}
     </p>
   );
@@ -93,7 +93,7 @@ export function StateCard<T>({
 export function NotConfiguredCard() {
   return (
     <SectionCard testId="diagnostics-not-configured" title="Not configured" state="unavailable">
-      <p className="text-foreground/70 text-sm">
+      <p className="text-sm text-foreground/70">
         This server has no Application Insights resource to read from: its{" "}
         <code>APPLICATIONINSIGHTS_CONNECTION_STRING</code> is not set or carries no{" "}
         <code>ApplicationId</code>.
@@ -121,7 +121,7 @@ export function RangeNotice({ children }: { children: ReactNode }) {
 
 export function DelayHint() {
   return (
-    <p className="text-foreground/60 text-xs">
+    <p className="text-xs text-foreground/60">
       Telemetry arrives with a delay of a few minutes; the last bin is partial. Counts are estimates
       from sampled telemetry. Times are shown in your local time zone.
     </p>

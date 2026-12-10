@@ -77,7 +77,7 @@ export function AttentionBar({ counters }: { counters: AttentionCounter[] }) {
   return (
     <section aria-labelledby="home-attention" className={HOME_CARD}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5 px-4 py-3.5 md:px-6">
-        <h2 id="home-attention" className="mr-1.5 font-semibold text-sm max-sm:w-full">
+        <h2 id="home-attention" className="mr-1.5 text-sm font-semibold max-sm:w-full">
           Needs you
         </h2>
         {counters.map((c) => {
@@ -86,7 +86,7 @@ export function AttentionBar({ counters }: { counters: AttentionCounter[] }) {
             return (
               <span
                 key={c.id}
-                className="inline-flex h-9 items-center rounded-full bg-foreground/5 px-3.5 text-foreground/65 text-sm max-sm:w-full"
+                className="inline-flex h-9 items-center rounded-full bg-foreground/5 px-3.5 text-sm text-foreground/65 max-sm:w-full"
               >
                 {copy.label}: could not be loaded
               </span>
@@ -96,7 +96,7 @@ export function AttentionBar({ counters }: { counters: AttentionCounter[] }) {
             return (
               <span
                 key={c.id}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-emerald-600/15 pr-3.5 pl-2.5 font-semibold text-emerald-800 text-sm max-sm:w-full dark:text-emerald-300"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-emerald-600/15 pr-3.5 pl-2.5 text-sm font-semibold text-emerald-800 max-sm:w-full dark:text-emerald-300"
               >
                 <CheckIcon className="size-4 text-success" />
                 {copy.clear}
@@ -123,7 +123,7 @@ export function AttentionBar({ counters }: { counters: AttentionCounter[] }) {
               <span className="text-left max-sm:flex-1">{copy.label}</span>
               <span
                 className={cn(
-                  "inline-flex h-5.5 min-w-5.5 items-center justify-center rounded-full px-1.5 font-bold text-xs tabular-nums",
+                  "inline-flex h-5.5 min-w-5.5 items-center justify-center rounded-full px-1.5 text-xs font-bold tabular-nums",
                   expanded ? "bg-background text-foreground" : "bg-foreground text-background",
                 )}
               >
@@ -143,7 +143,7 @@ export function AttentionBar({ counters }: { counters: AttentionCounter[] }) {
         id={panelId}
         aria-label={shown ? COPY[shown.id].label : undefined}
         hidden={!shown}
-        className="border-foreground/15 border-t px-2 pt-1.5 pb-3 md:px-4"
+        className="border-t border-foreground/15 px-2 pt-1.5 pb-3 md:px-4"
       >
         {shown ? <Panel counter={shown} /> : null}
       </section>
@@ -157,14 +157,14 @@ function Panel({ counter }: { counter: Extract<AttentionCounter, { total: number
     <>
       <ul>
         {counter.rows.map((row, i) => (
-          <li key={row.code} className={cn(i > 0 && "border-foreground/10 border-t")}>
+          <li key={row.code} className={cn(i > 0 && "border-t border-foreground/10")}>
             <Link
               href={`/codes/${encodeURIComponent(row.code)}`}
               className="grid items-center gap-x-4 gap-y-0.5 rounded-lg px-2 py-2.5 no-underline hover:bg-foreground/5 sm:grid-cols-[minmax(0,1fr)_auto]"
             >
               <span className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 sm:flex-nowrap">
-                <span className="font-semibold text-sm sm:truncate">{row.label}</span>
-                <span className="font-mono text-foreground/65 text-xs tracking-wide">
+                <span className="text-sm font-semibold sm:truncate">{row.label}</span>
+                <span className="font-mono text-xs tracking-wide text-foreground/65">
                   {row.code}
                 </span>
               </span>
@@ -178,7 +178,7 @@ function Panel({ counter }: { counter: Extract<AttentionCounter, { total: number
               ) : (
                 <span
                   className={cn(
-                    "whitespace-nowrap text-sm tabular-nums",
+                    "text-sm whitespace-nowrap tabular-nums",
                     row.urgent ? "font-semibold text-destructive" : "text-foreground/65",
                   )}
                 >

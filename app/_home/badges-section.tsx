@@ -138,7 +138,7 @@ function BadgeRow({ badge, extra = false }: { badge: BadgeItem; extra?: boolean 
         >
           {badge.name}
           {badge.isNew ? (
-            <span className="ml-1.5 inline-block rounded-full bg-amber-wash px-1.5 font-semibold text-amber-ink text-xs">
+            <span className="ml-1.5 inline-block rounded-full bg-amber-wash px-1.5 text-xs font-semibold text-amber-ink">
               New
             </span>
           ) : null}

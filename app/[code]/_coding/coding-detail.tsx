@@ -92,14 +92,14 @@ export async function CodingDetail({ entry }: { entry: CodeEntry }) {
                 </>
               ) : null}
               {entry.llm ? (
-                <span className="text-foreground/70 text-sm"> (overridden by this code)</span>
+                <span className="text-sm text-foreground/70"> (overridden by this code)</span>
               ) : null}
             </p>
           </div>
           <div className="mb-6">
             <p className={`mb-1.5 ${META_LABEL}`}>System prompt</p>
             <pre
-              className={`${CODE_PANEL} wrap-anywhere max-h-72 overflow-auto whitespace-pre-wrap`}
+              className={`${CODE_PANEL} max-h-72 overflow-auto wrap-anywhere whitespace-pre-wrap`}
             >
               {loaded.coding.instructions}
             </pre>

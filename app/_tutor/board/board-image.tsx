@@ -63,7 +63,7 @@ function FadingImage({
       onLoad={() => setShown(true)}
       style={style}
       className={cn(
-        "absolute inset-0 h-full w-full select-none transition-opacity duration-300 motion-reduce:transition-none",
+        "absolute inset-0 h-full w-full transition-opacity duration-300 select-none motion-reduce:transition-none",
         fit === "contain" ? "object-contain" : "object-fill",
       )}
     />

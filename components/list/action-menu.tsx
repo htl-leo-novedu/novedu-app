@@ -186,7 +186,7 @@ export function ActionMenu({
         {/* Visual only: the menu's `aria-label` already names it. */}
         <p
           aria-hidden="true"
-          className="px-3 pt-1 pb-2 font-semibold text-foreground/65 text-xs md:hidden"
+          className="px-3 pt-1 pb-2 text-xs font-semibold text-foreground/65 md:hidden"
         >
           {label}
         </p>
@@ -240,7 +240,7 @@ function MenuItem({ item, close }: { item: ActionMenuItem; close: () => void }) 
         >
           {item.icon}
           {item.label}
-          <span className="ml-auto shrink-0 pl-3 text-foreground/55 text-xs">{item.reason}</span>
+          <span className="ml-auto shrink-0 pl-3 text-xs text-foreground/55">{item.reason}</span>
         </div>
       );
     case "button":

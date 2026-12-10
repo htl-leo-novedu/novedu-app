@@ -12,7 +12,7 @@ export function LtiCard({ heading, children }: { heading: string; children: Reac
     <Main>
       <section className={cn(CENTERED_CARD_WRAPPER, "items-center")}>
         <div className={CENTERED_CARD}>
-          <p className="mb-1 font-semibold text-foreground/55 text-sm">{BRAND}</p>
+          <p className="mb-1 text-sm font-semibold text-foreground/55">{BRAND}</p>
           <h2 className={CENTERED_CARD_HEADING}>{heading}</h2>
           <div className="flex flex-col gap-3">{children}</div>
         </div>

@@ -37,7 +37,7 @@ export async function RenderCoding({
     <Main>
       <PageBody className="block pt-6 pb-8">
         <section className="mx-auto w-full max-w-3xl">
-          <h1 className="mb-3 font-bold text-2xl">{title ?? "Coding endpoint"}</h1>
+          <h1 className="mb-3 text-2xl font-bold">{title ?? "Coding endpoint"}</h1>
           {key ? (
             <div className="flex flex-col gap-4">
               {/* MANDATORY, visually prominent: key issuance is attributed (one of

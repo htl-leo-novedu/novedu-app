@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 // `caps` renders the label as small uppercase. An icon child sits before the
 // label via the flex gap.
 export const badgeVariants = cva(
-  "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-px font-semibold text-xs",
+  "inline-flex items-center gap-1 rounded-full px-2 py-px text-xs font-semibold whitespace-nowrap",
   {
     variants: {
       tone: {
@@ -26,7 +26,7 @@ export const badgeVariants = cva(
         false: "",
       },
       caps: {
-        true: "uppercase tracking-wide",
+        true: "tracking-wide uppercase",
         false: "",
       },
     },

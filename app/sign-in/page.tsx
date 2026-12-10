@@ -53,7 +53,7 @@ export default async function SignInPage({
           above it the card would otherwise sit alone at the top of the page. */}
       <section className={cn(CENTERED_CARD_WRAPPER, "items-center")}>
         <div className={CENTERED_CARD}>
-          <p className="mb-1 font-semibold text-foreground/55 text-sm">{BRAND}</p>
+          <p className="mb-1 text-sm font-semibold text-foreground/55">{BRAND}</p>
           <h2 className={CENTERED_CARD_HEADING}>{heading}</h2>
           <div className="flex flex-col gap-2">
             <p className="text-foreground/70">{intro}</p>

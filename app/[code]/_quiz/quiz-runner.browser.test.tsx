@@ -116,8 +116,8 @@ test("a blocked answer shows the block notice under the field, not an error, and
   await screen.getByRole("textbox").fill("bad");
   await screen.getByRole("button", { name: "Submit answer" }).click();
   const notice = screen.getByRole("status");
-  await expect.element(notice).toHaveTextContent("Blockiert.");
-  await expect.element(notice).toHaveTextContent("Blocked.");
+  await expect.element(notice).toMatchTextContent("Blockiert.");
+  await expect.element(notice).toMatchTextContent("Blocked.");
   expect(screen.getByRole("alert").query()).toBeNull();
   await expect.element(screen.getByRole("textbox")).toBeEnabled();
 
@@ -203,7 +203,7 @@ test("a rejected file shows a dismissible notice and does not enable Submit", as
   await expect.element(notice).toBeVisible();
   // The message names what the bytes turned out to be, not merely that
   // something failed — that specificity is the point of the sniffing step.
-  await expect.element(notice).toHaveTextContent("notes.txt: This file could not be opened");
+  await expect.element(notice).toMatchTextContent("notes.txt: This file could not be opened");
   await expect.element(screen.getByRole("button", { name: "Submit answer" })).toBeDisabled();
 
   await screen.getByRole("button", { name: "Dismiss" }).click();

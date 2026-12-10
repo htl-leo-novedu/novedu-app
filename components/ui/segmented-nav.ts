@@ -8,7 +8,7 @@ export const SEGMENTED_NAV =
   "inline-flex flex-wrap gap-1 rounded-lg border border-foreground/15 bg-card p-1";
 
 export const segmentedItemVariants = cva(
-  "rounded-md px-3 py-1.5 font-medium text-sm transition-colors",
+  "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
   {
     variants: {
       active: {

@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 // With the icon transparent to the pointer, hovering anywhere hits the button
 // itself, so its tooltip appears; clicks still land on the button.
 export const iconButtonVariants = cva(
-  "inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-foreground/25 bg-transparent text-inherit no-underline transition-colors not-disabled:hover:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4",
+  "inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-foreground/25 bg-transparent text-inherit no-underline transition-colors not-disabled:hover:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4",
 );
 
 export function IconButton({ className, type = "button", ...props }: ComponentProps<"button">) {

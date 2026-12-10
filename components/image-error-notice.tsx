@@ -59,7 +59,7 @@ export function ImageErrorNotice({
       role="alert"
     >
       <div className="flex items-start gap-3">
-        <div className="wrap-anywhere flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex min-w-0 flex-1 flex-col gap-1 wrap-anywhere">
           {messages.map((message) => (
             <p key={message}>{message}</p>
           ))}

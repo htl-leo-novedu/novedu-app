@@ -149,7 +149,7 @@ export function SelectAllCheckbox({ showLabel }: { showLabel?: boolean }) {
         aria-label={showLabel ? undefined : "Select all rows on this page"}
       />
       {showLabel ? (
-        <label htmlFor={id} className="cursor-pointer font-medium text-sm">
+        <label htmlFor={id} className="cursor-pointer text-sm font-medium">
           Select all
         </label>
       ) : null}

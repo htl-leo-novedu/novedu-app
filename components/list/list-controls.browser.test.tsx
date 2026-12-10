@@ -181,7 +181,7 @@ describe("desktop", () => {
   test("the view picker names the current view and lists every view, the current one ticked", async () => {
     const screen = await render(<Harness action={ok} />);
     const trigger = screen.getByRole("button", { name: /^View/ });
-    await expect.element(trigger).toHaveTextContent("Overview");
+    await expect.element(trigger).toMatchTextContent("Overview");
     await trigger.click();
     await expect
       .element(screen.getByRole("menuitem", { name: /Overview/ }))
@@ -196,7 +196,7 @@ describe("desktop", () => {
   test("the panel edits a draft; only Apply loads, as one URL without the page", async () => {
     const screen = await render(<Harness action={ok} />);
     const filters = screen.getByRole("button", { name: /Filters/ });
-    await expect.element(filters).toHaveTextContent("1");
+    await expect.element(filters).toMatchTextContent("1");
     await filters.click();
     await expect.element(filters).toHaveAttribute("aria-expanded", "true");
     const panel = screen.getByRole("form", { name: "Filters" });
@@ -319,7 +319,7 @@ describe("desktop", () => {
 
     await screen.getByRole("checkbox", { name: "Select Fractions" }).click();
     const bar = screen.getByRole("region", { name: "Bulk actions" });
-    await expect.element(bar).toHaveTextContent("1 selected");
+    await expect.element(bar).toMatchTextContent("1 selected");
     for (const name of [/^View/, /Filters/]) {
       await expect
         .element(screen.getByRole("button", { name, includeHidden: true }))
@@ -407,7 +407,7 @@ describe("phone", () => {
     await screen.getByRole("checkbox", { name: "Select Algebra" }).click();
 
     const bar = screen.getByRole("region", { name: "Bulk actions" });
-    await expect.element(bar).toHaveTextContent("1 selected");
+    await expect.element(bar).toMatchTextContent("1 selected");
     const rect = bar.element().getBoundingClientRect();
     expect(getComputedStyle(bar.element()).position).toBe("fixed");
     expect(844 - rect.bottom).toBeLessThanOrEqual(16);

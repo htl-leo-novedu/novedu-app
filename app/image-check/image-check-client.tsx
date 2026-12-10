@@ -32,7 +32,7 @@ function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-col gap-0.5">
       <span className={LABEL}>{label}</span>
-      <span className="wrap-anywhere font-mono text-sm">{value}</span>
+      <span className="font-mono text-sm wrap-anywhere">{value}</span>
     </div>
   );
 }
@@ -73,7 +73,7 @@ export function ImageCheckClient({ appVersion }: { appVersion: string }) {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-5 py-8">
       <header className="flex flex-col gap-2">
-        <h1 className="font-bold text-2xl">Photo check</h1>
+        <h1 className="text-2xl font-bold">Photo check</h1>
         <p className="text-foreground/70">
           If a photo did not work in an activity, pick it here. This page shows what the photo
           really is and how it would be prepared before a tutor sees it, then gives you a short text
@@ -109,12 +109,12 @@ export function ImageCheckClient({ appVersion }: { appVersion: string }) {
         const d = entry.diagnostics;
         return (
           <section className={ROW} key={`${entry.name}-${d.rawBytes}`}>
-            <h2 className="wrap-anywhere mb-3 font-semibold">{entry.name}</h2>
+            <h2 className="mb-3 font-semibold wrap-anywhere">{entry.name}</h2>
             <p
               className={
                 d.failureReason === undefined
                   ? "mb-4 text-sm text-success"
-                  : "mb-4 text-destructive text-sm"
+                  : "mb-4 text-sm text-destructive"
               }
             >
               {verdictFor(d)}

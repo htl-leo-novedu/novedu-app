@@ -52,10 +52,10 @@ export function QuizResultsSettings({
     <div className="flex flex-col gap-4">
       <div className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <span id={labelId} className="font-medium text-sm">
+          <span id={labelId} className="text-sm font-medium">
             Save my quiz results for my personal statistics
           </span>
-          <p id={noticeId} className="text-foreground/65 text-sm">
+          <p id={noticeId} className="text-sm text-foreground/65">
             Saved results give you medals, retake reminders and quiz badges on your start page. Only
             you can see them — your teacher cannot.
           </p>
@@ -69,7 +69,7 @@ export function QuizResultsSettings({
           disabled={switching}
           onClick={toggle}
           className={cn(
-            "relative mt-0.5 inline-flex h-6 w-11 flex-none cursor-pointer items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 disabled:cursor-wait",
+            "relative mt-0.5 inline-flex h-6 w-11 flex-none cursor-pointer items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-wait",
             on ? "bg-foreground" : "bg-foreground/20",
           )}
         >
@@ -83,7 +83,7 @@ export function QuizResultsSettings({
         </button>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-foreground/10 border-t pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-foreground/10 pt-4">
         <p className="text-sm" data-testid="saved-results">
           {saved === 0
             ? "You have no saved quiz results."

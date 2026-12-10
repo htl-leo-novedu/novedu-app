@@ -43,7 +43,7 @@ export default async function LinkPage() {
           {arrival.username ? ` (${arrival.username})` : ""}
         </dd>
       </dl>
-      <p className="text-foreground/70 text-sm">
+      <p className="text-sm text-foreground/70">
         {arrival.course ? (
           <>You came from the Moodle course &ldquo;{arrival.course}&rdquo;. </>
         ) : null}

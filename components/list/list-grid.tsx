@@ -73,7 +73,7 @@ function Facts<T>({ row, columns }: { row: T; columns: GridColumn<T>[] }) {
     .filter((fact) => fact.node !== undefined && fact.node !== null && fact.node !== "");
   if (facts.length === 0) return null;
   return (
-    <p className="text-foreground/65 text-xs">
+    <p className="text-xs text-foreground/65">
       {facts.map((fact, index) => (
         <Fragment key={fact.id}>
           {index > 0 ? " · " : null}
@@ -117,9 +117,9 @@ export function ListGrid<T>({
     // The card scrolls sideways only as a last resort on a mid-size screen; a
     // phone gets the folded rows. Rounded so the row accent stripes clip with it.
     <div className="overflow-x-auto rounded-xl border border-foreground/10 bg-card shadow-xs [&_tbody_tr:last-child>td]:border-b-0">
-      <div className="flex items-center justify-between gap-3 border-foreground/25 border-b-2 bg-foreground/5 px-3 py-2 md:hidden">
+      <div className="flex items-center justify-between gap-3 border-b-2 border-foreground/25 bg-foreground/5 px-3 py-2 md:hidden">
         <SelectAllCheckbox showLabel />
-        <span className="text-foreground/65 text-xs">{sortLabel}</span>
+        <span className="text-xs text-foreground/65">{sortLabel}</span>
       </div>
       <table className="w-full border-collapse text-sm">
         <thead className="max-md:hidden">
@@ -132,7 +132,7 @@ export function ListGrid<T>({
                 key={column.id}
                 scope="col"
                 aria-sort={ariaSort(column, sorting.sort)}
-                className={cn(TH, column.kind === "numeric" && "whitespace-nowrap text-right")}
+                className={cn(TH, column.kind === "numeric" && "text-right whitespace-nowrap")}
               >
                 <HeaderCell column={column} sorting={sorting} />
               </th>
@@ -174,7 +174,7 @@ export function ListGrid<T>({
                     </span>
                     {/* Breaks a long word anywhere: an auto-layout table would
                         otherwise widen to fit it, past the phone's edge. */}
-                    <div className="wrap-anywhere flex min-w-0 flex-1 flex-col gap-1">
+                    <div className="flex min-w-0 flex-1 flex-col gap-1 wrap-anywhere">
                       <div className="min-w-0 font-medium">{folded.title(row)}</div>
                       <div className="flex flex-wrap items-center gap-2">{folded.meta(row)}</div>
                       <Facts row={row} columns={columns} />

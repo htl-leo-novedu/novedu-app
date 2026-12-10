@@ -88,10 +88,10 @@ export default async function StudentTextPage({
         <BackLink href={`/codes/${code}`}>Back to savers</BackLink>
 
         <div className="mt-3 mb-4 flex flex-wrap items-baseline gap-x-6 gap-y-2">
-          <span className="break-all font-bold font-mono" title={userId}>
+          <span className="font-mono font-bold break-all" title={userId}>
             {displayName}
           </span>
-          <span className="flex flex-wrap gap-x-4 gap-y-1 text-foreground/70 text-sm">
+          <span className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-foreground/70">
             <span>
               Saved <LocalTime seconds={seconds(submission.textUpdatedAt)} />
             </span>
@@ -101,36 +101,36 @@ export default async function StudentTextPage({
           <nav className="ml-auto flex gap-4">
             {prev ? (
               <Link
-                className="font-semibold text-sm hover:underline"
+                className="text-sm font-semibold hover:underline"
                 href={`/codes/${code}/s/${encodeURIComponent(prev.userId)}`}
               >
                 ← Previous
               </Link>
             ) : (
-              <span className="font-semibold text-foreground/35 text-sm">← Previous</span>
+              <span className="text-sm font-semibold text-foreground/35">← Previous</span>
             )}
             {next ? (
               <Link
-                className="font-semibold text-sm hover:underline"
+                className="text-sm font-semibold hover:underline"
                 href={`/codes/${code}/s/${encodeURIComponent(next.userId)}`}
               >
                 Next →
               </Link>
             ) : (
-              <span className="font-semibold text-foreground/35 text-sm">Next →</span>
+              <span className="text-sm font-semibold text-foreground/35">Next →</span>
             )}
           </nav>
         </div>
 
         <div
-          className="wrap-break-word mb-6 rounded-lg border border-foreground/15 bg-card px-5 py-4"
+          className="mb-6 rounded-lg border border-foreground/15 bg-card px-5 py-4 wrap-break-word"
           data-testid="student-text"
         >
           <MarkdownRenderer content={submission.text} />
         </div>
 
         <section className="mt-6">
-          <h2 className="mb-3 font-bold text-lg">Conversations</h2>
+          <h2 className="mb-3 text-lg font-bold">Conversations</h2>
           <StudentConversations code={code} conversations={conversations ?? []} />
         </section>
       </PageBody>

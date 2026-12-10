@@ -46,7 +46,7 @@ export function ThemeSettings({ initialTheme }: { initialTheme: Theme }) {
               key={option.value}
               className={cn(
                 segmentedItemVariants({ active: theme === option.value }),
-                "cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-ring has-focus-visible:outline-offset-2",
+                "cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
               )}
             >
               <input
@@ -62,7 +62,7 @@ export function ThemeSettings({ initialTheme }: { initialTheme: Theme }) {
           ))}
         </div>
       </fieldset>
-      <p id={hintId} className="text-foreground/65 text-sm">
+      <p id={hintId} className="text-sm text-foreground/65">
         Saved on this device. “Same as device” follows your system’s light or dark setting.
       </p>
       {error ? <FieldError>{error}</FieldError> : null}

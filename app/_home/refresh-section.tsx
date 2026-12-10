@@ -60,7 +60,7 @@ export async function RefreshSection({ userId }: { userId: string }) {
         <p
           className={cn(
             HOME_MUTED,
-            "mt-3 flex flex-wrap gap-x-3.5 gap-y-1 border-foreground/10 border-t pt-3",
+            "mt-3 flex flex-wrap gap-x-3.5 gap-y-1 border-t border-foreground/10 pt-3",
           )}
         >
           {(["gold", "silver", "bronze"] as const).map((medal) => (
@@ -105,7 +105,7 @@ function NudgeRow({ nudge, today, first }: { nudge: QuizNudge; today: LocalDate;
     <li
       className={cn(
         "grid grid-cols-[2.5rem_1fr_auto] items-center gap-3 py-2.5",
-        !first && "border-foreground/10 border-t",
+        !first && "border-t border-foreground/10",
       )}
     >
       <span className="relative">
@@ -122,7 +122,7 @@ function NudgeRow({ nudge, today, first }: { nudge: QuizNudge; today: LocalDate;
         {nudge.medal === "gold" ? <SantaHat className="-top-[18px] left-0 h-[30px] w-10" /> : null}
       </span>
       <div className="min-w-0">
-        <div className="truncate font-medium leading-snug">{nudge.label}</div>
+        <div className="truncate leading-snug font-medium">{nudge.label}</div>
         <div className={HOME_CAPTION}>
           <span className="sr-only">
             {nudge.medal ? `${nudge.medal} medal. ` : "No medal yet. "}

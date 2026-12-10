@@ -10,7 +10,7 @@ export function ShareLinkResult({ shareUrl }: { shareUrl: string }) {
   return (
     <section className="flex flex-col gap-2 self-stretch rounded-xl border border-foreground/15 bg-foreground/5 px-4 py-3.5">
       <h2 className="font-bold">Share link</h2>
-      <p className="text-foreground/60 text-sm">
+      <p className="text-sm text-foreground/60">
         Send this link to your students — the last part of the URL is the code, which they can also
         type on the start page. It only works within the chosen time window.
       </p>

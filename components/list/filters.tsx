@@ -48,7 +48,7 @@ export function FilterSummary({
   clearHref?: string;
 }) {
   return (
-    <p className="w-0 min-w-full text-foreground/70 text-sm">
+    <p className="w-0 min-w-full text-sm text-foreground/70">
       <span className="font-semibold text-foreground">{count}</span>
       {parts.map((part) => (
         <Fragment key={part.label}>

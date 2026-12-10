@@ -92,7 +92,7 @@ export function EditFileForm({
     <PageBody>
       <BackLink href="/files">Back to files</BackLink>
 
-      <div className="flex flex-wrap items-baseline gap-5 text-foreground/70 text-sm [&_code]:font-mono [&_code]:text-foreground">
+      <div className="flex flex-wrap items-baseline gap-5 text-sm text-foreground/70 [&_code]:font-mono [&_code]:text-foreground">
         <span>
           Name: <code>{name}</code>
         </span>

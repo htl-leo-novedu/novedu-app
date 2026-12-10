@@ -13,7 +13,7 @@ export function TeacherHeader({ givenName, note }: { givenName: string; note: Re
   return (
     <div className="flex flex-col gap-1.5 pt-1">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-        <h1 className="text-balance font-bold text-2xl tracking-tight">
+        <h1 className="text-2xl font-bold tracking-tight text-balance">
           {givenName ? `Welcome back, ${givenName}` : "Welcome back"}
         </h1>
         <a

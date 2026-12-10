@@ -16,7 +16,7 @@ export async function StatusBar() {
   const { studentMode, effectiveTeacher } = await getTeacherView();
 
   return (
-    <header className="relative flex shrink-0 items-center justify-between gap-4 bg-slate-900 christmas:bg-emerald-950 px-5 py-2 christmas:pb-3 text-white dark:border-white/10 dark:border-b">
+    <header className="relative flex shrink-0 items-center justify-between gap-4 bg-slate-900 px-5 py-2 text-white dark:border-b dark:border-white/10 christmas:bg-emerald-950 christmas:pb-3">
       <FestiveDecor />
       <NavMenu isTeacher={effectiveTeacher} />
       <UserMenu

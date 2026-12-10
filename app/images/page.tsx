@@ -141,7 +141,7 @@ export default async function ImagesPage({
       render: (row) =>
         row.credit ? (
           <span
-            className="inline-block max-w-64 overflow-hidden text-ellipsis whitespace-nowrap align-bottom text-foreground/70"
+            className="inline-block max-w-64 overflow-hidden align-bottom text-ellipsis whitespace-nowrap text-foreground/70"
             title={row.credit}
           >
             {row.credit}

@@ -24,7 +24,7 @@ export type MoodleConnectionView =
 export function MoodleConnection({ view }: { view: MoodleConnectionView }) {
   if (view.state === "no-key") {
     return (
-      <p className="text-foreground/70 text-sm">
+      <p className="text-sm text-foreground/70">
         Moodle hand-in is not set up on this Novedu (no key configured).
       </p>
     );
@@ -42,13 +42,13 @@ export function MoodleConnection({ view }: { view: MoodleConnectionView }) {
         )}
       </p>
       <div className="flex flex-col gap-2">
-        <h3 className="font-medium text-sm">Give these to your Moodle administrator</h3>
+        <h3 className="text-sm font-medium">Give these to your Moodle administrator</h3>
         <AddressRow label="Tool URL and redirect URI" value={view.toolUrl} />
         <AddressRow label="Login URL" value={view.loginUrl} />
         <AddressRow label="Key set URL" value={view.jwksUrl} />
         <div className="flex flex-col gap-1">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-foreground/70 text-xs">
+            <span className="text-xs text-foreground/70">
               Public key (for the "RSA key" variant)
             </span>
             <CopyIconButton text={view.publicKeyPem} label="Copy public key" />
@@ -69,9 +69,9 @@ export function MoodleConnection({ view }: { view: MoodleConnectionView }) {
 function AddressRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <span className="text-foreground/70 text-xs">{label}</span>
+      <span className="text-xs text-foreground/70">{label}</span>
       <div className="flex items-center gap-2">
-        <code className="min-w-0 flex-1 break-all font-mono text-sm">{value}</code>
+        <code className="min-w-0 flex-1 font-mono text-sm break-all">{value}</code>
         <CopyIconButton text={value} label={`Copy ${label}`} />
       </div>
     </div>

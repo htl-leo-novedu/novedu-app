@@ -38,7 +38,7 @@ const fetchDate = (d: Date) =>
 
 function UnmatchedWarning({ models }: { models: UnmatchedModel[] }) {
   return (
-    <div className="mt-3 text-warning text-xs" data-testid="usage-cost-unmatched">
+    <div className="mt-3 text-xs text-warning" data-testid="usage-cost-unmatched">
       <p className="font-semibold">Not priced, no matching OpenRouter model found:</p>
       <ul className="mt-1 space-y-0.5">
         {models.map((m) => (
@@ -75,7 +75,7 @@ function CostBody({
         <CostDonutChart cost={estimate} rangeLabel={USAGE_RANGE_LABELS[range]} />
       ) : null}
       {estimate.unmatched.length > 0 ? <UnmatchedWarning models={estimate.unmatched} /> : null}
-      <p className="mt-3 border-foreground/15 border-t pt-2 text-foreground/60 text-xs">
+      <p className="mt-3 border-t border-foreground/15 pt-2 text-xs text-foreground/60">
         {caption}
       </p>
     </>

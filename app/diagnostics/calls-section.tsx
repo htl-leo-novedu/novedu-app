@@ -27,7 +27,7 @@ export async function CallsSection({
           <div className="grid gap-4 lg:grid-cols-2">
             {data.series.map((s) => (
               <div key={s.provider}>
-                <h3 className="mb-1 font-semibold text-sm">{s.provider}</h3>
+                <h3 className="mb-1 text-sm font-semibold">{s.provider}</h3>
                 <CallsByOutcomeChart bins={s.bins} spanMs={spanMs} />
               </div>
             ))}

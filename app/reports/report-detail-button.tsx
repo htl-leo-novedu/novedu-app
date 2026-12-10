@@ -70,7 +70,7 @@ export interface ReportDetail {
 
 function FieldLabel({ children }: { children: ReactNode }) {
   return (
-    <dt className="font-semibold text-foreground/60 text-xs uppercase tracking-wide">{children}</dt>
+    <dt className="text-xs font-semibold tracking-wide text-foreground/60 uppercase">{children}</dt>
   );
 }
 
@@ -118,12 +118,12 @@ export function ReportDetailButton({ report }: { report: ReportDetail }) {
           {report.description ? (
             <section className="mt-5">
               <FieldLabel>Description</FieldLabel>
-              <p className="mt-1 whitespace-pre-wrap text-sm">{report.description}</p>
+              <p className="mt-1 text-sm whitespace-pre-wrap">{report.description}</p>
             </section>
           ) : null}
 
           {report.kind === "quiz-answer" ? (
-            <section className="mt-5 space-y-4 border-foreground/10 border-t pt-4">
+            <section className="mt-5 space-y-4 border-t border-foreground/10 pt-4">
               {report.questionText != null ? (
                 <div>
                   <FieldLabel>Question</FieldLabel>
@@ -137,9 +137,9 @@ export function ReportDetailButton({ report }: { report: ReportDetail }) {
                   {report.verdict ? ` — graded ${verdictLabel(report.verdict)}` : ""}
                 </FieldLabel>
                 {/* UNTRUSTED student text — plain, NEVER markdown. */}
-                <p className="mt-1 whitespace-pre-wrap text-sm">{report.answerText || "—"}</p>
+                <p className="mt-1 text-sm whitespace-pre-wrap">{report.answerText || "—"}</p>
                 {report.hadImages ? (
-                  <p className="mt-1 text-foreground/60 text-xs italic">
+                  <p className="mt-1 text-xs text-foreground/60 italic">
                     Answer included photos (not stored).
                   </p>
                 ) : null}
@@ -154,7 +154,7 @@ export function ReportDetailButton({ report }: { report: ReportDetail }) {
           ) : null}
 
           {report.kind === "chat" && report.threadId ? (
-            <section className="mt-5 border-foreground/10 border-t pt-4">
+            <section className="mt-5 border-t border-foreground/10 pt-4">
               <Link
                 href={`/codes/${report.code}/c/${report.threadId}?from=reports`}
                 className={buttonVariants({ variant: "outline", size: "sm" })}

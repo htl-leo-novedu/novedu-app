@@ -20,7 +20,7 @@ export function BackLink({ href, children }: { href: string; children: ReactNode
   useEffect(() => setResolved(rememberedListHref(href)), [href]);
 
   return (
-    <Link href={resolved} className="mb-3 inline-block font-semibold text-sm hover:underline">
+    <Link href={resolved} className="mb-3 inline-block text-sm font-semibold hover:underline">
       ← {children}
     </Link>
   );

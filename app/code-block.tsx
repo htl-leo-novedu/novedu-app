@@ -41,8 +41,8 @@ export function CodeBlock({
     // `not-prose` exempts the block from the surrounding markdown `prose` styles —
     // Prism + this chrome own everything inside.
     <div className="not-prose my-3 overflow-hidden rounded-lg border border-gray-200 bg-gray-50 dark:border-foreground/15 dark:bg-foreground/[0.03]">
-      <div className="flex items-center justify-between border-gray-200 border-b bg-gray-100 py-1.5 pr-2 pl-3 dark:border-foreground/15 dark:bg-foreground/5">
-        <span className="font-mono font-semibold text-gray-600 text-xs tracking-wide dark:text-foreground/60">
+      <div className="flex items-center justify-between border-b border-gray-200 bg-gray-100 py-1.5 pr-2 pl-3 dark:border-foreground/15 dark:bg-foreground/5">
+        <span className="font-mono text-xs font-semibold tracking-wide text-gray-600 dark:text-foreground/60">
           {language}
         </span>
         <CopyButton text={text} />
@@ -76,7 +76,7 @@ function CopyButton({ text }: { text: string }) {
     <button
       type="button"
       className={cn(
-        "inline-flex cursor-pointer items-center gap-1 rounded-md border border-gray-300 bg-white px-2 py-0.5 font-semibold text-gray-600 text-xs transition-colors hover:bg-gray-100 hover:text-gray-900 dark:border-foreground/25 dark:bg-background dark:text-foreground/60 dark:hover:bg-foreground/5 dark:hover:text-foreground",
+        "inline-flex cursor-pointer items-center gap-1 rounded-md border border-gray-300 bg-white px-2 py-0.5 text-xs font-semibold text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:border-foreground/25 dark:bg-background dark:text-foreground/60 dark:hover:bg-foreground/5 dark:hover:text-foreground",
         copied && "border-success text-success",
       )}
       onClick={() => copy(text)}

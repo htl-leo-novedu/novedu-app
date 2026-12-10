@@ -39,12 +39,12 @@ export async function KpiSection({
       <div className="flex flex-col gap-4">
         {llm.state === "unavailable" ? <Unavailable failure={llm.failure} /> : null}
         {llm.state === "empty" ? (
-          <p className="text-foreground/60 text-sm">No LLM calls in this range.</p>
+          <p className="text-sm text-foreground/60">No LLM calls in this range.</p>
         ) : null}
         {llm.state === "ok"
           ? llm.data.providers.map((p) => (
               <div key={p.provider} className="flex flex-col gap-2">
-                <h3 className="font-semibold text-sm">{p.provider}</h3>
+                <h3 className="text-sm font-semibold">{p.provider}</h3>
                 <dl className="flex flex-wrap gap-3">
                   <StatTile
                     className="flex-1"
@@ -77,10 +77,10 @@ export async function KpiSection({
           : null}
 
         <div className="flex flex-col gap-2">
-          <h3 className="font-semibold text-sm">Student impact</h3>
+          <h3 className="text-sm font-semibold">Student impact</h3>
           {impact.state === "unavailable" ? <Unavailable failure={impact.failure} /> : null}
           {impact.state === "empty" ? (
-            <p className="text-foreground/60 text-sm">No chat turns in this range.</p>
+            <p className="text-sm text-foreground/60">No chat turns in this range.</p>
           ) : null}
           {impact.state === "ok" ? (
             <dl className="flex flex-wrap gap-3">
@@ -104,7 +104,7 @@ export async function KpiSection({
         </div>
 
         {llm.state === "ok" && llm.data.sampling.ratio !== null ? (
-          <p className="text-foreground/60 text-xs" data-testid="diagnostics-sampling">
+          <p className="text-xs text-foreground/60" data-testid="diagnostics-sampling">
             Counts are estimates: ≈ {Math.round(llm.data.sampling.ratio * 100)} % of telemetry rows
             are retained ({formatCount(llm.data.sampling.rows)} rows for ≈{" "}
             {formatCount(llm.data.sampling.estimated)} calls).

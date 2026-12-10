@@ -123,7 +123,9 @@ describe("writersOfTeacherStatement", () => {
     await seedSubmission("student-1", "2026-07-01T08:00:00Z");
     await seedSubmission("student-1", "2026-07-01T08:00:00Z", "anon000001");
     await seedSubmission("student-1", "2026-07-01T08:00:00Z", "other00001");
-    const res = await getDb().execute(writersOfTeacherStatement("teacher-1"));
+    const res = await getDb().execute<{ user_id: string; code: string; at: unknown }>(
+      writersOfTeacherStatement("teacher-1"),
+    );
     expect(res.rows).toEqual([{ user_id: "student-1", code: CODE, at: expect.anything() }]);
   });
 });

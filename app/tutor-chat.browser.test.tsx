@@ -215,7 +215,7 @@ test("a photo the browser cannot decode explains itself and offers copyable deta
 
   const notice = screen.getByRole("alert");
   await expect.element(notice).toBeVisible();
-  await expect.element(notice).toHaveTextContent("HEIC");
+  await expect.element(notice).toMatchTextContent("HEIC");
   await expect.element(screen.getByText("Details for your teacher")).toBeVisible();
 });
 
@@ -330,7 +330,7 @@ test("a failed upload shows a dismissible notice", async () => {
   await expect.element(notice).toBeVisible();
   // OUR wording REPLACES the library's: its message names the raw pick ceiling,
   // an implementation detail a student cannot act on.
-  await expect.element(notice).toHaveTextContent("homework.png: this photo is too large to send");
+  await expect.element(notice).toMatchTextContent("homework.png: this photo is too large to send");
 
   await screen.getByRole("button", { name: "Dismiss" }).click();
   expect(screen.getByRole("alert").query()).toBeNull();

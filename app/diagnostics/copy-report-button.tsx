@@ -45,7 +45,7 @@ export function CopyReportButton({ dto }: { dto: DiagnosticsDto }) {
         <Button variant="outline" onClick={copy} data-testid="diagnostics-copy-report">
           {copied ? "Copied" : "Copy report"}
         </Button>
-        <span className="text-foreground/60 text-xs">
+        <span className="text-xs text-foreground/60">
           A plain-text summary for a support case — provider names, statuses and timings only.
         </span>
       </div>
