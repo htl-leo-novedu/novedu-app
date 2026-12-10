@@ -320,7 +320,25 @@ and the page maps a check result to a view. The pattern (see
    HTML.
 
 This is how thread ownership, window enforcement and rejection rendering run in CI
-without infra.
+without infra. The new chat's route has the same suite
+(`app/api/chat/route.unit.test.ts`).
+
+## The chat server
+
+`app/api/chat/chat-server.unit.test.ts` runs the new chat's server end to end in the
+unit project: the real `/api/chat` handler, the real tutor agent with its memory and
+processors, Mastra's Postgres store on the PGlite test database, the real gate and the
+real history load. Only the edges are fake: the session, the tutor YAML fetch
+(`serverYamlFetcher`), youth protection's `screen()` and the model, a scripted
+`MockLanguageModelV3` from `ai/test` returned by a mocked `resolveLanguageModel`. It
+proves in seconds what the e2e journeys prove in minutes: each message stored once,
+the restored history, the tripwire, reasoning for teachers only, the fixed error
+text, the body rule and a run that finishes after its client went away.
+
+Gotcha: `tests/setup.unit.ts` blanks `DATABASE_URL`, so `app/mastra/index.ts` builds
+no store. The test mocks `@/app/mastra` with its own `Mastra` over `getPool()`, built
+on first use: the pool exists only once `setupTestDb()`'s `beforeAll` ran. A test
+waits for what the route schedules with `after()` before it reads the tables.
 
 ## Auth session minting
 

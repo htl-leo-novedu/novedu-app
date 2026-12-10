@@ -5,8 +5,8 @@ import { Spinner } from "@/components/spinner";
 import { Button } from "@/components/ui/button";
 import { DialogShell } from "@/components/ui/dialog-shell";
 import { FieldError } from "@/components/ui/field";
+import { Switch } from "@/components/ui/switch";
 import { deleteMyQuizResults, updateUserSettings } from "@/lib/user-settings-actions";
-import { cn } from "@/lib/utils";
 
 // The Settings page's "Quiz results" section: the switch behind the Finish
 // page's "Always", and the student's saved results with a confirmed delete.
@@ -60,27 +60,13 @@ export function QuizResultsSettings({
             you can see them — your teacher cannot.
           </p>
         </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={on}
+        <Switch
+          checked={on}
           aria-labelledby={labelId}
           aria-describedby={noticeId}
           disabled={switching}
           onClick={toggle}
-          className={cn(
-            "relative mt-0.5 inline-flex h-6 w-11 flex-none cursor-pointer items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-wait",
-            on ? "bg-foreground" : "bg-foreground/20",
-          )}
-        >
-          <span
-            aria-hidden="true"
-            className={cn(
-              "inline-block size-5 rounded-full bg-background shadow-sm transition-transform",
-              on ? "translate-x-5.5" : "translate-x-0.5",
-            )}
-          />
-        </button>
+        />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-foreground/10 pt-4">

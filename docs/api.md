@@ -130,9 +130,13 @@ one response.
 ### Auth channels and routes
 
 **Cookie-session routes.** Exactly three `/api` routes use the session cookie, and
-there is never a fourth: `/api/copilotkit` (the chat runtime, `docs/chat.md`), the
-teacher-only `/api/health` probe behind the `/health` page (`lib/health.ts`), and
-`GET /api/image-content/<id>` (image bytes, `docs/images.md`). A browser's
+there is never a fourth: `/api/copilotkit` (the chat runtime,
+`docs/chat-copilotkit.md`), the teacher-only `/api/health` probe behind the `/health`
+page (`lib/health.ts`), and `GET /api/image-content/<id>` (image bytes,
+`docs/images.md`). The one exception is temporary: `POST /api/chat`, Novedu's own
+chat (`docs/chat.md`), sits beside `/api/copilotkit` until the CopilotKit chat is
+removed, under the same gate (`checkCode()` and the thread token on every request).
+It has no proxy exclusion and re-validates the session itself. A browser's
 `<img src>` and `fetch` carry a cookie, not a bearer, so these stay on the cookie
 channel. `/api/image-content` has **no** proxy exclusion: it sits behind the cookie
 gate like a page and re-validates the session itself.

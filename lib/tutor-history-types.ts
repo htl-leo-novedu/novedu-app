@@ -4,6 +4,8 @@
 // A separate, type-only module because a `"use server"` file must not re-export
 // types (it crashes at load), and the client must not import the store.
 
+import type { UIMessage } from "ai";
+
 /** One of the student's own conversations with a tutor, as the history list shows it. */
 export interface TutorThreadSummary {
   threadId: string;
@@ -19,6 +21,14 @@ export type ListTutorThreadsResult =
   | { ok: true; threads: TutorThreadSummary[]; more: boolean }
   | { ok: false };
 
+/**
+ * `messages` only when the caller asked for them (the new chat, which takes the
+ * conversation as its initial messages; the CopilotKit chat gets it with its
+ * `connect`).
+ */
 export type OpenTutorThreadResult =
-  | { ok: true; threadToken: string }
+  | { ok: true; threadToken: string; messages?: UIMessage[] }
   | { ok: false; message: string };
+
+/** The resume answer; `messages` as for `OpenTutorThreadResult`. */
+export type ResumeTutorThreadResult = { ok: true; messages?: UIMessage[] } | { ok: false };

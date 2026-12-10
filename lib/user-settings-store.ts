@@ -17,15 +17,17 @@ const STORE = "user-settings-store";
 export interface UserSettings {
   /** The Finish page's "Always": save every quiz result without asking. */
   saveQuizResults: boolean;
+  /** "New chat (preview)": the tutor runs on the new chat (docs/chat.md). */
+  newChat: boolean;
 }
 
-export const DEFAULT_SETTINGS: UserSettings = { saveQuizResults: false };
+export const DEFAULT_SETTINGS: UserSettings = { saveQuizResults: false, newChat: false };
 
 /** The user's settings, defaults filled in for a missing row. */
 export async function getUserSettings(userId: string): Promise<UserSettings | undefined> {
   try {
     const rows = await getDb()
-      .select({ saveQuizResults: userSettings.saveQuizResults })
+      .select({ saveQuizResults: userSettings.saveQuizResults, newChat: userSettings.newChat })
       .from(userSettings)
       .where(eq(userSettings.userId, userId));
     return { ...DEFAULT_SETTINGS, ...rows[0] };

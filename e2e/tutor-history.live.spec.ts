@@ -5,7 +5,7 @@ import { mintCode, PER_USER_TUTOR_URL } from "./code.utils";
 import { query } from "./db";
 import { watchErrors } from "./page.utils";
 
-// "Previous conversations" in a per-user tutor (docs/chat.md), over the REAL
+// "Previous conversations" in a per-user tutor (docs/chat-copilotkit.md), over the REAL
 // stack minus the LLM: the both-flags gate, the student-side list SQL scoped to
 // the session user and this code, the reopen action, and the snapshot runner's
 // ownership branch for a conversation older than the resume limit. Conversations

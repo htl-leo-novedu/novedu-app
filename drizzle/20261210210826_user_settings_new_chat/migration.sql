@@ -1,0 +1,1 @@
+ALTER TABLE "novedu_user_settings" ADD COLUMN "new_chat" boolean DEFAULT false NOT NULL;

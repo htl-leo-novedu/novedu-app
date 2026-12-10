@@ -30,6 +30,21 @@ describe("tutor thread storage", () => {
     expect(window.sessionStorage.getItem("novedu.tutorThread.code-a")).toBe(JSON.stringify(PAIR));
   });
 
+  it("keeps the new chat's thread apart from the CopilotKit chat's, under the same prefix", () => {
+    writeTutorThread("code-a", PAIR);
+    writeTutorThread("code-a", { threadId: "t-new", threadToken: "n" }, "new");
+    expect(readTutorThread("code-a")).toEqual(PAIR);
+    expect(readTutorThread("code-a", "new")).toEqual({ threadId: "t-new", threadToken: "n" });
+    expect(window.sessionStorage.getItem("novedu.tutorThread.new.code-a")).not.toBeNull();
+    removeTutorThread("code-a", "new");
+    expect(readTutorThread("code-a", "new")).toBeNull();
+    expect(readTutorThread("code-a")).toEqual(PAIR);
+    // Sign-out clears both, since both live under the one prefix.
+    writeTutorThread("code-a", PAIR, "new");
+    clearAllTutorThreads();
+    expect(readTutorThread("code-a", "new")).toBeNull();
+  });
+
   it("returns null for a code with nothing stored", () => {
     expect(readTutorThread("nothing")).toBeNull();
   });

@@ -250,6 +250,8 @@ no teacher gate, no bearer route. `updateUserSettings` rejects unknown fields.
 
 - **Appearance** is a preference of the **device**, not the account: the cookie
   `novedu-theme`, with no database row and no user id (`docs/styling.md`, "Theme").
+- **Chat**: "New chat (preview)" (`new_chat`) puts the tutor on Novedu's own chat
+  instead of the CopilotKit one, from the next tutor page load (`docs/chat.md`).
 - **Quiz results**: the save switch (the Finish page's "Always") and deleting
   one's saved results. Deleting results never revokes an earned badge.
 - The Moodle account and Moodle connection sections are in `docs/moodle.md`.

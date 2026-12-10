@@ -101,7 +101,7 @@ Known limitations:
 The tutor's `connect` snapshot (`toAguiChatMessages`) rebuilds a reply that drew in
 the shape the live stream had, so the browser rebuilds the board from it exactly as
 it does live. `HistorySnapshotRunner` already drops the in-process replay of tool
-calls parented on stored messages, so the board appears once (`docs/chat.md`).
+calls parented on stored messages, so the board appears once (`docs/chat-copilotkit.md`).
 Rejected calls and other tools stay out of the snapshot; the teacher's transcript
 view and the conversation export are unchanged.
 

@@ -1,6 +1,7 @@
 "use server";
 
 import { verifyStudentActivity } from "@/lib/activity-gate";
+import { loadChatHistory } from "@/lib/chat-history";
 import {
   getThreadTokenSecret,
   newThread,
@@ -19,11 +20,19 @@ import {
   ownsTutorThread,
   threadLastMessageAt,
 } from "@/lib/tutor-history-store";
-import type { ListTutorThreadsResult, OpenTutorThreadResult } from "@/lib/tutor-history-types";
+import type {
+  ListTutorThreadsResult,
+  OpenTutorThreadResult,
+  ResumeTutorThreadResult,
+} from "@/lib/tutor-history-types";
 
 // The student-facing tutor server actions: decide WHICH thread the chat uses.
-// None of them returns a message — the conversation itself reaches the browser
-// with the chat's `connect` (app/api/copilotkit/history-snapshot-runner.ts).
+// For the CopilotKit chat none of them returns a message — the conversation
+// reaches the browser with the chat's `connect` (app/api/copilotkit/
+// history-snapshot-runner.ts). The new chat (docs/chat.md) has no connect: it
+// passes `withMessages`, and resume and open return the conversation as well,
+// read through `loadChatHistory` (lib/chat-history.ts) only after every rule
+// below has passed.
 //
 // - "start over" (`startNewTutorThread`): abandon the current conversation and
 //   continue in a fresh Mastra thread.
@@ -75,14 +84,16 @@ export async function startNewTutorThread(input: { code: string }): Promise<Star
  * Every refusal — signed out, a bad code, another user's or another thread's
  * token, an empty or idle thread, a database error — is the same opaque
  * `{ ok: false }`, so the action is no oracle for whether a thread exists, whose
- * it is, or why it was refused.
+ * it is, or why it was refused. With `withMessages` (the new chat) an accepted
+ * resume also carries the conversation; a failed read is a refusal too.
  */
 export async function resumeTutorThread(input: {
   code: string;
   threadId: string;
   threadToken: string;
-}): Promise<{ ok: boolean }> {
-  const refused = { ok: false };
+  withMessages?: boolean;
+}): Promise<ResumeTutorThreadResult> {
+  const refused = { ok: false as const };
   if (typeof input.threadId !== "string" || !THREAD_ID_PATTERN.test(input.threadId)) {
     return refused;
   }
@@ -101,19 +112,32 @@ export async function resumeTutorThread(input: {
   }
 
   const lastMessageAt = await threadLastMessageAt(input.code, input.threadId);
+  // The new chat stores a question only together with its reply, so a reload
+  // during the first reply finds the thread empty. Its own pair (the token just
+  // proved it) then resumes as the empty conversation it is, and the reply shows
+  // on the next load once it is stored; starting over instead would lose it.
+  if (lastMessageAt === null && input.withMessages) return { ok: true, messages: [] };
   if (!(lastMessageAt instanceof Date)) return refused;
-  if (withinResumeWindow(lastMessageAt, new Date())) return { ok: true };
   // Past the limit, only a conversation the student may reopen anyway (a
   // per-user tutor and their own ownership row): the same rule the snapshot
   // runner applies, so a reopened older conversation survives a reload too.
-  const reopenable = await ownerMayReopen({
+  const resumable =
+    withinResumeWindow(lastMessageAt, new Date()) ||
+    (await ownerMayReopen({
+      code: input.code,
+      frozenAnonymous: entry.anonymous,
+      fileUrl: entry.fileUrl,
+      userId,
+      threadId: input.threadId,
+    }));
+  if (!resumable) return refused;
+  if (!input.withMessages) return { ok: true };
+  const messages = await loadChatHistory({
+    agentId: "tutor",
     code: input.code,
-    frozenAnonymous: entry.anonymous,
-    fileUrl: entry.fileUrl,
-    userId,
     threadId: input.threadId,
   });
-  return reopenable ? { ok: true } : refused;
+  return messages ? { ok: true, messages } : refused;
 }
 
 /** The one answer to every refused open: no oracle for why. */
@@ -154,11 +178,13 @@ export async function listTutorThreads(input: { code: string }): Promise<ListTut
  * code, a `novedu_user_chats` row for exactly `(user, code, threadId)` and at
  * least one stored message, it signs a token for `(code, user, threadId)`. No
  * time limit. The chat swaps to that thread, and its messages arrive with the
- * `connect`. Every refusal carries the same message.
+ * `connect`, or, with `withMessages` (the new chat), in the answer. Every refusal
+ * carries the same message.
  */
 export async function openTutorThread(input: {
   code: string;
   threadId: string;
+  withMessages?: boolean;
 }): Promise<OpenTutorThreadResult> {
   const refused = { ok: false as const, message: OPEN_REFUSED_MESSAGE };
   if (typeof input.threadId !== "string" || !THREAD_ID_PATTERN.test(input.threadId)) {
@@ -174,5 +200,11 @@ export async function openTutorThread(input: {
     { code: input.code, userId: gate.userId, threadId: input.threadId },
     getThreadTokenSecret(),
   );
-  return { ok: true, threadToken };
+  if (!input.withMessages) return { ok: true, threadToken };
+  const messages = await loadChatHistory({
+    agentId: "tutor",
+    code: input.code,
+    threadId: input.threadId,
+  });
+  return messages ? { ok: true, threadToken, messages } : refused;
 }

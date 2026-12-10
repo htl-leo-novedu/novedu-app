@@ -65,7 +65,7 @@ describe("saveQuizResult", () => {
     await expect(saveQuizResult("u1", RESULT, "this-time")).resolves.toBe("saved");
     await expect(saveQuizResult("u1", RESULT, "this-time")).resolves.toBe("saved");
     expect(await ids("u1")).toEqual([RESULT.id]);
-    await expect(getUserSettings("u1")).resolves.toEqual({ saveQuizResults: false });
+    await expect(getUserSettings("u1")).resolves.toMatchObject({ saveQuizResults: false });
   });
 
   it("writes nothing when the code is gone", async () => {
@@ -77,7 +77,7 @@ describe("saveQuizResult", () => {
 
   it("always: turns the setting on together with the save", async () => {
     await expect(saveQuizResult("u1", RESULT, "always")).resolves.toBe("saved");
-    await expect(getUserSettings("u1")).resolves.toEqual({ saveQuizResults: true });
+    await expect(getUserSettings("u1")).resolves.toMatchObject({ saveQuizResults: true });
     expect(await ids("u1")).toHaveLength(1);
   });
 
@@ -128,7 +128,7 @@ describe("saveQuizResult", () => {
     await expect(saveQuizResult("u1", { ...RESULT, id: "x".repeat(37) }, "always")).resolves.toBe(
       undefined,
     );
-    await expect(getUserSettings("u1")).resolves.toEqual({ saveQuizResults: false });
+    await expect(getUserSettings("u1")).resolves.toMatchObject({ saveQuizResults: false });
     expect(recordError).toHaveBeenCalledWith(expect.any(Error), {
       store: "quiz-result-store",
       op: "save result",

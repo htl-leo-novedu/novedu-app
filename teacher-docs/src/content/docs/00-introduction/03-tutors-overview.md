@@ -4,7 +4,7 @@ description: What a tutor is, what students see in the chat, and how your writte
 sidebar:
   order: 3
 audience: teacher
-keywords: [tutor, chat, AI tutor, starter questions, instructions, prompt, fragments, whiteboard, drawing]
+keywords: [tutor, chat, AI tutor, starter questions, instructions, prompt, fragments, whiteboard, drawing, new chat, preview, settings]
 related:
   - 20-building-activities/03-tutors
   - 00-introduction/04-quizzes-overview
@@ -28,6 +28,10 @@ A tutor can also draw. If you give it the whiteboard tool, it sketches diagrams 
 Students can also start a tutor conversation over. A button above the chat clears what they've discussed and begins a fresh conversation, and it asks them to confirm first. In an anonymous tutor that earlier conversation is gone for the student; in a per-user tutor they can reopen it later and continue. It helps when a conversation has drifted off topic, or when a student wants to approach a question again from the beginning. The tutor won't remember anything from the earlier conversation, but you still see that conversation under the code, and a student who chats both before and after starting over counts as two conversations in your statistics.
 
 Reloading the page doesn't lose the conversation: as long as the student stays in the same browser tab, a reload brings back the current conversation if the last message was less than an hour ago. In a per-user tutor, students can also reopen any of their earlier conversations with that tutor and pick up where they left off.
+
+## Trying the new chat
+
+Novedu is getting a new chat. Anyone signed in, teacher or student, can try it for tutors: open **Settings** from the user menu and switch on **New chat (preview)** under **Chat**. Tutors then open in the new chat from the next time the page loads. It looks and works like the chat described above, but it is a preview, so something may not work yet. Switching it on or off starts a new conversation: a conversation from one chat does not continue in the other. Quizzes and writing activities keep their chat for now.
 
 ## How you shape a tutor
 

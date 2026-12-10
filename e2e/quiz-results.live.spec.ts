@@ -145,13 +145,13 @@ test("always rolls back as a whole: a failed insert leaves the setting off", {
     // is what is under test).
     const broken = { id: randomUUID(), code, ...RESULT, correct: 2 ** 31, total: 2 ** 31 + 1 };
     await expect(saveQuizResult(userId, broken, "always")).resolves.toBeUndefined();
-    await expect(getUserSettings(userId)).resolves.toEqual({ saveQuizResults: false });
+    await expect(getUserSettings(userId)).resolves.toMatchObject({ saveQuizResults: false });
     expect(await rowsOf(userId)).toEqual([]);
 
     await expect(
       saveQuizResult(userId, { id: randomUUID(), code, ...RESULT }, "always"),
     ).resolves.toBe("saved");
-    await expect(getUserSettings(userId)).resolves.toEqual({ saveQuizResults: true });
+    await expect(getUserSettings(userId)).resolves.toMatchObject({ saveQuizResults: true });
   } finally {
     await cleanup(userId, code);
   }

@@ -18,7 +18,7 @@ import { loadThreadForChat } from "@/lib/tutor-history-store";
 import { normalizeBlockText } from "@/lib/youth-protection/rules";
 import { blockTextsOrNone } from "@/lib/youth-protection/screen";
 
-// The server half of a tutor's "resume on reload" (docs/chat.md → Resuming a
+// The server half of a tutor's "resume on reload" (docs/chat-copilotkit.md → Resuming a
 // conversation): an `AgentRunner` decorator that answers the chat's `connect`
 // with the thread's STORED messages, so a reloaded tab sees its conversation
 // again. It sits INNERMOST, directly around the `InMemoryAgentRunner`, so the
@@ -72,7 +72,7 @@ import { blockTextsOrNone } from "@/lib/youth-protection/screen";
 // CopilotKit / AG-UI / Mastra (the connect wipe, the verifier's rules, the replay
 // shape, the id alignment). CI guards that with the reload round-trip
 // (e2e/tutor-reload-roundtrip.spec.ts); also run `npm run test:e2e:live-llm`
-// locally before bumping any of them (docs/chat.md).
+// locally before bumping any of them (docs/chat-copilotkit.md).
 
 export interface HistorySnapshotScope {
   /** The verified code — the thread's Mastra `resourceId`. */

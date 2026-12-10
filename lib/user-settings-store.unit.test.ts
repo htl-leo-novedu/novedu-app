@@ -17,14 +17,25 @@ beforeEach(() => {
 
 describe("user settings", () => {
   it("a missing row reads as the defaults", async () => {
-    await expect(getUserSettings("u1")).resolves.toEqual({ saveQuizResults: false });
+    await expect(getUserSettings("u1")).resolves.toEqual({
+      saveQuizResults: false,
+      newChat: false,
+    });
+  });
+
+  it("each switch is its own column", async () => {
+    await expect(updateUserSettings("u1", { newChat: true })).resolves.toBe(true);
+    await expect(getUserSettings("u1")).resolves.toEqual({
+      saveQuizResults: false,
+      newChat: true,
+    });
   });
 
   it("upserts the given fields, for the user only", async () => {
     await expect(updateUserSettings("u1", { saveQuizResults: true })).resolves.toBe(true);
-    await expect(getUserSettings("u1")).resolves.toEqual({ saveQuizResults: true });
+    await expect(getUserSettings("u1")).resolves.toMatchObject({ saveQuizResults: true });
     await expect(updateUserSettings("u1", { saveQuizResults: false })).resolves.toBe(true);
-    await expect(getUserSettings("u1")).resolves.toEqual({ saveQuizResults: false });
+    await expect(getUserSettings("u1")).resolves.toMatchObject({ saveQuizResults: false });
     expect(await db.query("SELECT user_id FROM novedu_user_settings")).toEqual([{ user_id: "u1" }]);
   });
 

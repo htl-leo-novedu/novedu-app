@@ -150,7 +150,9 @@ then English.
   `@ag-ui/mastra` hands it to the chat as a plain assistant text part (no
   `RUN_ERROR`). The chat recognises the text against the block texts the code page
   hands it and renders it as the block notice (`app/block-notice.tsx`), not as an AI
-  answer with a copy toolbar. The model is never called, and an input
+  answer with a copy toolbar. On the new chat (`/api/chat`, `docs/chat.md`) the
+  tripwire arrives as a `data-tripwire` part whose `data.reason` is the block text,
+  which the chat renders as the same notice. The model is never called, and an input
   abort stores nothing, so after a reload the blocked exchange is gone; teachers never
   see blocked messages in transcripts or exports.
 - **Quiz answers:** the same notice under the answer field, flagged `blocked` by

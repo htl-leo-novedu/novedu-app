@@ -10,7 +10,7 @@ import { firstValueFrom, type Observable, of, toArray } from "rxjs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // The snapshot runner answers a tutor's `connect` with the stored conversation
-// and filters the in-process replay of the same messages (docs/chat.md →
+// and filters the in-process replay of the same messages (docs/chat-copilotkit.md →
 // Resuming a conversation). Its store is mocked; the resume rule
 // (lib/tutor-history-gate.ts) is real, and so is the library's
 // `InMemoryAgentRunner` — the replay shape is exactly what this runner must

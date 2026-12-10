@@ -1,0 +1,263 @@
+import type { ChatTransport, UIMessage, UIMessageChunk } from "ai";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { userEvent } from "vitest/browser";
+import { render } from "vitest-browser-react";
+import { ChatRejectedError } from "./chat-transport";
+import { NoveduChat } from "./novedu-chat";
+
+// Novedu's own chat against a scripted transport: what a stream of UI message
+// chunks looks like on screen, and how the chat answers a rejection, a failed
+// turn and a retry. No server; the route has its own suite (app/api/chat/).
+
+const HEADERS = { "x-code": "a1b2c3d4e5", "x-thread-token": "t" };
+
+type Send = Parameters<ChatTransport<UIMessage>["sendMessages"]>[0];
+
+/** A transport whose replies the test scripts, one chunk list (or error) per call. */
+function scriptedTransport(...replies: Array<UIMessageChunk[] | Error>) {
+  const calls: Send[] = [];
+  let gate: Promise<void> = Promise.resolve();
+  const transport: ChatTransport<UIMessage> & { calls: Send[]; hold: () => () => void } = {
+    calls,
+    /** Holds the next reply's end until the returned function runs. */
+    hold() {
+      let release = () => {};
+      gate = new Promise((resolve) => {
+        release = resolve;
+      });
+      return release;
+    },
+    async sendMessages(options) {
+      calls.push(options);
+      const reply = replies.shift() ?? [];
+      if (reply instanceof Error) throw reply;
+      const wait = gate;
+      return new ReadableStream<UIMessageChunk>({
+        async start(controller) {
+          const last = reply.at(-1);
+          for (const chunk of reply.slice(0, -1)) controller.enqueue(chunk);
+          await wait;
+          if (last) controller.enqueue(last);
+          controller.close();
+        },
+      });
+    },
+    async reconnectToStream() {
+      return null;
+    },
+  };
+  return transport;
+}
+
+function textReply(text: string, id = "a1"): UIMessageChunk[] {
+  return [
+    { type: "start", messageId: id },
+    { type: "text-start", id: "t" },
+    { type: "text-delta", id: "t", delta: text },
+    { type: "text-end", id: "t" },
+    { type: "finish" },
+  ];
+}
+
+const restored: UIMessage[] = [
+  { id: "u1", role: "user", parts: [{ type: "text", text: "Earlier question" }] },
+  { id: "a1", role: "assistant", parts: [{ type: "text", text: "Earlier **answer**" }] },
+];
+
+function renderChat(
+  transport: ChatTransport<UIMessage>,
+  props: Partial<Parameters<typeof NoveduChat>[0]> = {},
+) {
+  return render(
+    <div style={{ height: 600, display: "flex" }}>
+      <NoveduChat
+        threadId={crypto.randomUUID()}
+        headers={HEADERS}
+        transport={transport}
+        origin="test chat"
+        {...props}
+      />
+    </div>,
+  );
+}
+
+beforeEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("sending and streaming", () => {
+  test("sends the draft, shows Generating while it runs, then the rendered reply", async () => {
+    const transport = scriptedTransport(textReply("Here is **bold**"));
+    const release = transport.hold();
+    const screen = await renderChat(transport);
+
+    await screen.getByTestId("chat-input").fill("What is 2+2?");
+    await screen.getByTestId("chat-send").click();
+
+    await expect.element(screen.getByTestId("chat-user-message")).toHaveTextContent("What is 2+2?");
+    await expect.element(screen.getByTestId("chat-generating-note")).toBeVisible();
+    await expect.element(screen.getByTestId("chat-stop")).toBeVisible();
+    release();
+
+    const reply = screen.getByTestId("chat-assistant-message");
+    await expect.element(reply.getByText("bold")).toBeVisible();
+    expect(reply.element().querySelector("strong")?.textContent).toBe("bold");
+    await expect.element(screen.getByTestId("chat-generating-note")).not.toBeInTheDocument();
+    await expect.element(screen.getByTestId("chat-input")).toHaveValue("");
+
+    expect(transport.calls).toHaveLength(1);
+    expect(transport.calls[0]?.trigger).toBe("submit-message");
+    expect(transport.calls[0]?.messages.at(-1)?.parts).toEqual([
+      { type: "text", text: "What is 2+2?" },
+    ]);
+  });
+
+  test("Enter sends, Shift+Enter makes a new line", async () => {
+    const transport = scriptedTransport(textReply("ok"));
+    const screen = await renderChat(transport);
+    await screen.getByTestId("chat-input").click();
+    await userEvent.keyboard("line one{Shift>}{Enter}{/Shift}line two");
+    expect(transport.calls).toHaveLength(0);
+    await userEvent.keyboard("{Enter}");
+    await expect.element(screen.getByTestId("chat-assistant-message")).toHaveTextContent("ok");
+    expect(transport.calls[0]?.messages.at(-1)?.parts).toEqual([
+      { type: "text", text: "line one\nline two" },
+    ]);
+  });
+
+  test("does not send an empty draft", async () => {
+    const transport = scriptedTransport();
+    const screen = await renderChat(transport);
+    await expect.element(screen.getByTestId("chat-send")).toBeDisabled();
+  });
+});
+
+describe("restored conversations and the welcome screen", () => {
+  test("shows the restored messages and no welcome", async () => {
+    const screen = await renderChat(scriptedTransport(), {
+      initialMessages: restored,
+      welcome: () => <p>Welcome!</p>,
+    });
+    await expect.element(screen.getByText("Earlier question")).toBeVisible();
+    await expect.element(screen.getByText("answer")).toBeVisible();
+    await expect.element(screen.getByText("Welcome!")).not.toBeInTheDocument();
+  });
+
+  test("an empty thread shows the welcome, which can fill the input", async () => {
+    const screen = await renderChat(scriptedTransport(), {
+      welcome: (fill) => (
+        <button type="button" onClick={() => fill("An example")}>
+          Example
+        </button>
+      ),
+    });
+    await screen.getByRole("button", { name: "Example" }).click();
+    await expect.element(screen.getByTestId("chat-input")).toHaveValue("An example");
+  });
+});
+
+describe("parts", () => {
+  test("a reasoning part is a collapsed Thinking block", async () => {
+    const screen = await renderChat(
+      scriptedTransport([
+        { type: "start", messageId: "a1" },
+        { type: "reasoning-start", id: "r" },
+        { type: "reasoning-delta", id: "r", delta: "Let me think" },
+        { type: "reasoning-end", id: "r" },
+        ...textReply("Answer").slice(1),
+      ]),
+    );
+    await screen.getByTestId("chat-input").fill("Q");
+    await screen.getByTestId("chat-send").click();
+    const reasoning = screen.getByTestId("chat-reasoning");
+    await expect.element(reasoning).toBeVisible();
+    await expect.element(reasoning).not.toHaveAttribute("open");
+    await expect.element(screen.getByText("Answer")).toBeVisible();
+  });
+
+  test("a tripwire part shows the block notice and nothing else", async () => {
+    const screen = await renderChat(
+      scriptedTransport([
+        { type: "start", messageId: "a1" },
+        {
+          type: "data-tripwire",
+          data: { reason: "Diese Nachricht wurde blockiert.\n\nThis message was blocked." },
+        },
+        { type: "finish" },
+      ]),
+    );
+    await screen.getByTestId("chat-input").fill("bad");
+    await screen.getByTestId("chat-send").click();
+    await expect.element(screen.getByTestId("block-notice")).toBeVisible();
+    await expect.element(screen.getByText("This message was blocked.")).toBeVisible();
+  });
+
+  test("a tool part renders through its renderer; others show nothing", async () => {
+    const screen = await renderChat(
+      scriptedTransport([
+        { type: "start", messageId: "a1" },
+        { type: "tool-input-available", toolCallId: "c1", toolName: "board", input: { n: 1 } },
+        { type: "tool-output-available", toolCallId: "c1", output: { ok: true } },
+        { type: "tool-input-available", toolCallId: "c2", toolName: "other", input: {} },
+        { type: "tool-output-available", toolCallId: "c2", output: "secret output" },
+        ...textReply("Drawn").slice(1),
+      ]),
+      {
+        toolRenderers: {
+          board: ({ part }) => <span data-testid="board-renderer">{part.state}</span>,
+        },
+      },
+    );
+    await screen.getByTestId("chat-input").fill("draw");
+    await screen.getByTestId("chat-send").click();
+    await expect
+      .element(screen.getByTestId("board-renderer"))
+      .toHaveTextContent("output-available");
+    await expect.element(screen.getByText("Drawn")).toBeVisible();
+    await expect.element(screen.getByText("secret output")).not.toBeInTheDocument();
+  });
+});
+
+describe("errors", () => {
+  test("a rejection shows the route's message and no Retry", async () => {
+    const screen = await renderChat(
+      scriptedTransport(new ChatRejectedError(403, "This code is not valid.")),
+    );
+    await screen.getByTestId("chat-input").fill("Q");
+    await screen.getByTestId("chat-send").click();
+    const alert = screen.getByTestId("chat-error");
+    await expect.element(alert).toHaveTextContent("This code is not valid.");
+    await expect.element(alert.getByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+  });
+
+  test("a failed turn shows a fixed line, and Retry re-sends as a regeneration", async () => {
+    const transport = scriptedTransport(
+      [
+        { type: "start", messageId: "a1" },
+        { type: "error", errorText: "The reply could not be completed." },
+      ],
+      textReply("Second try"),
+    );
+    const screen = await renderChat(transport);
+    await screen.getByTestId("chat-input").fill("Q");
+    await screen.getByTestId("chat-send").click();
+
+    const alert = screen.getByTestId("chat-error");
+    await expect.element(alert.getByText("Something went wrong with this reply.")).toBeVisible();
+    await alert.getByRole("button", { name: "Retry" }).click();
+
+    await expect.element(screen.getByText("Second try")).toBeVisible();
+    await expect.element(screen.getByTestId("chat-error")).not.toBeInTheDocument();
+    expect(transport.calls[1]?.trigger).toBe("regenerate-message");
+    expect(screen.getByTestId("chat-user-message").elements()).toHaveLength(1);
+  });
+
+  test("a 5xx rejection can be retried", async () => {
+    const screen = await renderChat(
+      scriptedTransport(new ChatRejectedError(500, "The reply could not be completed.")),
+    );
+    await screen.getByTestId("chat-input").fill("Q");
+    await screen.getByTestId("chat-send").click();
+    await expect.element(screen.getByRole("button", { name: "Retry" })).toBeVisible();
+  });
+});

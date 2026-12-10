@@ -12,6 +12,7 @@ const threadLastMessageAt = vi.hoisted(() => vi.fn());
 const listOwnTutorThreads = vi.hoisted(() => vi.fn());
 const ownsTutorThread = vi.hoisted(() => vi.fn());
 const readAnonymousFlag = vi.hoisted(() => vi.fn());
+const loadChatHistory = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/session", () => ({ getSession }));
 vi.mock("@/lib/tutor-history-store", () => ({
@@ -20,6 +21,7 @@ vi.mock("@/lib/tutor-history-store", () => ({
   ownsTutorThread,
 }));
 vi.mock("@/lib/file-validators", () => ({ readAnonymousFlag }));
+vi.mock("@/lib/chat-history", () => ({ loadChatHistory }));
 vi.mock("@/lib/code-store", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/code-store")>()),
   checkCode,
@@ -214,6 +216,39 @@ describe("resumeTutorThread", () => {
     const token = ownToken();
     getSession.mockResolvedValue({ user: { id: "someone-else" } });
     expect(await resume(token)).toEqual({ ok: false });
+  });
+
+  describe("with messages (the new chat)", () => {
+    const resumeWithMessages = (threadToken = ownToken()) =>
+      resumeTutorThread({ code: CODE, threadId: THREAD, threadToken, withMessages: true });
+
+    it("returns the loaded conversation", async () => {
+      const messages = [{ id: "u1", role: "user", parts: [{ type: "text", text: "Hi" }] }];
+      loadChatHistory.mockResolvedValue(messages);
+      expect(await resumeWithMessages()).toEqual({ ok: true, messages });
+      expect(loadChatHistory).toHaveBeenCalledWith({
+        agentId: "tutor",
+        code: CODE,
+        threadId: THREAD,
+      });
+    });
+
+    it("refuses when the conversation cannot be loaded", async () => {
+      loadChatHistory.mockResolvedValue(undefined);
+      expect(await resumeWithMessages()).toEqual({ ok: false });
+    });
+
+    it("resumes its own thread with nothing stored yet as an empty conversation", async () => {
+      threadLastMessageAt.mockResolvedValue(null);
+      expect(await resumeWithMessages()).toEqual({ ok: true, messages: [] });
+      expect(loadChatHistory).not.toHaveBeenCalled();
+      // Still only with the owner's token, and not on a store failure.
+      expect(await resumeWithMessages(ownToken({ userId: "someone-else" }))).toEqual({
+        ok: false,
+      });
+      threadLastMessageAt.mockResolvedValue(undefined);
+      expect(await resumeWithMessages()).toEqual({ ok: false });
+    });
   });
 });
 

@@ -164,7 +164,7 @@ and the override know nothing about them (`docs/tutor-tools.md`).
 but a proven effective teacher gets `ReasoningStrippingRunner`, so a thinking model's
 reasoning never reaches a student. It fails closed and honours "view as student".
 This is a display gate only; the code and thread-token checks are identical for
-every caller (`docs/chat.md`).
+every caller (`docs/chat-copilotkit.md`).
 
 ## URLs & recent codes
 
@@ -224,7 +224,8 @@ places, each re-verifying the code first: `app/[code]/page.tsx` on every load,
 quiz discussion, and `startNewTutorThread` behind the tutor's "Start over". A minted
 thread is never replaced; an abandoned one stays readable by the teacher.
 
-Tutor resume after a reload and "Previous conversations" are in `docs/chat.md`. Both
+Tutor resume after a reload and "Previous conversations" are in
+`docs/chat-copilotkit.md`; the new chat reuses both actions (`docs/chat.md`). Both
 create no new user↔thread link, so an anonymous tutor stays unlinkable. "Previous
 conversations" exists only when BOTH copies of `anonymous` are `false`
 (`historyEnabled`, `lib/tutor-history-gate.ts`), which is exactly when conversations
@@ -300,7 +301,7 @@ stays the student-side isolation.
   if `novedu_user_chats` holds rows from a later YAML toggle. The UI checks are
   belt and braces.
 - **`/codes/[code]/c/[threadId]`** is a read-only transcript; no agent ever runs or
-  connects there (`docs/chat.md`). Its provider still pings `/api/copilotkit/info`,
+  connects there (`docs/chat-copilotkit.md`). Its provider still pings `/api/copilotkit/info`,
   which the runtime route serves as **auth-only metadata** (the student-facing agent
   list, no chat data) without an `x-code`. Every `ModuleChat` agent must be in that
   list, because CopilotKit's client throws for an agent id it does not find; the

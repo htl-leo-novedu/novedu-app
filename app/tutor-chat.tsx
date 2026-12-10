@@ -47,7 +47,7 @@ import { ModuleChat } from "./module-chat";
 // runtime headers, the report target, the provider remount key — is derived from
 // that state, never from the props, so a restart moves them all together.
 //
-// RESUME ON RELOAD (docs/chat.md → Resuming a conversation): the tab remembers
+// RESUME ON RELOAD (docs/chat-copilotkit.md → Resuming a conversation): the tab remembers
 // its current thread in `sessionStorage` (lib/tutor-thread-storage.ts). That
 // storage exists only in the browser, so the server render and the first client
 // render both show a "deciding" placeholder — reading it during render would

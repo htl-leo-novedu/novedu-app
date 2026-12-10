@@ -16,9 +16,12 @@ import {
 import { z } from "zod";
 import {
   BOARD_TOOL_NAME,
+  type BoardCall,
   type BoardPillLabel,
   boardCallsFromAgui,
+  boardCallsFromUi,
   boardPillLabels,
+  boardPillLabelsFromUi,
   changeStatus,
   describeBoard,
   replay,
@@ -42,8 +45,10 @@ import { type BoardImageLayer, useBoardImage } from "./use-board-image";
 // makes, beside the chat on laptops and docked above it on phones. It is DERIVED
 // from the chat's message list — the replay of the `board` calls whose results
 // say `ok: true`, live and after a reload alike — and never keeps its own copy.
-// Rendered inside the CopilotKit provider (ModuleChat's `frame`), so Start over
-// (a provider remount) empties it.
+// Two message sources, one pane: `BoardFrame` reads the CopilotKit chat's AG-UI
+// messages (rendered inside its provider, ModuleChat's `frame`), `BoardFrameFromUi`
+// the new chat's AI SDK messages (NoveduChat's `frame`). Either way Start over
+// remounts the chat and empties the board.
 
 /** The largest scale a fitted drawing gets: a small board stays crisp instead of being blown up. */
 const FIT_MAX = 1.1;
@@ -59,7 +64,7 @@ interface BoardContextValue {
 const BoardContext = createContext<BoardContextValue | null>(null);
 
 /** The chat marker for one `board` call (null for a rejected call or a later call of the same reply). */
-function BoardPill({ toolCallId }: { toolCallId: string }) {
+export function BoardPill({ toolCallId }: { toolCallId: string }) {
   const ctx = useContext(BoardContext);
   const label = ctx?.pills.get(toolCallId);
   if (!ctx || !label) return null;
@@ -90,14 +95,9 @@ function useWide(): boolean {
   return wide;
 }
 
-/** The board derived from the chat's messages: state, its key, and the status line. */
-function useBoardFromMessages() {
-  const { agent } = useAgent({ agentId: "tutor" });
-  const messages = agent.messages;
-  const calls = boardCallsFromAgui(messages);
+/** The board derived from the successful calls: state, its key, and the status line. */
+function useDerivedBoard(calls: BoardCall[]) {
   const key = calls.map((c) => c.id).join("|");
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the key identifies the calls.
-  const pills = useMemo(() => boardPillLabels(messages), [key]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the key identifies the calls.
   const derived = useMemo(() => {
     if (calls.length === 0) return null;
@@ -106,17 +106,75 @@ function useBoardFromMessages() {
     const prev = calls.length > 1 ? replay(inputs.slice(0, -1)) : null;
     return { state, status: changeStatus(prev, state), alt: describeBoard(state) };
   }, [key]);
+  return { key, derived };
+}
+
+/** The CopilotKit chat's board: calls from the agent's AG-UI messages, pills via useRenderTool. */
+export function BoardFrame({ children }: { children: ReactNode }) {
+  const { agent } = useAgent({ agentId: "tutor" });
+  const messages = agent.messages;
+  const calls = boardCallsFromAgui(messages);
+  const { key, derived } = useDerivedBoard(calls);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the key identifies the calls.
+  const pills = useMemo(() => boardPillLabels(messages), [key]);
   const sent = messages.filter((m) => m.role === "user").length;
-  return { key, derived, pills, sent };
+  useRenderTool(
+    {
+      name: BOARD_TOOL_NAME,
+      parameters: anyParameters,
+      render: ({ toolCallId, status }) =>
+        status === "complete" ? <BoardPill toolCallId={toolCallId} /> : null,
+    },
+    [],
+  );
+  return (
+    <BoardLayout boardKey={key} derived={derived} pills={pills} sent={sent}>
+      {children}
+    </BoardLayout>
+  );
+}
+
+/**
+ * The new chat's board: calls from the AI SDK `UIMessage` list. The chat renders
+ * each `board` tool part through `BoardPill` itself (its tool renderer map).
+ */
+export function BoardFrameFromUi({
+  messages,
+  children,
+}: {
+  messages: readonly { role: string }[];
+  children: ReactNode;
+}) {
+  const calls = boardCallsFromUi(messages);
+  const { key, derived } = useDerivedBoard(calls);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the key identifies the calls.
+  const pills = useMemo(() => boardPillLabelsFromUi(messages), [key]);
+  const sent = messages.filter((m) => m.role === "user").length;
+  return (
+    <BoardLayout boardKey={key} derived={derived} pills={pills} sent={sent}>
+      {children}
+    </BoardLayout>
+  );
 }
 
 /**
  * Wraps the chat: lays the board out next to (or above) it once there is one.
  * Without a board the chat renders exactly as before.
  */
-export function BoardFrame({ children }: { children: ReactNode }) {
+function BoardLayout({
+  boardKey: key,
+  derived,
+  pills,
+  sent,
+  children,
+}: {
+  boardKey: string;
+  derived: ReturnType<typeof useDerivedBoard>["derived"];
+  pills: Map<string, BoardPillLabel>;
+  sent: number;
+  children: ReactNode;
+}) {
   const wide = useWide();
-  const { key, derived, pills, sent } = useBoardFromMessages();
   const theme = useIsDark() ? "dark" : "light";
   const { layers, current } = useBoardImage(derived?.state ?? null, key, theme);
   const [collapsed, setCollapsed] = useState(false);
@@ -180,16 +238,6 @@ export function BoardFrame({ children }: { children: ReactNode }) {
     dispatch({ type: "open" });
   }, []);
   const ctx = useMemo(() => ({ pills, openBoard }), [pills, openBoard]);
-
-  useRenderTool(
-    {
-      name: BOARD_TOOL_NAME,
-      parameters: anyParameters,
-      render: ({ toolCallId, status }) =>
-        status === "complete" ? <BoardPill toolCallId={toolCallId} /> : null,
-    },
-    [],
-  );
 
   const hasBoard = derived !== null;
   const status = current ? (derived?.status ?? "") : "Drawing…";
