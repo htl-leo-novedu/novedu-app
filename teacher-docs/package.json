@@ -13,14 +13,14 @@
     "typecheck": "astro check"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.10",
+    "@astrojs/check": "^0.9.12",
     "yaml": "^2.9.1"
   },
   "dependencies": {
-    "@astrojs/starlight": "^0.42.6",
-    "astro": "~7.3.8",
-    "cookie": "^2.0.1",
-    "sharp": "^0.35.5",
-    "starlight-theme-rapide": "^0.6.0"
+    "@astrojs/starlight": "^0.43.2",
+    "astro": "~7.4.14",
+    "cookie": "^2.0.2",
+    "sharp": "^0.35.6",
+    "starlight-theme-rapide": "^0.7.0"
   }
 }

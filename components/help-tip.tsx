@@ -62,7 +62,7 @@ export function HelpTip({
         aria-describedby={tipId}
         onFocus={show}
         onBlur={() => setOpen(false)}
-        className="inline-flex size-5 cursor-help items-center justify-center rounded-full text-foreground/60 hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+        className="inline-flex size-5 cursor-help items-center justify-center rounded-full text-foreground/60 hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <Icon className="size-3.5" />
       </button>
@@ -74,7 +74,7 @@ export function HelpTip({
           TOOLTIP_SURFACE,
           // Undo what a surrounding heading or table head sets: uppercase,
           // tracking, weight and nowrap.
-          "absolute top-full right-0 z-10 mt-1.5 w-max max-w-72 whitespace-normal text-left font-normal normal-case tracking-normal",
+          "absolute top-full right-0 z-10 mt-1.5 w-max max-w-72 text-left font-normal tracking-normal whitespace-normal normal-case",
         )}
       >
         {children}

@@ -37,7 +37,7 @@ export function ImageLightbox({
       className="max-h-[88vh] w-fit max-w-[92vw]"
     >
       {failed ? (
-        <p className="px-10 py-8 text-foreground/55 text-sm">Image could not be loaded</p>
+        <p className="px-10 py-8 text-sm text-foreground/55">Image could not be loaded</p>
       ) : (
         // biome-ignore lint/performance/noImgElement: hosted images are arbitrary external blobs (incl. SVG), not bundled assets — next/image's optimizer/loader doesn't apply.
         <img
@@ -48,7 +48,7 @@ export function ImageLightbox({
         />
       )}
       {image.credit ? (
-        <p className="wrap-anywhere px-2.5 pt-1.5 pb-2.5 text-center text-foreground/60 text-xs">
+        <p className="px-2.5 pt-1.5 pb-2.5 text-center text-xs wrap-anywhere text-foreground/60">
           {image.credit}
         </p>
       ) : null}

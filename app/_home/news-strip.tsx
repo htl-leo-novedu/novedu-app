@@ -19,7 +19,7 @@ export async function NewsStrip({
   return (
     <p
       role="status"
-      className="flex items-center gap-2.5 rounded-lg border border-amber-line bg-amber-wash px-4 py-2 text-amber-ink text-sm"
+      className="flex items-center gap-2.5 rounded-lg border border-amber-line bg-amber-wash px-4 py-2 text-sm text-amber-ink"
     >
       <span
         aria-hidden="true"

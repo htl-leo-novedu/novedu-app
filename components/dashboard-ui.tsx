@@ -25,8 +25,8 @@ export function DashboardCard({
     <section className={cn(DASHBOARD_CARD, className)} {...props}>
       <header className="mb-3 flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h2 className="font-semibold text-sm">{title}</h2>
-          {subtitle ? <p className="text-foreground/60 text-xs">{subtitle}</p> : null}
+          <h2 className="text-sm font-semibold">{title}</h2>
+          {subtitle ? <p className="text-xs text-foreground/60">{subtitle}</p> : null}
         </div>
         {action}
       </header>
@@ -37,7 +37,7 @@ export function DashboardCard({
 
 /** The centered, muted placeholder both the error and empty states render. */
 function DashboardNotice({ children }: { children: ReactNode }) {
-  return <p className="py-8 text-center text-foreground/60 text-sm">{children}</p>;
+  return <p className="py-8 text-center text-sm text-foreground/60">{children}</p>;
 }
 
 /** Shown in place of a chart/table when its query failed (the store never throws). */

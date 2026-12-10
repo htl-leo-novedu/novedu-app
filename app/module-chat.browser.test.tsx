@@ -88,7 +88,7 @@ test("mounts the chat for the passed agent", async () => {
     />,
   );
 
-  await expect.element(screen.getByTestId("ck-chat")).toHaveTextContent("writing");
+  await expect.element(screen.getByTestId("ck-chat")).toMatchTextContent("writing");
   expect(chatSpy.mock.lastCall?.[0].agentId).toBe("writing");
 });
 
@@ -106,7 +106,7 @@ test("wires the shared markdown renderer for assistant messages", async () => {
   // The same renderer everywhere, so math/code/markdown match across modules.
   const AssistantMessage = chatSpy.mock.lastCall?.[0].messageView?.assistantMessage;
   const screen = await render(<AssistantMessage message={{ id: "m1", content: "Hi" }} />);
-  await expect.element(screen.getByTestId("ck-assistant")).toHaveTextContent("Hi");
+  await expect.element(screen.getByTestId("ck-assistant")).toMatchTextContent("Hi");
   expect(assistantSpy.mock.lastCall?.[0].markdownRenderer).toBe(MarkdownRenderer);
 });
 
@@ -160,7 +160,7 @@ test("overrides the cursor slot with a readable 'Generating…' note", async () 
   expect(Cursor).toBeTypeOf("function");
 
   const screen = await render(<Cursor />);
-  await expect.element(screen.getByTestId("chat-generating-note")).toHaveTextContent("Generating");
+  await expect.element(screen.getByTestId("chat-generating-note")).toMatchTextContent("Generating");
   // Muted + small, so it never competes with the answer.
   expect(screen.getByTestId("chat-generating-note").element().className).toContain(
     "text-muted-foreground",

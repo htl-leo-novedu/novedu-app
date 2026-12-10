@@ -21,7 +21,7 @@ function Loading() {
 export function ChartSkeleton({ title }: { title: string }) {
   return (
     <section className={DASHBOARD_CARD}>
-      <h2 className="mb-3 font-semibold text-sm">{title}</h2>
+      <h2 className="mb-3 text-sm font-semibold">{title}</h2>
       <Loading />
     </section>
   );

@@ -31,7 +31,7 @@ export function MarkdownRenderer({ content, className }: { content: string; clas
   return (
     <div
       className={cn(
-        "prose max-w-none prose-code:before:content-none! prose-code:after:content-none!",
+        "prose prose-code:before:content-none! prose-code:after:content-none! max-w-none",
         className,
       )}
     >

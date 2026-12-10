@@ -29,7 +29,7 @@ export function ContinueSection({
           recent && "border-foreground/15 max-lg:border-b lg:col-span-5 lg:border-r",
         )}
       >
-        <h1 id="home-continue" className="text-balance font-bold text-2xl tracking-tight">
+        <h1 id="home-continue" className="text-2xl font-bold tracking-tight text-balance">
           {heading}
         </h1>
         <p className={cn(HOME_MUTED, "mb-3")}>

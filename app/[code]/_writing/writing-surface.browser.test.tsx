@@ -149,7 +149,7 @@ test("surfaces a save error from the action", async () => {
   const editor = screen.getByRole("textbox", { name: "Editor" });
   await editor.fill("x changed");
   await screen.getByRole("button", { name: "Save" }).click();
-  await expect.element(screen.getByRole("alert")).toHaveTextContent("Could not save your text.");
+  await expect.element(screen.getByRole("alert")).toMatchTextContent("Could not save your text.");
 });
 
 test("the 'Read formatted' lightbox renders the buffer as SANITIZED Markdown", async () => {

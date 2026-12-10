@@ -58,17 +58,17 @@ export function CostDonutChart({ cost, rangeLabel }: { cost: CostSplit; rangeLab
           </PieChart>
         </ChartFrame>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-          <span className="font-bold text-xl tabular-nums leading-none">
+          <span className="text-xl leading-none font-bold tabular-nums">
             {formatUsd(cost.total)}
           </span>
-          <span className="mt-1 text-foreground/60 text-xs">{rangeLabel}</span>
+          <span className="mt-1 text-xs text-foreground/60">{rangeLabel}</span>
         </div>
       </div>
       <table className="min-w-52 flex-1 text-sm">
         <caption className="sr-only">Estimated cost by token category</caption>
         <tbody>
           {slices.map((s) => (
-            <tr key={s.key} className="border-foreground/15 border-b last:border-b-0">
+            <tr key={s.key} className="border-b border-foreground/15 last:border-b-0">
               <th scope="row" className="py-1.5 text-left font-normal">
                 <span
                   aria-hidden="true"

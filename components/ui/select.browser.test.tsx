@@ -21,6 +21,8 @@ test("draws its own chevron inside the right padding, not the native arrow", asy
   expect(style.appearance).toBe("none");
   expect(Number.parseFloat(style.paddingRight)).toBeGreaterThanOrEqual(32);
   expect(style.backgroundImage).toContain("linear-gradient");
-  expect(style.backgroundRepeat).toBe("no-repeat, no-repeat");
+  // Both gradient layers stay unrepeated. Newer Chromium collapses a value that
+  // is the same for every layer into one, so accept either serialization.
+  expect(style.backgroundRepeat).toMatch(/^no-repeat(, no-repeat)?$/);
   expect(select.getBoundingClientRect().width).toBe(320);
 });

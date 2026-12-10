@@ -31,7 +31,7 @@ export async function AttentionSection({ userId }: { userId: string }) {
   if (home.hasCodes === undefined) {
     return (
       <section aria-labelledby="home-attention" className={cn(HOME_CARD, HOME_CARD_PAD)}>
-        <h2 id="home-attention" className="font-semibold text-sm">
+        <h2 id="home-attention" className="text-sm font-semibold">
           Needs you
         </h2>
         <DataUnavailable />

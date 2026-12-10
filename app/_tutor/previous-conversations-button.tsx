@@ -105,7 +105,7 @@ export function PreviousConversationsButton({
         className="w-[min(36rem,92vw)]"
       >
         <div className={cn(DIALOG_BODY, "flex flex-col gap-3")}>
-          <p className="text-foreground/70 text-sm">
+          <p className="text-sm text-foreground/70">
             This tutor is not anonymous: your teacher can see your conversations and that they are
             yours.
           </p>
@@ -145,7 +145,7 @@ export function PreviousConversationsButton({
                             {formatConversationTime(thread.lastActivityAt, now)}
                           </span>
                           {current ? (
-                            <span className="rounded-full border border-foreground/20 px-2 py-0.5 text-foreground/70 text-xs">
+                            <span className="rounded-full border border-foreground/20 px-2 py-0.5 text-xs text-foreground/70">
                               Current
                             </span>
                           ) : null}
@@ -166,7 +166,7 @@ export function PreviousConversationsButton({
                 })}
               </ul>
               {list.more ? (
-                <p className="text-foreground/65 text-sm">
+                <p className="text-sm text-foreground/65">
                   Showing your 50 most recent conversations.
                 </p>
               ) : null}

@@ -118,11 +118,11 @@ describe("laptop", () => {
     const screen = await render(frame(["t1"]));
     const image = screen.getByTestId("board-image");
     await expect.element(image).toBeVisible();
-    await expect.element(screen.getByTestId("board-status")).toHaveTextContent("Drawn just now");
+    await expect.element(screen.getByTestId("board-status")).toMatchTextContent("Drawn just now");
     await expect
       .element(image)
       .toHaveAttribute("alt", expect.stringContaining('Drawing "Request flow"'));
-    await expect.element(screen.getByTestId("board-pill")).toHaveTextContent("Drew on the board");
+    await expect.element(screen.getByTestId("board-pill")).toMatchTextContent("Drew on the board");
 
     ck.messages = [
       ...reply("t1", DRAW),
@@ -132,12 +132,12 @@ describe("laptop", () => {
     await screen.rerender(frame(["t1", "t2", "t3"]));
     await expect
       .element(screen.getByTestId("board-status"))
-      .toHaveTextContent("Highlighted 1 part");
+      .toMatchTextContent("Highlighted 1 part");
     // the rejected call shows no marker
     expect(screen.container.querySelectorAll('[data-testid="board-pill"]')).toHaveLength(2);
     await expect
       .element(screen.getByTestId("board-announcement"))
-      .toHaveTextContent("Board updated: Highlighted 1 part");
+      .toMatchTextContent("Board updated: Highlighted 1 part");
   });
 
   test("collapses to the rail and reopens from the chat marker", async () => {
@@ -160,14 +160,14 @@ describe("laptop", () => {
     const zoomIn = screen.getByTestId("board-zoom-in");
     const zoomOut = screen.getByTestId("board-zoom-out");
     // The drawing fits (never blown up beyond 110%); smaller would only shrink it.
-    await expect.element(fit).toHaveTextContent(/^\d+%$/);
+    await expect.element(fit).toMatchTextContent(/^\d+%$/);
     const fitted = fit.element().textContent ?? "";
     expect(Number.parseInt(fitted, 10)).toBeLessThanOrEqual(110);
     await expect.element(fit).toBeDisabled();
     await expect.element(zoomOut).toBeDisabled();
 
     await zoomIn.click();
-    await expect.element(fit).toHaveTextContent("125%");
+    await expect.element(fit).toMatchTextContent("125%");
     const content = screen.getByTestId("board-zoom-content").element() as HTMLElement;
     const image = screen.getByTestId("board-image").element() as HTMLImageElement;
     expect(content.getBoundingClientRect().width).toBeCloseTo(
@@ -176,12 +176,12 @@ describe("laptop", () => {
     );
     await zoomIn.click();
     await zoomIn.click();
-    await expect.element(fit).toHaveTextContent("200%");
+    await expect.element(fit).toMatchTextContent("200%");
     await expect.element(zoomIn).toBeDisabled();
     await zoomOut.click();
-    await expect.element(fit).toHaveTextContent("150%");
+    await expect.element(fit).toMatchTextContent("150%");
     await fit.click();
-    await expect.element(fit).toHaveTextContent(fitted);
+    await expect.element(fit).toMatchTextContent(fitted);
   });
 
   test("opens full screen from the pane; ✕ and Escape close it", async () => {
@@ -193,7 +193,7 @@ describe("laptop", () => {
     await expect.element(full.getByTestId("board-image")).toBeVisible();
     await expect.element(full.getByTestId("board-close")).toHaveFocus();
     await full.getByTestId("board-zoom-in").click();
-    await expect.element(full.getByTestId("board-zoom-fit")).toHaveTextContent("125%");
+    await expect.element(full.getByTestId("board-zoom-fit")).toMatchTextContent("125%");
     await full.getByTestId("board-close").click();
     expect(screen.container.querySelector('[data-testid="board-fullscreen"]')).toBeNull();
     await expect.element(screen.getByTestId("board-full")).toHaveFocus();
@@ -230,7 +230,7 @@ describe("laptop", () => {
     await screen.rerender(frame(["t1", "t2"]));
     await expect
       .element(screen.getByTestId("board-status"))
-      .toHaveTextContent("Highlighted 1 part");
+      .toMatchTextContent("Highlighted 1 part");
     await new Promise((resolve) => setTimeout(resolve, 200));
     expect(screen.container.querySelectorAll('[data-testid="board-image"]')).toHaveLength(1);
     expect(screen.getByTestId("board-image").element().getAttribute("src")).toBe(src);
@@ -245,7 +245,7 @@ describe("phone", () => {
     const sheet = screen.getByTestId("board-sheet");
     await expect.element(sheet).toHaveAttribute("data-state", "half");
     await expect.element(screen.getByTestId("board-image")).toBeVisible();
-    await expect.element(screen.getByTestId("board-zoom-toggle")).toHaveTextContent("Whole board");
+    await expect.element(screen.getByTestId("board-zoom-toggle")).toMatchTextContent("Whole board");
     // the sheet sits above the chat
     const sheetBox = sheet.element().getBoundingClientRect();
     const chatBox = screen.getByTestId("chat").element().getBoundingClientRect();
@@ -259,9 +259,9 @@ describe("phone", () => {
     await expect.element(sheet).toHaveAttribute("data-state", "full");
     // Full screen opens at a readable 90% and zooms too.
     const zoomFit = screen.getByTestId("board-zoom-fit");
-    await expect.element(zoomFit).toHaveTextContent("90%");
+    await expect.element(zoomFit).toMatchTextContent("90%");
     await screen.getByTestId("board-zoom-in").click();
-    await expect.element(zoomFit).toHaveTextContent("100%");
+    await expect.element(zoomFit).toMatchTextContent("100%");
     await screen.getByTestId("board-close").click();
     await expect.element(sheet).toHaveAttribute("data-state", "half");
   });

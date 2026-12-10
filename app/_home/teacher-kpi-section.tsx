@@ -37,14 +37,14 @@ export async function TeacherKpiSection({ userId }: { userId: string }) {
               label={tile.label}
               value={
                 value === undefined ? (
-                  <span className="font-medium text-base text-foreground/60">Unavailable</span>
+                  <span className="text-base font-medium text-foreground/60">Unavailable</span>
                 ) : (
                   <span className="tabular-nums">
                     {tile.compact ? formatCompact(value) : formatCount(value)}
                     {tile.note ? (
                       <sup
                         aria-hidden="true"
-                        className="ml-0.5 font-semibold text-foreground/60 text-sm"
+                        className="ml-0.5 text-sm font-semibold text-foreground/60"
                       >
                         *
                       </sup>

@@ -46,7 +46,9 @@ export function useTutorWelcomeView({
   // remount it and lose the student's draft text.
   return useMemo(() => {
     type ChatViewProps = ComponentProps<typeof CopilotChat.View>;
+    // biome-ignore lint/correctness/noComponentHookFactories: the chatView slot only hands over the view's props, so the wrapper closes over the tutor's description and questions; useMemo keeps its identity stable (see above).
     function TutorChatView({ onInputChange, ...viewProps }: ChatViewProps) {
+      // biome-ignore lint/correctness/noComponentHookFactories: it needs the view's onInputChange, which only arrives as a prop here; it holds no state, so a fresh identity costs nothing.
       const WelcomeWithDescription = (props: HTMLAttributes<HTMLDivElement>) => (
         <div {...props}>
           <CopilotChat.View.WelcomeMessage />
@@ -61,7 +63,7 @@ export function useTutorWelcomeView({
                 <li key={`${q.title}\n${q.question}`}>
                   <button
                     type="button"
-                    className="cursor-pointer rounded-lg border border-foreground/15 px-3.5 py-1.5 text-foreground/70 text-sm transition-colors hover:bg-foreground/5 hover:text-foreground"
+                    className="cursor-pointer rounded-lg border border-foreground/15 px-3.5 py-1.5 text-sm text-foreground/70 transition-colors hover:bg-foreground/5 hover:text-foreground"
                     title={q.question}
                     onClick={() => onInputChange?.(q.question)}
                   >

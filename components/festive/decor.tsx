@@ -13,7 +13,7 @@ export function FestiveDecor() {
     <div
       aria-hidden="true"
       data-testid="festive-decor"
-      className="pointer-events-none absolute inset-0 christmas:block hidden overflow-hidden"
+      className="pointer-events-none absolute inset-0 hidden overflow-hidden christmas:block"
     >
       <div className="festive-snow" />
       <div className="festive-lights" />
@@ -30,7 +30,7 @@ export function FestiveStar({ className }: { className?: string }) {
       focusable="false"
       data-testid="festive-star"
       className={cn(
-        "pointer-events-none christmas:block hidden size-4 flex-none text-gold",
+        "pointer-events-none hidden size-4 flex-none text-gold christmas:block",
         className,
       )}
     >
@@ -57,7 +57,7 @@ export function SantaHat({ className }: { className?: string }) {
       focusable="false"
       data-testid="santa-hat"
       className={cn(
-        "pointer-events-none absolute christmas:block hidden overflow-visible",
+        "pointer-events-none absolute hidden overflow-visible christmas:block",
         className,
       )}
     >
@@ -126,7 +126,7 @@ export function Garland() {
     <span
       aria-hidden="true"
       data-testid="garland"
-      className="pointer-events-none christmas:contents hidden"
+      className="pointer-events-none hidden christmas:contents"
     >
       <HollyCluster className="-top-[19px] left-3 h-7 w-13" />
       <HollyCluster className="-right-4 -bottom-px h-7 w-13 rotate-[18deg]" />

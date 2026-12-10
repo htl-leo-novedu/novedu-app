@@ -109,7 +109,7 @@ export function NavMenu({ isTeacher }: { isTeacher: boolean }) {
         <span className="block h-0.5 w-full rounded-full bg-foreground" />
       </button>
       <FestiveStar className="-mr-1" />
-      <span className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-semibold">
+      <span className="min-w-0 overflow-hidden font-semibold text-ellipsis whitespace-nowrap">
         {title}
       </span>
       {open && (

@@ -430,7 +430,7 @@ export function DataList<T, K extends string = string>({
         />
       ) : null}
 
-      {hint ? <p className="w-0 min-w-full text-foreground/70 text-sm">{hint}</p> : null}
+      {hint ? <p className="w-0 min-w-full text-sm text-foreground/70">{hint}</p> : null}
 
       <div className="flex w-0 min-w-full flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">{actions}</div>

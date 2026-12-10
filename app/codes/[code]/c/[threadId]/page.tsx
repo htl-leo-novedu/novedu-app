@@ -62,7 +62,7 @@ export default async function ConversationPage({
       <div className="flex min-h-0 flex-1 flex-col px-5 pt-4 pb-6">
         <BackLink href={backHref}>{backLabel}</BackLink>
         {/* Title is in the status bar ("Conversation"); this is just context. */}
-        <p className="mb-4 text-foreground/70 text-sm">
+        <p className="mb-4 text-sm text-foreground/70">
           {entry.note || entry.code} · read-only transcript
         </p>
 

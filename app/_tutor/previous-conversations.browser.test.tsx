@@ -60,9 +60,9 @@ test("lists the conversations with time, count and clamped preview, plus the not
     .element(dialog.getByText(/This tutor is not anonymous: your teacher can see/))
     .toBeVisible();
   const rows = dialog.getByTestId("previous-conversation");
-  await expect.element(rows.nth(1)).toHaveTextContent(/Today, 09:30/);
-  await expect.element(rows.nth(1)).toHaveTextContent("1 message");
-  await expect.element(rows.nth(0)).toHaveTextContent("2 messages");
+  await expect.element(rows.nth(1)).toMatchTextContent(/Today, 09:30/);
+  await expect.element(rows.nth(1)).toMatchTextContent("1 message");
+  await expect.element(rows.nth(0)).toMatchTextContent("2 messages");
   await expect.element(dialog.getByText("What is a prime number?")).toHaveClass(/line-clamp-2/);
   expect(listTutorThreads).toHaveBeenCalledExactlyOnceWith({ code: CODE });
 });
@@ -70,7 +70,7 @@ test("lists the conversations with time, count and clamped preview, plus the not
 test("the current conversation is marked and cannot be opened", async () => {
   const screen = await openDialog();
   const current = screen.getByTestId("previous-conversation").nth(0);
-  await expect.element(current).toHaveTextContent("Current");
+  await expect.element(current).toMatchTextContent("Current");
   await expect.element(current).toBeDisabled();
 });
 

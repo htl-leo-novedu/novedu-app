@@ -41,14 +41,14 @@ test("shows an empty state when the student has no conversations", async () => {
 
 test("lists each conversation with its message count", async () => {
   const screen = await render(<StudentConversations code={CODE} conversations={CONVERSATIONS} />);
-  await expect.element(screen.getByTestId("conversation-open")).toHaveTextContent("2 messages");
+  await expect.element(screen.getByTestId("conversation-open")).toMatchTextContent("2 messages");
 });
 
 test("opens a conversation, lazy-loading the transcript once via the action", async () => {
   const screen = await render(<StudentConversations code={CODE} conversations={CONVERSATIONS} />);
   await screen.getByTestId("conversation-open").click();
 
-  await expect.element(screen.getByTestId("cv")).toHaveTextContent("2 msgs");
+  await expect.element(screen.getByTestId("cv")).toMatchTextContent("2 msgs");
   expect(loadConversationTranscript).toHaveBeenCalledTimes(1);
   expect(loadConversationTranscript).toHaveBeenCalledWith(CODE, "t1");
 });

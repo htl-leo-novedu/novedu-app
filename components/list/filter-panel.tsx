@@ -102,7 +102,7 @@ export function FilterPanel({
         <div className="grid gap-5 p-4 md:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]">
           {children}
         </div>
-        <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 border-foreground/10 border-t px-4 py-2.5">
+        <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 border-t border-foreground/10 px-4 py-2.5">
           {changed ? (
             <p className="mr-auto inline-flex items-center gap-1.5 text-sm text-warning before:size-1.5 before:rounded-full before:bg-current max-md:w-full">
               Not applied yet
@@ -111,7 +111,7 @@ export function FilterPanel({
           {anySet ? (
             <button
               type="button"
-              className="text-foreground/70 text-sm underline hover:text-foreground"
+              className="text-sm text-foreground/70 underline hover:text-foreground"
               onClick={() => setDraft(Object.fromEntries(keys.map((key) => [key, []])))}
             >
               Clear all
@@ -132,7 +132,7 @@ export function FilterPanel({
 
 // Inked when on, like every selection in the app (DESIGN.md).
 const pillVariants = cva(
-  "inline-flex h-8 items-center whitespace-nowrap rounded-full border px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2",
+  "inline-flex h-8 items-center rounded-full border px-3 text-sm whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
   {
     variants: {
       active: {

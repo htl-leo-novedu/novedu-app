@@ -63,13 +63,13 @@ export default async function SettingsPage() {
             aria-labelledby="settings-appearance"
             className={cardVariants({ pad: "section" })}
           >
-            <h2 id="settings-appearance" className="mb-3 font-semibold text-base tracking-tight">
+            <h2 id="settings-appearance" className="mb-3 text-base font-semibold tracking-tight">
               Appearance
             </h2>
             <ThemeSettings initialTheme={theme} />
           </section>
           <section aria-labelledby="settings-quiz" className={cardVariants({ pad: "section" })}>
-            <h2 id="settings-quiz" className="mb-3 font-semibold text-base tracking-tight">
+            <h2 id="settings-quiz" className="mb-3 text-base font-semibold tracking-tight">
               Quiz results
             </h2>
             {settings === undefined || saved === undefined ? (
@@ -88,7 +88,7 @@ export default async function SettingsPage() {
             >
               <h2
                 id="settings-moodle-account"
-                className="mb-3 font-semibold text-base tracking-tight"
+                className="mb-3 text-base font-semibold tracking-tight"
               >
                 Moodle account
               </h2>
@@ -97,7 +97,7 @@ export default async function SettingsPage() {
           )}
           {moodle && (
             <section aria-labelledby="settings-moodle" className={cardVariants({ pad: "section" })}>
-              <h2 id="settings-moodle" className="mb-3 font-semibold text-base tracking-tight">
+              <h2 id="settings-moodle" className="mb-3 text-base font-semibold tracking-tight">
                 Moodle connection
               </h2>
               <MoodleConnection view={moodle} />

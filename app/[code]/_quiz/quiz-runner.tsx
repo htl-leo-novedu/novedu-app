@@ -362,7 +362,7 @@ export function QuizRunner({
     <div className={RUNNER}>
       {quiz.title || quiz.description ? (
         <header>
-          {quiz.title ? <h1 className="font-bold text-2xl">{quiz.title}</h1> : null}
+          {quiz.title ? <h1 className="text-2xl font-bold">{quiz.title}</h1> : null}
           {quiz.description ? <MarkdownRenderer content={quiz.description} /> : null}
         </header>
       ) : null}
@@ -374,7 +374,7 @@ export function QuizRunner({
       </p>
 
       <section className={CARD}>
-        {current.title ? <h2 className="mb-2 font-semibold text-lg">{current.title}</h2> : null}
+        {current.title ? <h2 className="mb-2 text-lg font-semibold">{current.title}</h2> : null}
         {current.image ? <ContentImage image={current.image} /> : null}
         <MarkdownRenderer content={current.question} />
       </section>
@@ -390,7 +390,7 @@ export function QuizRunner({
           <textarea
             id="quiz-answer"
             ref={answerRef}
-            className="field-sizing-content mb-3 max-h-[40dvh] min-h-28 w-full resize-y rounded-lg border border-foreground/25 bg-background px-3 py-2.5 text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-1"
+            className="mb-3 field-sizing-content max-h-[40dvh] min-h-28 w-full resize-y rounded-lg border border-foreground/25 bg-background px-3 py-2.5 text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
             value={answer}
             onChange={(event) => setAnswer(event.target.value)}
             onKeyDown={onModEnter(() => handleSubmit(current))}
@@ -465,15 +465,15 @@ export function QuizRunner({
           <section className={CARD}>
             <span className={LABEL}>Your answer</span>
             {answer.trim() !== "" ? (
-              <p className="whitespace-pre-wrap leading-relaxed">{answer}</p>
+              <p className="leading-relaxed whitespace-pre-wrap">{answer}</p>
             ) : null}
             {images.length > 0 ? <AnswerThumbnails images={images} /> : null}
           </section>
           <section
-            className={cn(CARD, "border-l-(--verdict) border-l-4", VERDICT_VARS[verdict.result])}
+            className={cn(CARD, "border-l-4 border-l-(--verdict)", VERDICT_VARS[verdict.result])}
           >
             <div className="mb-2 flex items-center justify-between gap-3">
-              <h3 className="font-bold text-(--verdict) text-base capitalize">
+              <h3 className="text-base font-bold text-(--verdict) capitalize">
                 {verdictLabel(verdict.result)}
               </h3>
               {/* Report this graded answer. The quiz grade persists nothing, so
@@ -566,7 +566,7 @@ function AnswerThumbnails({
             <button
               type="button"
               aria-label={`Remove photo ${image.name}`}
-              className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-foreground/25 bg-background text-foreground/70 text-xs leading-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
+              className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-foreground/25 bg-background text-xs leading-none text-foreground/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
               onClick={() => onRemove(i)}
               disabled={disabled}
             >
@@ -611,7 +611,7 @@ function Summary({
   return (
     <div className={RUNNER}>
       <div className="flex flex-col gap-3">
-        <h1 className="font-bold text-2xl">Quiz summary</h1>
+        <h1 className="text-2xl font-bold">Quiz summary</h1>
         <p className={PROGRESS}>
           You answered {answered} of {total} question{total === 1 ? "" : "s"}.
           {skipped > 0
@@ -645,12 +645,12 @@ function SummaryStat({
   return (
     <div
       className={cn(
-        "grow basis-32 rounded-xl border border-foreground/15 border-t-(--verdict) border-t-[3px] p-4 text-center",
+        "grow basis-32 rounded-xl border border-t-[3px] border-foreground/15 border-t-(--verdict) p-4 text-center",
         VERDICT_VARS[verdict],
       )}
     >
-      <span className="block font-bold text-(--verdict) text-3xl">{count}</span>
-      <span className="text-foreground/55 text-sm">{label}</span>
+      <span className="block text-3xl font-bold text-(--verdict)">{count}</span>
+      <span className="text-sm text-foreground/55">{label}</span>
     </div>
   );
 }

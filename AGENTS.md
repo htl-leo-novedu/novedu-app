@@ -87,3 +87,11 @@ The docs are not auto-loaded: read the area's doc BEFORE working on these paths.
 - **CLI evals** → `docs/cli-eval.md`: `lib/eval-*.ts`, `lib/quiz-feedback-judge.ts`, `lib/tutor-judge.ts`, `cli/src/eval-run.ts`, `cli/src/report-md.ts`, `cli/src/retry.ts`, `cli/src/commands/eval.ts`, `app/api/eval/**`, `app/mastra/eval-agents.ts`.
 - **CLI publishing** → `docs/cli-publish.md`: `cli/package.json`, `.github/workflows/publish-cli.yml`, cutting a CLI release.
 - **Teacher guide (docs.novedu.at)** → `docs/teacher-docs.md` and `docs/teacher-docs-notes.md`: `teacher-docs/**`, the `novedu-teacher-docs` skill.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

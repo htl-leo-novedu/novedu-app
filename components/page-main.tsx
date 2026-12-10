@@ -56,7 +56,7 @@ export function PageBody({
       <div
         className={cn(
           "mx-auto flex min-h-full flex-col gap-4 px-5 pt-4 pb-6",
-          wide ? "w-fit min-w-[min(100%,80rem)] max-w-[min(100%,110rem)]" : "w-full max-w-7xl",
+          wide ? "w-fit max-w-[min(100%,110rem)] min-w-[min(100%,80rem)]" : "w-full max-w-7xl",
           className,
         )}
       >

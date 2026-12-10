@@ -59,12 +59,12 @@ export function UserMenu({
           action={exitStudentModeAction}
           className="mr-2.5 inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 py-0.5 pr-1 pl-3"
         >
-          <span className="whitespace-nowrap font-semibold text-amber-800 text-xs">
+          <span className="text-xs font-semibold whitespace-nowrap text-amber-800">
             Student mode
           </span>
           <button
             type="submit"
-            className="cursor-pointer rounded-full border border-amber-200 bg-white px-2.5 py-0.5 font-semibold text-amber-800 text-xs hover:bg-amber-100"
+            className="cursor-pointer rounded-full border border-amber-200 bg-white px-2.5 py-0.5 text-xs font-semibold text-amber-800 hover:bg-amber-100"
           >
             Exit
           </button>
@@ -96,11 +96,11 @@ export function UserMenu({
             </svg>
           </span>
         )}
-        <span className="max-w-56 overflow-hidden text-ellipsis whitespace-nowrap font-semibold text-sm">
+        <span className="max-w-56 overflow-hidden text-sm font-semibold text-ellipsis whitespace-nowrap">
           {name}
         </span>
         <span
-          className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-foreground/65 font-semibold text-background text-xs"
+          className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-foreground/65 text-xs font-semibold text-background"
           aria-hidden="true"
         >
           {initials(name)}

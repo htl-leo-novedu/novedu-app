@@ -256,7 +256,7 @@ export const codeFolded = {
   meta: (row: CodeRow) => (
     <>
       <ModuleBadge module={row.module} />
-      <span className="font-mono text-foreground/65 text-xs">{row.code}</span>
+      <span className="font-mono text-xs text-foreground/65">{row.code}</span>
       <StatusBadge status={row.status} />
     </>
   ),

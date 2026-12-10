@@ -175,7 +175,7 @@ export function FilterCheckbox({
   defaultChecked?: boolean;
 }) {
   return (
-    <label className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap text-sm">
+    <label className="inline-flex cursor-pointer items-center gap-1.5 text-sm whitespace-nowrap">
       <input type="checkbox" name={name} defaultChecked={defaultChecked} />
       {label}
     </label>

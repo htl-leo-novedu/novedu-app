@@ -45,7 +45,9 @@ import { blockTextsOrNone } from "@/lib/youth-protection/screen";
 // (a reload mid-answer), reasoning included. A finished run the youth protection
 // check blocked is dropped whole: nothing of it is stored, so it would otherwise
 // come back, the blocked message (from its RUN_STARTED input) and the notice
-// below the restored conversation (docs/youth-protection.md).
+// below the restored conversation (docs/youth-protection.md). The runner's own
+// thread-state MESSAGES_SNAPSHOTs in the replay are dropped for the same reason:
+// they are built from what the browser sent, blocked exchange included.
 //
 // A HISTORIC `RUN_ERROR` (a failed run the in-memory store replays) would end
 // the stream for the verifier — nothing may follow a RUN_ERROR — so it becomes a
@@ -207,7 +209,8 @@ function filterReplay(
         else subscriber.complete();
       },
     });
-    for (const event of withoutFinishedRunsReasoning(withoutBlockedRuns(batch))) forward(event);
+    const history = withoutThreadSnapshots(withoutBlockedRuns(batch));
+    for (const event of withoutFinishedRunsReasoning(history)) forward(event);
     historic = false;
     if (ended === "complete") subscriber.complete();
     else if (ended) subscriber.error(ended.error);
@@ -266,6 +269,18 @@ export function withoutBlockedRuns(
   }
   if (blockedRuns.size === 0) return batch;
   return batch.filter((_, index) => !blockedRuns.has(runOf[index] ?? -1));
+}
+
+/**
+ * The history batch minus the runner's own `MESSAGES_SNAPSHOT`s. The in-memory
+ * runner inserts its thread state as an empty and a full snapshot before the last
+ * terminal event of its replay, and that state is built from the message lists
+ * the browser SENT: a blocked exchange the browser re-sent rides along, and the
+ * snapshot would replace the restored conversation with it. The stored
+ * conversation in this runner's own frame is the only list the browser gets.
+ */
+function withoutThreadSnapshots(batch: BaseEvent[]): BaseEvent[] {
+  return batch.filter((event) => event.type !== EventType.MESSAGES_SNAPSHOT);
 }
 
 /**

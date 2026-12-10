@@ -149,7 +149,9 @@ describe("chattersOfTeacherStatement", () => {
         [thread, code],
       );
     }
-    const res = await getDb().execute(chattersOfTeacherStatement("teacher-1"));
+    const res = await getDb().execute<{ user_id: string; code: string; at: unknown }>(
+      chattersOfTeacherStatement("teacher-1"),
+    );
     expect(res.rows).toEqual([{ user_id: "student-1", code: "own0000001", at: expect.anything() }]);
   });
 });

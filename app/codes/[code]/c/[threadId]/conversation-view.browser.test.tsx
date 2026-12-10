@@ -41,8 +41,8 @@ test("routes each message to the matching CopilotKit component", async () => {
   const screen = await render(<ConversationView messages={MESSAGES} />);
 
   await expect.element(screen.getByTestId("ck-provider")).toBeInTheDocument();
-  await expect.element(screen.getByTestId("ck-user")).toHaveTextContent("Hi");
-  await expect.element(screen.getByTestId("ck-assistant")).toHaveTextContent("Hello there");
+  await expect.element(screen.getByTestId("ck-user")).toMatchTextContent("Hi");
+  await expect.element(screen.getByTestId("ck-assistant")).toMatchTextContent("Hello there");
   expect(userSpy.mock.lastCall?.[0].message).toMatchObject({ id: "m1", role: "user" });
   expect(assistantSpy.mock.lastCall?.[0].message).toMatchObject({ id: "m2", role: "assistant" });
 });

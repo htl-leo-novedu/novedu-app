@@ -17,9 +17,9 @@ describe("CostDonutChart", () => {
   test("lists each category with its $ amount and share", async () => {
     const screen = await renderChart(<CostDonutChart cost={cost} rangeLabel="Last 30 days" />, 560);
     const row = (name: string) => screen.getByRole("row", { name: new RegExp(name) });
-    await expect.element(row("New input")).toHaveTextContent(/\$3\.54\s*17\.9%/);
-    await expect.element(row("Cached input")).toHaveTextContent(/\$10\.69\s*54\.2%/);
-    await expect.element(row("Output")).toHaveTextContent(/\$5\.51\s*27\.9%/);
+    await expect.element(row("New input")).toMatchTextContent(/\$3\.54\s*17\.9%/);
+    await expect.element(row("Cached input")).toMatchTextContent(/\$10\.69\s*54\.2%/);
+    await expect.element(row("Output")).toMatchTextContent(/\$5\.51\s*27\.9%/);
   });
 
   test("paints the three slices", async () => {

@@ -267,7 +267,7 @@ test("yaml llm: create reads the model when the URL field is left with a new URL
   const screen = await render(<CodeForm mode="create" />);
   // Nothing to read yet: the read-only field says so, and nothing is read.
   const yamlLlm = screen.getByLabelText("Activity's LLM (from the YAML)");
-  await expect.element(yamlLlm).toHaveTextContent(NO_URL_YET);
+  await expect.element(yamlLlm).toMatchTextContent(NO_URL_YET);
   expect(readActivityLlmAction).not.toHaveBeenCalled();
 
   const url = screen.getByLabelText("Activity YAML URL");
@@ -275,7 +275,7 @@ test("yaml llm: create reads the model when the URL field is left with a new URL
   expect(readActivityLlmAction).not.toHaveBeenCalled();
   await userEvent.tab();
 
-  await expect.element(yamlLlm).toHaveTextContent("OpenRouter · google/gemma-4 · high");
+  await expect.element(yamlLlm).toMatchTextContent("OpenRouter · google/gemma-4 · high");
   expect(readActivityLlmAction).toHaveBeenCalledExactlyOnceWith(FILE_URL);
 
   // Leaving the field again without a change reads nothing.
@@ -293,7 +293,7 @@ test("yaml llm: create reads the model when the URL field is left with a new URL
   // Emptying the URL field empties the read-only field again.
   await url.clear();
   await userEvent.tab();
-  await expect.element(yamlLlm).toHaveTextContent(NO_URL_YET);
+  await expect.element(yamlLlm).toMatchTextContent(NO_URL_YET);
 });
 
 test("yaml llm: a pre-filled create URL is read on open; a failure shows the generic warning", async () => {

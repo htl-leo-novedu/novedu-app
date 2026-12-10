@@ -77,14 +77,14 @@ export function SaveResult({
 
   if (state.kind === "saving") {
     return (
-      <p role="status" className="flex items-center gap-2 text-foreground/65 text-sm">
+      <p role="status" className="flex items-center gap-2 text-sm text-foreground/65">
         <Spinner /> Saving to your personal statistics…
       </p>
     );
   }
   if (state.kind === "saved") {
     return (
-      <p role="status" className="text-foreground/65 text-sm">
+      <p role="status" className="text-sm text-foreground/65">
         {state.always
           ? "Saved to your personal statistics — from now on, results are saved automatically. "
           : "Saved to your personal statistics. "}
@@ -94,7 +94,7 @@ export function SaveResult({
   }
   if (state.kind === "declined") {
     return (
-      <p role="status" className="text-foreground/65 text-sm">
+      <p role="status" className="text-sm text-foreground/65">
         Not saved.
       </p>
     );
@@ -119,7 +119,7 @@ export function SaveResult({
           Always
         </Button>
       </div>
-      <p className="text-foreground/65 text-xs">
+      <p className="text-xs text-foreground/65">
         Saved results become medals and retake reminders on your start page. Manage them in{" "}
         {SETTINGS_LINK}.
       </p>

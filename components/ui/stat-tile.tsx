@@ -19,7 +19,7 @@ export function StatTile({
       {...props}
     >
       <dt className={cn("mb-1", META_LABEL)}>{label}</dt>
-      <dd className="font-bold text-2xl leading-none">{value}</dd>
+      <dd className="text-2xl leading-none font-bold">{value}</dd>
     </div>
   );
 }

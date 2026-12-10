@@ -71,7 +71,7 @@ export function ListControls({
             <FilterIcon />
             Filters
             {filterCount > 0 ? (
-              <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-foreground px-1.5 text-background text-xs">
+              <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-foreground px-1.5 text-xs text-background">
                 {filterCount}
               </span>
             ) : null}

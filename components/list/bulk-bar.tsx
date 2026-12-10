@@ -55,7 +55,7 @@ export function BulkBar({ actions, itemNoun }: { actions: BulkActionSpec[]; item
       aria-label="Bulk actions"
       className="flex min-h-9 w-0 min-w-full flex-wrap items-center gap-x-3 gap-y-2 max-md:fixed max-md:inset-x-3 max-md:bottom-3 max-md:z-40 max-md:w-auto max-md:rounded-2xl max-md:border max-md:border-foreground/15 max-md:bg-background max-md:p-2 max-md:pl-4 max-md:shadow-lg"
     >
-      <p className="font-semibold text-sm" aria-live="polite">
+      <p className="text-sm font-semibold" aria-live="polite">
         {count} selected
       </p>
       <div className="flex flex-wrap items-center gap-2 max-md:hidden">

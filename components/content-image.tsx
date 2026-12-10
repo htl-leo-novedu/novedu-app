@@ -16,7 +16,7 @@ export function ContentImage({ image }: { image: ResolvedImage }) {
   const alt = image.alt ?? "";
 
   if (failed) {
-    return <p className="text-foreground/55 text-sm">Image could not be loaded</p>;
+    return <p className="text-sm text-foreground/55">Image could not be loaded</p>;
   }
 
   return (
@@ -29,7 +29,7 @@ export function ContentImage({ image }: { image: ResolvedImage }) {
             just the bounded, framed image. */}
         <button
           type="button"
-          className="block max-w-full cursor-zoom-in leading-none focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-foreground/45 focus-visible:outline-offset-2"
+          className="block max-w-full cursor-zoom-in leading-none focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground/45"
           aria-label="View larger image"
           onClick={() => setOpen(true)}
         >
@@ -45,7 +45,7 @@ export function ContentImage({ image }: { image: ResolvedImage }) {
           // width:0 + min-width:100% pins the caption to the image's width (the
           // figure's content box) so a long URL wraps under the image instead of
           // stretching the figure wider than the image.
-          <figcaption className="wrap-anywhere mt-1.5 w-0 min-w-full text-left text-foreground/55 text-xs leading-snug">
+          <figcaption className="mt-1.5 w-0 min-w-full text-left text-xs leading-snug wrap-anywhere text-foreground/55">
             {image.credit}
           </figcaption>
         ) : null}

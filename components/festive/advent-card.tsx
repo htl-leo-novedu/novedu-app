@@ -38,7 +38,7 @@ export async function AdventSection({ userId }: { userId: string }) {
     <section
       aria-labelledby="home-advent"
       data-testid="advent-section"
-      className={cn(HOME_CARD, "christmas:flex hidden flex-col sm:flex-row")}
+      className={cn(HOME_CARD, "hidden flex-col sm:flex-row christmas:flex")}
     >
       <div className="flex flex-none items-end justify-center border-foreground/15 px-6 pt-5 max-sm:border-b sm:border-r sm:pb-4">
         <AdventTree
@@ -315,7 +315,7 @@ function CookieJar({ cookies, slots }: { cookies: number; slots: CookieSlot[] })
             className="grid size-5 flex-none place-items-center"
           >
             {slot === "ahead" ? (
-              <span className="size-[70%] rounded-full border border-foreground/25 border-dashed" />
+              <span className="size-[70%] rounded-full border border-dashed border-foreground/25" />
             ) : (
               <CookieIcon
                 className={cn(

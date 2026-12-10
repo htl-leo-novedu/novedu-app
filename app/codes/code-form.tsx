@@ -324,7 +324,7 @@ export function CodeForm({
                 disabled={pending}
               />
               <div className="flex flex-col gap-0.5">
-                <label htmlFor="code-moodle" className="font-medium text-sm">
+                <label htmlFor="code-moodle" className="text-sm font-medium">
                   Students can hand in results to Moodle
                 </label>
                 <FieldHint id="code-moodle-hint">

@@ -72,7 +72,7 @@ export function StudentConversations({
                 void openTranscript(conversation.threadId);
               }}
             >
-              <span className="whitespace-nowrap font-semibold">
+              <span className="font-semibold whitespace-nowrap">
                 <LocalTime seconds={seconds(conversation.lastAt)} />
               </span>
               <span className="text-foreground/65">

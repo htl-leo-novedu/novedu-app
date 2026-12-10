@@ -63,7 +63,7 @@ function fakeAgent(
 ) {
   return {
     agentId: "tutor",
-    messages: [],
+    messages: [] as Message[],
     abortRun: () => {},
     runAgent: async (
       _input: unknown,
@@ -438,6 +438,30 @@ describe("HistorySnapshotRunner.connect — the filtered in-process replay (warm
 
     expect(messageIdsOf(out)).not.toContain("ab");
     expect(out.some((event) => (event as { runId?: string }).runId === "r2")).toBe(false);
+  });
+
+  it("drops the runner's own thread snapshot, which carries what the browser re-sent", async () => {
+    loadThreadForChat.mockResolvedValue(stored());
+    const threadId = freshThread();
+    const inner = new InMemoryAgentRunner();
+    // The browser re-sends a blocked exchange (never stored) with its next turn.
+    // A real agent's `messages` holds the list it was sent plus its reply.
+    const sent: Message[] = [...STORED, { id: "ub", role: "user", content: "a blocked message" }];
+    const agent = { ...fakeAgent(storedTurn(threadId, "r1")), messages: sent };
+    const request = runRequest(threadId, "r1", agent);
+    (request.input as { messages: Message[] }).messages = sent;
+    await collect(inner.run(request)).catch(() => undefined);
+    // Precondition: the library really does replay its thread state as a snapshot.
+    const raw = await collect(inner.connect(connectRequest(threadId)));
+    expect(JSON.stringify(raw.filter((e) => e.type === EventType.MESSAGES_SNAPSHOT))).toContain(
+      "a blocked message",
+    );
+
+    const runner = new HistorySnapshotRunner(inner, SCOPE);
+    const out = await collectVerified(runner.connect(connectRequest(threadId)));
+
+    const snapshots = out.filter((event) => event.type === EventType.MESSAGES_SNAPSHOT);
+    expect(snapshots).toEqual([{ type: EventType.MESSAGES_SNAPSHOT, messages: STORED }]);
   });
 
   it("closes a HISTORIC RUN_ERROR as RUN_FINISHED so later runs stay legal", async () => {
