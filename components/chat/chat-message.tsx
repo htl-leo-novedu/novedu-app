@@ -1,9 +1,10 @@
 "use client";
 
 import type { UIMessage } from "ai";
-import { type ComponentType, memo } from "react";
+import { type ComponentType, memo, useState } from "react";
 import { BlockNotice } from "@/app/block-notice";
 import { MarkdownRenderer } from "@/app/markdown-renderer";
+import { ImageLightbox } from "@/components/image-lightbox";
 import { cn } from "@/lib/utils";
 
 // One chat message, part by part (docs/chat.md, "The component"). Parts render in
@@ -12,7 +13,8 @@ import { cn } from "@/lib/utils";
 // - `text`: an assistant's through `MarkdownRenderer` (math, code blocks, no raw
 //   HTML); a student's as plain text, as typed.
 // - `file` (an image): the student's photo as a thumbnail. `<img src>` with the
-//   data URL the student sent, never inline markup.
+//   data URL the student sent, never inline markup; a click opens it in the
+//   shared `ImageLightbox`.
 // - `reasoning`: a collapsed, muted block. Only an effective teacher's stream
 //   carries one (the route's `sendReasoning`), and it is never stored, so a
 //   restored conversation has none.
@@ -83,6 +85,34 @@ function AssistantParts({
   });
 }
 
+/** A student's photo: a thumbnail button that opens the full image in the lightbox. */
+function UserPhoto({ url }: { url: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        aria-label="View larger image"
+        className="block cursor-zoom-in leading-none focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground/45"
+        onClick={() => setOpen(true)}
+      >
+        {/* biome-ignore lint/performance/noImgElement: a data: URL the student sent, shown as sent. */}
+        <img
+          src={url}
+          alt="Attached by you"
+          data-testid="chat-user-photo"
+          className="max-h-40 max-w-48 rounded-lg border border-foreground/15 object-cover"
+        />
+      </button>
+      <ImageLightbox
+        image={{ url, alt: "Attached by you" }}
+        open={open}
+        onClose={() => setOpen(false)}
+      />
+    </>
+  );
+}
+
 function UserParts({ message }: { message: UIMessage }) {
   // Photos never move within their message, and two may be identical: position keys.
   const photos = message.parts
@@ -97,14 +127,7 @@ function UserParts({ message }: { message: UIMessage }) {
       {photos.length > 0 ? (
         <div className="flex flex-wrap justify-end gap-2">
           {photos.map((photo) => (
-            // biome-ignore lint/performance/noImgElement: a data: URL the student sent, shown as sent.
-            <img
-              key={photo.key}
-              src={photo.url}
-              alt="Attached by you"
-              data-testid="chat-user-photo"
-              className="max-h-40 max-w-48 rounded-lg border border-foreground/15 object-cover"
-            />
+            <UserPhoto key={photo.key} url={photo.url} />
           ))}
         </div>
       ) : null}

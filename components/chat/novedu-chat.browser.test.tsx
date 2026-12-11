@@ -157,6 +157,25 @@ describe("restored conversations and the welcome screen", () => {
 });
 
 describe("parts", () => {
+  test("a student's photo opens larger in the lightbox", async () => {
+    const PIXEL =
+      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+    const screen = await renderChat(scriptedTransport(), {
+      initialMessages: [
+        {
+          id: "u1",
+          role: "user",
+          parts: [{ type: "file", mediaType: "image/png", url: PIXEL }],
+        },
+      ],
+    });
+    await expect.element(screen.getByRole("dialog")).not.toBeInTheDocument();
+    await screen.getByRole("button", { name: "View larger image" }).click();
+    const dialog = screen.getByRole("dialog");
+    await expect.element(dialog).toBeVisible();
+    await expect.element(dialog.getByRole("img")).toHaveAttribute("src", PIXEL);
+  });
+
   test("a reasoning part is a collapsed Thinking block", async () => {
     const screen = await renderChat(
       scriptedTransport([

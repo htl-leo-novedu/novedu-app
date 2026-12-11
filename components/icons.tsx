@@ -181,11 +181,16 @@ export const KeyIcon = (props: SVGProps<SVGSVGElement>) => (
   </Icon>
 );
 
-/** Paper plane — the first coding request (start page). */
+/** Paper plane — the chat's Send button, the first coding request (start page).
+ *  The plane's outline fills the 24-unit box evenly, but its mass sits up and
+ *  right (area centroid ≈ 13.8, 10.2), so it looks off-centre in a round button;
+ *  the group shifts it one unit down-left to centre it optically. */
 export const SendIcon = (props: SVGProps<SVGSVGElement>) => (
   <Icon {...props}>
-    <line x1="22" y1="2" x2="11" y2="13" />
-    <polygon points="22 2 15 22 11 13 2 9 22 2" />
+    <g transform="translate(-1 1)">
+      <line x1="22" y1="2" x2="11" y2="13" />
+      <polygon points="22 2 15 22 11 13 2 9 22 2" />
+    </g>
   </Icon>
 );
 
