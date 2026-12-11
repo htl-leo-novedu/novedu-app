@@ -208,7 +208,7 @@ as plain text.
   here (`docs/testing.md`, "The chat server").
 - What a person sees: `components/chat/novedu-chat.browser.test.tsx` (scripted
   transport) and the tutor shell in `app/_tutor/tutor-new-chat.browser.test.tsx`.
-- The journeys that need the whole app: `e2e/new-chat.spec.ts`, against the fake LLM.
+- The journeys that need the whole app: `e2e/new-chat.spec.ts`, against the fake LLM, plus its two `@live-llm` twins on the real vision and thinking models.
 
 ## Before a dependency bump
 

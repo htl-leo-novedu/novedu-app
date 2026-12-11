@@ -17,7 +17,9 @@ import { mintSession, sessionCookie, studentModeCookie } from "./principal.utils
 // reload, a photo, the board, a youth protection block and the reasoning rule.
 // Each test signs in a FRESH user, since the setting is per user and the shared
 // principals must keep the CopilotKit chat for every other spec. `@live-db`: it
-// mints codes, users and settings through e2e/db.ts (runs in CI).
+// mints codes, users and settings through e2e/db.ts (runs in CI). The two
+// `@live-llm` twins ask the real vision and thinking models the same way; only
+// `npm run test:e2e:live-llm` selects them.
 
 test.setTimeout(180_000);
 
@@ -59,6 +61,17 @@ async function stored(code: string, text: string) {
     .toBe(true);
 }
 
+const newChatSwitch = (page: Page) => page.getByRole("switch", { name: "New chat (preview)" });
+// A click that lands before hydration does nothing, so click until the switch has
+// flipped (it flips optimistically), then wait for the save to finish.
+async function flipNewChat(page: Page, checked: "true" | "false") {
+  await expect(async () => {
+    await newChatSwitch(page).click();
+    await expect(newChatSwitch(page)).toHaveAttribute("aria-checked", checked, { timeout: 1000 });
+  }).toPass();
+  await expect(newChatSwitch(page)).toBeEnabled();
+}
+
 test("the Settings switch moves the tutor between the two chats", {
   tag: ["@live", "@live-db"],
 }, async ({ browser }) => {
@@ -69,22 +82,15 @@ test("the Settings switch moves the tutor between the two chats", {
   await expect(page.getByTestId("copilot-chat-textarea")).toBeVisible();
 
   await page.goto("/settings");
-  const toggle = page.getByRole("switch", { name: "New chat (preview)" });
-  await expect(toggle).toHaveAttribute("aria-checked", "false");
-  await toggle.click();
-  await expect(toggle).toHaveAttribute("aria-checked", "true");
-  await expect(toggle).toBeEnabled();
+  await expect(newChatSwitch(page)).toHaveAttribute("aria-checked", "false");
+  await flipNewChat(page, "true");
 
   await page.goto(`/${code}`);
   await expect(page.getByTestId("novedu-chat")).toBeVisible();
   await expect(page.getByTestId("copilot-chat-textarea")).toHaveCount(0);
 
   await page.goto("/settings");
-  await page.getByRole("switch", { name: "New chat (preview)" }).click();
-  await expect(page.getByRole("switch", { name: "New chat (preview)" })).toHaveAttribute(
-    "aria-checked",
-    "false",
-  );
+  await flipNewChat(page, "false");
   await page.goto(`/${code}`);
   await expect(page.getByTestId("copilot-chat-textarea")).toBeVisible();
   await page.context().close();
@@ -140,6 +146,20 @@ test("a photo goes out with the message and comes back on reload", {
   await expect(page.getByTestId("chat-user-photo")).toHaveCount(1);
   const src = await page.getByTestId("chat-user-photo").getAttribute("src");
   expect(src).toMatch(/^data:image\/(png|jpeg);base64,/);
+  await page.context().close();
+});
+
+test("a real vision model reads the photo", {
+  tag: ["@live", "@live-llm"],
+}, async ({ browser }) => {
+  const page = await freshUser(browser);
+  const code = await mintTutorCode({ tutor: VISION_TUTOR_URL });
+  await page.goto(`/${code}`);
+
+  await page.getByTestId("chat-photo-input").setInputFiles("e2e/fixtures/red.png");
+  await expect(page.getByTestId("chat-pending-photo")).toHaveCount(1);
+  await send(page, "What is the dominant color of the attached image? Answer with one word.", 1);
+  await expect(page.getByTestId("chat-assistant-message")).toHaveText(/red|rot/i);
   await page.context().close();
 });
 
@@ -221,6 +241,21 @@ test.describe("reasoning", () => {
     const body = await streamFor(page);
     expect(body).toContain('"type":"reasoning-delta"');
     await expect(page.getByTestId("chat-reasoning")).toBeVisible();
+    await page.context().close();
+  });
+
+  test("a real thinking model streams its reasoning to a teacher", {
+    tag: ["@live", "@live-llm"],
+  }, async ({ browser }) => {
+    const page = await freshUser(browser, { teacher: true });
+    await page.goto(`/${code}`);
+    const response = page.waitForResponse((r) => r.url().endsWith("/api/chat"));
+    await send(page, "A train travels 120 km in 90 minutes. What is its average speed in km/h?", 1);
+    const body = await (await response).text();
+    expect(body).toContain('"type":"reasoning-delta"');
+    expect(body).toContain('"type":"text-delta"');
+    await expect(page.getByTestId("chat-reasoning")).toBeVisible();
+    await expect(page.getByTestId("chat-assistant-message")).toContainText("80");
     await page.context().close();
   });
 
