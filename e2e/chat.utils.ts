@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 
 // The one send-a-message-and-wait-for-a-reply sequence the chat specs share,
 // whether they run against the fake LLM or a real one (docs/testing.md). Every
-// module's chat is the same `ModuleChat` (docs/chat.md), so the CopilotKit v2
+// module's chat is the same `ModuleChat` (docs/chat-copilotkit.md), so the CopilotKit v2
 // testids and the wait shape are identical across tutor, quiz discussion and
 // writing — only the message and how long the model may take differ. This
 // helper only proves that SOME answer streamed back without an error; a spec

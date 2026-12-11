@@ -605,6 +605,9 @@ export const userSettings = pgTable("novedu_user_settings", {
   userId: varchar("user_id", { length: 64 }).primaryKey(),
   // The Finish page's "Always": save every quiz result without asking.
   saveQuizResults: boolean("save_quiz_results").notNull().default(false),
+  // "New chat (preview)": the tutor runs on the new chat instead of the CopilotKit
+  // one (docs/chat.md). Goes away with the CopilotKit chat.
+  newChat: boolean("new_chat").notNull().default(false),
 });
 
 // The youth protection check's hits (docs/youth-protection.md): one row per screened

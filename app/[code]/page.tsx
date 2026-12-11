@@ -92,7 +92,13 @@ function renderModule(
   switch (entry.module) {
     case "tutor":
       return (
-        <RenderTutor entry={entry} code={code} threadId={threadId} threadToken={threadToken} />
+        <RenderTutor
+          entry={entry}
+          code={code}
+          userId={userId}
+          threadId={threadId}
+          threadToken={threadToken}
+        />
       );
     case "quiz":
       return <RenderQuiz entry={entry} code={code} userId={userId} />;

@@ -12,9 +12,11 @@ import {
 //
 // - Ctrl/⌘+Enter submits a multi-line field (`onModEnter` on the textarea).
 // - Ctrl/⌘+S saves an editor page (`useSaveShortcut`).
+// - Enter sends a chat message, Shift+Enter is a newline (`onChatEnter` on the
+//   new chat's input, components/chat/; the CopilotKit chats do the same
+//   themselves).
 //
-// Enter stays native everywhere else: single-line forms submit on it, and the
-// CopilotKit chats send on Enter themselves. Both modifiers are accepted on
+// Enter stays native everywhere else: single-line forms submit on it. Both modifiers are accepted on
 // every platform; only the hint text (`useShortcutHint`) differs.
 
 type ShortcutEvent = Pick<
@@ -46,6 +48,19 @@ export function isSaveShortcut(e: ShortcutEvent): boolean {
 export function onModEnter(handler: () => void) {
   return (e: ReactKeyboardEvent<HTMLElement>) => {
     if (!isSubmitShortcut(e.nativeEvent)) return;
+    e.preventDefault();
+    handler();
+  };
+}
+
+/** An `onKeyDown` for a chat input: plain Enter runs `handler` (send), Shift+Enter
+ * stays a newline. An IME's confirming Enter never sends. */
+export function onChatEnter(handler: () => void) {
+  return (e: ReactKeyboardEvent<HTMLElement>) => {
+    const n = e.nativeEvent;
+    if (n.key !== "Enter" || n.shiftKey || n.ctrlKey || n.metaKey || n.altKey || n.isComposing) {
+      return;
+    }
     e.preventDefault();
     handler();
   };

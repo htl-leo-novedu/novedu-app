@@ -1,5 +1,6 @@
 "use client";
 
+import type { UIMessage } from "ai";
 import { useState } from "react";
 import { HistoryIcon } from "@/components/icons";
 import { Spinner } from "@/components/spinner";
@@ -18,7 +19,8 @@ import { cn } from "@/lib/utils";
 // fresh each time the dialog opens (`listTutorThreads`). Picking one asks the
 // server for its token (`openTutorThread`, which re-checks ownership) and hands
 // the pair to the chat, which switches to that thread; its messages arrive with
-// the chat's `connect`. Rows are real buttons (the student-conversations
+// the CopilotKit chat's `connect`, or (`withMessages`, the new chat) with the
+// answer itself. Rows are real buttons (the student-conversations
 // pattern), so keyboard and focus come from the native <dialog> and the buttons.
 
 type ListState =
@@ -30,13 +32,16 @@ export function PreviousConversationsButton({
   code,
   currentThreadId,
   onOpened,
+  withMessages = false,
 }: {
   /** The tutor code — every action re-verifies it server-side. */
   code: string;
   /** The chat's current thread: marked "Current" and not openable. */
   currentThreadId: string;
   /** Hands the caller the reopened thread to swap into the chat surface. */
-  onOpened: (thread: { threadId: string; threadToken: string }) => void;
+  onOpened: (thread: { threadId: string; threadToken: string; messages?: UIMessage[] }) => void;
+  /** Ask for the conversation too (the new chat, which has no `connect`). */
+  withMessages?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [list, setList] = useState<ListState>({ status: "loading" });
@@ -71,7 +76,7 @@ export function PreviousConversationsButton({
     setOpenError(null);
     let result: Awaited<ReturnType<typeof openTutorThread>>;
     try {
-      result = await openTutorThread({ code, threadId });
+      result = await openTutorThread({ code, threadId, ...(withMessages ? { withMessages } : {}) });
     } catch {
       result = { ok: false, message: "This conversation can't be opened." };
     }
@@ -81,7 +86,7 @@ export function PreviousConversationsButton({
       return;
     }
     setOpen(false);
-    onOpened({ threadId, threadToken: result.threadToken });
+    onOpened({ threadId, threadToken: result.threadToken, messages: result.messages });
   }
 
   const now = new Date();

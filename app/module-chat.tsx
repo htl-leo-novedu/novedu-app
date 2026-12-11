@@ -18,7 +18,7 @@ import { MarkdownRenderer } from "./markdown-renderer";
 // threadId explicit-mode decision, the swap-the-default markdown renderer, and
 // the base chat container — so each module supplies only what is unique to it.
 // The backend seam (the /api/copilotkit route + the module runtime) is separate
-// and unchanged; see docs/chat.md and docs/codes.md.
+// and unchanged; see docs/chat-copilotkit.md and docs/codes.md.
 
 // The "generation in progress" indicator, replacing CopilotKit's default pulsing
 // dot with a readable note. It shows for the WHOLE run whenever the last message

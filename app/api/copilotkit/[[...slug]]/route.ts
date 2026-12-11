@@ -10,7 +10,12 @@ import { HistorySnapshotRunner } from "@/app/api/copilotkit/history-snapshot-run
 import { ReasoningStrippingRunner } from "@/app/api/copilotkit/reasoning-runner";
 import { RunErrorReportingRunner } from "@/app/api/copilotkit/run-error-runner";
 import { mastra } from "@/app/mastra";
-import { CODE_REJECTION_MESSAGES } from "@/lib/activity-gate";
+import {
+  CODE_REJECTION_MESSAGES,
+  declaresOversizedBody,
+  OVERSIZED_BODY_MESSAGE,
+  THREAD_REJECTION_MESSAGE,
+} from "@/lib/activity-gate";
 import { codeModules } from "@/lib/code-modules/registry";
 import { checkCode } from "@/lib/code-store";
 import { RUNTIME_CODE_HEADER, RUNTIME_THREAD_TOKEN_HEADER } from "@/lib/runtime-headers";
@@ -20,29 +25,6 @@ import { getThreadTokenSecret, THREAD_ID_PATTERN, verifyThreadToken } from "@/li
 import { setUsageContext } from "@/lib/usage-context-keys";
 import { recordUserMessage } from "@/lib/usage-store";
 import { recordUserChat } from "@/lib/user-chat-store";
-
-const THREAD_REJECTION_MESSAGE =
-  "This chat does not belong to your session — reload the page to start a new chat.";
-
-// Ceiling on a run/connect body. The client caps what it SENDS (a normalized
-// photo is at most `MAX_IMAGE_BYTES`, lib/answer-images.ts), but the client is
-// never trusted and nothing on this path checked the size at all — the browser
-// is now allowed to PICK a file several times larger than it may send, so the
-// gap between the two is exactly where an unbounded POST would live. Sized to
-// hold a turn's text plus a few base64-inlined photos with room to spare
-// (base64 inflates by a third); anything past it is not a student typing.
-const MAX_RUN_BODY_BYTES = 24 * 1024 * 1024;
-
-/**
- * `true` when the request DECLARES a body larger than we will ever process.
- * Content-Length only — a cheap header check that rejects before the body is
- * read or parsed. A chunked request without the header simply falls through:
- * the point is to stop the obvious case early, not to be a byte-exact quota.
- */
-function declaresOversizedBody(req: Request): boolean {
-  const declared = Number(req.headers.get("content-length"));
-  return Number.isFinite(declared) && declared > MAX_RUN_BODY_BYTES;
-}
 
 // resourceId handed to the runtime when serving `/info` (metadata only, runs no
 // agent), so it is never used to read or write memory — it just satisfies the
@@ -213,10 +195,7 @@ async function handler(req: Request): Promise<Response> {
 
   // Before the body is touched: a run carrying more than any real turn could.
   if (declaresOversizedBody(req)) {
-    return Response.json(
-      { error: "This message is too large to send. Try again with fewer or smaller photos." },
-      { status: 413 },
-    );
+    return Response.json({ error: OVERSIZED_BODY_MESSAGE }, { status: 413 });
   }
 
   // INFO is runtime METADATA — the student-facing agent list and AG-UI

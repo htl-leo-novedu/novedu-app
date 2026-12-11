@@ -451,7 +451,7 @@ test("a confirmed restart remembers the NEW thread for this tab, not restoring",
   expect(viewSpy.mock.lastCall?.[0]).toMatchObject({ isConnecting: false });
 });
 
-// Resume on reload (docs/chat.md → Resuming a conversation): the tab's stored
+// Resume on reload (docs/chat-copilotkit.md → Resuming a conversation): the tab's stored
 // thread is checked with the server before the chat mounts on it; the action is
 // a mocked seam here (its contract: lib/tutor-actions.unit.test.ts).
 

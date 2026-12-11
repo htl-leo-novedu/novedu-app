@@ -111,7 +111,7 @@ load-bearing:
 **Why SCCH is not on `@ai-sdk/openai`.** SCCH's vLLM models send their thinking as
 `reasoning_content`. The `@ai-sdk/openai` chat parser silently drops that field;
 `@ai-sdk/openai-compatible` maps it onto ai-sdk reasoning parts, which Mastra,
-`@ag-ui/mastra` and CopilotKit consume (`docs/chat.md`). OpenRouter's reasoning
+`@ag-ui/mastra` and CopilotKit consume (`docs/chat-copilotkit.md`). OpenRouter's reasoning
 models emit `reasoning`, the other half of the same mapping, so their thinking
 takes the identical path (still teacher-only, `docs/chat.md`).
 

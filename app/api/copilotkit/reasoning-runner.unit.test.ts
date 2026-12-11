@@ -19,7 +19,7 @@ import {
 import { RunErrorReportingRunner } from "./run-error-runner";
 
 // The runner is the ONE place that keeps a thinking model's chain of thought
-// off a student's wire (docs/chat.md). Everything it does is a pure transform of
+// off a student's wire (docs/chat-copilotkit.md). Everything it does is a pure transform of
 // an event stream, so it is driven here with synthetic Observables — no network,
 // no Mastra, no LLM.
 

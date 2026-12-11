@@ -105,8 +105,70 @@ export function boardCallsFromAgui(messages: readonly unknown[]): BoardCall[] {
   return calls;
 }
 
+/**
+ * Successful board calls in an AI SDK `UIMessage` list (the new chat, components/chat/):
+ * assistant tool parts for `board` (`tool-board`, or a `dynamic-tool` named
+ * `board`) in the `output-available` state whose output says `ok: true`, in call
+ * order. A call still running, or a rejected one, is skipped.
+ */
+export function boardCallsFromUi(messages: readonly unknown[]): BoardCall[] {
+  const calls: BoardCall[] = [];
+  const seen = new Set<string>();
+  for (const m of messages) {
+    if (!isObject(m) || m.role !== "assistant" || !Array.isArray(m.parts)) continue;
+    for (const part of m.parts) {
+      const call = appliedUiBoardPart(part);
+      if (!call || seen.has(call.id)) continue;
+      seen.add(call.id);
+      calls.push(call);
+    }
+  }
+  return calls;
+}
+
+/** An applied `board` call in one AI SDK UI message part, or null. */
+function appliedUiBoardPart(part: unknown): BoardCall | null {
+  if (!isObject(part) || typeof part.type !== "string") return null;
+  const isBoard =
+    part.type === `tool-${BOARD_TOOL_NAME}` ||
+    (part.type === "dynamic-tool" && part.toolName === BOARD_TOOL_NAME);
+  if (!isBoard || part.state !== "output-available" || typeof part.toolCallId !== "string") {
+    return null;
+  }
+  return isAppliedResult(part.output) ? { id: part.toolCallId, input: part.input } : null;
+}
+
+/** Per assistant UI message, the ids of its applied board calls (others: empty). */
+function uiBoardCallIds(messages: readonly unknown[]): string[][] {
+  return messages.map((m) => {
+    if (!isObject(m) || m.role !== "assistant" || !Array.isArray(m.parts)) return [];
+    return m.parts
+      .map(appliedUiBoardPart)
+      .filter((call): call is BoardCall => call !== null)
+      .map((call) => call.id);
+  });
+}
+
 /** The chat marker under a reply that changed the board. */
 export type BoardPillLabel = "Drew on the board" | "Changed the board";
+
+/**
+ * The marker rule over any message shape: per message (its applied call ids, in
+ * order), only its last applied call shows one, labelled "Drew on the board" when
+ * the message holds the thread's first applied call, "Changed the board" otherwise.
+ */
+function pillLabels(applied: readonly BoardCall[], perMessage: readonly string[][]) {
+  const order = new Map(applied.map((c, i) => [c.id, i]));
+  const labels = new Map<string, BoardPillLabel>();
+  for (const candidates of perMessage) {
+    const ids = candidates.filter((id) => order.has(id));
+    const last = ids.at(-1);
+    if (last === undefined) continue;
+    const first = Math.min(...ids.map((id) => order.get(id) ?? 0));
+    labels.set(last, first === 0 ? "Drew on the board" : "Changed the board");
+  }
+  return labels;
+}
 
 /**
  * Which tool calls show the chat marker: per assistant message, only its last
@@ -115,18 +177,16 @@ export type BoardPillLabel = "Drew on the board" | "Changed the board";
  * "Changed the board" otherwise. Rejected calls never show one.
  */
 export function boardPillLabels(messages: readonly unknown[]): Map<string, BoardPillLabel> {
-  const applied = boardCallsFromAgui(messages);
-  const order = new Map(applied.map((c, i) => [c.id, i]));
-  const labels = new Map<string, BoardPillLabel>();
-  for (const m of messages) {
-    if (!isObject(m) || m.role !== "assistant" || !Array.isArray(m.toolCalls)) continue;
-    const ids = m.toolCalls
-      .map((call) => (isObject(call) && typeof call.id === "string" ? call.id : ""))
-      .filter((id) => order.has(id));
-    const last = ids.at(-1);
-    if (last === undefined) continue;
-    const first = Math.min(...ids.map((id) => order.get(id) ?? 0));
-    labels.set(last, first === 0 ? "Drew on the board" : "Changed the board");
-  }
-  return labels;
+  const perMessage = messages.map((m) => {
+    if (!isObject(m) || m.role !== "assistant" || !Array.isArray(m.toolCalls)) return [];
+    return m.toolCalls.map((call) =>
+      isObject(call) && typeof call.id === "string" ? call.id : "",
+    );
+  });
+  return pillLabels(boardCallsFromAgui(messages), perMessage);
+}
+
+/** `boardPillLabels` for an AI SDK `UIMessage` list (the new chat). */
+export function boardPillLabelsFromUi(messages: readonly unknown[]): Map<string, BoardPillLabel> {
+  return pillLabels(boardCallsFromUi(messages), uiBoardCallIds(messages));
 }

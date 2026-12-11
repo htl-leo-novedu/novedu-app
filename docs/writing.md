@@ -112,7 +112,7 @@ is read.
 ## The read-only assistant
 
 The feedback chat (`app/[code]/_writing/writing-chat.tsx`) is the shared `ModuleChat`
-(`docs/chat.md`) plus one frontend tool, `getCurrentText`. Its `providerKey` is the
+(`docs/chat-copilotkit.md`) plus one frontend tool, `getCurrentText`. Its `providerKey` is the
 code, so moving between codes remounts the chat and starts a fresh thread, matching
 the per-code memory scope.
 

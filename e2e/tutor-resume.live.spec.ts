@@ -4,7 +4,7 @@ import { mintTutorCode, VALID_TUTOR_URL } from "./code.utils";
 import { query } from "./db";
 import { watchErrors } from "./page.utils";
 
-// Resume on reload (docs/chat.md → Resuming a conversation), over the REAL
+// Resume on reload (docs/chat-copilotkit.md → Resuming a conversation), over the REAL
 // stack minus the LLM: the tab's `sessionStorage` entry, the resume action's
 // idle check against the real SQL, and the snapshot runner answering the chat's
 // `connect` with the stored messages. The conversation is seeded straight into

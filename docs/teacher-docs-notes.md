@@ -85,6 +85,10 @@ prose carries everything an editor needs.
   tab or another device, and signing out all start fresh. Never call the
   conversation "saved" for this: nothing new is stored, and a resumed conversation
   adds nothing to the statistics.
+- "New chat (preview)" is a per-user setting every signed-in user sees, students
+  included. It moves only the tutor; quizzes and writing stay on their chat until
+  later steps. A conversation never carries over between the two chats, so the
+  chapter must not promise that switching keeps the current one.
 - Reopening earlier conversations exists ONLY in per-user tutors, and only within
   the same tutor (code): a student never sees another code's conversations or
   anyone else's. Reopening adds no conversation to the statistics.

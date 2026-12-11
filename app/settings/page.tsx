@@ -17,13 +17,15 @@ import { getTheme } from "@/lib/theme-server";
 import { getUserSettings } from "@/lib/user-settings-store";
 import { MoodleAccount } from "./moodle-account";
 import { MoodleConnection, type MoodleConnectionView } from "./moodle-connection";
+import { NewChatSettings } from "./new-chat-settings";
 import { QuizResultsSettings } from "./quiz-results-settings";
 import { ThemeSettings } from "./theme-settings";
 
 // The Settings page (docs/home.md → Settings page): the one home of per-user
 // preferences, reached from the user menu, for every signed-in user in either
 // role. A list of sections: "Appearance" is this device's colour theme (a
-// cookie, lib/theme.ts); "Quiz results" is backed by a column of
+// cookie, lib/theme.ts); "Chat" holds the "New chat (preview)" switch
+// (docs/chat.md); "Quiz results" is backed by a column of
 // `novedu_user_settings`; "Moodle connection" (effective teachers only) is the
 // read-only view of the Moodle server configuration, and "Moodle account" (only
 // while the user has a link) offers the unlink (docs/moodle.md). Gated by the session like every page — the page
@@ -67,6 +69,16 @@ export default async function SettingsPage() {
               Appearance
             </h2>
             <ThemeSettings initialTheme={theme} />
+          </section>
+          <section aria-labelledby="settings-chat" className={cardVariants({ pad: "section" })}>
+            <h2 id="settings-chat" className="mb-3 text-base font-semibold tracking-tight">
+              Chat
+            </h2>
+            {settings === undefined ? (
+              <DataUnavailable />
+            ) : (
+              <NewChatSettings initialNewChat={settings.newChat} />
+            )}
           </section>
           <section aria-labelledby="settings-quiz" className={cardVariants({ pad: "section" })}>
             <h2 id="settings-quiz" className="mb-3 text-base font-semibold tracking-tight">

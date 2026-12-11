@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   boardCallsFromAgui,
   boardCallsFromStored,
+  boardCallsFromUi,
   boardPillLabels,
+  boardPillLabelsFromUi,
   isAppliedResult,
 } from "./calls";
 import { changeStatus, describeBoard } from "./describe";
@@ -788,6 +790,37 @@ describe("calls in message lists", () => {
     expect(boardCallsFromAgui(messages)).toEqual([{ id: "t1", input }]);
   });
 
+  it("finds applied board calls in AI SDK UI messages", () => {
+    const part = (id: string, output: unknown, extra: Record<string, unknown> = {}) => ({
+      type: "tool-board",
+      toolCallId: id,
+      state: "output-available",
+      input,
+      output,
+      ...extra,
+    });
+    const messages = [
+      { id: "u", role: "user", parts: [part("u1", { ok: true })] },
+      {
+        id: "a",
+        role: "assistant",
+        parts: [
+          { type: "step-start" },
+          part("t1", { ok: true, board: "…" }),
+          part("t2", { ok: false, errors: [] }),
+          part("t3", undefined, { state: "input-available" }),
+          { ...part("t4", { ok: true }), type: "dynamic-tool", toolName: "board" },
+          { ...part("t5", { ok: true }), type: "tool-random_number" },
+          part("t1", { ok: true }),
+        ],
+      },
+    ];
+    expect(boardCallsFromUi(messages)).toEqual([
+      { id: "t1", input },
+      { id: "t4", input },
+    ]);
+  });
+
   it("reads results as objects or JSON strings", () => {
     expect(isAppliedResult({ ok: true })).toBe(true);
     expect(isAppliedResult('{"ok":true}')).toBe(true);
@@ -822,6 +855,28 @@ describe("chat markers", () => {
       result("x5", false),
     ];
     expect(boardPillLabels(messages)).toEqual(
+      new Map([
+        ["x2", "Drew on the board"],
+        ["x4", "Changed the board"],
+      ]),
+    );
+  });
+
+  it("applies the same rule to AI SDK UI messages", () => {
+    const part = (id: string, ok: boolean) => ({
+      type: "tool-board",
+      toolCallId: id,
+      state: "output-available",
+      input: CASES.flowchart,
+      output: ok ? { ok: true, board: "" } : { ok: false, errors: [] },
+    });
+    const messages = [
+      { id: "u1", role: "user", parts: [{ type: "text", text: "draw" }] },
+      { id: "a1", role: "assistant", parts: [part("x1", true), part("x2", true)] },
+      { id: "a2", role: "assistant", parts: [part("x3", false)] },
+      { id: "a3", role: "assistant", parts: [part("x4", true), part("x5", false)] },
+    ];
+    expect(boardPillLabelsFromUi(messages)).toEqual(
       new Map([
         ["x2", "Drew on the board"],
         ["x4", "Changed the board"],

@@ -18,7 +18,7 @@ import { watchErrors, withoutNetworkNoise } from "./page.utils";
 // (client-minted user ids, streamed assistant ids, both stored by Mastra) keeps
 // the browser from showing every message twice. That alignment is undocumented
 // behaviour of CopilotKit / AG-UI / Mastra, so this spec guards every
-// `@copilotkit/*`, `@ag-ui/*` or `@mastra/*` bump (docs/chat.md). It runs in CI
+// `@copilotkit/*`, `@ag-ui/*` or `@mastra/*` bump (docs/chat-copilotkit.md). It runs in CI
 // against the fake LLM (docs/testing.md, "Fake LLM"), whose streamed replies take
 // the same path as a real model's; `@live-db` because it reads the stored
 // messages through e2e/db.ts.

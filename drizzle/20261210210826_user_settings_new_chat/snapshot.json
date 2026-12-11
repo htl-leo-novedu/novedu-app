@@ -1,0 +1,37 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "715e75b1-2c82-4ac4-aaab-bc8728935780",
+  "prevIds": ["858f910d-af9c-4320-919b-a662b839c586"],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "novedu_user_settings", "new_chat"],
+      "writes": [
+        "s|col|public.novedu_user_settings.new_chat",
+        "n|col|public.novedu_user_settings.new_chat",
+        "e|col|public.novedu_user_settings.new_chat"
+      ],
+      "reads": ["n|tbl|public.novedu_user_settings", "n|sch|public"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "novedu_user_settings",
+        "name": "new_chat",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

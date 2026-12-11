@@ -47,7 +47,7 @@ transitive import closure of every `cli/src/**` module (on the shared
 `tests/import-graph.ts`), so a server-only import N levels deep fails too. It also
 checks the walk reached every seam module, so it cannot pass vacuously. Code that
 must stay out of the closure lives in modules the closure does not import: the
-reasoning runner beside its route (`docs/chat.md`), and the coding error envelope in
+reasoning runner beside its route (`docs/chat-copilotkit.md`), and the coding error envelope in
 `lib/coding-http.ts` rather than `lib/coding-proxy.ts` (`docs/coding.md`).
 
 Because the closure ships inside the published binary, changing it reaches teachers

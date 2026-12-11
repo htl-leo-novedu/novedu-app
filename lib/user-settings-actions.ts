@@ -23,7 +23,7 @@ export type DeleteResultsActionResult =
 // Every field is optional, but at least one must be present; an unknown field
 // rejects the whole call (a forged or stale client, never silently ignored).
 const SETTINGS_PATCH = z
-  .strictObject({ saveQuizResults: z.boolean().optional() })
+  .strictObject({ saveQuizResults: z.boolean().optional(), newChat: z.boolean().optional() })
   .refine((patch) => Object.keys(patch).length > 0);
 
 const NOT_SIGNED_IN = "Please sign in to continue.";

@@ -89,7 +89,8 @@ Every shortcut goes through `lib/keyboard-shortcuts.ts`, never a hand-rolled `on
 - Ctrl/⌘+S is a page-level listener, so it works from inside CodeMirror or a chat box, and it suppresses the browser's "Save page" while enabled.
 - The callback applies the same guards as the button it mirrors (busy, empty, not dirty); the shortcut never does more than a click.
 - The control that owns a shortcut carries its `aria-keyshortcuts` constant and a `title` hint with the platform's key name. No inline hint, no overlay.
-- Enter stays native everywhere else: a single-line form submits on it, and the CopilotKit chats handle Enter themselves.
+- A chat input sends on Enter and keeps Shift+Enter as a newline (`onChatEnter`; the CopilotKit chats handle Enter themselves).
+- Enter stays native everywhere else: a single-line form submits on it.
 
 ## Festive theme
 
