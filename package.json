@@ -4,6 +4,7 @@
   "private": true,
   "workspaces": [
     "cli",
+    "pi-extension",
     "teacher-docs"
   ],
   "scripts": {

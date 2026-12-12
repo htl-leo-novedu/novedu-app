@@ -59,7 +59,7 @@ _Turning an activity into a code and handing it to a class._
 | 03 | Time-limiting a code | `docs/codes.md` (window), `app/code-error.tsx` (what students see outside it), `cli/README.md` (`--start`/`--end`) |
 | 04 | Anonymous vs. per-user | `docs/codes.md` (anonymity), `docs/writing.md` (writing default), `docs/home.md` (saved quiz results), `app/[code]/_quiz/save-result.tsx` (the Finish-page wording) |
 | 05 | Deleting a code | `docs/codes.md`, `lib/code-stats-store.ts` (`deleteCodesAndData`: what a delete removes), `docs/usage-metering.md` (token usage outlives its code) |
-| 06 | Connecting a coding activity to an outside tool | `docs/coding.md` (rules), `app/[code]/_coding/coding-connection.tsx` + `lib/coding-connection.ts` (the connection block), `app/[code]/render-coding.tsx` (the notice), `app/[code]/_coding/coding-detail.tsx` + `app/[code]/_coding/mint-key-button.tsx` (the teacher's keys), `lib/coding-key-store.ts` (stable key, no revocation), `activities/coding/README.md` |
+| 06 | Connecting a coding activity to an outside tool | `docs/coding.md` (rules), `app/[code]/_coding/coding-connection.tsx` + `lib/coding-connection.ts` (the Pi steps and the settings for other tools), `app/[code]/render-coding.tsx` (the notice), `app/[code]/_coding/coding-detail.tsx` + `app/[code]/_coding/mint-key-button.tsx` (the teacher's keys), `lib/coding-key-store.ts` (stable key, no revocation), `activities/coding/README.md` |
 | 07 | Student reports | `docs/reports.md` (behavior), `app/reports/**` (the inbox), `components/report-button.tsx` (the notice and form), `lib/report-types.ts` (reactions, limits), `docs/codes.md` (anonymity) |
 | 08 | Many activities at once: the activity registry | `docs/registry.md` (format + sync semantics), `lib/registry-schema.ts` (the fields), `cli/src/sync.ts` + `cli/src/commands/codes.ts` (the sync report and lock file), `cli/README.md` (`codes sync`) |
 | 09 | Your start page | `docs/home.md` (the *Teacher dashboard* section), `app/_home/**` (what the page shows), `lib/achievements/teacher.ts` + `lib/achievements/catalog.ts` (counters, thresholds, teacher badges) |
@@ -67,11 +67,12 @@ _Turning an activity into a code and handing it to a class._
 | 11 | Handing in quiz results to Moodle | `docs/moodle.md` (behavior: the switch, picker, account link, Finish-page box, stored data), `app/lti/done/page.tsx` + `lib/moodle-launch.ts` (the messages), `app/[code]/_quiz/hand-in.tsx` + `lib/moodle-score.ts` (the hand-in and score), `docs/codes.md` (the Moodle switch), `docs/registry.md` (`moodle`), `cli/README.md` (`codes create --moodle`) |
 
 ## 40: Working with AI agents
-_Using Novedu together with AI assistants and agents: the CLI skill, and the guide's machine-readable form. More AI topics land here over time._
+_Using AI assistants to prepare activities, work with a class, and review conversations._
 
 | # | Chapter | Where to look (hints) |
 | --- | --- | --- |
 | 01 | The CLI and its AI skill | `cli/README.md` (intro), `.agents/skills/novedu-tutor-cli/SKILL.md`, `https://github.com/vercel-labs/skills#readme` |
+| 01a | Using Pi for a coding lesson | `pi-extension/`, `app/device/`, `docs/coding.md` (attribution and access) |
 | 02 | The guide for AI agents (llms.txt) | `docs/teacher-docs.md` (*llms.txt and the Markdown twins*), `teacher-docs/README.md`, `https://llmstxt.org` |
 | 03 | Learning from real conversations | `cli/README.md` (`codes export`), `.agents/skills/novedu-tutor-cli/SKILL.md` (the improve-from-conversations job), `docs/codes.md` |
 

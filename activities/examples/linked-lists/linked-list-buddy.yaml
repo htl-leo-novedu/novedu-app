@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/htl-leo-novedu/novedu-app/refs/heads/main/activities/coding/coding-yaml.schema.json
 # Coding activity for the "linked lists" unit: students implement a singly
 # linked list in TypeScript (a small music-playlist domain) with an external
-# coding agent (e.g. little-coder) pointed at this activity's endpoint.
+# coding agent (e.g. Pi) pointed at this activity's endpoint.
 #
 # What makes this example special: the teacher's SAMPLE SOLUTION lives in a
 # separate GitHub repo, and this activity pulls it into the (server-only)

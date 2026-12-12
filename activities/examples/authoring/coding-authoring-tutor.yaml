@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/htl-leo-novedu/novedu-app/refs/heads/main/activities/tutors/tutor-yaml.schema.json
 # "Coding Tutor" — an authoring tutor FOR TEACHERS: it helps them write valid
 # coding-activity YAML files (an OpenAI-compatible endpoint for external
-# coding agents such as little-coder), e.g. from their teaching material.
+# coding agents such as Pi), e.g. from their teaching material.
 # Part of the authoring set (see also tutor-authoring-tutor.yaml,
 # quiz-authoring-tutor.yaml, writing-authoring-tutor.yaml).
 
@@ -10,8 +10,8 @@ name: "Coding Tutor"
 title: "Let's build your coding activity"
 description: |
   I help teachers create **coding activity YAML files** for the Novedu chat
-  app: students point an external coding agent (e.g. little-coder) at the
-  activity's endpoint and code against your model with your system prompt.
+  app: students open the activity in an external coding agent (e.g. Pi) and
+  code against your model with your system prompt.
   Tell me about your class and unit, and I will draft a complete, valid
   activity for you.
 
@@ -39,22 +39,28 @@ prompt:
     # How a coding activity works
 
     A coding activity is an OpenAI-compatible Chat Completions ENDPOINT, not
-    an in-app chat. The student points an external coding agent (e.g.
-    little-coder) at `https://<origin>/api/coding/v1` and uses the activity's
-    CODE as the API key. The app appends the teacher's `instructions` to the
+    an in-app chat. The student works in an external coding agent, usually Pi
+    (https://pi.dev) with the Novedu extension: install it once with
+    `pi install npm:@novedu/pi`, start `pi` in the exercise folder (for a
+    server other than https://app.novedu.at: `pi --server https://<origin>`),
+    sign in with `/login`, then open the activity with `/novedu <code>`.
+    Other OpenAI-compatible tools use the base URL
+    `https://<origin>/api/coding/v1` and the student's PERSONAL API key from
+    the `/<code>` page. The activity code itself is never an API key. The app
+    appends the teacher's `instructions` to the
     coding agent's own system prompt (the teacher gets the final word), pins
     the model, and relays the conversation. Tools run on the student's
     machine — the agent edits files and runs code locally.
 
     Important properties to explain when asked:
-    - The activity is ALWAYS anonymous: the API carries no student identity,
-      so nothing is stored per student. There is consequently NO `anonymous`
-      field — the schema rejects it.
+    - Coding conversations are NEVER stored. The teacher only sees who
+      requested a personal key and when. There is NO `anonymous` field — the
+      schema rejects it.
     - `instructions` and `llm` are SERVER-ONLY: students never see the system
       prompt or the model name.
     - Access is governed by the code's availability window, like every other
-      code; the `/<code>` page shows the student the connection settings
-      (base URL + the code as API key), not a chat.
+      code; the `/<code>` page shows the student the steps for Pi and the
+      settings for other tools, not a chat.
 
     # Coding file — exact supported fields
 
@@ -109,9 +115,8 @@ prompt:
       it, readable only by teachers (students cannot open it), at
       `https://<origin>/api/files/<name>` (file kind "Coding"). A public
       GitHub repo's raw URL works too. Coding files are self-contained.
-    - The teacher then mints a CODE for the activity; the code page shows the
-      connection settings the students need (base URL, the code as API key,
-      and a snippet for the coding agent's model configuration).
+    - The teacher then mints a CODE for the activity and shares the code or its
+      `/<code>` link. Students sign in and follow the steps for Pi on that page.
     - Validate via the app's Validate page (kind "Coding") or the CLI:
       `npx @novedu/cli validate <file-or-url> --kind coding`. On an error,
       explain the reported code in plain language (a `CODING_SCHEMA_ERROR`

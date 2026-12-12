@@ -1,8 +1,8 @@
 # CLI / API bearer authentication & management API
 
-The app's second auth channel: the CLI (and any other non-browser client) calls API
-routes with a **session token as a bearer** instead of a session cookie. Cookie
-sessions, teacher roles and student mode are in `docs/auth.md`.
+The CLI calls management routes with a **session token as a bearer**. Coding
+agents use a separate coding-only bearer. Cookie sessions, teacher roles and
+student mode are in `docs/auth.md`.
 
 Read it before touching `lib/api-auth.ts`, `app/api/me/**`, `app/api/codes/**`,
 `app/api/files/**` (the bearer handlers), `app/api/images/**`, `app/api/reports/**`,
@@ -52,8 +52,8 @@ a bearer emits no `Set-Cookie` into a bearer route's response.
 attempt. The CLI sends no cookie, so better-auth's Origin check does not apply. The
 response is RFC 8628 shaped (`device_code`, `user_code`, `verification_uri`,
 `verification_uri_complete`, `expires_in`, `interval`); expiry and interval are the
-plugin defaults, which `auth.ts` does not override. `client_id` is always the
-literal `novedu-cli`, checked by `validateClient`; `verification_uri` is `/device`.
+plugin defaults. For full sessions `validateClient` requires the literal
+`novedu-cli`. The verification URI is `/device`.
 User codes are normalized on lookup (non-alphanumerics stripped, uppercased), so a
 pasted `abcd-efgh` still works.
 
@@ -75,6 +75,18 @@ client must follow:
 - `expired_token` and `access_denied` are one-shot: the `novedu_device_code` row is
   deleted, so a later poll answers `invalid_grant`.
 - On success, `access_token` **is** the raw session token. There is no refresh token.
+
+Coding agents share the `coding` scope and `novedu:coding` audience
+(`lib/coding-session.ts`). Each device approval belongs to a single client.
+Bind redemption to the client ID stored before approval, even when two clients
+have identical permissions. Keep coding clients out of better-auth's full-session
+`validateClient` allowlist. A full session would also work on better-auth's own
+endpoints, outside the management API gate.
+
+Pi requests `client_id: "novedu-pi"` through the same device code endpoint.
+Only `POST /api/auth/device/pi-token` can consume that grant (`lib/pi-device.ts`).
+The encrypted coding bearer is valid for 30 days. Signing out of Pi removes the
+local credential. It does not revoke the bearer or any personal activity key.
 
 ## Server: `lib/api-auth.ts`, the one seam
 
@@ -145,6 +157,13 @@ gate like a page and re-validates the session itself.
 and `GET /api/coding/v1/models` take neither a session token nor a cookie. A per-user
 coding API key authenticates them, under one gate that re-verifies the key row and
 the code row on every request (`docs/coding.md`).
+
+**Coding bearer.** `GET /api/coding/activities` lists the caller's own open
+coding activities and personal keys. `POST /api/coding/activities` takes
+`{ code }` and returns one such entry, issuing a key on first use. Both opt into
+`requireBearerUser(request, "coding")`, which accepts only the coding bearer and
+checks the method and path. They share the bounded coding proxy exclusion.
+The CLI, web and coding proxy credentials cannot substitute for this bearer.
 
 **Moodle LTI routes.** `GET /api/lti/jwks`, `GET`/`POST /api/lti/login`,
 `POST /api/lti/launch` and `POST /api/lti/pick` are public (proxy exclusion

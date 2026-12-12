@@ -4,12 +4,13 @@ description: Write a coding activity's YAML with an id, a pinned AI model, and i
 sidebar:
   order: 6
 audience: teacher
-keywords: [coding activity, coding assistant, instructions, model, little-coder, YAML, coding buddy, fragments, sample solution, text_files, personal key]
+keywords: [coding activity, coding assistant, instructions, model, Pi, YAML, coding buddy, fragments, sample solution, text_files, personal key]
 related:
   - 00-introduction/06-coding-overview
   - 20-building-activities/02-available-llms
   - 20-building-activities/07-fragments
   - 30-sharing-activities/06-coding-special-case
+  - 40-ai-llms/01a-coding-with-pi
   - 10-yaml-for-teachers/04-cli-validation
 ---
 
@@ -33,7 +34,7 @@ instructions: |
 
 - **`id`** (required): a short machine name for the activity.
 - **`name`** (optional): a human-readable label for you.
-- **`title`** (optional): the heading students see on the connection page when they open the activity's code link.
+- **`title`** (optional): the heading students see on the connection page when they open the activity's code link. Pi also shows it in the model list, so choose a title that helps students find the right exercise.
 - **`llm.model`** (required): the model that answers. You can also add `llm.provider` to run on Azure Foundry or OpenRouter instead of the school's Austrian LLM hosting partner, and `llm.reasoning` to set how hard the model thinks before it answers; the same `llm:` block works here as in every other activity.
 - **`instructions`** (required): the assistant's rules, written by you.
 
@@ -99,7 +100,7 @@ The file is inserted exactly as fetched, so your source code arrives unchanged. 
 
 Coding files deliberately leave out fields you may know from tutors, quizzes, and writing activities:
 
-- **No `anonymous` field.** A coding activity's requests carry no student identity: the assistant never knows or stores who asked what. The one thing recorded per student is that they picked up a personal connection key for the code, covered in the chapter on connecting a coding activity.
+- **No `anonymous` field.** Novedu doesn't store coding conversations. You can see who requested a personal key and when, as explained in the chapter on connecting a coding activity.
 - **No `placeholder` and no `description`.** There is no in-app chat window to show them in; students work in their own tool.
 
 Do not add any of the three. Validation rejects a coding file that contains them, so a leftover field from a copied tutor is caught before students are affected. You can check a file at any time with the Novedu CLI (`novedu-cli validate my-coding.yaml --kind coding`) or with the **Validate** button on the app's YAML Files page.
@@ -142,4 +143,4 @@ Copy this file, replace the project and the limits with your own, and you have a
 
 ## Students bring their own tool
 
-Unlike a tutor or a quiz, a coding activity has no chat inside Novedu. Students connect an external coding agent (for example little-coder) to the activity: opening the code's link, after signing in, gives each student a personal API key plus ready-to-copy connection settings for their tool. Creating the code and getting a class connected is its own topic, covered in the chapter on connecting a coding activity.
+Unlike a tutor or a quiz, a coding activity has no chat inside Novedu. Students open it in an external coding agent, for example [Pi](https://pi.dev/) with the Novedu extension. Opening the code's link, after signing in, shows each student the steps for Pi and a personal API key for connecting a different tool. Creating the code and getting a class connected is its own topic, covered in the chapter on connecting a coding activity.

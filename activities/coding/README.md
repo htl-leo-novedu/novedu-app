@@ -1,9 +1,8 @@
 # Coding Activity Files
 
 This guide explains **coding activity definitions** — the YAML files that describe
-an **OpenAI-compatible coding endpoint**. A student points an external coding agent
-(such as [little-coder](https://github.com/itayinbarr/little-coder)) at the app, and
-codes against the school's model with behaviour you control. Teachers can write
+an **OpenAI-compatible coding endpoint**. A student works in an external coding agent
+(such as [Pi](https://pi.dev/) with the Novedu extension) and codes against the school's model with behaviour you control. Teachers can write
 their own activities without touching any code. This folder holds the guide and
 the JSON schema; complete sample files live in [`../examples/`](../examples/).
 
@@ -16,11 +15,12 @@ coding activity.
 
 You write a short YAML that says **which model** to use and **how the assistant
 should behave** (its system prompt). The app turns that into a time-limited **code**.
-A student configures a coding agent with three things — **base URL**, **key**,
-**model** — and starts coding. The **code is the API key**.
+Students sign in to request a **personal API key**. The Novedu extension for Pi
+handles the key for them. For any other tool, students copy the **base URL**,
+**key** and **model** from the activity page.
 
 ```
-coding agent (little-coder)        the app                     the pinned model
+coding agent (Pi)                  the app                     the pinned model
   ─── request + your key ──▶  check code + window                 (e.g. gemma)
                               append your system prompt    ──▶
                               pin the model
@@ -30,9 +30,8 @@ coding agent (little-coder)        the app                     the pinned model
 
 Unlike the tutor, quiz, and writing activities, there is **no in-app chat** — the
 student works in their own terminal/editor through the coding agent. The endpoint is
-a thin, gatekept relay: it adds your instructions and forwards to the model. Coding
-activities are **always anonymous** — the requests carry no student identity, so
-nothing is tracked or stored per student.
+a thin, gatekept relay: it adds your instructions and forwards to the model. Novedu
+records who requested a key and when. It doesn't store coding conversations.
 
 ---
 
@@ -120,15 +119,14 @@ Required. A short machine-readable identifier for the activity.
 
 ### `name` and `title`
 
-Both optional. `name` is a human-readable label; `title` is shown to the student on
-the connection page (`/<code>`). Neither is required for the endpoint to work.
+Both are optional. `name` is a human-readable label. Students see `title` on
+the connection page (`/<code>`) and in Pi's model list.
 
 ### `llm.model`
 
 Required. The model that answers. Same id space as a tutor's, quiz's, or
-writing's `llm.model`. **SERVER-ONLY** and **pinned**: the proxy always uses this
-model and **ignores** whatever model the coding agent sends, so the student never
-needs to know it.
+writing's `llm.model`. Novedu pins the model on the server and ignores whatever
+model the coding agent asks for. Students don't need the model name to connect.
 
 ### `llm.provider`
 
@@ -140,8 +138,7 @@ OpenRouter and `llm.model` is its namespaced routing key (e.g.
 `openai/gpt-6-luna`). Both are only usable if the server is configured for them
 — otherwise the activity is rejected with a readable reason.
 A server may also accept only some OpenRouter models: any other one fails when a
-student uses the activity, just like a wrong model name. Like the
-model, the provider never reaches the student.
+student uses the activity, just like a wrong model name.
 
 The `llm:` values are the **default**: when a teacher mints a code for this
 activity, the code's create/edit form can **override the whole `llm:` block per
@@ -256,9 +253,10 @@ Mint a code like any other activity — there is nothing coding-specific in the 
    open-ended code (no start = active immediately; no end = never expires).
 5. **Create code.**
 
-You get a short code (e.g. `z1yxblebm2`). **That code is the API key.** Share the
-code, or the `/<code>` link — which shows the student the exact connection settings
-(base URL, key, and a ready-to-paste `models.json`).
+You get a short code (e.g. `z1yxblebm2`). Share the code or its `/<code>` link.
+Students signed in to Novedu in Pi can enter `/novedu z1yxblebm2`. Opening the link
+shows each student the steps for Pi and, for other tools, their own connection
+settings. **Never share your personal key or a configuration file that contains it.**
 
 ---
 
@@ -315,66 +313,38 @@ written for teachers, not students.
 
 ---
 
-## 8. Using the code with little-coder
+## 8. Using the code
 
-[little-coder](https://github.com/itayinbarr/little-coder) is a coding agent built on
-`pi`. It is config-driven, so you point it at the endpoint with a small JSON file.
+### With Pi
 
-**Install:**
+[Pi](https://pi.dev/) is a coding agent that runs in the terminal. With the Novedu
+extension, students sign in and enter the activity code. The `/<code>` page shows the
+same steps with the right server and code filled in.
 
-```bash
-npm install -g little-coder
-```
+1. Install the extension once: `pi install npm:@novedu/pi`
+2. Start `pi` in the exercise folder. For a server other than `https://app.novedu.at`,
+   use `pi --server https://<origin>`.
+3. Type `/login`, choose **Novedu** and approve the sign-in in the browser.
+4. Type `/novedu <code>` and ask the first question.
 
-**Configure** `~/.config/little-coder/models.json` (the `/<code>` page gives you a
-ready-to-paste version — just copy it):
+See [`../../pi-extension/README.md`](../../pi-extension/README.md) for switching
+activities, choosing a server and privacy.
 
-```json
-{
-  "providers": {
-    "novedu": {
-      "api": "openai-completions",
-      "baseUrl": "https://<origin>/api/coding/v1",
-      "apiKey": "<your-code>",
-      "models": [
-        {
-          "id": "coding",
-          "name": "Novedu coding",
-          "reasoning": false,
-          "input": ["text"],
-          "contextWindow": 32768,
-          "maxTokens": 4096,
-          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
-        }
-      ]
-    }
-  }
-}
-```
+Pi answers within the limits your `instructions` set. It can also edit files and run
+commands **on the student's machine**, which your `instructions` don't control.
 
-- **`baseUrl`** is `https://<origin>/api/coding/v1` (the app's host + `/api/coding/v1`).
-- **`apiKey`** is the **code**.
-- The **`id`** (`coding` here) is arbitrary — the app always uses the model the
-  teacher pinned, so put any name you like.
+### With another tool
 
-**Run** — one-shot with `-p`, or interactively:
+Other OpenAI-compatible Chat Completions clients work too. The `/<code>` page has the
+settings under **Connect a different coding tool**:
 
-```bash
-# one-shot
-little-coder --model novedu/coding -p "Write a function that returns the first n even numbers."
+- **Base URL:** `https://<origin>/api/coding/v1` (the app's host + `/api/coding/v1`).
+- **API key:** the student's personal key. `GET /v1/models` checks whether it works.
+- **Model:** `coding`. The name is arbitrary, because the app always uses the model the
+  teacher pinned.
 
-# interactive
-little-coder --model novedu/coding
-```
-
-little-coder answers — and, when you let it, edits files and runs code **on the
-student's machine** — all within the limits your `instructions` set. Add `-nt` to
-disable tools for a plain chat-only request (a quick way to confirm the connection
-works).
-
-> Other OpenAI-compatible Chat Completions clients work too: point them at the same
-> base URL and use the code as the API key. (Clients that probe `GET /v1/models` on
-> startup are not supported yet — little-coder does not need it.)
+If the tool asks for limits, Pi uses a context window of 128,000 tokens and 16,384
+output tokens.
 
 ---
 
@@ -388,6 +358,6 @@ works).
 - [ ] The file is **public** and, if on GitHub, **pushed**.
 - [ ] You created a **Coding** code pointing at the file, with the window you want
       (blank = open-ended).
-- [ ] You handed students the code (or the `/<code>` link) so they can configure
-      little-coder.
+- [ ] You handed students the code (or the `/<code>` link) so they can open the
+      activity in Pi.
 ```

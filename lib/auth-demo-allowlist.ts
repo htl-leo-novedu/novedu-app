@@ -18,10 +18,11 @@ export const DEMO_AUTH_ENDPOINTS: ReadonlySet<string> = new Set([
   "POST /sign-out",
   // The browser client's session read after signing in.
   "GET /get-session",
-  // The CLI's device flow: request a code, then poll for the token. Viewing,
+  // The CLI and Pi device flows: request a code, then poll for the token. Viewing,
   // approving and denying a code happen server-side on the /device page.
   "POST /device/code",
   "POST /device/token",
+  "POST /device/pi-token",
 ]);
 
 const BASE_PATH = "/api/auth";

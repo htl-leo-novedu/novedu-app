@@ -5,7 +5,7 @@ import { ATTRIBUTION_NOTICE } from "@/components/ui/attribution-notice";
 import { META_LABEL } from "@/components/ui/meta-label";
 import { resolveAppOriginOr } from "@/lib/app-origin";
 import { type CodeEntry, effectiveLlm } from "@/lib/code-store";
-import { codingConnectionProps, loadCoding } from "@/lib/coding-fetch";
+import { loadCoding } from "@/lib/coding-fetch";
 import {
   type CodingKeyIssuance,
   getStoredCodingKey,
@@ -116,12 +116,12 @@ export async function CodingDetail({ entry }: { entry: CodeEntry }) {
       <div className="mb-6">
         <p className={`mb-1.5 ${META_LABEL}`}>Your connection details</p>
         {stored.status === "found" ? (
-          <CodingConnection {...codingConnectionProps(loaded, origin, stored.key.apiKey)} />
+          <CodingConnection code={entry.code} origin={origin} apiKey={stored.key.apiKey} />
         ) : stored.status === "none" ? (
           <div className="flex flex-col items-start gap-3">
             <p className="text-foreground/70">
-              You have no key for this activity yet. Get one to point your own coding tool at this
-              endpoint and try it exactly as a student would.
+              You have no key for this activity yet. Get one to see the steps for Pi and try the
+              activity exactly as a student would.
             </p>
             {/* MANDATORY, visually prominent: minting attributes the key to you,
                 just as it does for a student (docs/coding.md). */}

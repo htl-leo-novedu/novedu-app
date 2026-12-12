@@ -39,6 +39,8 @@ const BEARER_ROUTES: {
   teacherOnly: boolean;
   options?: RequestOptions;
 }[] = [
+  { method: "get", path: "/api/coding/activities", teacherOnly: false },
+  { method: "post", path: "/api/coding/activities", teacherOnly: false },
   { method: "get", path: "/api/me", teacherOnly: false },
   { method: "get", path: "/api/codes", teacherOnly: true },
   {

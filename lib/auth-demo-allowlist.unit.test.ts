@@ -30,6 +30,7 @@ describe("demoAuthAllows", () => {
     ["GET", "/api/auth/get-session"],
     ["POST", "/api/auth/device/code"],
     ["POST", "/api/auth/device/token"],
+    ["POST", "/api/auth/device/pi-token"],
   ])("serves %s %s", (method, path) => {
     expect(demoAuthAllows(request(method, path))).toBe(true);
   });

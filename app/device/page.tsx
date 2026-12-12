@@ -6,6 +6,7 @@ import { Notice } from "@/components/notice";
 import { Main } from "@/components/page-main";
 import { Button } from "@/components/ui/button";
 import { deviceApproveAction, deviceDenyAction } from "@/lib/device-actions";
+import { PI_CLIENT } from "@/lib/pi-device";
 import { getSession } from "@/lib/session";
 
 // Where a person approves the command line's sign-in request. The tool prints a
@@ -119,8 +120,15 @@ export default async function DevicePage({
   return (
     <Message heading="Approve this sign-in?">
       <p className="text-foreground/70">
-        <span className="font-semibold text-foreground">{info.client_id}</span> is asking to sign in
-        as you.
+        <span className="font-semibold text-foreground">
+          {info.client_id === PI_CLIENT ? "Novedu for Pi" : info.client_id}
+        </span>{" "}
+        is asking to sign in as you.
+      </p>
+      <p className="text-foreground/70">
+        {info.client_id === PI_CLIENT
+          ? "Pi can list your coding activities, retrieve your personal keys and request new ones. Your teacher can see your name and when you requested access. Novedu does not store your coding conversations. Pi cannot manage your account or teaching materials."
+          : "The Novedu CLI gets full API access as your account, including teacher access if you have it."}
       </p>
       <p className="text-foreground/70">
         Code <span className="font-mono font-semibold text-foreground">{info.user_code}</span>
