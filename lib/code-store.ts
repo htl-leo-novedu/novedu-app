@@ -500,7 +500,7 @@ export async function checkCode(code: string, now: Date = new Date()): Promise<C
 export interface CodeListFilter {
   search?: string;
   createdBy?: string;
-  /** One activity — the classic list's dropdown and the bearer API. */
+  /** One activity — the bearer API. */
   module?: CodeModule;
   /** Any of these activities — the new list's multi-select; empty = no filter. */
   modules?: readonly CodeModule[];

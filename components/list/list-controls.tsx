@@ -34,7 +34,7 @@ export function ListControls({
   viewPicker: ReactNode;
   /** The phone Sort menu (folded rows have no headers); hidden from `md` up. */
   sortMenu?: ReactNode;
-  /** The page's own buttons (the engine switch, "New …"). */
+  /** The page's own buttons ("New …"). */
   actions?: ReactNode;
   /** How many filter values the list applies — the Filters button's badge. */
   filterCount: number;
@@ -88,6 +88,9 @@ export function ListControls({
       </div>
       {open ? (
         <FilterPanel
+          // The draft starts from the applied filters, so it starts over when they
+          // change under an open panel (the summary's "Clear all", the Back button).
+          key={JSON.stringify(filters.applied)}
           id={panelId}
           pathname={filters.pathname}
           params={filters.params}

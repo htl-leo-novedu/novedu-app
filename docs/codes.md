@@ -108,8 +108,7 @@ The compiler names every seam that is an exhaustive `Record` or `switch`
 `promptDumpers`, `runValidate`). These it does not name, so extend them by hand:
 
 - the badge tone in `components/ui/badge.tsx`, the `/files/new` kind options
-  (`app/files/new/create-file-form.tsx`), and the classic list's copy of
-  `MODULE_ROW_ACCENT` (`app/codes/_classic/classic-codes-list.tsx`);
+  (`app/files/new/create-file-form.tsx`);
 - the Zod schema's `schemaRegistry` entry (`lib/schema-gen/index.ts`);
 - the `PromptDump` union, plus a `promptSections` case when the kind has more than
   one `system` prompt (`lib/prompt-dump.ts`); `PURE_MODULES` in
@@ -366,8 +365,8 @@ hides *who* a student is, never *what* they wrote.
 
 Codes are never garbage-collected, so upcoming and expired codes stay listed; an
 expired code no longer opens, but its stats stay readable. A code and all its data
-persist until a teacher deletes it with "Delete Selected" on `/codes`, the only
-delete path (`deleteCodesAndData`, `lib/code-stats-store.ts`).
+persist until a teacher deletes it on `/codes`, the only delete path
+(`deleteCodesAndData`, `lib/code-stats-store.ts`).
 
 ## Testing
 

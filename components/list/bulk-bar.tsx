@@ -6,6 +6,7 @@ import { ActionMenu } from "@/components/list/action-menu";
 import { type BulkAction, useListSelection } from "@/components/list/selection";
 import { Spinner } from "@/components/spinner";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FieldError } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 
@@ -14,10 +15,10 @@ import { cn } from "@/lib/utils";
 // caller hides the toolbar), with one button per action; on a phone it floats at
 // the bottom of the screen and its actions sit behind an "Actions" sheet.
 //
-// An action is a server action over the selected ids. `confirm: "delete"` asks
-// before it runs (the wording every bulk delete uses); success clears the
-// selection and refreshes the page, a failure keeps the selection and shows the
-// message.
+// An action is a server action over the selected ids. One with a `confirm` text
+// asks first, in the shared ConfirmDialog, which then also shows a failure; one
+// without runs at once and shows it in the bar. Success clears the selection and
+// refreshes the page, a failure keeps the selection.
 
 export interface BulkActionSpec {
   label: string;
@@ -26,24 +27,23 @@ export interface BulkActionSpec {
   action: BulkAction;
   icon?: ReactNode;
   destructive?: boolean;
-  confirm?: "delete";
+  /** Asks before it runs, saying what the action costs. */
+  confirm?: string;
 }
 
 export function BulkBar({ actions, itemNoun }: { actions: BulkActionSpec[]; itemNoun: string }) {
   const { selectedIds, pending, run, clear } = useListSelection();
   const [running, setRunning] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<BulkActionSpec | null>(null);
   const count = selectedIds.length;
 
   async function trigger(spec: BulkActionSpec) {
-    if (spec.confirm === "delete") {
-      const noun = count === 1 ? itemNoun : `${itemNoun}s`;
-      const confirmed = window.confirm(
-        `Delete ${count} ${noun}?\n\nThis permanently deletes them and cannot be undone.`,
-      );
-      if (!confirmed) return;
-    }
     setError(null);
+    if (spec.confirm) {
+      setConfirming(spec);
+      return;
+    }
     setRunning(spec.label);
     const result = await run(spec.action);
     setRunning(null);
@@ -53,7 +53,7 @@ export function BulkBar({ actions, itemNoun }: { actions: BulkActionSpec[]; item
   return (
     <section
       aria-label="Bulk actions"
-      className="flex min-h-9 w-0 min-w-full flex-wrap items-center gap-x-3 gap-y-2 max-md:fixed max-md:inset-x-3 max-md:bottom-3 max-md:z-40 max-md:w-auto max-md:rounded-2xl max-md:border max-md:border-foreground/15 max-md:bg-background max-md:p-2 max-md:pl-4 max-md:shadow-lg"
+      className="flex min-h-9 w-0 min-w-full flex-wrap items-center gap-x-3 gap-y-2 max-md:fixed max-md:inset-x-3 max-md:bottom-3 max-md:z-40 max-md:w-auto max-md:min-w-0 max-md:rounded-2xl max-md:border max-md:border-foreground/15 max-md:bg-background max-md:p-2 max-md:pl-4 max-md:shadow-lg"
     >
       <p className="text-sm font-semibold" aria-live="polite">
         {count} selected
@@ -112,6 +112,19 @@ export function BulkBar({ actions, itemNoun }: { actions: BulkActionSpec[]; item
         </button>
       </div>
       {error ? <FieldError className="w-full">{error}</FieldError> : null}
+      {confirming ? (
+        <ConfirmDialog
+          open
+          onClose={() => setConfirming(null)}
+          title={`${confirming.label} ${count} ${count === 1 ? itemNoun : `${itemNoun}s`}?`}
+          confirmLabel={confirming.label}
+          pendingLabel={confirming.pendingLabel}
+          destructive={confirming.destructive}
+          onConfirm={() => run(confirming.action)}
+        >
+          {confirming.confirm}
+        </ConfirmDialog>
+      ) : null}
     </section>
   );
 }

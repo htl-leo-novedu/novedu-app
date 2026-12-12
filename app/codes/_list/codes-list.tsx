@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ArrowUpDownIcon, TrashIcon } from "@/components/icons";
 import { ActionMenu } from "@/components/list/action-menu";
-import { EngineSwitch } from "@/components/list/engine-switch";
 import { FilterSummary } from "@/components/list/filters";
 import { ListControls } from "@/components/list/list-controls";
 import { ListGrid } from "@/components/list/list-grid";
@@ -47,8 +46,8 @@ import { CODE_VIEWS, DEFAULT_CODE_VIEW, pickCodeView } from "./views";
 const DEFAULT_ORDER = "Newest first";
 
 // `/codes` on the new list engine (see `docs/filtered-lists.md`, "The new list
-// engine"). The page (`app/codes/page.tsx`) has already gated the teacher and
-// picked this engine. Everything the list shows is filtered, sorted and paged
+// engine"). The page (`app/codes/page.tsx`) has already gated the teacher. Any
+// effective teacher sees and manages every code. Everything the list shows is filtered, sorted and paged
 // in the database from the URL; page columns are computed for the visible rows
 // only, and only when the view shows them.
 export async function CodesList({ sp }: { sp: ParamRecord }) {
@@ -145,12 +144,9 @@ export async function CodesList({ sp }: { sp: ParamRecord }) {
               </ActionMenu>
             }
             actions={
-              <>
-                <EngineSwitch list={CODES_PATH} current="new" />
-                <Link href="/codes/new" className={buttonVariants()}>
-                  New code
-                </Link>
-              </>
+              <Link href="/codes/new" className={buttonVariants()}>
+                New code
+              </Link>
             }
             filterCount={filterCount}
             filters={{
@@ -177,7 +173,8 @@ export async function CodesList({ sp }: { sp: ParamRecord }) {
                 action: deleteSelectedCodesAction,
                 icon: <TrashIcon />,
                 destructive: true,
-                confirm: "delete",
+                confirm:
+                  "A code's conversations, saved texts, student reports and saved quiz results are deleted with it. This cannot be undone.",
               },
             ]}
           />

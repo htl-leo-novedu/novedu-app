@@ -5,8 +5,8 @@ import { cn } from "@/lib/utils";
 
 // The new list engine's pager: "Showing 21–40 of 137" plus previous/next links
 // (plain links, so paging works without JS). Hrefs derive from the EFFECTIVE,
-// clamped page in `result`, never from the URL. Same behaviour as the classic
-// pager in `components/data-list.tsx`; the copy ends with the classic engine.
+// clamped page in `result`, never from the URL. The classic
+// lists have their own copy in `components/data-list.tsx`.
 
 const STEP = buttonVariants({ variant: "outline", size: "sm" });
 

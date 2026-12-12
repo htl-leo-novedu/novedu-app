@@ -2,10 +2,7 @@
 
 import { useState } from "react";
 import { RotateCcwIcon } from "@/components/icons";
-import { Spinner } from "@/components/spinner";
-import { Button } from "@/components/ui/button";
-import { DialogShell } from "@/components/ui/dialog-shell";
-import { FieldError } from "@/components/ui/field";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { IconButton } from "@/components/ui/icon-button";
 import { startNewTutorThread } from "@/lib/tutor-actions";
 
@@ -52,29 +49,12 @@ export function StartOverButton({
   onStarted: (thread: { threadId: string; threadToken: string }) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const wording = historyEnabled ? WORDINGS.perUser : WORDINGS.anonymous;
 
-  function close() {
-    setOpen(false);
-    // Reset so reopening starts clean (a stale error must not greet the student).
-    setPending(false);
-    setError(null);
-  }
-
-  async function onConfirm() {
-    if (pending) return;
-    setPending(true);
-    setError(null);
+  async function startOver() {
     const result = await startNewTutorThread({ code });
-    setPending(false);
-    if (!result.ok) {
-      setError(result.message);
-      return;
-    }
-    close();
-    onStarted({ threadId: result.threadId, threadToken: result.threadToken });
+    if (result.ok) onStarted({ threadId: result.threadId, threadToken: result.threadToken });
+    return result;
   }
 
   return (
@@ -88,33 +68,16 @@ export function StartOverButton({
         <RotateCcwIcon />
       </IconButton>
 
-      <DialogShell
+      <ConfirmDialog
         open={open}
-        onClose={close}
+        onClose={() => setOpen(false)}
         title={wording.title}
-        // size="fit" shrink-wraps the short confirmation and centers it (see
-        // the variant in components/ui/dialog-shell.tsx for why h-auto can't).
-        size="fit"
-        className="w-[min(32rem,92vw)]"
+        confirmLabel={wording.action}
+        pendingLabel="Starting over"
+        onConfirm={startOver}
       >
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
-          <p>{wording.text}</p>
-
-          <div className="flex items-center gap-3">
-            <Button variant="outline" onClick={onConfirm} disabled={pending}>
-              {pending ? (
-                <>
-                  <Spinner /> Starting over…
-                </>
-              ) : (
-                wording.action
-              )}
-            </Button>
-          </div>
-
-          {error ? <FieldError>{error}</FieldError> : null}
-        </div>
-      </DialogShell>
+        {wording.text}
+      </ConfirmDialog>
     </>
   );
 }

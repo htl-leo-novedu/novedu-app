@@ -74,7 +74,7 @@ The docs are not auto-loaded: read the area's doc BEFORE working on these paths.
 - **App-hosted YAML** → `docs/files.md`: `app/files/**`, `app/api/files/**`, `lib/file-store.ts`, `lib/file-service.ts`.
 - **App-hosted images** → `docs/images.md`: `app/images/**`, `app/api/images/**`, `app/api/image-content/**`, `lib/image-*.ts`, `components/content-image.tsx`.
 - **Styling, theme, shortcuts** → `docs/styling.md`: `app/globals.css`, `components/ui/**`, `lib/utils.ts`, `lib/keyboard-shortcuts.ts`, `lib/theme*.ts`, `app/layout.tsx`, `components/app-chrome.tsx` (which routes are bare, without the status bar).
-- **Filtered lists** → `docs/filtered-lists.md`: `components/data-list.tsx`, `components/list-*.tsx`, `components/list/**`, `app/codes/_list/**`, `lib/list-engine*.ts`, `lib/db/text-filter.ts`.
+- **Filtered lists** → `docs/filtered-lists.md`: `components/data-list.tsx`, `components/list-*.tsx`, `components/list/**`, `app/codes/_list/**`, `lib/db/text-filter.ts`.
 - **Postgres, Drizzle, credentials** → `docs/database.md`: `lib/db/`, migrations, `instrumentation.ts`, `scripts/db/*`, Mastra storage in `app/mastra/index.ts`.
 - **Telemetry** → `docs/telemetry.md`: `instrumentation.ts`, `lib/telemetry*.ts`, `compose.telemetry.yaml`, the OTel / Azure Monitor dependencies, `recordError`/`emitEvent` call sites.
 - **Usage metering** → `docs/usage-metering.md`: `lib/usage-store.ts`, `app/mastra/usage-exporter.ts`, `lib/usage-context-keys.ts`.

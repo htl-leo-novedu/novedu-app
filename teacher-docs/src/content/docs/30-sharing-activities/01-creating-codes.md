@@ -71,7 +71,9 @@ The code points at your file, not at a copy of it. If you edit the activity file
 
 ## Finding a code in the list
 
-The Codes page holds every teacher's codes, and it opens on your own: the **Owner** box starts on your name. Pick **All owners** to see the whole staff room's codes, pick a colleague to see only theirs, or select **Clear** to come back to your own. You can also filter by note or code text and by kind of activity, and sort by any column header.
+The Codes page holds every teacher's codes, and it opens on your own. Select **Filters** to change that: under **Owner**, choose **All owners** to see the whole staff room's codes, or pick a colleague to see only theirs. You can also search by note or code text, and filter by kind of activity and by status (active, upcoming, or expired). Nothing changes until you select **Apply**. The line above the list says which filters are on, and **Clear all** brings you back to your own codes.
+
+Sort the list by selecting a column header, or with the sort button on a phone. The **View** menu switches between two sets of columns: **Overview** shows the time window and how often each code was used, and **Models** shows which AI model each code runs on.
 
 A code's owner is the teacher who created it, and that never changes. Every teacher can still open, edit, and delete any code, so ownership is a way to find your own work quickly, not a lock.
 

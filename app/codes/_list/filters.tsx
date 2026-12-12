@@ -15,7 +15,7 @@ import type { ParamRecord } from "@/lib/db/paging";
 // "The new list engine"). Each is a URL param the store turns into SQL:
 //
 //   q       contains-search over note/code (the panel's search field)
-//   owner   absent = me, `all`, or a user id — as on the classic list
+//   owner   absent = me, `all`, or a user id
 //   module  activities, comma-separated (`?module=tutor,quiz`)
 //   status  window states at the request's "now", comma-separated
 

@@ -18,7 +18,6 @@ vi.mock("@/lib/code-stats-store", () => ({ getInteractionCounts }));
 vi.mock("@/lib/activity-llm", () => ({ yamlModels }));
 vi.mock("@/lib/session", () => ({ getSession: async () => ({ user: { id: "user-me" } }) }));
 vi.mock("@/lib/code-actions", () => ({ deleteSelectedCodesAction: vi.fn() }));
-vi.mock("@/lib/list-engine-actions", () => ({ switchListEngineAction: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 vi.mock("next/link", () => import("@/tests/mocks/next-link"));
 

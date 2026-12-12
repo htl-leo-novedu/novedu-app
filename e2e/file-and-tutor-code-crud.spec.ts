@@ -3,13 +3,14 @@ import { unixSecondsToDatetimeLocal } from "../lib/datetime-local";
 import { mintSessionToken } from "./api-auth.utils";
 import { TEACHER_STORAGE_STATE } from "./auth.constants";
 import { VALID_CODING_URL, VALID_TUTOR_URL } from "./code.utils";
+import { deleteRow, searchList } from "./list.utils";
 import { setEditorContent } from "./page.utils";
 
 // @live end-to-end CRUD over BOTH a hosted YAML file and a tutor link ("tutor
 // code"), as a teacher, against the real database. Tagged @live-db, so CI runs it
 // against its Postgres container. The tutor link shares the canonical fixture
 // tutor YAML (VALID_TUTOR_URL → the local fixtures server's test-tutor.yaml).
-// Covers the DB-side filtering (Apply → ?q=) on both list pages.
+// Covers the DB-side filtering (?q=) on both list pages.
 
 test.use({ storageState: TEACHER_STORAGE_STATE });
 
@@ -39,7 +40,7 @@ async function applyFilter(page: Page, label: string, term: string): Promise<voi
 }
 
 // Remove a single list row via the shared "Delete Selected" multi-delete — the only
-// delete affordance the codes/files/images lists expose (per-row delete lives on the
+// delete affordance the files and images lists expose (per-row delete lives on the
 // edit page). Filters to the row, ticks it, confirms. The filter term doubles as
 // the checkbox's accessible-name suffix ("Select <term>").
 async function bulkDeleteRow(
@@ -170,7 +171,7 @@ test("CRUD on a hosted file and a tutor link, with DB-side filtering", {
 
   // TUTOR LINK — read: the edited note is findable via the DB-side filter.
   await page.goto("/codes");
-  await applyFilter(page, "Filter codes", editedNote);
+  await searchList(page, "Search codes", editedNote);
   await expect(page).toHaveURL(/[?&]q=/);
   await expect(page.getByRole("row").filter({ hasText: editedNote })).toHaveCount(1);
 
@@ -178,16 +179,10 @@ test("CRUD on a hosted file and a tutor link, with DB-side filtering", {
   await page.goto(linkValue);
   await expect(page.getByPlaceholder("Type a message...")).toBeVisible({ timeout: 60_000 });
 
-  // TUTOR LINK — delete (via the shared "Delete Selected" multi-delete; the codes
-  // list has no per-row delete button — see app/codes/_classic/classic-codes-list.tsx).
+  // TUTOR LINK — delete, through the bulk bar: the codes list has no per-row delete.
   await page.goto("/codes");
-  await applyFilter(page, "Filter codes", editedNote);
-  const codeRow = page.getByRole("row").filter({ hasText: editedNote });
-  await expect(codeRow).toHaveCount(1);
-  await page.getByRole("checkbox", { name: `Select ${editedNote}` }).check();
-  page.once("dialog", (dialog) => dialog.accept());
-  await page.getByRole("button", { name: /Delete .*selected/i }).click();
-  await expect(page.getByRole("row").filter({ hasText: editedNote })).toHaveCount(0);
+  await searchList(page, "Search codes", editedNote);
+  await deleteRow(page, editedNote);
 });
 
 // CODING CODE — creating a CODING code lands on the same edit screen as any other

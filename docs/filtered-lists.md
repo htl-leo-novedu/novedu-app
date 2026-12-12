@@ -17,10 +17,9 @@ These must hold; each is explained below:
 - Every `ORDER BY` ends in a unique primary-key tiebreaker (Pagination).
 
 Two list engines render these screens. The **classic engine** (`DataList` +
-`ListFilterBar`, most of this doc) renders every list. `/codes` also has the **new
-engine** (`components/list/`, "The new list engine" below), picked per device by a
-Classic/New switch, classic by default. The firm rule, paging, sorting and the filter
-memory hold for both.
+`ListFilterBar`, most of this doc) renders `/files`, `/images` and `/reports`. `/codes`
+runs on the **new engine** (`components/list/`, "The new list engine" below). The firm
+rule, paging, sorting and the filter memory hold for both.
 
 ## The one firm rule: filter in the database, never in memory
 
@@ -225,13 +224,11 @@ A list page never reads the memory, so a typed, bookmarked or shared URL means w
 says.
 
 `DataList` writes the entry only on the four routed lists; embedded lists never do.
-The new engine's list body writes under the same `/codes` key, so both engines share
-one remembered filter. What the classic list does not understand from the new engine's
-grammar (a comma list, `status`) reads there as no filter.
+The new engine's list body writes its own entry.
 
 ## The new list engine
 
-`/codes` has a second engine. It keeps every rule above (filter, sort and page in SQL,
+`/codes` runs on this engine. It keeps every rule above (filter, sort and page in SQL,
 state in the URL, page-scoped select-all, bulk-only delete) and changes the screen:
 a view picker, row actions that fold into a menu, a filter panel, a summary line, a
 bulk bar and rows that fold on a phone. It is deliberately Novedu-sized: a small core
@@ -246,7 +243,8 @@ change without touching the other.
 
 **The filter panel is a draft.** Nothing in it loads the list until Apply (or Enter in
 the search field) builds the next URL with `listHref` and navigates; closing the panel
-throws the draft away. `listHref` drops `page` and carries everything else.
+throws the draft away, and so does a change of the applied filters under an open panel
+("Clear all" in the summary line, the Back button). `listHref` drops `page` and carries everything else.
 
 **A multi-value filter is ONE comma-separated param** (`?module=tutor,quiz`), never a
 repeated key, because `carryParams` keeps only a repeated key's first value and the
@@ -266,16 +264,12 @@ the page columns are Interactions and the YAML model and reasoning
 (`yamlModels`, `lib/activity-llm.ts`).
 
 **Delete stays bulk-only here too**: neither the row menu nor the inline row actions
-hold Delete.
+hold Delete. A bulk action with a `confirm` text asks through the app's `ConfirmDialog`
+(`components/ui/confirm-dialog.tsx`); the text says what is lost with the row.
 
 **Phones.** Below `md` there is no sideways-scrolling table: each row also renders a
 folded cell in the same server pass, and CSS shows one or the other
 (`components/list/list-grid.tsx`). No client-side shaping.
-
-**The Classic/New switch** is the `novedu-list-engine` cookie (`lib/list-engine.ts`).
-Its action (`lib/list-engine-actions.ts`) is ungated on purpose, since it only stores a
-display preference, and it redirects only to a route from `LIST_ENGINE_ROUTES`, never
-to a URL from the form, and without the old filter.
 
 ### Adding a list to the new engine
 
@@ -283,6 +277,5 @@ to a URL from the form, and without the old filter.
    multi-value filters as `inArray`.
 2. Under `app/<list>/_list/`, write the column catalogue (`sortKey`s from the store's
    sort map, a `fact` for the folded row), the views, the filters, the row actions and
-   the list body, following `app/codes/_list/`. Render it from the page behind the
-   engine cookie and add the route to `LIST_ENGINE_ROUTES`.
+   the list body, following `app/codes/_list/`.
 3. Compute page columns only when the view shows them.

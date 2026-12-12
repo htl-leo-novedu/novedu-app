@@ -50,7 +50,7 @@ Light, Dark or "Same as device", chosen per device on the Settings page (`app/se
 The core rule: **formatting for a repeated construct is written once.**
 
 - Reusable primitives live in `components/ui/` as cva components. A primitive owns its full recipe; variants (`variant`, `size`) are cva options, not copy-pasted class strings.
-- A recipe with **behaviour** is a component, not a class string: `DialogShell` owns every modal, `PageBody` (`components/page-main.tsx`) owns the page gutter, scroller and grey page canvas, `HelpTip` owns the explanation tooltip.
+- A recipe with **behaviour** is a component, not a class string: `DialogShell` owns every modal, `ConfirmDialog` every "are you sure?", `PageBody` (`components/page-main.tsx`) owns the page gutter, scroller and grey page canvas, `HelpTip` owns the explanation tooltip.
 - Pure-look recipes shared by a few surfaces are exported class constants or cva functions in `components/ui/`, composed with `cn()` deltas.
 - **≥2 uses ⇒ promote.** If the same visual recipe appears in two places, it becomes a primitive, a cva variant, or a prop of the owning shared component (`DataList` owns table chrome, `ModuleChat` owns the chat container, `MarkdownRenderer` owns prose). Duplicated class soup across pages is a review-blocker.
 - One-off chrome (the nav bar, the health grid, a page's unique layout) is styled inline with utilities in its single component. No indirection for things that exist once.

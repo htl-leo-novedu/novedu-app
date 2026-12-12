@@ -11,6 +11,7 @@ import { getUserSettings, updateUserSettings } from "@/lib/user-settings-store";
 import { TEACHER_STORAGE_STATE } from "./auth.constants";
 import { mintCode } from "./code.utils";
 import { getPool, query } from "./db";
+import { deleteRow, searchList } from "./list.utils";
 import { deletePrincipal, signInFreshStudent } from "./principal.utils";
 
 // Saved quiz results against the real database (docs/home.md → Saving a quiz
@@ -294,7 +295,7 @@ test("seeded results show on the start page, the Settings page deletes them, bad
   }
 });
 
-// Through the teacher's real delete (the codes list's "Delete Selected"): the
+// Through the teacher's real delete (the codes list's bulk bar): the
 // store's code-delete helper runs inside deleteCodesAndData's transaction.
 test.describe("as the teacher principal", () => {
   test.use({ storageState: TEACHER_STORAGE_STATE });
@@ -310,15 +311,10 @@ test.describe("as the teacher principal", () => {
         saveQuizResult(userId, { id: randomUUID(), code, ...RESULT }, "this-time"),
       ).resolves.toBe("saved");
 
-      await page.goto("/codes");
-      await page.getByLabel("Filter codes").fill(note);
       // mintCode's rows belong to the e2e creator, not to the teacher principal.
-      await page.getByLabel("Filter by owner").selectOption({ label: "All owners" });
-      await page.getByRole("button", { name: "Apply" }).click();
-      await page.getByRole("checkbox", { name: `Select ${note}` }).check();
-      page.once("dialog", (dialog) => dialog.accept());
-      await page.getByRole("button", { name: /Delete .*selected/i }).click();
-      await expect(page.getByRole("row").filter({ hasText: note })).toHaveCount(0);
+      await page.goto("/codes?owner=all");
+      await searchList(page, "Search codes", note);
+      await deleteRow(page, note);
 
       expect(await rowsOf(userId)).toEqual([]);
     } finally {
