@@ -2,11 +2,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CodeListRow } from "@/lib/code-store";
 
-// `/codes` on the new list engine, rendered on the server with the stores
-// mocked: the URL reaches the store as SQL filters (never filtered here), the
-// summary line names them, the empty and no-match states differ, a failed interaction count shows "—" rather
-// than a wrong zero, and an unavailable store shows the notice. `?view=` picks the
-// columns, and a view computes only the page columns it shows.
+// The `/codes` list, rendered on the server with the stores mocked: the URL reaches the store as
+// SQL filters (never filtered here), the summary line names them, the empty and no-match states
+// differ, a failed interaction count shows "—" rather than a wrong zero, and an unavailable store
+// shows the notice. `?view=` picks the columns, and a view computes only the page columns it shows.
 
 const listCodes = vi.hoisted(() => vi.fn());
 const listCodeOwners = vi.hoisted(() => vi.fn());
@@ -18,11 +17,11 @@ vi.mock("@/lib/code-stats-store", () => ({ getInteractionCounts }));
 vi.mock("@/lib/activity-llm", () => ({ yamlModels }));
 vi.mock("@/lib/session", () => ({ getSession: async () => ({ user: { id: "user-me" } }) }));
 vi.mock("@/lib/code-actions", () => ({ deleteSelectedCodesAction: vi.fn() }));
-vi.mock("@/lib/list-engine-actions", () => ({ switchListEngineAction: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 vi.mock("next/link", () => import("@/tests/mocks/next-link"));
 
 import { CodesList } from "./codes-list";
+import { CodeRowActions } from "./columns";
 
 const ROW: CodeListRow = {
   code: "abc123defg",
@@ -95,6 +94,26 @@ describe("CodesList", () => {
     expect(getInteractionCounts).toHaveBeenCalledWith([ROW.code]);
     expect(html).toMatch(/>7</);
     expect(html).toContain("7 interactions");
+  });
+
+  it("marks an expired code and offers its activity only while active", async () => {
+    expect(await render()).toContain("active");
+    listCodes.mockResolvedValue(page([{ ...ROW, validUntil: new Date("2020-01-01") }]));
+    const html = await render();
+    expect(html).toContain("expired");
+    expect(html).toContain("Open activity (only while active)");
+    expect(html).not.toContain(`href="/${ROW.code}"`);
+  });
+
+  it("copies the students' link, not the teacher's page", () => {
+    const { items } = CodeRowActions({
+      row: { code: ROW.code, status: "active", note: ROW.note } as Parameters<
+        typeof CodeRowActions
+      >[0]["row"],
+    }).props;
+    expect(items).toContainEqual(
+      expect.objectContaining({ label: "Copy link", path: `/${ROW.code}` }),
+    );
   });
 
   it("sums up the applied filters under the toolbar and offers the views", async () => {

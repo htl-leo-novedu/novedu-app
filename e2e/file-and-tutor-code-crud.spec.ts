@@ -3,13 +3,14 @@ import { unixSecondsToDatetimeLocal } from "../lib/datetime-local";
 import { mintSessionToken } from "./api-auth.utils";
 import { TEACHER_STORAGE_STATE } from "./auth.constants";
 import { VALID_CODING_URL, VALID_TUTOR_URL } from "./code.utils";
+import { deleteRow, deleteTicked, openFilters, searchList } from "./list.utils";
 import { setEditorContent } from "./page.utils";
 
 // @live end-to-end CRUD over BOTH a hosted YAML file and a tutor link ("tutor
 // code"), as a teacher, against the real database. Tagged @live-db, so CI runs it
 // against its Postgres container. The tutor link shares the canonical fixture
 // tutor YAML (VALID_TUTOR_URL → the local fixtures server's test-tutor.yaml).
-// Covers the DB-side filtering (Apply → ?q=) on both list pages.
+// Covers the DB-side filtering (?q=) on both list pages.
 
 test.use({ storageState: TEACHER_STORAGE_STATE });
 
@@ -33,29 +34,6 @@ async function getRawFile(page: Page, path: string) {
   return page.request.get(path, { headers: { authorization: `Bearer ${token}` } });
 }
 
-async function applyFilter(page: Page, label: string, term: string): Promise<void> {
-  await page.getByLabel(label).fill(term);
-  await page.getByRole("button", { name: "Apply" }).click();
-}
-
-// Remove a single list row via the shared "Delete Selected" multi-delete — the only
-// delete affordance the codes/files/images lists expose (per-row delete lives on the
-// edit page). Filters to the row, ticks it, confirms. The filter term doubles as
-// the checkbox's accessible-name suffix ("Select <term>").
-async function bulkDeleteRow(
-  page: Page,
-  listPath: string,
-  filterLabel: string,
-  term: string,
-): Promise<void> {
-  await page.goto(listPath);
-  await applyFilter(page, filterLabel, term);
-  await page.getByRole("checkbox", { name: `Select ${term}` }).check();
-  page.once("dialog", (dialog) => dialog.accept());
-  await page.getByRole("button", { name: /Delete .*selected/i }).click();
-  await expect(page.getByRole("row").filter({ hasText: term })).toHaveCount(0);
-}
-
 test("CRUD on a hosted file and a tutor link, with DB-side filtering", {
   tag: ["@live", "@live-db"],
 }, async ({ page }) => {
@@ -73,22 +51,22 @@ test("CRUD on a hosted file and a tutor link, with DB-side filtering", {
 
   // FILE — read: it is in the list and filterable IN THE DB (Apply → ?q=).
   await page.goto("/files");
-  await applyFilter(page, "Filter files", fileName);
+  await searchList(page, "Search files", fileName);
   await expect(page).toHaveURL(/[?&]q=/);
   const fileRow = page.getByRole("row").filter({ hasText: fileName });
   await expect(fileRow).toHaveCount(1);
-  await expect(fileRow.getByText("fragment")).toBeVisible();
+  await expect(fileRow.getByRole("cell", { name: "fragment", exact: true })).toBeVisible();
 
   // A non-matching filter returns nothing.
-  await applyFilter(page, "Filter files", "no-such-file-xyz");
+  await searchList(page, "Search files", "no-such-file-xyz");
   await expect(page.getByText("No files match your filter.")).toBeVisible();
 
   // FILE — update: edit to v2, the raw GET then serves v2.
-  await applyFilter(page, "Filter files", fileName);
+  await searchList(page, "Search files", fileName);
   await page
     .getByRole("row")
     .filter({ hasText: fileName })
-    .getByRole("link", { name: `Edit ${fileName}` })
+    .getByRole("link", { name: "Edit file" })
     .click();
   await expect(page.locator(".cm-content")).toContainText("Hello from version one");
   await setEditorContent(page, FRAGMENT_V2);
@@ -98,8 +76,10 @@ test("CRUD on a hosted file and a tutor link, with DB-side filtering", {
   const fileRes = await getRawFile(page, fileUrl);
   expect(await fileRes.text()).toContain("Hello from version two");
 
-  // FILE — delete (via the list's "Delete Selected" — the only list delete path).
-  await bulkDeleteRow(page, "/files", "Filter files", fileName);
+  // FILE — delete, through the bulk bar: the files list has no per-row delete.
+  await page.goto("/files");
+  await searchList(page, "Search files", fileName);
+  await deleteRow(page, fileName);
   expect((await getRawFile(page, fileUrl)).status()).toBe(404);
 
   // =========================================================================
@@ -170,7 +150,7 @@ test("CRUD on a hosted file and a tutor link, with DB-side filtering", {
 
   // TUTOR LINK — read: the edited note is findable via the DB-side filter.
   await page.goto("/codes");
-  await applyFilter(page, "Filter codes", editedNote);
+  await searchList(page, "Search codes", editedNote);
   await expect(page).toHaveURL(/[?&]q=/);
   await expect(page.getByRole("row").filter({ hasText: editedNote })).toHaveCount(1);
 
@@ -178,16 +158,10 @@ test("CRUD on a hosted file and a tutor link, with DB-side filtering", {
   await page.goto(linkValue);
   await expect(page.getByPlaceholder("Type a message...")).toBeVisible({ timeout: 60_000 });
 
-  // TUTOR LINK — delete (via the shared "Delete Selected" multi-delete; the codes
-  // list has no per-row delete button — see app/codes/_classic/classic-codes-list.tsx).
+  // TUTOR LINK — delete, through the bulk bar: the codes list has no per-row delete.
   await page.goto("/codes");
-  await applyFilter(page, "Filter codes", editedNote);
-  const codeRow = page.getByRole("row").filter({ hasText: editedNote });
-  await expect(codeRow).toHaveCount(1);
-  await page.getByRole("checkbox", { name: `Select ${editedNote}` }).check();
-  page.once("dialog", (dialog) => dialog.accept());
-  await page.getByRole("button", { name: /Delete .*selected/i }).click();
-  await expect(page.getByRole("row").filter({ hasText: editedNote })).toHaveCount(0);
+  await searchList(page, "Search codes", editedNote);
+  await deleteRow(page, editedNote);
 });
 
 // CODING CODE — creating a CODING code lands on the same edit screen as any other
@@ -216,10 +190,9 @@ test("creating a coding code shows the share link like every other module", {
   await expect(page.getByRole("button", { name: "Copy models.json" })).toHaveCount(0);
 });
 
-// The shared multi-delete layer end-to-end: tick several rows and remove them all
-// in ONE "Delete Selected" action. Files only — no LLM — so it runs in CI against
-// the SQL container.
-test("the files list pages, sorts and multi-deletes — all DB-side", {
+// Multi-delete end-to-end: tick several rows and remove them all in ONE action. Files only — no LLM
+// — so it runs in CI against the SQL container.
+test("the files list finds my files, widens to all owners and multi-deletes", {
   tag: ["@live", "@live-db"],
 }, async ({ page }) => {
   const stamp = Date.now();
@@ -240,95 +213,33 @@ test("the files list pages, sorts and multi-deletes — all DB-side", {
 
   // Both are listed under the shared prefix.
   await page.goto("/files");
-  await applyFilter(page, "Filter files", prefix);
+  await searchList(page, "Search files", prefix);
   for (const name of names) {
     await expect(page.getByRole("row").filter({ hasText: name })).toHaveCount(1);
   }
 
-  // DB-side paging over the same two files: `size=1` makes the filtered list two
-  // pages, so prev/next, the range label and the ?page= round trip are all exercised
-  // without seeding 21 rows (docs/filtered-lists.md).
-  await page.goto(`/files?q=${prefix}&size=1`);
-  const previous = page.getByRole("link", { name: /Previous/ });
-  const next = page.getByRole("link", { name: /Next/ });
-  await expect(page.getByText("Showing 1–1 of 2")).toBeVisible();
-  await expect(page.getByRole("row").filter({ hasText: prefix })).toHaveCount(1);
-  await expect(previous).toHaveCount(0); // page 1: rendered as a disabled <span>
-  await next.click();
-  await expect(page).toHaveURL(/[?&]page=2/);
-  await expect(page.getByText("Showing 2–2 of 2")).toBeVisible();
-  await expect(next).toHaveCount(0); // last page
-  await expect(previous).toHaveCount(1);
-  // Applying a filter from page 2 goes back to page 1 but keeps the size override.
-  await applyFilter(page, "Filter files", prefix);
-  await expect(page).not.toHaveURL(/[?&]page=/);
-  await expect(page).toHaveURL(/[?&]size=1/);
-
-  // DB-side sorting over the same two files, still at `size=1` so the ORDER BY has
-  // to reach the SQL — sorting only the rendered page could never show `-b` first.
-  // The header cycles asc → desc → no sort (docs/filtered-lists.md).
-  const nameHeader = page.getByRole("link", { name: "Name" });
-  const firstRow = page.getByRole("row").filter({ hasText: prefix });
-  await nameHeader.click();
-  await expect(page).toHaveURL(/[?&]sort=name/);
-  await expect(firstRow).toContainText(`${prefix}-a`);
-  await nameHeader.click();
-  await expect(page).toHaveURL(/[?&]sort=-name/);
-  await expect(firstRow).toContainText(`${prefix}-b`);
-  // Re-filtering keeps the sort — it is not a form control, it rides a hidden input.
-  await applyFilter(page, "Filter files", prefix);
-  await expect(page).toHaveURL(/[?&]sort=-name/);
-  await expect(page).not.toHaveURL(/[?&]page=/);
-  // The third click clears it, back to the list's default order.
-  await nameHeader.click();
-  await expect(page).not.toHaveURL(/[?&]sort=/);
-
-  // DB-side OWNER filter (docs/filtered-lists.md). The signed-in teacher wrote both
-  // files, so they own them: the column shows an owner and the default view needs no
-  // `?owner=` at all — which is also what makes "Clear" return to my own items.
-  await page.goto(`/files?q=${prefix}&size=1`);
-  const ownerSelect = page.getByLabel("Filter by owner");
-  await expect(ownerSelect).toHaveValue("");
-  await expect(firstRow.getByRole("cell").nth(4)).not.toBeEmpty();
-  // Widening to every owner is a URL param, and Apply still resets to page 1.
-  await ownerSelect.selectOption("all");
+  // I wrote both files, so the default view (my own) has them. Widening to every owner is
+  // the panel's job; paging, sorting and "Clear all" are the shared list's
+  // (`e2e/codes-list.spec.ts`).
+  await expect(page.getByText(/Owner: mine/)).toBeVisible();
+  await openFilters(page);
+  await page.getByRole("button", { name: "All owners" }).click();
   await page.getByRole("button", { name: "Apply" }).click();
-  await expect(page).toHaveURL(/[?&]owner=all/);
-  await expect(page).not.toHaveURL(/[?&]page=/);
-  await expect(page.getByRole("row").filter({ hasText: prefix })).toHaveCount(1);
-  // The owner column sorts in SQL like every other one.
-  await page.getByRole("link", { name: "Owner" }).click();
-  await expect(page).toHaveURL(/[?&]sort=owner/);
-  await expect(page).toHaveURL(/[?&]owner=all/);
-  // Clear drops every param — back to my own files, no `?owner=`.
-  await page.getByRole("button", { name: "Clear" }).click();
-  await expect(page).toHaveURL(/\/files$/);
+  await expect(page.getByText(/Owner: all owners/)).toBeVisible();
+  for (const name of names) {
+    await expect(page.getByRole("row").filter({ hasText: name })).toHaveCount(1);
+  }
 
-  await page.goto("/files");
-  await applyFilter(page, "Filter files", prefix);
-
-  // "Delete Selected" is disabled until something is selected.
-  const deleteSelected = page.getByRole("button", { name: /Delete .*selected/i });
-  await expect(deleteSelected).toBeDisabled();
-
-  // Tick the two specific rows, then delete them both in ONE action.
+  // Tick the two specific rows, then delete them both in ONE action; the dialog names
+  // the count.
   for (const name of names) {
     await page.getByRole("checkbox", { name: `Select ${name}` }).check();
   }
-  await expect(deleteSelected).toBeEnabled();
-  // Capture + accept the confirm unconditionally (asserting inside the handler can
-  // leave the dialog unhandled and hang the click); check the count afterwards.
-  let dialogMessage = "";
-  page.once("dialog", (dialog) => {
-    dialogMessage = dialog.message();
-    dialog.accept();
-  });
-  await deleteSelected.click();
+  await deleteTicked(page, "Delete 2 files?");
 
   // Both rows are gone and neither file is served any more.
   for (const name of names) {
     await expect(page.getByRole("row").filter({ hasText: name })).toHaveCount(0);
     expect((await getRawFile(page, `/api/files/${name}`)).status()).toBe(404);
   }
-  expect(dialogMessage).toContain("2 files");
 });

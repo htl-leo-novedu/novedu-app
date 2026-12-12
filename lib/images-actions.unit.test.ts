@@ -188,7 +188,7 @@ describe("uploadImage — forwarding and result", () => {
   });
 });
 
-// The bulk delete behind the list's "Delete Selected" — the only delete path: the
+// The list's bulk delete — the only delete path: the
 // teacher gate and the `softDeleteImages` store primitive.
 describe("deleteSelectedImagesAction", () => {
   it("rejects a non-teacher and never touches the store", async () => {

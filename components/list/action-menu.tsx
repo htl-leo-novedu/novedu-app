@@ -15,9 +15,9 @@ import { iconButtonVariants } from "@/components/ui/icon-button";
 import { useCopyToClipboard } from "@/components/use-copy-to-clipboard";
 import { cn } from "@/lib/utils";
 
-// The new list engine's one menu: a trigger button plus a native `popover`
-// panel (see `docs/filtered-lists.md`, "The new list engine"). The row "…" menus,
-// the view picker, the Sort menu and the phone bulk "Actions" all use it.
+// The lists' one menu: a trigger button plus a native `popover` panel
+// (`docs/filtered-lists.md`). The row "…" menus, the view picker, the Sort menu and
+// the phone bulk "Actions" all use it.
 //
 // - The popover lives in the TOP LAYER, so it escapes the table card's
 //   `overflow-x-auto` clipping, and the platform supplies light dismiss and Escape.
@@ -29,7 +29,8 @@ import { cn } from "@/lib/utils";
 // - Arrow keys, Home and End move between the items; opening focuses the first.
 //
 // Items are plain data, so a SERVER page can build a row's menu; only the
-// `button` kind carries a function and is for client callers (the bulk bar).
+// `button` kind carries a function and is for client callers (the bulk bar, a row
+// action that opens a dialog).
 
 export type ActionMenuItem =
   | {
@@ -45,6 +46,8 @@ export type ActionMenuItem =
     }
   /** Copies this app's origin + `path` (e.g. a code's share link). */
   | { kind: "copy-link"; label: string; path: string; icon?: ReactNode }
+  /** Copies `text` as it is (a file's URL, an image's name). */
+  | { kind: "copy-text"; label: string; text: string; icon?: ReactNode }
   /** Shown but not actionable, with the reason next to it. */
   | { kind: "disabled"; label: string; reason: string; icon?: ReactNode }
   | {
@@ -65,6 +68,12 @@ const PANEL =
   "max-md:inset-x-0 max-md:top-auto max-md:bottom-0 max-md:w-full max-md:max-w-none max-md:rounded-b-none max-md:rounded-t-2xl max-md:p-2 max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))] max-md:backdrop:bg-foreground/45 max-md:dark:backdrop:bg-black/60 " +
   // md+: dropped from the trigger (positions set in `place`).
   "md:inset-auto md:top-[var(--menu-top)] md:left-[var(--menu-left)] md:min-w-48 md:max-w-80";
+
+type CopyItem = Extract<ActionMenuItem, { kind: "copy-link" | "copy-text" }>;
+
+/** What a copy action puts on the clipboard. Reads `window`, so call it on click only. */
+export const copyValue = (item: CopyItem) =>
+  item.kind === "copy-link" ? `${window.location.origin}${item.path}` : item.text;
 
 const ITEM =
   "flex w-full cursor-pointer items-center gap-2.5 rounded-md px-3 py-2 text-left no-underline hover:bg-foreground/5 focus-visible:bg-foreground/5 focus-visible:outline-none max-md:min-h-12 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-foreground/60";
@@ -229,7 +238,8 @@ function MenuItem({ item, close }: { item: ActionMenuItem; close: () => void }) 
         </Link>
       );
     case "copy-link":
-      return <CopyLinkItem item={item} close={close} />;
+    case "copy-text":
+      return <CopyMenuItem item={item} close={close} />;
     case "disabled":
       return (
         <div
@@ -272,15 +282,9 @@ function ItemText({ label, description }: { label: string; description?: string 
 }
 
 // Copying keeps the menu open for a beat so "Copied!" is seen, then closes it.
-function CopyLinkItem({
-  item,
-  close,
-}: {
-  item: Extract<ActionMenuItem, { kind: "copy-link" }>;
-  close: () => void;
-}) {
+function CopyMenuItem({ item, close }: { item: CopyItem; close: () => void }) {
   const { copied, copy } = useCopyToClipboard({
-    onFail: (text) => window.prompt("Copy the link:", text),
+    onFail: (text) => window.prompt(`${item.label}:`, text),
   });
   return (
     <button
@@ -288,7 +292,7 @@ function CopyLinkItem({
       role="menuitem"
       className={ITEM}
       onClick={async () => {
-        await copy(`${window.location.origin}${item.path}`);
+        await copy(copyValue(item));
         setTimeout(close, 600);
       }}
     >

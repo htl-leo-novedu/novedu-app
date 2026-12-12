@@ -3,10 +3,9 @@ import { buttonVariants } from "@/components/ui/button";
 import { lastPage, type PagedResult, type ParamRecord, pageHref } from "@/lib/db/paging";
 import { cn } from "@/lib/utils";
 
-// The new list engine's pager: "Showing 21–40 of 137" plus previous/next links
+// The lists' pager: "Showing 21–40 of 137" plus previous/next links
 // (plain links, so paging works without JS). Hrefs derive from the EFFECTIVE,
-// clamped page in `result`, never from the URL. Same behaviour as the classic
-// pager in `components/data-list.tsx`; the copy ends with the classic engine.
+// clamped page in `result`, never from the URL.
 
 const STEP = buttonVariants({ variant: "outline", size: "sm" });
 

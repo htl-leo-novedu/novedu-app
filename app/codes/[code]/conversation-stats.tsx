@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { type ListColumn, ListTable } from "@/components/data-list";
+import { type ListColumn, ListTable } from "@/components/list-table";
 import { Notice } from "@/components/notice";
 import { buttonVariants } from "@/components/ui/button";
 import { StatTile } from "@/components/ui/stat-tile";

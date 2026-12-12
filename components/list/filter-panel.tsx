@@ -19,12 +19,11 @@ import { Input, Select } from "@/components/ui/input";
 import type { ParamRecord } from "@/lib/db/paging";
 import { cn } from "@/lib/utils";
 
-// The new list engine's filter panel (see `docs/filtered-lists.md`, "The new list
-// engine"): a DRAFT of the list's filter params, applied only by "Apply" (or
-// Enter in the search box). The controls below edit the draft through context,
-// so a filter group renders them anywhere inside the panel without knowing the
-// panel. Apply builds the next URL with `listHref` and navigates; the server
-// filters. Closing the panel unmounts it, which throws the draft away.
+// The lists' filter panel (`docs/filtered-lists.md`): a DRAFT of the list's filter params, applied
+// only by "Apply" (or Enter in the search box). The controls below edit the draft through context,
+// so a filter group renders them anywhere inside the panel without knowing the panel. Apply builds
+// the next URL with `listHref` and navigates; the server filters. Closing the panel unmounts it,
+// which throws the draft away.
 
 /** Each filter param the panel owns, with its values — `[]` = not set. */
 export type FilterDraft = Record<string, string[]>;

@@ -5,7 +5,7 @@ import { authUsers } from "@/lib/db/auth-schema";
 import type { OwnerOption } from "@/lib/db/owner-filter";
 import { reportStoreFailure } from "@/lib/store-failure";
 
-// The options behind a list's OWNER dropdown (see `docs/filtered-lists.md`): the
+// The options behind a list's OWNER filter (see `docs/filtered-lists.md`): the
 // DISTINCT `created_by` values of one list table, resolved to display names through
 // `novedu_user` — the same by-value LEFT JOIN with a user-id fallback that
 // `lib/report-store.ts` and `lib/code-stats-store.ts` use for a student id. Every
@@ -13,7 +13,7 @@ import { reportStoreFailure } from "@/lib/store-failure";
 // `lib/db/count.ts`.
 //
 // SERVER-ONLY: touches the database. The URL grammar and the option type are the
-// DB-free `lib/db/owner-filter.ts`, which the client filter bar imports.
+// DB-free `lib/db/owner-filter.ts`, which the list components import.
 
 /**
  * A list table's owner join: `novedu_user` BY VALUE on its `created_by`. The join
@@ -27,7 +27,7 @@ export function ownerJoin(createdBy: AnyPgColumn): SQL {
 /**
  * The owner's label as SQL: the display name, or the raw user id for a teacher who has
  * never signed in through the web app. Declared once because it does double duty —
- * it is what the dropdown shows AND what the `owner` sort key orders by, so the
+ * it is what the filter shows AND what the `owner` sort key orders by, so the
  * column always sorts by exactly what it displays. Ordering by the coalesced label
  * (rather than by `novedu_user.name`) is also what keeps a user-id-only owner inside the
  * alphabet instead of leading the list as a NULL.
@@ -37,7 +37,7 @@ export function ownerLabel(createdBy: AnyPgColumn): SQL<string> {
 }
 
 /**
- * The distinct owners of a list's rows, alphabetically by what the dropdown shows.
+ * The distinct owners of a list's rows, alphabetically by what the filter shows.
  *
  * `conditions` must be the list's BASE conditions only (the active-version /
  * known-module guard), never the user's current search or module filter: the option
@@ -46,7 +46,7 @@ export function ownerLabel(createdBy: AnyPgColumn): SQL<string> {
  * they may own nothing yet, and their entry is the default.
  *
  * Never throws: an unreachable database yields an empty list, so the page still
- * renders (with just the "me" and "all owners" entries) instead of failing.
+ * renders (with just the "Mine" and "All owners" entries) instead of failing.
  */
 export async function listOwners(
   table: AnyPgTable,

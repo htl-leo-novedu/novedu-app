@@ -197,8 +197,7 @@ export async function submitQuizReport(input: {
 }
 
 // The teacher bulk actions share one gate + id-shape check. Result shape is
-// `BulkDeleteResult`-compatible (components/list-selection.tsx), so the generic
-// `BulkActionButton` / `DeleteSelectedButton` drive them unchanged.
+// the lists' `BulkActionResult` (components/list/selection.tsx).
 function isReportIdList(ids: unknown): ids is string[] {
   return (
     Array.isArray(ids) &&
@@ -257,7 +256,7 @@ export async function reopenSelectedReportsAction(ids: string[]): Promise<Submit
   return { ok: true };
 }
 
-/** Bulk "Delete Selected" — teacher-only, the only way to delete reports. */
+/** Bulk delete — teacher-only, the only way to delete reports. */
 export async function deleteSelectedReportsAction(ids: string[]): Promise<SubmitReportResult> {
   const gate = await requireReportsTeacher();
   if (!gate.ok) return gate;

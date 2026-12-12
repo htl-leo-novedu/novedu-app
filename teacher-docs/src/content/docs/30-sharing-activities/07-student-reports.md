@@ -42,29 +42,29 @@ Select **Reports** in the menu to open the list of every report across your code
 When you open the page it shows the reports that still need attention, with the most urgent first:
 
 - Only **open** reports, the ones you have not resolved yet.
-- Only your own codes, because **Only my codes** is ticked by default. Untick it to see reports on codes created by other teachers.
+- Only reports on your own codes. To see reports on codes created by other teachers, select **Filters**, choose **All codes**, and select **Apply**.
 - The urgent **Holy sh..** reports float to the top and carry a red stripe, so the ones that need you now are easy to spot.
 
-You can narrow the list with the filters at the top: switch between **Open**, **Resolved**, and **All**, pick a single reaction, or type in the search box to match a description, a student, or a code.
+Select **Filters** to change what the list shows: switch between **Open**, **Resolved**, and **All**, pick a single reaction, or search for a description, a student, or a code. Nothing changes until you select **Apply**. The line above the list says which filters are on, and **Clear all** there brings back your own open reports.
 
 ## Opening a report
 
 Each report opens to show you exactly what the student saw. How it opens depends on where it came from:
 
-- A **chat** report opens the full conversation as a read-only transcript, so you can read the whole exchange around the flagged moment.
-- A **quiz** report opens a detail view with the question, the student's answer, and the AI's feedback, shown just as the student saw them when the answer was graded.
+- A **chat** report has an **Open transcript** action. It opens the full conversation as a read-only transcript, so you can read the whole exchange around the flagged moment.
+- A **quiz** report has no transcript. Its **View details** action shows the question, the student's answer, and the AI's feedback, just as the student saw them when the answer was graded.
 
 A quiz report carries its own copy of the answer and the feedback. Quiz answers are not stored anywhere else, so this copy is the only record of that graded moment: keep the report if you want to keep the answer. If the student answered with a photo, the report notes that a photo was attached, but the photo itself is not kept.
 
-Every report also has a details view that shows the reaction, the student's name, the code, and the note they wrote, whatever kind of report it is.
+The **View details** action works on every report and shows the reaction, the student's name, the code, and the note they wrote, whatever kind of report it is.
 
 ## Working through reports
 
-You handle reports in bulk from the Reports page. Tick the reports you want to act on, then use the buttons above the list:
+You handle reports in bulk from the Reports page. Tick the reports you want to act on, then use the bar that appears. On a phone, the bar is at the bottom of the screen, and the buttons are under **Actions**:
 
 - **Mark resolved** clears the ones you've dealt with, so they drop out of the default open view. A report that is already resolved keeps the teacher who resolved it first.
 - **Reopen** brings a resolved report back if you need to look again.
-- **Delete Selected** removes reports you no longer need to keep.
+- **Delete** removes reports you no longer need to keep.
 
 Resolving a report does not delete it. It stays available under the **Resolved** and **All** filters, so you have a record of what was flagged and what you did about it.
 

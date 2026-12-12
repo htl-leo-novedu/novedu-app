@@ -4,7 +4,7 @@ import { render } from "vitest-browser-react";
 
 vi.mock("next/link", () => import("@/tests/mocks/next-link"));
 
-// The new list engine's one menu, in a real browser with the real stylesheet:
+// The lists' one menu, in a real browser with the real stylesheet:
 // the native popover opens on the trigger, focuses its first item, moves with
 // the arrow keys (skipping a disabled item), closes on Escape; it sits in the
 // top layer, so a clipping card cannot cut it off; from `md` up it drops from

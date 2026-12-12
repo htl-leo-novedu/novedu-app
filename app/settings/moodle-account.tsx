@@ -2,10 +2,8 @@
 
 import { useState } from "react";
 import { LocalTime } from "@/app/local-time";
-import { Spinner } from "@/components/spinner";
 import { Button } from "@/components/ui/button";
-import { DialogShell } from "@/components/ui/dialog-shell";
-import { FieldError } from "@/components/ui/field";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { unlinkMoodleAccount } from "@/lib/moodle-actions";
 
 // The Settings page's "Moodle account" section (docs/moodle.md), rendered only
@@ -17,31 +15,15 @@ const UNLINK_FAILED = "Your Moodle account could not be unlinked right now. Plea
 
 export function MoodleAccount({ linkedAtSeconds }: { linkedAtSeconds: number }) {
   const [open, setOpen] = useState(false);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [unlinked, setUnlinked] = useState(false);
 
-  function close() {
-    setOpen(false);
-    setPending(false);
-    setError(null);
-  }
-
-  async function onConfirm() {
-    if (pending) return;
-    setPending(true);
-    setError(null);
+  async function unlink() {
     const result = await unlinkMoodleAccount().catch(() => ({
       ok: false as const,
       message: UNLINK_FAILED,
     }));
-    setPending(false);
-    if (!result.ok) {
-      setError(result.message);
-      return;
-    }
-    close();
-    setUnlinked(true);
+    if (result.ok) setUnlinked(true);
+    return result;
   }
 
   if (unlinked) {
@@ -61,35 +43,18 @@ export function MoodleAccount({ linkedAtSeconds }: { linkedAtSeconds: number }) 
       <Button variant="destructiveOutline" size="sm" onClick={() => setOpen(true)}>
         Unlink my Moodle account
       </Button>
-      <DialogShell
+      <ConfirmDialog
         open={open}
-        onClose={close}
+        onClose={() => setOpen(false)}
         title="Unlink your Moodle account?"
-        size="fit"
-        className="w-[min(32rem,92vw)]"
+        confirmLabel="Unlink"
+        pendingLabel="Unlinking"
+        destructive
+        onConfirm={unlink}
       >
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
-          <p>
-            You won&apos;t be able to hand in to Moodle until you open an activity from Moodle again
-            and confirm your account. Results already in Moodle stay there.
-          </p>
-          <div className="flex items-center gap-3">
-            <Button variant="destructiveOutline" onClick={onConfirm} disabled={pending}>
-              {pending ? (
-                <>
-                  <Spinner /> Unlinking…
-                </>
-              ) : (
-                "Unlink"
-              )}
-            </Button>
-            <Button variant="outline" onClick={close} disabled={pending}>
-              Cancel
-            </Button>
-          </div>
-          {error ? <FieldError>{error}</FieldError> : null}
-        </div>
-      </DialogShell>
+        You won&apos;t be able to hand in to Moodle until you open an activity from Moodle again and
+        confirm your account. Results already in Moodle stay there.
+      </ConfirmDialog>
     </div>
   );
 }

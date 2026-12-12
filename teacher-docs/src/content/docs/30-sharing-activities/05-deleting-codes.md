@@ -4,7 +4,7 @@ description: Remove codes you no longer need, and know that a code's conversatio
 sidebar:
   order: 5
 audience: teacher
-keywords: [delete, remove, delete selected, permanent, clean up, tidy, statistics, conversations, expired, usage, cost]
+keywords: [delete, remove, bulk delete, permanent, clean up, tidy, statistics, conversations, expired, usage, cost]
 related:
   - 30-sharing-activities/01-creating-codes
   - 30-sharing-activities/02-viewing-usage
@@ -19,11 +19,11 @@ A code never disappears on its own. Even after its time window closes, it stays 
 Deleting happens in the **Codes** list, and only there. There's no delete button on a code's edit page or statistics page.
 
 1. Open the **Codes** list.
-2. Tick the checkbox on each code you want to remove. The checkbox in the header selects every listed code at once.
-3. Select **Delete Selected**. The button shows how many codes you've picked.
+2. Tick the checkbox on each code you want to remove. The checkbox in the header selects every code on the current page at once.
+3. A bar appears that shows how many codes you've picked. Select **Delete** there. On a phone, the bar is at the bottom of the screen, and **Delete** is under **Actions**.
 4. Confirm in the dialog that appears.
 
-You can delete one code or many in the same step. Any teacher can delete any code, not only their own, so check the note and creator before you tick a row in a shared installation.
+You can delete one code or many in the same step. Any teacher can delete any code, not only their own, so check the note and the owner before you tick a row in a shared installation.
 
 ## What is deleted with a code
 

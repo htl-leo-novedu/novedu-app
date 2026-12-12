@@ -31,11 +31,15 @@ Open the **Images** page in the app (you need a teacher account).
 5. Upload. The image appears in your list, and the name is ready to use in
    your YAML.
 
-The list holds every teacher's images, and it opens on your own: the **Owner**
-box starts on your name. Pick **All owners** to see everyone's images, pick a
-colleague to see only theirs, or select **Clear** to come back to your own. You
-can also filter by name, and sort by any column header. The **View** button
-opens an image so you can check you picked the right one.
+The list holds every teacher's images, and it opens on your own. Select
+**Filters** to change that: under **Owner**, choose **All owners** to see
+everyone's images, or pick a colleague to see only theirs. You can also search by
+name. Nothing changes until you select **Apply**. The line above the list says
+which filters are on, and **Clear all** there brings you back to your own images.
+Sort the list by selecting a column header, or with the sort button on a phone.
+
+The **View image** action opens an image so you can check
+you picked the right one, and **Copy name** copies the name for your YAML.
 
 An image's owner is whoever saved it last, the same rule that applies to hosted
 activity files. Uploading an image under a name that is already taken is
@@ -82,7 +86,7 @@ fragment, writing, and coding files have no image block.
 ## Replace or delete an image
 
 An uploaded image can't be edited or overwritten. To replace one, delete it on
-the **Images** page (tick it, then **Delete Selected**) and upload the new file
+the **Images** page (tick it, then select **Delete**) and upload the new file
 under the same name. Activities that reference the name then show the new
 image. Deleting is only possible in the app, not with the CLI; an activity that
 references a deleted name simply shows no image.
@@ -90,7 +94,7 @@ references a deleted name simply shows no image.
 ## Four things to get right
 
 - Reference images by **name** with `hosted: true`, never by pasting a link.
-  The link the image list offers only opens for a signed-in Novedu user, in a
+  The link that `images list` prints only opens for a signed-in Novedu user, in a
   browser; the name keeps working everywhere, including in the YAML.
 - A name that is already taken is rejected, in the app and in the CLI alike.
   Pick a new name, or delete the old image first if you want to replace it.

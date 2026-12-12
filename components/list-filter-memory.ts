@@ -9,9 +9,7 @@
 // list.
 //
 // Deliberately NO `"use client"` directive (same as `use-popover.ts`): every
-// importer is already a client component, and this way the SERVER `data-list.tsx`
-// can import the client leaf next door without pulling a plain function out of a
-// `"use client"` module.
+// importer is already a client component.
 
 const KEY_PREFIX = "novedu:list-filter:";
 
@@ -33,7 +31,7 @@ function storage(): Storage | undefined {
 
 /**
  * Records the filter currently applied to `pathname`. An EMPTY `search` removes
- * the entry rather than storing a blank, so "Clear" genuinely forgets.
+ * the entry rather than storing a blank, so "Clear all" genuinely forgets.
  */
 export function rememberListFilter(pathname: string, search: string): void {
   const store = storage();

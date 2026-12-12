@@ -317,7 +317,7 @@ The system is flat. Cards rest on the canvas with a 1px hairline (ink at 15 perc
 
 ## Shapes
 
-Two shape families. Everything you press or type into is a full pill: buttons, inputs and selects, icon buttons, status and kind badges, meters, badge discs and pins. Containers are softly cornered: 8px for app cards, tables, stat tiles, menus and the new-badges strip; 12px for the start page's cards, dialogs and centered notices; 6px for segmented-nav items, menu rows and calendar day cells from md (4px on phones). Rings mark state on round things: an inset 1px ring for a locked badge disc, a 2px ring with a 2px card-coloured gap for today and for new items.
+Two shape families. Everything you press or type into is a full pill: buttons, inputs and selects, icon buttons, status and kind badges, meters, badge discs and pins. Containers are softly cornered: 8px for dashboard cards, stat tiles, menus and the new-badges strip; 12px for app cards, tables, dialogs and centered notices; 6px for segmented-nav items, menu rows and calendar day cells from md (4px on phones). Rings mark state on round things: an inset 1px ring for a locked badge disc, a 2px ring with a 2px card-coloured gap for today and for new items.
 
 ### Named Rules
 **The Pill Control Rule.** If it is a control or a chip, it is fully round. If it holds content, it has an 8px or 12px corner.
@@ -341,7 +341,7 @@ Confident, compact pills.
 - **Count chip:** a small ink pill (22px high, at least 22px wide, bold 12px tabular figures, white text) holding a count inside a control, as on the attention counters.
 
 ### Cards / Containers
-- **Corner Style:** 8px (app card, dashboard card, stat tile); 12px (start-page card, dialog, centered notice).
+- **Corner Style:** 8px (dashboard card, stat tile); 12px (app card, table, dialog, centered notice).
 - **Background:** white `card` on the slate-100 canvas; centered notices use a 5 percent ink wash instead.
 - **Shadow Strategy:** none (see Elevation & Depth).
 - **Border:** 1px hairline, ink at 15 percent.

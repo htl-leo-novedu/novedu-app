@@ -34,7 +34,6 @@ const ACTIONS: Record<string, Gate> = {
   "lib/files-actions.ts#deleteSelectedFilesAction": "requireTeacherUserId",
   "lib/images-actions.ts#uploadImage": "requireTeacherUserId",
   "lib/images-actions.ts#deleteSelectedImagesAction": "requireTeacherUserId",
-  "lib/list-engine-actions.ts#switchListEngineAction": { none: "sets a display cookie" },
   "lib/moodle-actions.ts#confirmMoodleLink": "getSession",
   "lib/moodle-actions.ts#declineMoodleLink": "getSession",
   "lib/moodle-actions.ts#handInToMoodle": "verifyAndLoadQuiz",

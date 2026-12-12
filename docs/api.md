@@ -107,8 +107,8 @@ The four list routes (`/api/codes`, `/api/files`, `/api/images`, `/api/reports`)
 deliberately **unpaged**: the CLI reads each result whole, so they return every match
 as a bare JSON array. The teacher list pages paginate in SQL
 (`docs/filtered-lists.md`); that is a UI concern, not a wire one. Their `mine`
-parameter defaults **on** (`mine=0` widens to all teachers), where the web pages spell
-the same narrowing `?owner=`.
+parameter defaults **on** (`mine=0` widens to all teachers), where `/codes`,
+`/files` and `/images` spell the same narrowing `?owner=` (`/reports` uses `mine` too).
 
 ### Pagination
 

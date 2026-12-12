@@ -1,9 +1,8 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Spinner } from "@/components/spinner";
 import { Button } from "@/components/ui/button";
-import { DialogShell } from "@/components/ui/dialog-shell";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FieldError } from "@/components/ui/field";
 import { Switch } from "@/components/ui/switch";
 import { deleteMyQuizResults, updateUserSettings } from "@/lib/user-settings-actions";
@@ -97,31 +96,17 @@ function DeleteResultsButton({
   onError: (message: string | null) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
-  function close() {
-    setOpen(false);
-    setPending(false);
-    setError(null);
-  }
-
-  async function onConfirm() {
-    if (pending) return;
-    setPending(true);
-    setError(null);
+  async function deleteResults() {
     const result = await deleteMyQuizResults().catch(() => ({
       ok: false as const,
       message: DELETE_FAILED,
     }));
-    setPending(false);
-    if (!result.ok) {
-      setError(result.message);
-      return;
+    if (result.ok) {
+      onError(null);
+      onDeleted();
     }
-    close();
-    onError(null);
-    onDeleted();
+    return result;
   }
 
   return (
@@ -134,35 +119,18 @@ function DeleteResultsButton({
       >
         Delete my saved results
       </Button>
-      <DialogShell
+      <ConfirmDialog
         open={open}
-        onClose={close}
+        onClose={() => setOpen(false)}
         title="Delete your saved quiz results?"
-        size="fit"
-        className="w-[min(32rem,92vw)]"
+        confirmLabel="Delete"
+        pendingLabel="Deleting"
+        destructive
+        onConfirm={deleteResults}
       >
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
-          <p>
-            Your medals and retake reminders start over. Badges you have already earned stay. This
-            cannot be undone.
-          </p>
-          <div className="flex items-center gap-3">
-            <Button variant="destructiveOutline" onClick={onConfirm} disabled={pending}>
-              {pending ? (
-                <>
-                  <Spinner /> Deleting…
-                </>
-              ) : (
-                "Delete"
-              )}
-            </Button>
-            <Button variant="outline" onClick={close} disabled={pending}>
-              Cancel
-            </Button>
-          </div>
-          {error ? <FieldError>{error}</FieldError> : null}
-        </div>
-      </DialogShell>
+        Your medals and retake reminders start over. Badges you have already earned stay. This
+        cannot be undone.
+      </ConfirmDialog>
     </>
   );
 }

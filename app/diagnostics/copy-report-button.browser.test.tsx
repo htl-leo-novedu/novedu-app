@@ -4,7 +4,7 @@ import { INCIDENT_2026_09_25 } from "@/lib/diagnostics-report.fixture";
 import { CopyReportButton } from "./copy-report-button";
 
 // The Copy-report button formats the DTO it was handed and writes it to the
-// clipboard (spied, as in copy-code-button.browser.test.tsx); a refused clipboard
+// clipboard (spied); a refused clipboard
 // falls back to a read-only text field holding the whole report.
 
 test("copies the report and confirms", async () => {

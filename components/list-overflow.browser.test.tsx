@@ -3,9 +3,10 @@ import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 
 vi.mock("next/link", () => import("@/tests/mocks/next-link"));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
-// The list pages' WIDTH contract, measured in a real browser (see
-// `docs/superpowers/specs/2026-08-14-wide-lists-design.md`):
+// The tables' WIDTH contract, measured in a real browser
+// (`docs/filtered-lists.md`, "Page width"):
 //
 //   1. every table's card is a horizontal SCROLLER — a table wider than its
 //      column is reachable, never clipped (the regression guard for the bug
@@ -19,8 +20,13 @@ vi.mock("next/link", () => import("@/tests/mocks/next-link"));
 // spacer spans rather than classes, which also keeps the pixel expectations
 // independent of the font.
 import "@/app/globals.css";
-import { DataList, type ListColumn, ListTable } from "@/components/data-list";
-import { Main } from "@/components/page-main";
+import { FilterSummary } from "@/components/list/filters";
+import { ListControls } from "@/components/list/list-controls";
+import { ListGrid } from "@/components/list/list-grid";
+import { ListPager } from "@/components/list/list-pager";
+import { ListSelection } from "@/components/list/selection";
+import { type ListColumn, ListTable } from "@/components/list-table";
+import { Main, PageBody } from "@/components/page-main";
 
 // The configured viewport (`vitest.config.mts`) — restored after every test,
 // because `page.viewport()` persists for the whole file.
@@ -111,17 +117,43 @@ describe("the wide page column clamps between the table and the viewport", () =>
     const { container } = await render(
       <div style={{ height: 400, overflow: "hidden" }}>
         <Main>
-          <DataList
-            wide
-            rows={ROWS}
-            getRowKey={(row) => row.id}
-            columns={spacerColumns(cellWidth)}
-            hint="A hint long enough to wrap rather than widen the page column."
-            actions={<button type="button">New thing</button>}
-            isFiltered={false}
-            emptyState="Nothing yet."
-            noMatchState="No match."
-          />
+          <ListSelection allIds={ROWS.map((row) => row.id)}>
+            <PageBody wide>
+              <ListControls
+                actions={<button type="button">New thing</button>}
+                filterCount={0}
+                filters={{ pathname: "/things", params: {}, applied: {} }}
+                search={null}
+                groups={null}
+                summary={
+                  <FilterSummary
+                    count="2 things"
+                    parts={[{ label: "Search", value: "x".repeat(900) }]}
+                  />
+                }
+                bulkActions={[]}
+                itemNoun="thing"
+              />
+              <ListGrid
+                rows={ROWS}
+                columns={[
+                  { id: "name", header: "Name", render: () => <Spacer width={cellWidth} /> },
+                ]}
+                rowKey={(row) => row.id}
+                rowLabel={(row) => row.id}
+                rowActions={() => null}
+                folded={{ title: (row) => row.id, meta: () => null }}
+                sorting={{ pathname: "/things", params: {}, sort: undefined }}
+                sortLabel="Newest first"
+              />
+              <ListPager
+                pathname="/things"
+                params={{}}
+                result={{ page: 1, pageSize: 1, total: 2 }}
+                rowCount={ROWS.length}
+              />
+            </PageBody>
+          </ListSelection>
         </Main>
       </div>,
     );
@@ -176,11 +208,11 @@ describe("the wide page column clamps between the table and the viewport", () =>
     expect(card.scrollWidth).toBeGreaterThan(card.clientWidth);
   });
 
-  test("only the table widens the column: the hint, toolbar and pager are excluded", async () => {
+  test("only the table widens the column: the controls and the pager are excluded", async () => {
     await page.viewport(1920, 900);
     const { column, container } = await renderShell(300);
 
-    // A long hint next to a small table must not move the column off its floor…
+    // A long summary line next to a small table must not move the column off its floor…
     expect(column.getBoundingClientRect().width).toBeCloseTo(1280, 0);
     // …because every non-table child carries the exclusion classes.
     for (const child of Array.from(column.children)) {

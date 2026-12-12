@@ -28,9 +28,9 @@ export function parseModuleParam(value: string | string[] | undefined): CodeModu
   return isCodeModule(first) ? first : undefined;
 }
 
-/** Display strings for a module, used by the teacher list (badge + count column). */
+/** Display strings for a module, used by the teacher list (badge) and the code's stats page. */
 export interface CodeModuleLabels {
-  /** Short badge text in the list's Module column. */
+  /** Short badge text in the list's Activity column. */
   badge: string;
   /** Header of the per-code interaction-count column (tutor chats vs quiz discussions). */
   countColumn: string;

@@ -7,14 +7,14 @@ const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push }) }));
 vi.mock("next/link", () => import("@/tests/mocks/next-link"));
 
-// The new list engine's controls and table together, in a real browser with
+// The lists' controls and table together, in a real browser with
 // the real stylesheet: the one-row toolbar (view picker, Filters, the page's
 // actions), the filter panel's draft that only Apply (or Enter) turns into one
 // URL, Cancel and Clear all, the tri-state select-all, the bulk bar taking the
 // toolbar's place without moving the table, a bulk delete, and the phone layout
 // — the actions on top, folded rows, the Sort button, and the bulk bar floating
 // at the bottom with its actions behind a sheet. The real server action and DB
-// delete are the e2e spec's (`e2e/codes-list-engine.spec.ts`).
+// delete are the e2e spec's (`e2e/codes-list.spec.ts`).
 import "@/app/globals.css";
 import { ActionMenu } from "./action-menu";
 import { type FilterDraft, FilterSearch, FilterSelect, FilterToggle } from "./filter-panel";
@@ -43,9 +43,17 @@ const COLUMNS: GridColumn<Row>[] = [
 ];
 const ACTIVE: FilterDraft = { q: [], owner: [], status: ["active"] };
 
-function Harness({ action, applied = ACTIVE }: { action: BulkAction; applied?: FilterDraft }) {
+function Harness({
+  action,
+  applied = ACTIVE,
+  rows = ROWS,
+}: {
+  action: BulkAction;
+  applied?: FilterDraft;
+  rows?: Row[];
+}) {
   return (
-    <ListSelection allIds={ROWS.map((row) => row.id)}>
+    <ListSelection allIds={rows.map((row) => row.id)}>
       <ListControls
         viewPicker={
           <ViewPicker
@@ -118,12 +126,13 @@ function Harness({ action, applied = ACTIVE }: { action: BulkAction; applied?: F
             pendingLabel: "Deleting",
             action,
             destructive: true,
-            confirm: "delete",
+            confirm: "Their conversations go too.",
           },
+          { label: "Reopen", pendingLabel: "Reopening", action },
         ]}
       />
       <ListGrid
-        rows={ROWS}
+        rows={rows}
         columns={COLUMNS}
         rowKey={(row) => row.id}
         rowLabel={(row) => row.note}
@@ -141,12 +150,9 @@ function Harness({ action, applied = ACTIVE }: { action: BulkAction; applied?: F
   );
 }
 
-const confirmSpy = vi.spyOn(window, "confirm");
-
 beforeEach(() => {
   refresh.mockClear();
   push.mockClear();
-  confirmSpy.mockReset().mockReturnValue(true);
 });
 
 afterEach(async () => {
@@ -266,10 +272,13 @@ describe("desktop", () => {
     const screen = await render(<Harness action={ok} />);
     await screen.getByRole("button", { name: /Filters/ }).click();
     const select = screen.getByRole("combobox", { name: "Other owner" });
+    const mine = screen.getByRole("button", { name: "Mine" });
     await select.selectOptions("u-ada");
-    await expect
-      .element(screen.getByRole("button", { name: "Mine" }))
-      .toHaveAttribute("aria-pressed", "false");
+    await expect.element(mine).toHaveAttribute("aria-pressed", "false");
+    // The default again is "not set", so nothing is left to apply.
+    await mine.click();
+    await expect.element(mine).toHaveAttribute("aria-pressed", "true");
+    await expect.element(screen.getByText("Not applied yet")).not.toBeInTheDocument();
     await screen.getByRole("button", { name: "All owners" }).click();
     await expect.element(select).toHaveValue("");
     await screen.getByRole("button", { name: "Apply" }).click();
@@ -335,37 +344,123 @@ describe("desktop", () => {
     await expect.element(screen.getByRole("button", { name: /Filters/ })).toBeVisible();
   });
 
-  test("Delete confirms with the count, runs once over the selection, then clears", async () => {
+  test("Delete asks with the count and the cost, runs once over the selection, then clears", async () => {
     const action = vi.fn<BulkAction>(async () => ({ ok: true }));
     const screen = await render(<Harness action={action} />);
     await screen.getByRole("checkbox", { name: "Select Fractions" }).click();
     await screen.getByRole("checkbox", { name: "Select Geometry" }).click();
 
     await screen.getByRole("button", { name: "Delete" }).click();
-    expect(confirmSpy).toHaveBeenCalledWith(
-      "Delete 2 codes?\n\nThis permanently deletes them and cannot be undone.",
-    );
+    const dialog = screen.getByRole("dialog");
+    await expect.element(dialog.getByRole("heading", { name: "Delete 2 codes?" })).toBeVisible();
+    await expect.element(dialog.getByText("Their conversations go too.")).toBeVisible();
+    expect(action).not.toHaveBeenCalled();
+
+    await dialog.getByRole("button", { name: "Delete" }).click();
     await expect.poll(() => action.mock.calls).toEqual([[["a1", "c3"]]]);
     await expect.poll(() => refresh.mock.calls.length).toBe(1);
     await expect
       .element(screen.getByRole("region", { name: "Bulk actions" }))
       .not.toBeInTheDocument();
+    await expect.element(screen.getByRole("dialog")).not.toBeInTheDocument();
   });
 
-  test("a cancelled confirm runs nothing; a failure keeps the selection and says why", async () => {
+  test("Cancel runs nothing; a failure keeps the dialog and the selection and says why", async () => {
     const action = vi.fn<BulkAction>(async () => ({ ok: false, message: "Could not delete." }));
     const screen = await render(<Harness action={action} />);
     await screen.getByRole("checkbox", { name: "Select Algebra" }).click();
 
-    confirmSpy.mockReturnValueOnce(false);
     await screen.getByRole("button", { name: "Delete" }).click();
-    expect(confirmSpy).toHaveBeenCalledWith(expect.stringMatching(/^Delete 1 code\?/));
+    const dialog = screen.getByRole("dialog");
+    await expect.element(dialog.getByRole("heading", { name: "Delete 1 code?" })).toBeVisible();
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect.element(screen.getByRole("dialog")).not.toBeInTheDocument();
+    await expect.element(screen.getByRole("button", { name: "Delete" })).toHaveFocus();
     expect(action).not.toHaveBeenCalled();
 
     await screen.getByRole("button", { name: "Delete" }).click();
-    await expect.element(screen.getByText("Could not delete.")).toBeVisible();
+    await screen.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+    await expect.element(screen.getByRole("dialog").getByText("Could not delete.")).toBeVisible();
+    await screen.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
     await expect.element(screen.getByRole("checkbox", { name: "Select Algebra" })).toBeChecked();
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  test("an action without a confirm runs at once and locks the checkboxes meanwhile", async () => {
+    let finish!: (result: { ok: boolean; message?: string }) => void;
+    const action = vi.fn<BulkAction>(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const screen = await render(<Harness action={action} />);
+    const algebra = screen.getByRole("checkbox", { name: "Select Algebra" });
+    await algebra.click();
+    await screen.getByRole("button", { name: "Reopen" }).click();
+    await expect.element(screen.getByRole("button", { name: "Reopening…" })).toBeDisabled();
+    await expect.element(algebra).toBeDisabled();
+
+    finish({ ok: false, message: "Could not reopen." });
+    await expect.element(screen.getByText("Could not reopen.")).toBeVisible();
+    await expect.element(algebra).toBeEnabled();
+    await expect.element(algebra).toBeChecked();
+  });
+
+  test("a lost server call is a failure like any other, with and without a confirm", async () => {
+    const action: BulkAction = async () => {
+      throw new Error("Failed to fetch");
+    };
+    const screen = await render(<Harness action={action} />);
+    const algebra = screen.getByRole("checkbox", { name: "Select Algebra" });
+    await algebra.click();
+    await screen.getByRole("button", { name: "Reopen" }).click();
+    await expect.element(screen.getByText(/could not be completed/)).toBeVisible();
+
+    await screen.getByRole("button", { name: "Delete" }).click();
+    const dialog = screen.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Delete" }).click();
+    await expect.element(dialog.getByText(/did not work/)).toBeVisible();
+    await expect.element(algebra).toBeChecked();
+  });
+
+  test("a sorted header says so and links to the next order", async () => {
+    const screen = await render(<Harness action={ok} />);
+    const note = screen.getByRole("columnheader", { name: /Note/ });
+    await expect.element(note).toHaveAttribute("aria-sort", "ascending");
+    await expect.element(note.getByRole("link")).toHaveAttribute("href", "/codes?sort=-note");
+    await expect
+      .element(screen.getByRole("columnheader", { name: "Owner" }))
+      .not.toHaveAttribute("aria-sort");
+  });
+
+  test("a row set swap (paging, filtering) drops the selection for good", async () => {
+    const screen = await render(<Harness action={ok} rows={ROWS.slice(0, 2)} />);
+    await screen.getByRole("checkbox", { name: "Select all rows on this page" }).click();
+    await expect.element(screen.getByText("2 selected")).toBeVisible();
+
+    await screen.rerender(<Harness action={ok} rows={ROWS.slice(2)} />);
+    await expect.element(screen.getByText(/selected/)).not.toBeInTheDocument();
+    await expect
+      .element(screen.getByRole("checkbox", { name: "Select Geometry" }))
+      .not.toBeChecked();
+
+    // Paging back does not bring the old ticks back.
+    await screen.rerender(<Harness action={ok} rows={ROWS.slice(0, 2)} />);
+    await expect
+      .element(screen.getByRole("checkbox", { name: "Select Fractions" }))
+      .not.toBeChecked();
+  });
+
+  test("an open panel starts over when the applied filters change (Clear all, Back)", async () => {
+    const screen = await render(<Harness action={ok} />);
+    await screen.getByRole("button", { name: /Filters/ }).click();
+    const active = screen.getByRole("button", { name: "Active", exact: true });
+    await expect.element(active).toHaveAttribute("aria-pressed", "true");
+
+    await screen.rerender(<Harness action={ok} applied={{ q: [], owner: [], status: [] }} />);
+    await expect.element(active).toHaveAttribute("aria-pressed", "false");
+    await expect.element(screen.getByText("Not applied yet")).not.toBeInTheDocument();
   });
 });
 
@@ -395,6 +490,9 @@ describe("phone", () => {
     await expect.element(screen.getByText("meta a1")).toBeVisible();
     await expect.element(screen.getByText("Ada · Code a1")).toBeVisible();
     await expect.element(screen.getByText("Note ↑")).toBeVisible();
+    await expect
+      .element(screen.getByRole("button", { name: "Actions for Fractions" }))
+      .toBeVisible();
     await expect.element(screen.getByRole("button", { name: "Sort" })).toBeVisible();
     // The folded list keeps a visible select-all.
     await screen.getByRole("checkbox", { name: "Select all", exact: true }).click();
@@ -411,11 +509,14 @@ describe("phone", () => {
     const rect = bar.element().getBoundingClientRect();
     expect(getComputedStyle(bar.element()).position).toBe("fixed");
     expect(844 - rect.bottom).toBeLessThanOrEqual(16);
+    // Inset on both sides, not running off the right edge.
+    expect(390 - rect.right).toBeCloseTo(rect.left, 0);
     // The toolbar stays: the bar does not take its place on a phone.
     await expect.element(screen.getByRole("button", { name: /Filters/ })).toBeVisible();
 
     await screen.getByRole("button", { name: "Actions", exact: true }).click();
     await screen.getByRole("menuitem", { name: "Delete" }).click();
+    await screen.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
     await expect.poll(() => action.mock.calls).toEqual([[["b2"]]]);
     await expect.element(bar).not.toBeInTheDocument();
   });

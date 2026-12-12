@@ -64,12 +64,15 @@ export function DialogShell({
   onClose,
   title,
   size,
+  locked = false,
   className,
   children,
 }: {
   open: boolean;
   onClose: () => void;
   title?: ReactNode;
+  /** Refuses Escape, the backdrop and Close, while an action the dialog started runs. */
+  locked?: boolean;
   className?: string;
   children: ReactNode;
 } & VariantProps<typeof dialogShellVariants>) {
@@ -91,16 +94,19 @@ export function DialogShell({
       ref={dialogRef}
       className={cn(dialogShellVariants({ size }), className)}
       onClose={onClose}
-      onCancel={onClose}
+      onCancel={(event) => {
+        if (locked) event.preventDefault();
+        else onClose();
+      }}
       // Clicking the backdrop (the dialog element itself, not its content) closes it.
       onClick={(event) => {
-        if (event.target === dialogRef.current) onClose();
+        if (event.target === dialogRef.current && !locked) onClose();
       }}
     >
       <div className={HEADER}>
         {/* The empty span keeps Close right-aligned when there is no title. */}
         {title != null ? <h3 className="text-base font-semibold">{title}</h3> : <span />}
-        <Button variant="outline" onClick={onClose}>
+        <Button variant="outline" onClick={onClose} disabled={locked}>
           Close
         </Button>
       </div>

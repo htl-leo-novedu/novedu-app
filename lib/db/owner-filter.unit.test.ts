@@ -6,8 +6,8 @@ const OTHER = "oid-birgit";
 
 describe("parseOwner", () => {
   it("reads an absent or blank param as the signed-in teacher", () => {
-    // This is what makes the default list view param-free — and therefore what
-    // makes ListFilterBar's "Clear" (a bare pathname push) land back on my items.
+    // This is what keeps the default list view param-free, so "Clear all" (which drops
+    // the param) lands back on my items.
     for (const raw of [undefined, "", "   ", []]) {
       expect(parseOwner({ owner: raw }, ME)).toEqual({ value: "", createdBy: ME });
     }
@@ -31,7 +31,7 @@ describe("parseOwner", () => {
 
   it("keeps an unknown oid rather than falling back — the control mirrors the URL", () => {
     // A stale bookmark must not silently become "my items": it filters (and finds
-    // nothing), and the page appends the value as its own dropdown option.
+    // nothing), and the page appends the value as its own filter option.
     expect(parseOwner({ owner: "deadbeef" }, ME)).toEqual({
       value: "deadbeef",
       createdBy: "deadbeef",

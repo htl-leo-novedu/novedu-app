@@ -82,7 +82,7 @@ function listConditions(opts?: { search?: string; createdBy?: string }): SQL[] {
 }
 
 // The row's owner name (display-only; see `ownerJoin`) and the label the `owner`
-// sort key orders by — the same coalesced expression the dropdown shows, so the
+// sort key orders by — the same coalesced expression the filter shows, so the
 // column sorts by exactly what it displays.
 const JOIN_OWNER = ownerJoin(images.createdBy);
 const OWNER_LABEL = ownerLabel(images.createdBy);
@@ -99,7 +99,7 @@ export const IMAGE_SORT_COLUMNS = {
 
 /**
  * The distinct owners (last writers) of the active images, for the `/images` owner
- * dropdown. Base conditions only — see `listOwners`. Never throws.
+ * filter. Base conditions only — see `listOwners`. Never throws.
  */
 export async function listImageOwners(): Promise<OwnerOption[]> {
   return listOwners(images, images.createdBy, listConditions());
@@ -110,7 +110,7 @@ export async function listImageOwners(): Promise<OwnerOption[]> {
  * `sort` says otherwise. Filtering
  * happens IN THE DATABASE (see `docs/filtered-lists.md`), never in memory: an
  * optional `search` term is a case-insensitive contains-match over the name, and
- * `createdBy` narrows to one writer's images (the owner dropdown).
+ * `createdBy` narrows to one writer's images (the owner filter).
  * `undefined` on a database error, which the page notes.
  *
  * `paging` makes the SKIP and the LIMIT part of the SQL too (`LIMIT/OFFSET`,
@@ -315,7 +315,7 @@ async function deleteObjectBestEffort(key: string): Promise<void> {
 export type DeleteImagesResult = { ok: boolean; deleted: number };
 
 /**
- * Bulk soft-delete (the list's "Delete Selected", the only delete path): closes
+ * Bulk soft-delete (the list's bulk delete, the only delete path): closes
  * every named image in ONE transaction via the `closeActiveImage` primitive — the
  * list then drops the row, while the full history (including who deleted it) stays.
  * All-or-nothing for the ROWS — any DB error rolls the whole batch back. The backing

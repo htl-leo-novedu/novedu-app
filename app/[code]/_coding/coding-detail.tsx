@@ -1,4 +1,4 @@
-import { type ListColumn, ListTable } from "@/components/data-list";
+import { type ListColumn, ListTable } from "@/components/list-table";
 import { Notice } from "@/components/notice";
 import { studentColumn } from "@/components/student-column";
 import { ATTRIBUTION_NOTICE } from "@/components/ui/attribution-notice";

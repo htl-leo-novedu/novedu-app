@@ -3,12 +3,11 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CopyIconButton } from "@/components/copy-icon-button";
-import { ActionMenu, type ActionMenuItem } from "@/components/list/action-menu";
+import { ActionMenu, type ActionMenuItem, copyValue } from "@/components/list/action-menu";
 import { iconButtonVariants } from "@/components/ui/icon-button";
 
-// The new list engine's row actions (see `docs/filtered-lists.md`, "The new list
-// engine"): ONE item list, shown two ways. From `xl` up there is room for every
-// action as an icon button, as on the classic lists; below it they fold into the
+// A row's actions (`docs/filtered-lists.md`): ONE item list, shown two ways. From
+// `xl` up there is room for every action as an icon button; below it they fold into the
 // row's "…" menu (and a folded phone row only ever shows the menu). Between `md`
 // and `xl` the menu stays on purpose: a wider table would scroll sideways there, and the
 // actions column at its far end would scroll out of view. CSS picks
@@ -63,11 +62,12 @@ function InlineAction({ item }: { item: RowActionItem }) {
         </Link>
       );
     case "copy-link":
+    case "copy-text":
       return (
         <CopyIconButton
-          text={() => `${window.location.origin}${item.path}`}
+          text={() => copyValue(item)}
           label={item.label}
-          promptLabel="Copy the link:"
+          promptLabel={`${item.label}:`}
         />
       );
     case "disabled":

@@ -1,22 +1,15 @@
-import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// `WritingSaversList` is the writing module's teacher review: a DataList of the
-// students who saved text, each row linking to that student's text page, plus the
-// chat-only count column. The DB read is mocked; the component is invoked directly
-// and its HTML rendered. The filter bar is stubbed (it is a client component using
-// next/navigation) so this stays a pure node render. No DB, runs in CI.
+// `WritingSaversList` is the writing module's teacher review: a table of the students
+// who saved text, each row linking to that student's text page, plus the chat-only count
+// column, under a search form. The DB read is mocked; the component is invoked directly
+// and its HTML rendered. No DB, runs in CI.
 
 const listSavers = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/writing-store", () => ({ listSavers }));
 vi.mock("next/link", () => import("@/tests/mocks/next-link"));
-// The filter bar is a client component (next/navigation hooks); a stub that renders
-// its children keeps the search input in the markup without a router.
-vi.mock("@/components/list-filter-bar", () => ({
-  ListFilterBar: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-}));
 
 import { WritingSaversList } from "./writing-review";
 
@@ -46,9 +39,17 @@ describe("rows", () => {
     expect(html).toContain(">2<"); // conversation count
   });
 
-  it("renders the filter input", async () => {
+  it("searches through a GET form on the code's own page", async () => {
     const html = await render();
+    expect(html).toMatch(new RegExp(`<form[^>]*action="/codes/${CODE}"`));
     expect(html).toContain('name="q"');
+    expect(html).not.toContain(">Clear</a>");
+  });
+
+  it("shows the applied search and a link that clears it", async () => {
+    const html = await render({ search: "ada" });
+    expect(html).toContain('value="ada"');
+    expect(html).toMatch(new RegExp(`<a[^>]*href="/codes/${CODE}"[^>]*>Clear</a>`));
   });
 
   it("passes the search term to the store", async () => {
@@ -98,6 +99,6 @@ describe("empty states", () => {
   it("shows the no-match state when a filter matches nobody", async () => {
     listSavers.mockResolvedValue([]);
     const html = await render({ search: "nobody" });
-    expect(html).toContain("No students match your filter");
+    expect(html).toContain("No students match your search");
   });
 });

@@ -3,10 +3,9 @@ import { ActionMenu } from "@/components/list/action-menu";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-// The new list engine's view picker (see `docs/filtered-lists.md`, "The new list
-// engine"): the toolbar button naming the current view, opening a menu of every
-// view with its one-line description, the current one ticked. Server-safe: the
-// menu items are data.
+// A list's view picker (`docs/filtered-lists.md`, "Views"): the toolbar button naming the current
+// view, opening a menu of every view with its one-line description, the current one ticked.
+// Server-safe: the menu items are data.
 
 interface PickerView {
   label: string;

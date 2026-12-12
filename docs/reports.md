@@ -96,7 +96,7 @@ content (`docs/telemetry.md`).
 
 ## Teacher inbox: `/reports`
 
-A filtered list like `/codes` and `/files` (`docs/filtered-lists.md`). Its toolbar
+A filtered list like `/codes` and `/files` (`docs/filtered-lists.md`). Its bulk bar
 marks the selected reports resolved, reopens them or deletes them. Resolving stamps
 only reports that are still open, so a report keeps its first resolver (the Listener
 badge, `docs/home.md`); reopening clears both resolution columns. Open `holysh`
@@ -108,7 +108,7 @@ reports sort first.
 - **Transcript link:** chat rows link to `/codes/<code>/c/<threadId>?from=reports`.
   `from` is a closed enum: only the literal `reports` switches the back link to
   `/reports`; a caller-supplied URL is never accepted.
-- **Detail dialog trust boundary** (`app/reports/report-detail-button.tsx`): the quiz
+- **Detail dialog trust boundary** (`app/reports/report-row-actions.tsx`): the quiz
   question and the feedback render through the sanitized `MarkdownRenderer`; the
   student's answer is untrusted free text and renders as plain text, never as
   Markdown.

@@ -198,8 +198,8 @@ export async function countQuizReports(
 
 /**
  * The reports for the teacher inbox, filtered IN THE DATABASE (docs/filtered-lists.md)
- * by resolution status, reaction, a free-text search, and — for the "only my codes"
- * toggle — the code's creating teacher. The reporter's display name comes from a
+ * by resolution status, reaction, a free-text search, and — for the "My codes"
+ * filter — the code's creating teacher. The reporter's display name comes from a
  * LEFT JOIN on `novedu_user` (BY VALUE, user-id fallback is the caller's) and the code
  * note/creator from a LEFT JOIN on `novedu_codes`; a report whose code was deleted
  * still lists (both joins yield `null`). NEVER joins `novedu_user_chats` — the only
@@ -418,7 +418,7 @@ export async function setReportsResolved(
 }
 
 /**
- * Bulk-deletes the given reports (the inbox's "Delete Selected", the only way to
+ * Bulk-deletes the given reports (the inbox's bulk delete, the only way to
  * delete a report). Returns `false` (never throws) on a database error. A no-op
  * for an empty id list.
  */

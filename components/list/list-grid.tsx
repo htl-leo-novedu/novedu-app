@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 import { RowCheckbox, SelectAllCheckbox } from "@/components/list/selection";
+import { TABLE_CARD_CLASSES, TABLE_CLASSES, TD_CLASSES, TH_CLASSES } from "@/components/list-table";
 import type { ParamRecord } from "@/lib/db/paging";
 import { type Sort, type SortDirection, sortHref } from "@/lib/db/sorting";
 import { cn } from "@/lib/utils";
 
-// The new list engine's table (see `docs/filtered-lists.md`, "The new list
-// engine"). A SERVER component: the rows arrive filtered, sorted and paged by
-// the database. Every row has a leading checkbox and trailing actions — the
+// A list page's table (`docs/filtered-lists.md`). A SERVER component: the rows arrive filtered,
+// sorted and paged by the database. Every row has a leading checkbox and trailing actions — the
 // list's `RowActions`: icon buttons from `xl` up, a "…" menu below.
 //
 // Below `md` each row FOLDS into a three-line entry instead of scrolling
@@ -16,12 +16,15 @@ import { cn } from "@/lib/utils";
 // rendered next to the desktop cells in the same server render; CSS shows one
 // or the other, so there is no client-side shaping and no second request.
 
-export interface GridColumn<T> {
+export interface GridColumn<T, K extends string = string> {
   id: string;
   header: string;
   render: (row: T) => ReactNode;
-  /** Opts the column into click-to-sort: its key in the list's sort-column map. */
-  sortKey?: string;
+  /**
+   * Opts the column into click-to-sort: its key in the list's sort-column map. A list
+   * pins `K` to that map's keys, so a key the store can't order by doesn't compile.
+   */
+  sortKey?: K;
   /** `numeric` right-aligns and keeps the cell snug; `time` keeps it on one line. */
   kind?: "numeric" | "time";
   className?: string;
@@ -36,9 +39,6 @@ export interface GridSorting {
   sort: Sort | undefined;
 }
 
-const TH =
-  "border-foreground/25 border-b-2 bg-foreground/5 px-3 py-2 text-left font-semibold text-foreground/70 text-xs uppercase tracking-wide";
-const TD = "border-foreground/15 border-b px-3 py-2 align-middle";
 const KIND_CLASSES = { numeric: "w-[1%] whitespace-nowrap text-right", time: "whitespace-nowrap" };
 const ARROWS: Record<SortDirection, string> = { asc: "↑", desc: "↓" };
 
@@ -116,15 +116,15 @@ export function ListGrid<T>({
   return (
     // The card scrolls sideways only as a last resort on a mid-size screen; a
     // phone gets the folded rows. Rounded so the row accent stripes clip with it.
-    <div className="overflow-x-auto rounded-xl border border-foreground/10 bg-card shadow-xs [&_tbody_tr:last-child>td]:border-b-0">
+    <div className={TABLE_CARD_CLASSES}>
       <div className="flex items-center justify-between gap-3 border-b-2 border-foreground/25 bg-foreground/5 px-3 py-2 md:hidden">
         <SelectAllCheckbox showLabel />
         <span className="text-xs text-foreground/65">{sortLabel}</span>
       </div>
-      <table className="w-full border-collapse text-sm">
+      <table className={TABLE_CLASSES}>
         <thead className="max-md:hidden">
           <tr>
-            <th scope="col" className={cn(TH, "w-[1%] text-center")}>
+            <th scope="col" className={cn(TH_CLASSES, "w-[1%] text-center")}>
               <SelectAllCheckbox />
             </th>
             {columns.map((column) => (
@@ -132,12 +132,15 @@ export function ListGrid<T>({
                 key={column.id}
                 scope="col"
                 aria-sort={ariaSort(column, sorting.sort)}
-                className={cn(TH, column.kind === "numeric" && "text-right whitespace-nowrap")}
+                className={cn(
+                  TH_CLASSES,
+                  column.kind === "numeric" && "text-right whitespace-nowrap",
+                )}
               >
                 <HeaderCell column={column} sorting={sorting} />
               </th>
             ))}
-            <th scope="col" className={cn(TH, "w-[1%]")}>
+            <th scope="col" className={cn(TH_CLASSES, "w-[1%]")}>
               <span className="sr-only">Actions</span>
             </th>
           </tr>
@@ -149,14 +152,14 @@ export function ListGrid<T>({
             const actions = rowActions(row);
             return (
               <tr key={key} className={rowClassName?.(row)}>
-                <td className={cn(TD, "w-[1%] text-center max-md:hidden")}>
+                <td className={cn(TD_CLASSES, "w-[1%] text-center max-md:hidden")}>
                   <RowCheckbox id={key} label={label} />
                 </td>
                 {columns.map((column) => (
                   <td
                     key={column.id}
                     className={cn(
-                      TD,
+                      TD_CLASSES,
                       column.kind && KIND_CLASSES[column.kind],
                       column.className,
                       "max-md:hidden",
@@ -165,9 +168,11 @@ export function ListGrid<T>({
                     {column.render(row)}
                   </td>
                 ))}
-                <td className={cn(TD, "w-[1%] whitespace-nowrap max-md:hidden")}>{actions}</td>
+                <td className={cn(TD_CLASSES, "w-[1%] whitespace-nowrap max-md:hidden")}>
+                  {actions}
+                </td>
                 {/* The folded phone entry. */}
-                <td colSpan={columns.length + 2} className={cn(TD, "md:hidden")}>
+                <td colSpan={columns.length + 2} className={cn(TD_CLASSES, "md:hidden")}>
                   <div className="flex items-start gap-3">
                     <span className="flex h-6 items-center">
                       <RowCheckbox id={key} label={label} />

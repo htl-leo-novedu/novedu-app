@@ -2,9 +2,8 @@ import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 import { META_LABEL } from "@/components/ui/meta-label";
 
-// The new list engine's server-safe filter pieces (see `docs/filtered-lists.md`,
-// "The new list engine"): a filter group of the panel, and the summary line
-// under the toolbar that says which filters the list applies.
+// The lists' server-safe filter pieces (`docs/filtered-lists.md`): a filter group of the panel, and
+// the summary line under the toolbar that says which filters the list applies.
 //
 // A group knows nothing about where it sits: the panel (`FilterPanel`) is only
 // a container, so moving the groups into a side panel later is a container swap.
@@ -25,6 +24,10 @@ export interface FilterSummaryPart {
   label: string;
   value: string;
 }
+
+/** The search term's part of the summary line; none without a term. */
+export const searchSummary = (q: string): FilterSummaryPart[] =>
+  q ? [{ label: "Search", value: `“${q}”` }] : [];
 
 const Dot = () => (
   <span aria-hidden="true" className="mx-2 text-foreground/40">
