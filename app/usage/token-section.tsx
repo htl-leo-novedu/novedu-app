@@ -1,6 +1,6 @@
 import { formatCount } from "@/components/charts/format";
 import { DashboardCard, DataUnavailable } from "@/components/dashboard-ui";
-import { type ListColumn, ListTable } from "@/components/data-list";
+import { type ListColumn, ListTable } from "@/components/list-table";
 import {
   type Grain,
   grainOf,

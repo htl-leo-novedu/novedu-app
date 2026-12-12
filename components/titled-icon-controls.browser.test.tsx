@@ -19,7 +19,6 @@ vi.mock("@/lib/student-mode-actions", () => ({
 }));
 
 import { HistoryIcon, RotateCcwIcon } from "@/components/icons";
-import { SelectAllControls, SelectionProvider } from "@/components/list-selection";
 import { buttonVariants } from "@/components/ui/button";
 import { IconButton, iconButtonVariants } from "@/components/ui/icon-button";
 import { UserMenu } from "@/components/user-menu";
@@ -69,20 +68,6 @@ test("buttonVariants (e.g. the code page's 'Open in new tab' link) passes throug
     </a>,
   );
   expectCentreHitsControl(screen.getByRole("link", { name: "Open in new tab" }).element());
-});
-
-test("the lists' select-all / unselect-all icons pass through", async () => {
-  const screen = await render(
-    <SelectionProvider allIds={["a"]}>
-      <SelectAllControls />
-    </SelectionProvider>,
-  );
-  const buttons = screen.getByRole("button").elements();
-  expect(buttons).toHaveLength(2);
-  for (const button of buttons) {
-    expect(button.getAttribute("title")).toBeTruthy();
-    expectCentreHitsControl(button);
-  }
 });
 
 test("the user menu's teacher badge passes through", async () => {

@@ -10,7 +10,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FieldError } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 
-// The bulk-action bar of the new list engine: shown while at least one row is
+// The lists' bulk-action bar: shown while at least one row is
 // ticked. From `md` up it takes the toolbar's place at the toolbar's height (the
 // caller hides the toolbar), with one button per action; on a phone it floats at
 // the bottom of the screen and its actions sit behind an "Actions" sheet.
@@ -35,13 +35,17 @@ export function BulkBar({ actions, itemNoun }: { actions: BulkActionSpec[]; item
   const { selectedIds, pending, run, clear } = useListSelection();
   const [running, setRunning] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // The action the dialog asks about. It stays after a Cancel, so that the dialog stays
+  // mounted and its close hands the focus back to the button.
   const [confirming, setConfirming] = useState<BulkActionSpec | null>(null);
+  const [asking, setAsking] = useState(false);
   const count = selectedIds.length;
 
   async function trigger(spec: BulkActionSpec) {
     setError(null);
     if (spec.confirm) {
       setConfirming(spec);
+      setAsking(true);
       return;
     }
     setRunning(spec.label);
@@ -114,8 +118,8 @@ export function BulkBar({ actions, itemNoun }: { actions: BulkActionSpec[]; item
       {error ? <FieldError className="w-full">{error}</FieldError> : null}
       {confirming ? (
         <ConfirmDialog
-          open
-          onClose={() => setConfirming(null)}
+          open={asking}
+          onClose={() => setAsking(false)}
           title={`${confirming.label} ${count} ${count === 1 ? itemNoun : `${itemNoun}s`}?`}
           confirmLabel={confirming.label}
           pendingLabel={confirming.pendingLabel}

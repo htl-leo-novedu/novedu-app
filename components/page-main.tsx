@@ -22,7 +22,7 @@ export function Main({ className, ...props }: ComponentProps<"main">) {
 export const PAGE_CANVAS = "mx-[calc((100%-100vw)/2)] -my-3 min-h-0 flex-1 bg-canvas";
 
 // The page's scrollable content region below its header row: the app-wide
-// gutter (px-5) and scroll rhythm live here ONCE — list pages (via DataList),
+// gutter (px-5) and scroll rhythm live here ONCE — list pages,
 // the teacher forms, and the code detail pages all share it.
 //
 // The SCROLLER is the full-bleed canvas, so the page scrollbar sits at the
@@ -38,7 +38,8 @@ export const PAGE_CANVAS = "mx-[calc((100%-100vw)/2)] -my-3 min-h-0 flex-1 bg-ca
 //
 // `wide` is for the list pages (`docs/filtered-lists.md`): the column is
 // `fit-content` — sized by its widest intrinsic child, which is the table,
-// because `DataList` excludes every other child from intrinsic sizing —
+// because a list page excludes every other child from intrinsic sizing (`w-0
+// min-w-full` on the controls, the empty text and the pager) —
 // floored at 1280px (identical to the default `max-w-7xl`, so the toolbar keeps
 // its accustomed room) and capped at 1760px (wider degrades rows into sparse
 // ribbons). Both bounds are additionally capped by the viewport via

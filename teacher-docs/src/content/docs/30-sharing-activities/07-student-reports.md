@@ -42,10 +42,10 @@ Select **Reports** in the menu to open the list of every report across your code
 When you open the page it shows the reports that still need attention, with the most urgent first:
 
 - Only **open** reports, the ones you have not resolved yet.
-- Only your own codes, because **Only my codes** is ticked by default. Untick it to see reports on codes created by other teachers.
+- Only reports on your own codes. To see reports on codes created by other teachers, select **Filters**, choose **All codes**, and select **Apply**.
 - The urgent **Holy sh..** reports float to the top and carry a red stripe, so the ones that need you now are easy to spot.
 
-You can narrow the list with the filters at the top: switch between **Open**, **Resolved**, and **All**, pick a single reaction, or type in the search box to match a description, a student, or a code.
+Select **Filters** to change what the list shows: switch between **Open**, **Resolved**, and **All**, pick a single reaction, or search for a description, a student, or a code. Nothing changes until you select **Apply**, and **Clear all** brings back your own open reports.
 
 ## Opening a report
 
@@ -60,11 +60,11 @@ Every report also has a details view that shows the reaction, the student's name
 
 ## Working through reports
 
-You handle reports in bulk from the Reports page. Tick the reports you want to act on, then use the buttons above the list:
+You handle reports in bulk from the Reports page. Tick the reports you want to act on, then use the bar that appears. On a phone, the bar is at the bottom of the screen, and the buttons are under **Actions**:
 
 - **Mark resolved** clears the ones you've dealt with, so they drop out of the default open view. A report that is already resolved keeps the teacher who resolved it first.
 - **Reopen** brings a resolved report back if you need to look again.
-- **Delete Selected** removes reports you no longer need to keep.
+- **Delete** removes reports you no longer need to keep.
 
 Resolving a report does not delete it. It stays available under the **Resolved** and **All** filters, so you have a record of what was flagged and what you did about it.
 

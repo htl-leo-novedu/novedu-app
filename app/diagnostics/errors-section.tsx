@@ -1,6 +1,6 @@
 import { LocalTime } from "@/app/local-time";
 import { formatCount } from "@/components/charts/format";
-import { type ListColumn, ListTable } from "@/components/data-list";
+import { type ListColumn, ListTable } from "@/components/list-table";
 import { formatDurationMs } from "@/lib/diagnostics-report";
 import type { ErrorBreakdownData, ErrorBreakdownRow, SectionState } from "@/lib/diagnostics-shape";
 import { StateCard } from "./diagnostics-ui";

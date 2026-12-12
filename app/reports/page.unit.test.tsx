@@ -4,8 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // `app/reports/page.tsx` is the teacher gate + the filtered reports inbox. A
 // non-teacher (incl. a teacher in student mode) must get "Access denied" WITHOUT
 // any list query; a teacher gets the rows rendered. The store, the session, the server
-// bulk actions, and the client detail dialog are mocked — this pins the gating,
-// the default filter params passed to the store, and that rows render. No DB.
+// bulk actions are mocked — this pins the gating, the filters passed to the store,
+// the summary line that names them, and what the rows and the empty states show. No DB.
 
 const isEffectiveTeacher = vi.hoisted(() => vi.fn());
 const getSession = vi.hoisted(() => vi.fn());
@@ -26,15 +26,8 @@ vi.mock("@/lib/report-actions", () => ({
   reopenSelectedReportsAction: vi.fn(),
   deleteSelectedReportsAction: vi.fn(),
 }));
-// The detail dialog is a client component (markdown renderer etc.) — its content
-// is covered elsewhere; here it is a stub so the row action cell renders.
-vi.mock("./report-detail-button", () => ({
-  ReactionBadge: ({ reaction }: { reaction: string }) => <span>{reaction}</span>,
-  ReportDetailButton: () => <button type="button">details</button>,
-}));
 vi.mock("next/link", () => import("@/tests/mocks/next-link"));
-// SelectionProvider (client) calls useRouter; a static server render has no app
-// router mounted, so stub it.
+// The list's client parts call useRouter; a static server render has no app router.
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
   usePathname: () => "/reports",
@@ -150,6 +143,62 @@ describe("teacher", () => {
 
     await renderPage({ sort: "bogus" });
     expect(listReports).toHaveBeenLastCalledWith(expect.objectContaining({ sort: undefined }));
+  });
+
+  const text = (html: string) => html.replace(/<[^>]+>/g, "");
+
+  it("names the two default filters, which are no set filter", async () => {
+    const plain = text(await renderPage());
+    expect(plain).toContain("1 report·Codes: mine·Status: open");
+    expect(plain).not.toContain("Clear all");
+  });
+
+  it("reads a default spelled out in an old URL as the default", async () => {
+    const plain = text(await renderPage({ status: "open", mine: "1" }));
+    expect(listReports).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "open", codeCreatedBy: OID }),
+    );
+    expect(plain).not.toContain("Clear all");
+  });
+
+  it("names every applied filter and clears them all, keeping the sort", async () => {
+    const html = await renderPage({
+      status: "all",
+      reaction: "holysh",
+      mine: "0",
+      q: "wild",
+      sort: "code",
+    });
+    expect(listReports).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "all", reaction: "holysh", search: "wild" }),
+    );
+    expect(text(html)).toContain(
+      "Codes: all·Status: all·Reaction: Holy sh..·Search: “wild”·Clear all",
+    );
+    expect(html).toContain('href="/reports?sort=code"');
+  });
+
+  it("marks an open urgent report with the stripe, and no other", async () => {
+    const stripe = "border-l-red-700";
+    expect(await renderPage()).toContain(stripe);
+    listReports.mockResolvedValue(
+      unpagedResult([row({ resolvedAt: new Date() }), row({ id: "2", reaction: "bad" })]),
+    );
+    expect(await renderPage({ status: "all" })).not.toContain(stripe);
+  });
+
+  it("tells an empty inbox from a filter that matches nothing", async () => {
+    listReports.mockResolvedValue(unpagedResult([]));
+    const empty = await renderPage();
+    expect(empty).toContain("No open reports.");
+    expect(empty).toContain('href="/reports?mine=0"');
+
+    // All codes widens the inbox: still empty, and nothing left to widen.
+    const all = await renderPage({ mine: "0" });
+    expect(all).toContain("No open reports.");
+    expect(all).not.toContain("Show all codes");
+
+    expect(await renderPage({ reaction: "good" })).toContain("No reports match your filter.");
   });
 
   it("shows the unavailable notice when the store errors", async () => {

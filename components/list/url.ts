@@ -1,7 +1,6 @@
 import { carryParams, type ParamRecord } from "@/lib/db/paging";
 
-// The URL half of the new list engine's filters (see `docs/filtered-lists.md`,
-// "The new list engine"). The URL stays the ONE filter state the server reads, so
+// The URL half of the lists' filters (`docs/filtered-lists.md`). The URL stays the ONE filter state the server reads, so
 // every filter control is a link (or a form) that builds the next URL from the
 // current one. Directive-free and DB-free like `lib/db/paging.ts`: the server
 // pages build their links here, the client filter panel its Apply.

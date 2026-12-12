@@ -1,5 +1,5 @@
 import { formatCount } from "@/components/charts/format";
-import { type ListColumn, ListTable } from "@/components/data-list";
+import { type ListColumn, ListTable } from "@/components/list-table";
 import type { FailureGroup, SectionState, StudentImpact } from "@/lib/diagnostics-shape";
 import { StudentImpactChart } from "./_charts/student-impact-chart";
 import { StateCard } from "./diagnostics-ui";

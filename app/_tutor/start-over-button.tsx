@@ -18,7 +18,7 @@ import { startNewTutorThread } from "@/lib/tutor-actions";
 //
 // The icon is decorative (see components/icons.tsx): `aria-label` carries the
 // accessible name and `title` doubles as the resting tooltip, the same pairing
-// app/images/view-image-button.tsx uses — the app has no tooltip component.
+// the list rows use — the app has no tooltip component.
 
 // Two wordings, because what "starting over" costs differs: in an anonymous
 // tutor the earlier conversation is gone for the student for good, in a per-user

@@ -502,7 +502,7 @@ export interface CodeListFilter {
   createdBy?: string;
   /** One activity — the bearer API. */
   module?: CodeModule;
-  /** Any of these activities — the new list's multi-select; empty = no filter. */
+  /** Any of these activities — the list's multi-select; empty = no filter. */
   modules?: readonly CodeModule[];
   /** Any of these window states, judged against `now`; empty = no filter. */
   statuses?: readonly WindowStatus[];

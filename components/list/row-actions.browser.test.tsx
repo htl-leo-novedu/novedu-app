@@ -60,6 +60,26 @@ describe("RowActions", () => {
     }
   });
 
+  test("copy-text copies the text as it is, from the icon and from the menu", async () => {
+    const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+    const items: RowActionItem[] = [
+      { kind: "copy-text", label: "Copy name", text: "australia-map", icon: <CopyIcon /> },
+    ];
+    try {
+      const screen = await render(<RowActions label={LABEL} items={items} />);
+      await screen.getByRole("button", { name: "Copy name" }).click();
+      expect(writeText).toHaveBeenLastCalledWith("australia-map");
+
+      await page.viewport(1024, 800);
+      await screen.getByRole("button", { name: LABEL, exact: true }).click();
+      await screen.getByRole("menuitem", { name: "Copy name" }).click();
+      expect(writeText).toHaveBeenCalledTimes(2);
+      expect(writeText).toHaveBeenLastCalledWith("australia-map");
+    } finally {
+      writeText.mockRestore();
+    }
+  });
+
   test("a disabled action keeps its slot, inert, and says why", async () => {
     const items: RowActionItem[] = [
       ITEMS[0] as RowActionItem,

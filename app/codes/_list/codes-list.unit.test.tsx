@@ -2,10 +2,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CodeListRow } from "@/lib/code-store";
 
-// `/codes` on the new list engine, rendered on the server with the stores
-// mocked: the URL reaches the store as SQL filters (never filtered here), the
-// summary line names them, the empty and no-match states differ, a failed interaction count shows "—" rather
-// than a wrong zero, and an unavailable store shows the notice. `?view=` picks the
+// The `/codes` list, rendered on the server with the stores mocked: the URL reaches the
+// store as SQL filters (never filtered here), the summary line names them, the empty and
+// no-match states differ, a failed interaction count shows "—" rather than a wrong zero, and an unavailable store shows the notice. `?view=` picks the
 // columns, and a view computes only the page columns it shows.
 
 const listCodes = vi.hoisted(() => vi.fn());

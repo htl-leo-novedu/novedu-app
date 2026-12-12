@@ -3,9 +3,9 @@ import type { Sort } from "@/lib/db/sorting";
 
 // The drizzle half of a sortable list (see `docs/filtered-lists.md`). Every list
 // store turns the same parsed `?sort=` into the same ORDER BY, so that lives here
-// once instead of four times. Split from `lib/db/sorting.ts` because that module is
-// imported by `components/data-list.tsx` and by the client filter bar, and
-// components import only DB-free `lib/db` modules — the same split as
+// once instead of four times. Split from `lib/db/sorting.ts` because the
+// list components import that module, and components import only DB-free `lib/db`
+// modules — the same split as
 // `lib/db/count.ts` vs `lib/db/paging.ts`.
 
 /** A list's sortable columns: URL sort key → the column it orders by. */

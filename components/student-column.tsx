@@ -1,4 +1,4 @@
-import type { ListColumn } from "@/components/data-list";
+import type { ListColumn } from "@/components/list-table";
 
 /** What a list row must carry to render the shared Student column. */
 export interface StudentRow {

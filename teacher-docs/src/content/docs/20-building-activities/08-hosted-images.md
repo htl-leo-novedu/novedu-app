@@ -31,11 +31,12 @@ Open the **Images** page in the app (you need a teacher account).
 5. Upload. The image appears in your list, and the name is ready to use in
    your YAML.
 
-The list holds every teacher's images, and it opens on your own: the **Owner**
-box starts on your name. Pick **All owners** to see everyone's images, pick a
-colleague to see only theirs, or select **Clear** to come back to your own. You
-can also filter by name, and sort by any column header. The **View** button
-opens an image so you can check you picked the right one.
+The list holds every teacher's images, and it opens on your own. Select
+**Filters** to change that: under **Owner**, choose **All owners** to see
+everyone's images, or pick a colleague to see only theirs. You can also search by
+name. Nothing changes until you select **Apply**, and **Clear all** brings you
+back to your own images. The **View image** action opens an image so you can check
+you picked the right one, and **Copy name** copies the name for your YAML.
 
 An image's owner is whoever saved it last, the same rule that applies to hosted
 activity files. Uploading an image under a name that is already taken is
@@ -82,7 +83,7 @@ fragment, writing, and coding files have no image block.
 ## Replace or delete an image
 
 An uploaded image can't be edited or overwritten. To replace one, delete it on
-the **Images** page (tick it, then **Delete Selected**) and upload the new file
+the **Images** page (tick it, then select **Delete**) and upload the new file
 under the same name. Activities that reference the name then show the new
 image. Deleting is only possible in the app, not with the CLI; an activity that
 references a deleted name simply shows no image.

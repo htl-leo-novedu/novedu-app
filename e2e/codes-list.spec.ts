@@ -1,13 +1,11 @@
 import { expect, type Page, test } from "@playwright/test";
 import { TEACHER_STORAGE_STATE } from "./auth.constants";
 import { mintCode, VALID_QUIZ_URL } from "./code.utils";
-import { deleteRow, filtersButton, openFilters } from "./list.utils";
+import { deleteRow, openFilters } from "./list.utils";
 import { watchErrors } from "./page.utils";
 
-// `/codes` (see `docs/filtered-lists.md`, "The new list engine"): it opens
-// error-free on a desktop and a phone, and — against the real database — the
-// filter panel (applied on Apply or Enter), sort header and pager drive ONE URL
-// the server filters on, the summary line names the applied filters and clears
+// `/codes` (`docs/filtered-lists.md`) against the real database: the filter panel
+// (applied on Apply or Enter), sort header and pager drive ONE URL the server filters on, the summary line names the applied filters and clears
 // them, also under an open panel, the bulk bar deletes, the view picker switches
 // to the Models view (each code's YAML model, its override and the reasoning
 // level that runs), and a wide screen shows the row actions inline. Minted codes
@@ -18,18 +16,6 @@ test.use({ storageState: TEACHER_STORAGE_STATE });
 const codeRows = (page: Page, tag: string) => page.getByRole("row").filter({ hasText: tag });
 // The line under the toolbar: the row count, then the applied filters.
 const summary = (page: Page) => page.getByText(/^\d+ codes?$/).locator("..");
-
-test("the list opens without errors, on a desktop and a phone", async ({ page }) => {
-  const errors = watchErrors(page);
-  await page.goto("/codes?owner=all");
-  await expect(filtersButton(page)).toBeVisible();
-  await expect(page.getByText(/^\d+ codes?$/)).toBeVisible();
-
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.reload();
-  await expect(page.getByRole("button", { name: "Sort", exact: true })).toBeVisible();
-  expect(errors).toEqual([]);
-});
 
 test("the filter panel, sort and pager build one URL the database filters on", {
   tag: ["@live", "@live-db"],

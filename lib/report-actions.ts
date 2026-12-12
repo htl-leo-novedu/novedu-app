@@ -197,8 +197,7 @@ export async function submitQuizReport(input: {
 }
 
 // The teacher bulk actions share one gate + id-shape check. Result shape is
-// `BulkDeleteResult`-compatible (components/list-selection.tsx), so the generic
-// `BulkActionButton` / `DeleteSelectedButton` drive them unchanged.
+// the lists' `BulkActionResult` (components/list/selection.tsx).
 function isReportIdList(ids: unknown): ids is string[] {
   return (
     Array.isArray(ids) &&

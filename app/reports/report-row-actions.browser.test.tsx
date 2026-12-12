@@ -1,4 +1,5 @@
-import { expect, test, vi } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
+import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 // The component project loads no global CSS — the overflow measurement below
 // needs the real utilities or the UA stylesheet answers it vacuously (see
@@ -7,7 +8,7 @@ import "@/app/globals.css";
 
 vi.mock("next/link", () => import("@/tests/mocks/next-link"));
 
-import { type ReportDetail, ReportDetailButton } from "@/app/reports/report-detail-button";
+import { type ReportDetail, ReportRowActions } from "@/app/reports/report-row-actions";
 
 // The teacher-facing report-detail dialog shows UNTRUSTED student text
 // (description, quiz answer) plus markdown-rendered question/feedback. A long
@@ -18,6 +19,12 @@ import { type ReportDetail, ReportDetailButton } from "@/app/reports/report-deta
 
 // Long enough that, unwrapped, it dwarfs the 48rem dialog.
 const LONG_TOKEN = "A".repeat(400);
+
+const LABEL = "quiz answer report from Student Name";
+
+afterEach(async () => {
+  await page.viewport(1280, 800);
+});
 
 const baseReport: ReportDetail = {
   kind: "quiz-answer",
@@ -38,16 +45,16 @@ const baseReport: ReportDetail = {
 };
 
 async function openDialog(report: ReportDetail) {
-  // The real mount point: the /reports list renders this button (and thus the
+  // The real mount point: the /reports list renders the actions (and thus the
   // dialog, a DOM sibling) inside the actions cell, which is `whitespace-nowrap`.
   // The top layer does not break inheritance, so the dialog shell must reset it
   // to `whitespace-normal` or no prose wraps.
   const screen = await render(
     <div className="whitespace-nowrap">
-      <ReportDetailButton report={report} />
+      <ReportRowActions report={report} label={LABEL} />
     </div>,
   );
-  await screen.getByRole("button", { name: "View report details" }).click();
+  await screen.getByRole("button", { name: "View details" }).click();
   const dialog = screen.container.querySelector("dialog") as HTMLDialogElement;
   expect(dialog.open).toBe(true);
   const body = dialog.querySelector(".overflow-y-auto") as HTMLElement;
@@ -68,6 +75,38 @@ test("the student's answer renders as PLAIN text, never through markdown", async
 
   // The literal `**not markdown**` must survive: the answer is untrusted free
   // text and bypasses the markdown pipeline by design (trust boundary in
-  // report-detail-button.tsx).
+  // report-row-actions.tsx).
   await expect.element(screen.getByText(/answer \*\*not markdown\*\*/)).toBeVisible();
+});
+
+test("a chat report links its transcript, tagged so the way back leads to the inbox", async () => {
+  const chat: ReportDetail = { ...baseReport, kind: "chat", threadId: "thread-1" };
+  const { screen, dialog } = await openDialog(chat);
+  const href = "/codes/abc123/c/thread-1?from=reports";
+  expect(dialog.querySelector(`a[href="${href}"]`)).not.toBeNull();
+  await screen.getByRole("button", { name: "Close" }).click();
+  await expect
+    .element(screen.getByRole("link", { name: "Open transcript" }))
+    .toHaveAttribute("href", href);
+});
+
+test("a quiz report offers no transcript", async () => {
+  const screen = await render(<ReportRowActions report={baseReport} label={LABEL} />);
+  await expect.element(screen.getByRole("button", { name: "View details" })).toBeVisible();
+  await expect
+    .element(screen.getByRole("link", { name: "Open transcript" }))
+    .not.toBeInTheDocument();
+});
+
+test("on a phone the menu opens the details; closing returns the focus to the menu button", async () => {
+  await page.viewport(390, 800);
+  const screen = await render(<ReportRowActions report={baseReport} label={LABEL} />);
+  expect(screen.container.querySelector("dialog")).toBeNull();
+  const trigger = screen.getByRole("button", { name: `Actions for ${LABEL}` });
+  await trigger.click();
+  await screen.getByRole("menuitem", { name: "View details" }).click();
+  await expect.element(screen.getByRole("dialog")).toBeVisible();
+  await screen.getByRole("button", { name: "Close" }).click();
+  await expect.element(screen.getByRole("dialog")).not.toBeInTheDocument();
+  await expect.element(trigger).toHaveFocus();
 });

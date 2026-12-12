@@ -7,7 +7,7 @@ const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push }) }));
 vi.mock("next/link", () => import("@/tests/mocks/next-link"));
 
-// The new list engine's controls and table together, in a real browser with
+// The lists' controls and table together, in a real browser with
 // the real stylesheet: the one-row toolbar (view picker, Filters, the page's
 // actions), the filter panel's draft that only Apply (or Enter) turns into one
 // URL, Cancel and Clear all, the tri-state select-all, the bulk bar taking the
@@ -372,6 +372,7 @@ describe("desktop", () => {
     await expect.element(dialog.getByRole("heading", { name: "Delete 1 code?" })).toBeVisible();
     await dialog.getByRole("button", { name: "Cancel" }).click();
     await expect.element(screen.getByRole("dialog")).not.toBeInTheDocument();
+    await expect.element(screen.getByRole("button", { name: "Delete" })).toHaveFocus();
     expect(action).not.toHaveBeenCalled();
 
     await screen.getByRole("button", { name: "Delete" }).click();

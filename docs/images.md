@@ -97,7 +97,7 @@ the web action `uploadImage` (`lib/images-actions.ts`) and the bearer route
 never enters the service, and neither does `revalidatePath`. Both channels send the
 bytes through the app in one request: there is no upload slot and no confirm step.
 Uploads are create-only (a taken name is `409`, no upsert, no PATCH), and only the web
-list's "Delete Selected" deletes (`deleteSelectedImagesAction`; no bearer delete
+list's bulk delete deletes (`deleteSelectedImagesAction`; no bearer delete
 route).
 
 Allowed are `image/png`, `image/jpeg` and `image/svg+xml` up to `MAX_IMAGE_BYTES`. The
@@ -167,7 +167,7 @@ per-ref `credit` overrides it. `ImageRef` carries no secret (unlike a quiz's
 resolve it just before render.
 
 `<ContentImage>` (`components/content-image.tsx`) renders the thumbnail that quiz
-images use; it and the `/images` list's View button (`app/images/view-image-button.tsx`)
+images use; it and the `/images` list's View action (`app/images/image-row-actions.tsx`)
 open the same `<ImageLightbox>` (`components/image-lightbox.tsx`).
 
 **SVG safety**: images render only via `<img src>`, never as inline SVG markup and

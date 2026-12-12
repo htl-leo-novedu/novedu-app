@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { ArrowUpDownIcon, TrashIcon } from "@/components/icons";
-import { ActionMenu } from "@/components/list/action-menu";
+import { TrashIcon } from "@/components/icons";
 import { FilterSummary } from "@/components/list/filters";
 import { ListControls } from "@/components/list/list-controls";
 import { ListGrid } from "@/components/list/list-grid";
 import { ListPager } from "@/components/list/list-pager";
 import { ListSelection } from "@/components/list/selection";
-import { describeSort, sortMenuItems } from "@/components/list/sorting";
+import { SortMenu } from "@/components/list/sort-menu";
+import { describeSort } from "@/components/list/sorting";
 import { listHref, paramValue } from "@/components/list/url";
 import { ViewPicker } from "@/components/list/view-picker";
 import { Notice } from "@/components/notice";
@@ -21,7 +21,6 @@ import { windowStatus } from "@/lib/code-window";
 import { carryParams, type ParamRecord, parsePaging } from "@/lib/db/paging";
 import { parseSort } from "@/lib/db/sorting";
 import { getSession } from "@/lib/session";
-import { cn } from "@/lib/utils";
 import {
   CODE_COLUMNS,
   CodeRowActions,
@@ -45,11 +44,10 @@ import { CODE_VIEWS, DEFAULT_CODE_VIEW, pickCodeView } from "./views";
 /** The store's order without a `?sort=`, in words (the Sort menu, the phone header). */
 const DEFAULT_ORDER = "Newest first";
 
-// `/codes` on the new list engine (see `docs/filtered-lists.md`, "The new list
-// engine"). The page (`app/codes/page.tsx`) has already gated the teacher. Any
-// effective teacher sees and manages every code. Everything the list shows is filtered, sorted and paged
-// in the database from the URL; page columns are computed for the visible rows
-// only, and only when the view shows them.
+// The `/codes` list (`docs/filtered-lists.md`). The page (`app/codes/page.tsx`) has
+// already gated the teacher. Any effective teacher sees and manages every code.
+// Everything the list shows is filtered, sorted and paged in the database from the URL;
+// page columns are computed for the visible rows only, and only when the view shows them.
 export async function CodesList({ sp }: { sp: ParamRecord }) {
   const session = await getSession();
   const currentUserId = session?.user?.id ?? "";
@@ -133,16 +131,7 @@ export async function CodesList({ sp }: { sp: ParamRecord }) {
                 }))}
               />
             }
-            sortMenu={
-              <ActionMenu
-                label="Sort"
-                items={sortMenuItems(columns, sorting, DEFAULT_ORDER)}
-                triggerClassName={cn(buttonVariants({ variant: "outline" }), "w-9 px-0")}
-              >
-                <ArrowUpDownIcon />
-                <span className="sr-only">Sort</span>
-              </ActionMenu>
-            }
+            sortMenu={<SortMenu columns={columns} sorting={sorting} defaultLabel={DEFAULT_ORDER} />}
             actions={
               <Link href="/codes/new" className={buttonVariants()}>
                 New code

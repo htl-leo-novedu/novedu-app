@@ -7,7 +7,7 @@ import {
   parseCodeFilters,
 } from "./filters";
 
-// The `/codes` filters on the new list engine: the URL parses into the store's
+// The `/codes` filters: the URL parses into the store's
 // filter (unknown values drop out) and into the filter panel's starting draft,
 // the summary line names the applied filters in a fixed order, and "Clear all"
 // keeps the sort and size.

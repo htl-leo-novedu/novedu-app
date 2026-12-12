@@ -8,7 +8,7 @@ vi.mock("next/link", () => import("@/tests/mocks/next-link"));
 // scroll beneath them, and their opaque background hides the rows. Pure CSS, so
 // this needs the real stylesheet.
 import "@/app/globals.css";
-import { type ListColumn, ListTable } from "@/components/data-list";
+import { type ListColumn, ListTable } from "@/components/list-table";
 
 interface Row {
   id: string;

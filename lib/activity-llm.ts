@@ -3,8 +3,8 @@ import { serverYamlFetcher } from "@/lib/app-hosted-fetcher";
 import { withTimeout } from "@/lib/promise-timeout";
 
 // The activity YAML's `llm:` block (provider, model, reasoning), read for display
-// only: the `/codes` list's "YAML model" page column (`docs/filtered-lists.md`, "The
-// new list engine") — an overridden code's too, so the list shows what its override
+// only: the `/codes` list's "YAML model" page column (`docs/filtered-lists.md`,
+// "Views") — an overridden code's too, so the list shows what its override
 // replaces — and the code form's "Activity's LLM" line (`readActivityLlmAction`,
 // `docs/codes.md`). App-hosted YAML is read from the database; any other URL is
 // fetched live (uncached on purpose, `lib/app-hosted-yaml.ts`), so each load is

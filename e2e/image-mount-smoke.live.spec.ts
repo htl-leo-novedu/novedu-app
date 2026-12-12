@@ -4,6 +4,7 @@ import { loadEnvConfig } from "@next/env";
 import { expect, test } from "@playwright/test";
 import { mintSessionToken } from "./api-auth.utils";
 import { TEACHER_STORAGE_STATE } from "./auth.constants";
+import { deleteRow, searchList } from "./list.utils";
 
 // @live @live-storage: a MANUAL, opt-in smoke test against the REAL Azure
 // Files mount an operator has pointed a running app at — the only image test
@@ -76,13 +77,10 @@ test.describe("image storage mount smoke test", () => {
     // tagged @live-storage ONLY (not @live-db), so it never touches
     // novedu_images directly — a failed UI step is a genuine spec failure,
     // not something to paper over.
-    await page.goto("/images");
-    await page.getByLabel("Filter images").fill(name);
-    await page.getByRole("button", { name: "Apply" }).click();
-    await page.getByRole("checkbox", { name: `Select ${name}` }).check();
-    page.once("dialog", (dialog) => dialog.accept());
-    await page.getByRole("button", { name: /Delete .*selected/i }).click();
-    await expect(page.getByRole("row").filter({ hasText: name })).toHaveCount(0);
+    // The bearer upload above belongs to another teacher than this session's.
+    await page.goto("/images?owner=all");
+    await searchList(page, "Search images", name);
+    await deleteRow(page, name);
 
     const afterDelete = await page.request.get(`/api/image-content/${uploaded.id}`);
     expect(afterDelete.status()).toBe(404);

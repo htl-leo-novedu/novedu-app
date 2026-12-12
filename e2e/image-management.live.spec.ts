@@ -11,6 +11,7 @@ import { mintCode } from "./code.utils";
 import { query } from "./db";
 import { E2E_IMAGE_ROOT } from "./image-root.constants";
 import { assertServerImageRoot } from "./image-root.utils";
+import { deleteRow, searchList } from "./list.utils";
 
 // @live @live-db: the app-hosted image lifecycle end to end, against the LOCAL
 // filesystem storage root (e2e/.image-root, provisioned by the `image-root`
@@ -70,22 +71,14 @@ function quizUrlFor(port: number, imageName: string): string {
   return `http://127.0.0.1:${port}/quiz.yaml?image=${encodeURIComponent(imageName)}`;
 }
 
-async function filterImagesTo(page: Page, name: string): Promise<void> {
-  await page.getByLabel("Filter images").fill(name);
-  await page.getByRole("button", { name: "Apply" }).click();
-}
-
-async function deleteSelectedImage(page: Page, name: string): Promise<void> {
+async function deleteImage(page: Page, name: string): Promise<void> {
   // owner=all: the SVG was uploaded via the API as a DIFFERENT teacher
   // principal (mintSessionToken's default `e2e-api-teacher`) than this
   // browser session (`TEACHER_STORAGE_STATE` / `e2e-teacher`) — the list's
   // default owner scope is "my own uploads", which would hide it.
   await page.goto("/images?owner=all");
-  await filterImagesTo(page, name);
-  await page.getByRole("checkbox", { name: `Select ${name}` }).check();
-  page.once("dialog", (dialog) => dialog.accept());
-  await page.getByRole("button", { name: /Delete .*selected/i }).click();
-  await expect(page.getByRole("row").filter({ hasText: name })).toHaveCount(0);
+  await searchList(page, "Search images", name);
+  await deleteRow(page, name);
 }
 
 test.describe("app-hosted image lifecycle", () => {
@@ -128,10 +121,10 @@ test.describe("app-hosted image lifecycle", () => {
       await expect(teacherPage).toHaveURL(/\/images$/);
       pngRowActive = true;
 
-      await filterImagesTo(teacherPage, pngName);
+      await searchList(teacherPage, "Search images", pngName);
       const pngRow = teacherPage.getByRole("row").filter({ hasText: pngName });
       await expect(pngRow).toHaveCount(1);
-      await pngRow.getByRole("button", { name: `View image ${pngName}` }).click();
+      await pngRow.getByRole("button", { name: "View image" }).click();
       const pngLightboxImg = teacherPage.getByRole("img", { name: pngName });
       await expect(pngLightboxImg).toBeVisible();
       await expect
@@ -297,9 +290,9 @@ test.describe("app-hosted image lifecycle", () => {
 
       // ---- 7. Delete both images (teacher UI) — old URLs 404, re-upload gets
       // a fresh id and the old URL stays dead.
-      await deleteSelectedImage(teacherPage, pngName);
+      await deleteImage(teacherPage, pngName);
       pngRowActive = false;
-      await deleteSelectedImage(teacherPage, svgName);
+      await deleteImage(teacherPage, svgName);
       svgRowActive = false;
 
       const pngGone = await page.request.get(pngContentUrl);

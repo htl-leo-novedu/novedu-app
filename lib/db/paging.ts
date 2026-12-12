@@ -4,9 +4,9 @@
 // grows. The page lives in the URL (`?page=`, plus a `?size=` override), so it
 // is shareable and back-button friendly like every other filter param.
 //
-// This module is deliberately free of any database import: `components/data-list.tsx`
-// pulls `pageHref`/`ParamRecord` in to render the pager, and no driver code may
-// reach the component graph. It owns the shared list-URL vocabulary — `ParamRecord`
+// This module is deliberately free of any database import: the
+// list components (`components/list/`) import it, and no driver code may reach the
+// component graph. It owns the shared list-URL vocabulary — `ParamRecord`
 // and `carryParams` — that `lib/db/sorting.ts` builds its own hrefs on; neither
 // module touches the database.
 
@@ -39,9 +39,6 @@ export interface PagedResult<T> {
 
 /** The search-param bag a Next page hands over after `await searchParams`. */
 export type ParamRecord = Record<string, string | string[] | undefined>;
-
-/** The paging half of a list page's `searchParams` type, so pages don't restate it. */
-export type PagingParams = { page?: string | string[]; size?: string | string[] };
 
 /**
  * The envelope for an UNPAGED read: everything matched, so the row count IS the
@@ -99,8 +96,7 @@ export function carryParams(sp: ParamRecord, drop: readonly string[]): URLSearch
 
 /**
  * The list URL for `page`, preserving every other search param. `page` is
- * omitted at 1 and `size` at the default, so the first page's URL matches what
- * `ListFilterBar` produces on Apply.
+ * omitted at 1 and `size` at the default, so the first page keeps the plain URL.
  */
 export function pageHref(
   pathname: string,
@@ -131,7 +127,7 @@ export function lastPage(total: number, pageSize: number): number {
  *
  * COUNT and rows are not in one transaction, so `total` is a snapshot that can
  * drift by a row against `rows`. That is fine for a teacher list — but it is why
- * `DataList` keys its empty state on `rows.length`, not on `total`.
+ * the list pages key their empty state on `rows.length`, not on `total`.
  *
  * Errors are NOT swallowed here: each store keeps its own try/catch that turns an
  * unreachable database into `undefined`.

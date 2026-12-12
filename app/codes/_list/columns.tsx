@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CopyIcon, EditIcon, ExternalLinkIcon, StatsIcon } from "@/components/icons";
 import type { GridColumn } from "@/components/list/list-grid";
+import { ownerColumn } from "@/components/list/owner";
 import { type RowActionItem, RowActions } from "@/components/list/row-actions";
 import { ModuleBadge } from "@/components/module-badge";
 import { Badge } from "@/components/ui/badge";
@@ -10,14 +11,13 @@ import type { CodeListRow, CodeSortKey } from "@/lib/code-store";
 import type { WindowStatus } from "@/lib/code-window";
 import { LocalTime } from "../../local-time";
 
-// The `/codes` list's column catalogue for the new list engine (see
-// `docs/filtered-lists.md`, "The new list engine"): every column a view may
-// show, keyed by id. A column with a `sortKey` is a QUERY column — it orders by
+// The `/codes` list's column catalogue (`docs/filtered-lists.md`): every column a view
+// may show, keyed by id. A column with a `sortKey` is a QUERY column — it orders by
 // the store's `CODE_SORT_COLUMNS` entry of that key; one without is display-only
 // (Interactions, YAML model and Reasoning are PAGE columns, computed after the
 // page is read).
 
-/** One `/codes` row as the new list renders it — plain values, dates as unix seconds. */
+/** One `/codes` row as the list renders it — plain values, dates as unix seconds. */
 export interface CodeRow {
   code: string;
   module: CodeModule;
@@ -135,7 +135,7 @@ export type CodeColumnId =
   | "override"
   | "reasoning";
 
-export const CODE_COLUMNS: Record<CodeColumnId, GridColumn<CodeRow> & { sortKey?: CodeSortKey }> = {
+export const CODE_COLUMNS: Record<CodeColumnId, GridColumn<CodeRow, CodeSortKey>> = {
   kind: {
     id: "kind",
     header: "Activity",
@@ -153,15 +153,7 @@ export const CODE_COLUMNS: Record<CodeColumnId, GridColumn<CodeRow> & { sortKey?
       </>
     ),
   },
-  owner: {
-    id: "owner",
-    header: "Owner",
-    sortKey: "owner",
-    // Width-capped: the user-id fallback can be a 36-character GUID.
-    className: "max-w-48 overflow-hidden text-ellipsis whitespace-nowrap",
-    render: (row) => <span title={row.createdBy}>{row.ownerName ?? row.createdBy}</span>,
-    fact: (row) => row.ownerName ?? row.createdBy,
-  },
+  owner: ownerColumn<CodeRow>(),
   from: {
     id: "from",
     header: "Valid from",

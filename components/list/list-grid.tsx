@@ -5,8 +5,7 @@ import type { ParamRecord } from "@/lib/db/paging";
 import { type Sort, type SortDirection, sortHref } from "@/lib/db/sorting";
 import { cn } from "@/lib/utils";
 
-// The new list engine's table (see `docs/filtered-lists.md`, "The new list
-// engine"). A SERVER component: the rows arrive filtered, sorted and paged by
+// A list page's table (`docs/filtered-lists.md`). A SERVER component: the rows arrive filtered, sorted and paged by
 // the database. Every row has a leading checkbox and trailing actions — the
 // list's `RowActions`: icon buttons from `xl` up, a "…" menu below.
 //
@@ -16,12 +15,15 @@ import { cn } from "@/lib/utils";
 // rendered next to the desktop cells in the same server render; CSS shows one
 // or the other, so there is no client-side shaping and no second request.
 
-export interface GridColumn<T> {
+export interface GridColumn<T, K extends string = string> {
   id: string;
   header: string;
   render: (row: T) => ReactNode;
-  /** Opts the column into click-to-sort: its key in the list's sort-column map. */
-  sortKey?: string;
+  /**
+   * Opts the column into click-to-sort: its key in the list's sort-column map. A list
+   * pins `K` to that map's keys, so a key the store can't order by doesn't compile.
+   */
+  sortKey?: K;
   /** `numeric` right-aligns and keeps the cell snug; `time` keeps it on one line. */
   kind?: "numeric" | "time";
   className?: string;

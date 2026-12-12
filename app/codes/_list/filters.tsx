@@ -1,18 +1,13 @@
-import {
-  type FilterDraft,
-  FilterSearch,
-  FilterSelect,
-  FilterToggle,
-} from "@/components/list/filter-panel";
-import { FilterGroup, type FilterSummaryPart } from "@/components/list/filters";
+import { type FilterDraft, FilterSearch, FilterToggle } from "@/components/list/filter-panel";
+import { FilterGroup, type FilterSummaryPart, searchSummary } from "@/components/list/filters";
+import { appliedOwner, OwnerFilterGroup, ownerSummary } from "@/components/list/owner";
 import { listHref, paramValue, parseMultiParam } from "@/components/list/url";
 import { CODE_MODULES, type CodeModule, codeModuleLabels } from "@/lib/code-modules/types";
 import { WINDOW_STATUSES, type WindowStatus } from "@/lib/code-window";
-import { ALL_OWNERS, type OwnerOption, parseOwner } from "@/lib/db/owner-filter";
+import { type OwnerOption, parseOwner } from "@/lib/db/owner-filter";
 import type { ParamRecord } from "@/lib/db/paging";
 
-// The `/codes` list's filters on the new list engine (see `docs/filtered-lists.md`,
-// "The new list engine"). Each is a URL param the store turns into SQL:
+// The `/codes` list's filters (`docs/filtered-lists.md`). Each is a URL param the store turns into SQL:
 //
 //   q       contains-search over note/code (the panel's search field)
 //   owner   absent = me, `all`, or a user id
@@ -43,42 +38,11 @@ const STATUS_LABELS: Record<WindowStatus, string> = {
   expired: "Expired",
 };
 
-interface OwnerChoice {
-  /** The owner param's value; `""` = me. */
-  value: string;
-  label: string;
-}
-
-/**
- * The owner choices besides "Mine" and "All owners": every other owner, plus a
- * URL-named owner outside that list (a stale bookmark), so the control never
- * disagrees with the filter the query applies. My own id in the URL is "Mine".
- */
-function otherOwners(options: OwnerOption[], value: string, currentUserId: string): OwnerChoice[] {
-  const others = options
-    .filter((option) => option.userId !== currentUserId)
-    .map((option) => ({ value: option.userId, label: option.label }));
-  if (
-    value !== "" &&
-    value !== ALL_OWNERS &&
-    value !== currentUserId &&
-    !others.some((o) => o.value === value)
-  ) {
-    others.push({ value, label: value });
-  }
-  return others;
-}
-
-/** The owner param as the controls see it: my own id reads as the default. */
-const ownerValue = (filters: CodeFilters, currentUserId: string) =>
-  filters.owner.value === currentUserId ? "" : filters.owner.value;
-
 /** The filters the URL applies, as the panel's draft starts out. */
 export function appliedCodeFilters(filters: CodeFilters, currentUserId: string): FilterDraft {
-  const owner = ownerValue(filters, currentUserId);
   return {
     q: filters.q ? [filters.q] : [],
-    owner: owner ? [owner] : [],
+    owner: appliedOwner(filters.owner.value, currentUserId),
     module: filters.modules,
     status: filters.statuses,
   };
@@ -107,25 +71,9 @@ export function CodeFilterGroups({
   owners: OwnerOption[];
   currentUserId: string;
 }) {
-  const others = otherOwners(owners, ownerValue(filters, currentUserId), currentUserId);
   return (
     <>
-      <FilterGroup label="Owner">
-        <FilterToggle param="owner" value="">
-          Mine
-        </FilterToggle>
-        <FilterToggle param="owner" value={ALL_OWNERS}>
-          All owners
-        </FilterToggle>
-        {others.length > 0 ? (
-          <FilterSelect
-            param="owner"
-            label="Other owner"
-            placeholder="Other owner…"
-            options={others}
-          />
-        ) : null}
-      </FilterGroup>
+      <OwnerFilterGroup value={filters.owner.value} owners={owners} currentUserId={currentUserId} />
       <FilterGroup label="Activity">
         {CODE_MODULES.map((module) => (
           <FilterToggle key={module} param="module" value={module} multi>
@@ -153,15 +101,7 @@ export function codeFilterSummary(
   owners: OwnerOption[],
   currentUserId: string,
 ): FilterSummaryPart[] {
-  const owner = ownerValue(filters, currentUserId);
-  const ownerLabel =
-    owner === ""
-      ? "mine"
-      : owner === ALL_OWNERS
-        ? "all owners"
-        : (otherOwners(owners, owner, currentUserId).find((o) => o.value === owner)?.label ??
-          owner);
-  const parts: FilterSummaryPart[] = [{ label: "Owner", value: ownerLabel }];
+  const parts = [ownerSummary({ value: filters.owner.value, owners, currentUserId })];
   if (filters.modules.length > 0) {
     parts.push({
       label: "Activity",
@@ -174,8 +114,7 @@ export function codeFilterSummary(
       value: filters.statuses.map((status) => STATUS_LABELS[status]).join(", "),
     });
   }
-  if (filters.q) parts.push({ label: "Search", value: `“${filters.q}”` });
-  return parts;
+  return [...parts, ...searchSummary(filters.q)];
 }
 
 /** The list URL with every filter cleared; the sort and page size stay. */

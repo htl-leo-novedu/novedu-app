@@ -2,8 +2,7 @@
 
 The teacher list screens (`/codes`, `/files`, `/images`, `/reports`, and any future
 list) share one concept, so they look and behave the same and improve once. Read
-this before adding a list or touching `components/data-list.tsx`,
-`components/list-filter-bar.tsx`, `components/list/`, or a list page's
+this before adding a list or touching `components/list/` or a list page's
 `searchParams` handling. Styling follows `docs/styling.md`; the list chrome lives
 inside the list components, and pages never restate it.
 
@@ -13,13 +12,12 @@ These must hold; each is explained below:
   one firm rule; Pagination; Sorting).
 - An aggregate column is **one** query over the page, never one per row (Store
   queries).
-- Delete is **bulk-only** (Multi-delete).
+- Delete is **bulk-only** (Bulk actions).
 - Every `ORDER BY` ends in a unique primary-key tiebreaker (Pagination).
 
-Two list engines render these screens. The **classic engine** (`DataList` +
-`ListFilterBar`, most of this doc) renders `/files`, `/images` and `/reports`. `/codes`
-runs on the **new engine** (`components/list/`, "The new list engine" below). The firm
-rule, paging, sorting and the filter memory hold for both.
+The small tables a page embeds (the per-code stats, the writing savers, the coding keys,
+the usage dashboard, diagnostics) are no lists in this sense: they use `ListTable`
+(`components/list-table.tsx`), which has no filters, sorting, paging or selection.
 
 ## The one firm rule: filter in the database, never in memory
 
@@ -29,34 +27,70 @@ function that builds a parameterized query, so the list that renders is already 
 filtered result. That keeps a page correct and cheap as data grows, and makes it
 shareable and back-button friendly.
 
-## The classic engine
+## The shared list
 
-`DataList` and `ListTable` (`components/data-list.tsx`) are **server** components;
-`ListFilterBar` (`components/list-filter-bar.tsx`) is the only client control. The
-URL halves of the shared helpers (`lib/db/paging.ts`, `lib/db/sorting.ts`,
-`lib/db/owner-filter.ts`) import no database or drizzle code, because components and
-the client filter bar import them; their query halves (`lib/db/count.ts`,
-`lib/db/sort-order.ts`, `lib/db/owners.ts`) are server-only.
+The core sits in `components/list/`; each list adds its columns, filters and row actions
+next to its page (`app/codes/_list/`, `app/files/`, `app/images/`, `app/reports/`). It is
+deliberately Novedu-sized: every page composes the parts itself, and there is no generic
+grid or page framework.
 
-Because `DataList` is a server component, column `render` functions live in the page
-and may return client leaves (`LocalTime`, `CopyIconButton`, the row checkbox) with
-no server-to-client function prop. A column's `kind` is its cell recipe, so pages
-never repeat alignment classes. Shared cell recipes are `ownerColumn`
-(`components/owner-column.tsx`) and `studentColumn`
-(`components/student-column.tsx`).
+**Server and client.** The page and its table (`ListGrid`) are server components, so a
+column's `render` may return client leaves but never crosses to the client as a function
+prop. The control area, the selection and the row actions are client components. A plain
+function the page calls must not live in a `"use client"` file: the server may only
+render such a file's exports, and only a server boot notices. The URL halves of the
+shared helpers (`lib/db/paging.ts`, `lib/db/sorting.ts`, `lib/db/owner-filter.ts`) import
+no database or drizzle code, because components import them; their query halves
+(`lib/db/count.ts`, `lib/db/sort-order.ts`, `lib/db/owners.ts`) are server-only.
 
-**Page width.** The four full list pages pass `wide`, so the page column is sized by
-the table within a clamp (`PageBody`, `components/page-main.tsx`). **Only the table
-may size that column**: every other child `DataList` renders carries
-`w-0 min-w-full`, and a new child without it silently widens every list
-(`DataList`'s comment). Every `ListTable` card scrolls sideways on overflow, so
-embedded and bounded lists (the writing savers, the per-code stats, the usage
-dashboard) do not pass `wide`. `ListTable` also has a `footer` row and a `sticky`
-mode for the usage dashboard (`docs/dashboard.md`); its comments explain the sticky
-border model.
+**The filter panel is a draft.** Nothing in it loads the list until Apply (or Enter in
+the search field) builds the next URL with `listHref` and navigates; closing the panel
+throws the draft away, and so does a change of the applied filters under an open panel
+("Clear all" in the summary line, the Back button). `listHref` drops `page` and carries
+everything else.
+
+**A default is "not set".** A filter that is on without a param (my own rows, the open
+reports) reads as an empty draft value, also when an old URL spells it out, so it counts
+neither for the Filters badge nor for "Clear all". The summary line still names it,
+because it narrows the list.
+
+**A multi-value filter is ONE comma-separated param** (`?module=tutor,quiz`), never a
+repeated key, because `carryParams` keeps only a repeated key's first value and the
+pager, sort links and filter memory all build on it. `parseMultiParam`
+(`components/list/url.ts`) drops unknown values.
+
+**Row actions are one item list shown two ways**: inline icons from `xl` up, the "…" menu
+below (`components/list/row-actions.tsx`). An action that opens a dialog belongs to a
+small client component per list that renders the dialog next to the actions
+(`app/images/image-row-actions.tsx`, `app/reports/report-row-actions.tsx`). It mounts the
+dialog on the first click and then keeps it: a page of rows must not render (or load the
+images of) a page of closed dialogs, and unmounting an open one would lose the focus.
+
+**Phones.** Below `md` there is no sideways-scrolling table: each row also renders a
+folded cell in the same server pass, and CSS shows one or the other
+(`components/list/list-grid.tsx`). No client-side shaping.
+
+**Page width.** A list page passes `wide` to `PageBody`, so the page column is sized by the
+table within a clamp (`components/page-main.tsx`). **Only the table may size that
+column**: every other child carries `w-0 min-w-full`, and a new child without it silently
+widens the list.
 
 `searchParams` is a `Promise` in Next 16: `await` it. Reading it makes the page
 dynamic, which these auth-gated pages are anyway.
+
+### Views
+
+A view is a use-case column set defined in code (`app/codes/_list/views.ts`) and picked by
+`?view=`. Only `/codes` has more than one; a list with one column set passes no view
+picker. The picker's links keep the filters but drop `sort` and `page`, since another view
+has other sortable columns.
+
+A **query column** is read by the list's SQL query and gets its `sortKey` from the store's
+sort map; the view's sortable columns are the allow-list the page hands `parseSort`. A
+**page column** is computed after the page is read, for the visible rows only, and only
+when the active view shows it; it is never sortable and shows a dash when its computation
+fails, never a wrong value. On `/codes` the page columns are Interactions and the YAML
+model and reasoning (`yamlModels`, `lib/activity-llm.ts`).
 
 ### Store queries
 
@@ -72,7 +106,7 @@ dynamic, which these auth-gated pages are anyway.
 ## The owner filter
 
 `/codes`, `/files` and `/images` answer "whose is this?" the same way: a sortable
-**Owner** column and an owner dropdown that defaults to the signed-in teacher. The
+**Owner** column and an owner filter that defaults to the signed-in teacher. The
 person filter is a SQL `WHERE`, and the options are their own small query
 (`lib/db/owners.ts`).
 
@@ -83,12 +117,11 @@ person filter is a SQL `WHERE`, and the options are their own small query
 
 **URL grammar.** `?owner=` absent or empty is the signed-in teacher, `all` is every
 owner, anything else is a user id taken verbatim (`parseOwner`). The default view
-therefore has no query string, and "Clear" (a bare `router.push(pathname)`) lands on
-the teacher's own items with no code of its own. The bearer API routes use their own
-`mine` param (`docs/api.md`).
+therefore has no query string, and "Clear all" lands on the teacher's own items. The
+bearer API routes use their own `mine` param (`docs/api.md`).
 
 **An unknown user id is kept, not defaulted.** A stale bookmark or an owner whose last
-item was deleted filters (and finds nothing), and `OwnerFilter` appends it as an
+item was deleted filters (and finds nothing), and the filter panel appends it as an
 option, so the control never claims a filter the query is not applying. This is the
 opposite of `parseSort`, where an unknown key falls back to the default order: here
 falling back would hide what the URL asked for.
@@ -97,26 +130,29 @@ falling back would hide what the URL asked for.
 name (`ownerJoin`). On the owner lists no condition reaches into `novedu_user` (the
 search does not match owner names), so the COUNT stays join-free. The option query
 gets the list's **base** conditions only, never the active search, or the owner a
-teacher just picked could vanish from the dropdown. Both the dropdown and the `owner`
+teacher just picked could vanish from the filter. Both the filter and the `owner`
 sort key use `ownerLabel`, so the column sorts by what it shows. `/reports` is the
 exception: its Student column sorts by the bare joined name (`lib/report-store.ts`).
 
-A page adds the feature with `parseOwner(sp, userId)`, `ownerColumn<Row>()` in its
-columns and `<OwnerFilter>` in its filter bar. A selected id equal to the signed-in
-teacher's renders as the empty default.
+A page adds the feature with `parseOwner` and the filter group, summary part and column
+of `components/list/owner.tsx`.
 
-## Multi-delete
+## Bulk actions
 
-Every list gets bulk delete from one shared selection layer
-(`components/list-selection.tsx`, `components/selection-column.tsx`), so it looks and
-behaves the same everywhere.
+Every list selects and acts on rows the same way, through `ListSelection`
+(`components/list/selection.tsx`) and the bulk bar (`components/list/bulk-bar.tsx`).
 
-**Delete is bulk-only.** "Delete Selected" is the only way to delete a code, file or
-image: no per-row trash button, no edit-page delete. The store keeps the per-item
+**Delete is bulk-only.** The bulk bar is the only way to delete a code, file, image or
+report: no per-row trash button, no edit-page delete. The store keeps the per-item
 work in one helper taking a `DbExecutor` (`closeActiveFile` in `lib/file-store.ts`,
 `closeActiveImage` in `lib/image-store.ts`, `deleteCodeRows` in
-`lib/code-stats-store.ts`), and the teacher-gated bulk action
-loops it inside one transaction.
+`lib/code-stats-store.ts`), and the teacher-gated bulk action loops it inside one
+transaction.
+
+**A `confirm` text says what the action costs.** With one, the action asks through the
+app's `ConfirmDialog` (`components/ui/confirm-dialog.tsx`); without one it runs at once
+(the `/reports` "Mark resolved" and "Reopen", `docs/reports.md`). Every delete has one,
+naming what is lost with the row.
 
 **Two pools, no shared transaction.** Drizzle (`novedu_*`) and Mastra (`mastra_*`) use
 separate pools. A file delete is one transaction, and an image delete closes its rows in
@@ -124,37 +160,32 @@ one transaction and removes the stored bytes afterwards (`docs/images.md`). A co
 delete runs its `novedu_*` rows in one transaction but deletes each code's Mastra
 threads and messages outside it (`deleteCodesAndData`).
 
-**The selection key is what the action deletes by** (a file name, a code), which may
-differ from `DataList`'s `getRowKey` (files key rows by version id). `allIds` and
-`selectionColumn` must use the same selection key.
+**The selection key is what the action takes** (a file name, a code, a report id).
+`ListSelection`'s `allIds` and `ListGrid`'s `rowKey` must be the same key.
 
-`BulkActionButton` runs a non-delete bulk action over the same selection (the
-`/reports` "Mark resolved" and "Reopen", `docs/reports.md`); it is additive and
-leaves `DeleteSelectedButton` unchanged.
+**Select-all is page-scoped.** `ListSelection` narrows the selection to the rendered rows
+at render time, so neither the count nor a bulk payload can carry a row from another page.
 
-## Adding a new list
+## Adding a list
 
-1. Add or extend a store function that takes `{ search?, createdBy?, … }` and filters
-   with the one-conditions-array pattern.
-2. Make the page `async`, `await searchParams`, query, and map to plain rows.
-3. Render `DataList` with your columns, an `actions` button and a `ListFilterBar`
-   holding your controls.
-4. Add a sibling `loading.tsx` rendering `PageLoading` (`app/page-loading.tsx`).
-   Without it the route shows a frozen page while the server query runs.
-5. Give each column the right `kind`; a page-specific cell uses inline utilities or
-   `components/ui/` primitives, and a recipe used by two pages moves into
+Follow `app/files/` (one column set) or `app/codes/_list/` (several views).
+
+1. Add a store function that takes the filters as SQL conditions in one `listConditions`
+   (a multi-value filter as `inArray`), runs COUNT and rows from it through `paginate`, and
+   exports its sort-column map. If the rows have an owner, add the owner join and a
+   `list*Owners()` export.
+2. Write the column catalogue (`sortKey`s from the store's sort map, a `fact` for each
+   column the folded phone row shows), the folded row's title and badges, the filters and
+   the row actions. A cell recipe used by two lists moves to `components/list/` or
    `components/ui/` (`docs/styling.md`).
-6. Export a sort-column map from the store, hand it to `parseSort`, give every column
-   backed by the query a `sortKey`, and pass `sorting` to `DataList` and `sort` to
-   `ListFilterBar` (Sorting).
-7. If the rows have an owner, add the owner join and a `list*Owners()` export to the
-   store and render `OwnerFilter` (The owner filter).
-8. Optionally opt into multi-delete: a bulk store function plus a teacher-gated server
-   action reusing the per-item helper, `SelectionProvider` around `DataList`,
-   `selectionColumn` first, and `DeleteSelectedButton` in `actions` (Multi-delete).
-9. Paginate: COUNT and rows from one `listConditions` through `paginate`, `parsePaging`
-   in the page, `pathname`, `params` and `pagination` to `DataList`, and `pageSize` to
-   `ListFilterBar` (Pagination).
+3. Make the page `async`: gate, `await searchParams`, parse, query once, map to plain rows,
+   and compose the parts, `RememberListFilter` included. Compute page columns only when
+   the view shows them.
+4. Add a sibling `loading.tsx` rendering `PageLoading` (`app/page-loading.tsx`). Without it
+   the route shows a frozen page while the server query runs.
+5. For a bulk action, add a bulk store function and a teacher-gated server action, and give
+   a delete its `confirm` text.
+6. Add the list to `e2e/lists.spec.ts`.
 
 ## Pagination
 
@@ -179,10 +210,6 @@ Rules every paged store follows:
   with its total. `listCodes` restricts `module` with an `inArray` condition.
 - **Pager hrefs derive from the effective, clamped page** (`PagedResult.page`), never
   from `?page=`.
-
-**Select-all is page-scoped.** `SelectionProvider` narrows the selection to the
-rendered rows at render time, so neither the count nor the delete payload can carry
-a row from another page.
 
 **Known scaling limit.** The sort columns are unindexed and `OFFSET n` is O(n), which
 is fine at teaching volumes. Keyset pagination is the upgrade path, and `PagedResult`
@@ -210,8 +237,7 @@ sort, so a bad URL degrades to the default order.
 
 A sort link and a pager link both build on `carryParams` (`lib/db/paging.ts`), so they
 never disagree about the filter. A sort link drops `page`, since page 7 of a re-sorted
-list is a different set. `ListFilterBar` keeps the sort and a non-default `size` across
-Apply through hidden inputs.
+list is a different set. Applying a filter keeps the sort and a non-default `size`.
 
 ## Remembering the last filter
 
@@ -223,59 +249,4 @@ does not bend the firm rule. The URL stays the only filter state the app reads, 
 A list page never reads the memory, so a typed, bookmarked or shared URL means what it
 says.
 
-`DataList` writes the entry only on the four routed lists; embedded lists never do.
-The new engine's list body writes its own entry.
-
-## The new list engine
-
-`/codes` runs on this engine. It keeps every rule above (filter, sort and page in SQL,
-state in the URL, page-scoped select-all, bulk-only delete) and changes the screen:
-a view picker, row actions that fold into a menu, a filter panel, a summary line, a
-bulk bar and rows that fold on a phone. It is deliberately Novedu-sized: a small core
-in `components/list/` plus per-list files in `app/codes/_list/`, no generic grid
-framework.
-
-The engine imports none of the classic pieces (`components/data-list.tsx`,
-`components/list-filter-bar.tsx`, `components/list-selection.tsx`,
-`components/selection-column.tsx`, `components/owner-column.tsx`). The small
-duplication with the classic selection and pager is deliberate, so either engine can
-change without touching the other.
-
-**The filter panel is a draft.** Nothing in it loads the list until Apply (or Enter in
-the search field) builds the next URL with `listHref` and navigates; closing the panel
-throws the draft away, and so does a change of the applied filters under an open panel
-("Clear all" in the summary line, the Back button). `listHref` drops `page` and carries everything else.
-
-**A multi-value filter is ONE comma-separated param** (`?module=tutor,quiz`), never a
-repeated key, because `carryParams` keeps only a repeated key's first value and the
-pager, sort links and filter memory all build on it. `parseMultiParam`
-(`components/list/url.ts`) drops unknown values.
-
-**Views.** A view is a use-case column set defined in code (`app/codes/_list/views.ts`)
-and picked by `?view=`. The view picker's links keep the filters but drop `sort` and
-`page`, since another view has other sortable columns.
-
-**Query columns and page columns.** A query column is read by the list's SQL query and
-gets its `sortKey` from the store's sort map; the view's sortable columns are the
-allow-list the page hands `parseSort`. A page column is computed after the page is
-read, for the visible rows only, and only when the active view shows it; it is never
-sortable and shows a dash when its computation fails, never a wrong value. On `/codes`
-the page columns are Interactions and the YAML model and reasoning
-(`yamlModels`, `lib/activity-llm.ts`).
-
-**Delete stays bulk-only here too**: neither the row menu nor the inline row actions
-hold Delete. A bulk action with a `confirm` text asks through the app's `ConfirmDialog`
-(`components/ui/confirm-dialog.tsx`); the text says what is lost with the row.
-
-**Phones.** Below `md` there is no sideways-scrolling table: each row also renders a
-folded cell in the same server pass, and CSS shows one or the other
-(`components/list/list-grid.tsx`). No client-side shaping.
-
-### Adding a list to the new engine
-
-1. In the store, take the list's filters as SQL conditions in its `listConditions`,
-   multi-value filters as `inArray`.
-2. Under `app/<list>/_list/`, write the column catalogue (`sortKey`s from the store's
-   sort map, a `fact` for the folded row), the views, the filters, the row actions and
-   the list body, following `app/codes/_list/`.
-3. Compute page columns only when the view shows them.
+Each list page writes its own entry (`RememberListFilter`), without the page number.

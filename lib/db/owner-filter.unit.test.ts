@@ -6,8 +6,8 @@ const OTHER = "oid-birgit";
 
 describe("parseOwner", () => {
   it("reads an absent or blank param as the signed-in teacher", () => {
-    // This is what makes the default list view param-free — and therefore what
-    // makes ListFilterBar's "Clear" (a bare pathname push) land back on my items.
+    // This is what keeps the default list view param-free, so "Clear all" (which drops
+    // the param) lands back on my items.
     for (const raw of [undefined, "", "   ", []]) {
       expect(parseOwner({ owner: raw }, ME)).toEqual({ value: "", createdBy: ME });
     }

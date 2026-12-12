@@ -13,13 +13,9 @@ import {
   useTransition,
 } from "react";
 
-// Row selection for the new list engine (see `docs/filtered-lists.md`, "The new
-// list engine"): the selected-id set, page-scoped, plus the one way a bulk action
+// Row selection for the list pages (`docs/filtered-lists.md`): the selected-id set, page-scoped, plus the one way a bulk action
 // runs over it. The selection id is what the list's bulk actions take (a code, a
 // file name) — `allIds` and every `RowCheckbox` must use that same key.
-//
-// The classic engine has its own copy of this logic (`components/list-selection.tsx`);
-// the duplication is deliberate and ends when the classic engine is removed.
 
 export type BulkActionResult = { ok: boolean; message?: string };
 export type BulkAction = (ids: string[]) => Promise<BulkActionResult>;
