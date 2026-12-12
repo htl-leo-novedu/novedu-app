@@ -43,6 +43,9 @@ These must hold; each is explained in its section below:
   safe **only while the Entra app is single-tenant**. Revisit it before admitting a
   second tenant (comment in `lib/auth-entra-options.ts`).
 - **`/api/auth/update-user` is disabled**, so nobody can rewrite the name teachers see.
+- **Rate limits are sized for a class behind one IP** (`lib/auth-rate-limits.ts`).
+  better-auth counts per client IP and path, and only in production. Its default of 3
+  sign-ins per 10 seconds would lock most of a class out.
 - **Tables** (`lib/db/auth-schema.ts`, a hand-maintained mirror of better-auth's
   schema; its header says how to check it after an upgrade):
   - `novedu_user`: one row per signed-in person; its `id` is what every

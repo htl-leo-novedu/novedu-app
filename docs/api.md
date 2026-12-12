@@ -72,6 +72,8 @@ client must follow:
 
 - `authorization_pending`: keep polling.
 - `slow_down`: raise the interval; do not reset the expiry timer.
+- `429` (better-auth's limiter, `X-Retry-After` in seconds), `5xx` and network errors:
+  the code stays valid, so wait and poll again. A `429` also raises the interval.
 - `expired_token` and `access_denied` are one-shot: the `novedu_device_code` row is
   deleted, so a later poll answers `invalid_grant`.
 - On success, `access_token` **is** the raw session token. There is no refresh token.
