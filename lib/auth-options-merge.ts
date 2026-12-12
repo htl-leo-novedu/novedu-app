@@ -9,12 +9,7 @@ import type { BetterAuthOptions } from "better-auth";
 /** What a mode block may contribute to the better-auth options. */
 export type AuthModeBlock = Pick<
   BetterAuthOptions,
-  | "socialProviders"
-  | "emailAndPassword"
-  | "account"
-  | "databaseHooks"
-  | "rateLimit"
-  | "disabledPaths"
+  "socialProviders" | "emailAndPassword" | "account" | "databaseHooks" | "disabledPaths"
 >;
 
 /** Top-level keys both sides may set: merged one level deep / concatenated. */
