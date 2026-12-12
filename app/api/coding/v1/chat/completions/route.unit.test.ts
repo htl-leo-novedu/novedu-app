@@ -10,8 +10,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // the two-row gate, per-user metering, the body transform + provider dialect
 // adaptation forwarded upstream, and the (streamed and non-streamed) passthrough.
 //
-// The real end-to-end path against SCCH is covered separately by driving
-// little-coder against a dev server.
+// The real end-to-end path is covered by e2e/coding-agent.spec.ts and
+// e2e/pi-extension.spec.ts.
 
 const lookupCodingKey = vi.hoisted(() => vi.fn());
 const checkCode = vi.hoisted(() => vi.fn());
@@ -126,6 +126,7 @@ describe("POST /api/coding/v1/chat/completions — auth gate", () => {
   it("401s when the Authorization header is missing, before any lookup", async () => {
     const res = await POST(post(chatBody(), { authorization: "" }));
     expect(res.status).toBe(401);
+    expect(res.headers.get("X-Novedu-Key")).toBe("rejected");
     const json = await res.json();
     expect(json.error.code).toBe("invalid_api_key");
     expect(lookupCodingKey).not.toHaveBeenCalled();
@@ -184,6 +185,7 @@ describe("POST /api/coding/v1/chat/completions — auth gate", () => {
     checkCode.mockResolvedValue({ ok: false, reason: "expired" });
     const res = await POST(post(chatBody()));
     expect(res.status).toBe(403);
+    expect(res.headers.get("X-Novedu-Key")).toBe("rejected");
     const json = await res.json();
     expect(json.error.code).toBe("key_inactive");
   });
@@ -395,17 +397,21 @@ describe("POST /api/coding/v1/chat/completions — forwarding", () => {
     expect(await res.text()).toBe(sse);
   });
 
-  it("passes an upstream error status/body through", async () => {
-    fetchSpy.mockResolvedValue(
-      new Response(JSON.stringify({ error: { message: "model overloaded" } }), {
-        status: 503,
-        headers: { "content-type": "application/json" },
-      }),
-    );
-    const res = await POST(post(chatBody()));
-    expect(res.status).toBe(503);
-    expect((await res.json()).error.message).toBe("model overloaded");
-  });
+  it.each([401, 403, 503])(
+    "passes upstream %i through without a key rejection marker",
+    async (status) => {
+      fetchSpy.mockResolvedValue(
+        new Response(JSON.stringify({ error: { message: "model overloaded" } }), {
+          status,
+          headers: { "content-type": "application/json", "X-Novedu-Key": "rejected" },
+        }),
+      );
+      const res = await POST(post(chatBody()));
+      expect(res.status).toBe(status);
+      expect(res.headers.has("X-Novedu-Key")).toBe(false);
+      expect((await res.json()).error.message).toBe("model overloaded");
+    },
+  );
 
   it("502s when the SCCH fetch throws", async () => {
     fetchSpy.mockRejectedValue(new Error("network down"));

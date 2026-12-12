@@ -36,7 +36,7 @@ While they're working, students can flag a notable AI answer to you with a small
 
 ### Coding activities work differently after that
 
-A coding code opens the same way, and students sign in the same way, but there is no chat waiting for them. Instead, the page hands them a personal key and the settings for connecting their own coding tool to the instructions and AI model you chose. The chapter on connecting a coding activity explains what students do with it.
+A coding code opens the same way, and students sign in the same way, but there is no chat waiting for them. Instead, the page shows them how to open the activity in Pi, a coding assistant for the terminal, or in another coding tool, with the instructions and AI model you chose. The chapter on connecting a coding activity explains what students do with it.
 
 ## What a code carries
 

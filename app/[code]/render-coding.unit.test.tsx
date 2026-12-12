@@ -4,19 +4,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // The coding module's student render: it mints (or re-displays) the caller's
 // personal API key via `getOrCreateCodingKey`, then shows the connection block plus
 // the mandatory attribution notice — or a "temporarily unavailable" notice when the
-// key store fails. `loadCoding` is mocked (no DB/YAML fetch); `codingConnectionProps`
-// is the real, pure derivation. The "use client" `CodingConnection` is replaced by a
-// stub that renders its props serialized: props cross into the RSC payload even
+// key store fails. `loadCoding` is mocked (no DB/YAML fetch).
+// The "use client" `CodingConnection` is replaced by a stub that renders its props serialized: props cross into the RSC payload even
 // where the component never renders them, so the markup alone cannot show a leak.
 // Invoked directly (it is an async server component); runs in CI.
 
 const loadCoding = vi.hoisted(() => vi.fn());
 const getOrCreateCodingKey = vi.hoisted(() => vi.fn());
 
-vi.mock("@/lib/coding-fetch", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/coding-fetch")>()),
-  loadCoding,
-}));
+vi.mock("@/lib/coding-fetch", () => ({ loadCoding }));
 vi.mock("@/lib/coding-key-store", () => ({ getOrCreateCodingKey }));
 vi.mock("./_coding/coding-connection", () => ({
   CodingConnection: (props: object) => (

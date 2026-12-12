@@ -4,26 +4,29 @@ description: What a coding activity is, how students connect their own coding to
 sidebar:
   order: 6
 audience: teacher
-keywords: [coding, coding assistant, coding agent, little-coder, programming, instructions, model, API key, personal key]
+keywords: [coding, coding assistant, coding agent, Pi, programming, instructions, model, API key, personal key]
 related:
   - 20-building-activities/06-coding
   - 30-sharing-activities/06-coding-special-case
+  - 40-ai-llms/01a-coding-with-pi
   - 00-introduction/03-tutors-overview
 ---
 
-A coding activity gives every student an AI coding assistant that follows your rules while they program in a real editor. The student works in their own coding environment with an external coding assistant, for example [little-coder](https://github.com/itayinbarr/little-coder), and that assistant gets its answers through Novedu. You decide how it behaves: which language it uses, which concepts it may touch, and how it teaches.
+A coding activity gives every student an AI coding assistant that follows your rules while they program in a real editor. The student works in their own coding environment with an external coding assistant, for example [Pi](https://pi.dev/), and that assistant gets its answers through Novedu. You decide how it behaves: which language it uses, which concepts it may touch, and how it teaches.
 
 As with every other kind of activity, you don't train an AI model. You write a prompt, plain-language instructions for the assistant, and pick the model that answers.
 
 ## How coding differs from the other kinds
 
-Tutors, quizzes, and writing tasks all run as a page inside Novedu. A coding activity doesn't: there is no chat page in the app. Instead, the student's own coding tool connects to Novedu using the code, and every question the student asks goes through Novedu on its way to the AI. On that way through, Novedu adds your instructions and answers with the model you chose.
+Tutors, quizzes, and writing tasks all run as a page inside Novedu. A coding activity doesn't: there is no chat page in the app. Instead, the student's own coding tool connects to Novedu using a personal key, and every question the student asks goes through Novedu on its way to the AI. On that way through, Novedu adds your instructions and answers with the model you chose.
 
-The effect: the student works in a normal programming setup, with files, a terminal, and an assistant that edits and runs code on their machine, yet the help always stays within the limits you set. Students never see your instructions or which model answers; they simply notice that the assistant teaches the way you asked it to.
+The student works with files, a terminal, and an assistant that can edit and run code on their machine. Your instructions guide the assistant's answers. They don't control what it can do on the computer.
 
 ## What students experience
 
-Students set up their coding tool once. Opening the code's link asks them to sign in with their school account, then shows them the exact connection settings, ready to copy into their tool, built around a personal key that is theirs alone. From then on they work as programmers do: they ask the assistant for help, let it explain, scaffold, or debug, and write their own code in between.
+With the Novedu extension for Pi, students sign in and enter the activity code. Pi takes care of the personal key. Opening the code's link shows them the steps, after they sign in with their school account.
+
+Students who prefer a different coding tool find its connection settings on the same page, built around a personal key that is theirs alone. Once connected, students work as programmers do: they ask the assistant for help, let it explain, scaffold, or debug, and write their own code in between.
 
 If your instructions say so, the assistant refuses to use concepts the class hasn't learned, keeps its code inside a beginner-friendly subset, or explains a bug instead of silently fixing it.
 

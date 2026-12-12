@@ -17,16 +17,31 @@ export function errorResponse(
   return Response.json(openaiError(message, type, code), { status });
 }
 
-// EVERY rejected key gets this one byte-identical body, whatever the flavor: no
+// A provider can return the same status and OpenAI error code. Only our gate
+// sets this header, and the proxy never forwards it from upstream.
+function keyRejection(message: string, status: 401 | 403, code: string): Response {
+  const response = errorResponse(message, status, "invalid_request_error", code);
+  response.headers.set("X-Novedu-Key", "rejected");
+  return response;
+}
+
+// EVERY unrecognised key gets this one byte-identical body, whatever the flavor: no
 // bearer at all, a malformed one, an unknown one, a key whose code was deleted, or a
 // key for a non-coding code. A caller learns only "this does not open the endpoint" —
 // never whether a key exists or which activity it belongs to.
 export function invalidApiKey(): Response {
-  return errorResponse(
+  return keyRejection(
     "Invalid API key. Pass your personal API key as a Bearer token in the Authorization header.",
     401,
-    "invalid_request_error",
     "invalid_api_key",
+  );
+}
+
+export function inactiveApiKey(): Response {
+  return keyRejection(
+    "This key is not active. It is outside its availability window.",
+    403,
+    "key_inactive",
   );
 }
 

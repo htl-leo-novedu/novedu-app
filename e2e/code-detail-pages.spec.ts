@@ -74,6 +74,7 @@ test.describe("teacher code detail pages", { tag: ["@live", "@live-db"] }, () =>
     // personal key and the revalidated render shows the connection block — the
     // key, never the code (a code is not an API key).
     await page.getByRole("button", { name: "Get my API key" }).click();
+    await page.getByText("Connect a different coding tool").click();
     await expect(page.getByText(KEY_PATTERN).first()).toBeVisible();
     await expectNoRscArtifacts(page);
 

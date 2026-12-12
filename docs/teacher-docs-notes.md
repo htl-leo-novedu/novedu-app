@@ -300,12 +300,11 @@ prose carries everything an editor needs.
   The coding conversations that follow through that key are never stored and
   never attributed to anyone; do not blur the two into "coding is per-user now".
 - The teacher's own key is behind a **button** on the code's page, and the
-  issued-keys list is a list of USERS, not only students — a teacher who presses
-  it appears in it. Never write that the page shows the teacher's key
-  automatically: opening a coding code's page records nothing.
+  issued-keys list includes teachers who press it or enable the code in Pi.
+  Viewing the teacher's page alone does not request a key.
 - The activity code string itself still grants nothing on its own: a bare code
-  pasted into a coding tool does not work, only a personal key does, and getting
-  one requires signing in.
+  cannot authenticate a request. Signed-in Pi users can enter the code to
+  request their own key.
 
 ## 30-sharing-activities/08-activity-registry
 
@@ -357,6 +356,17 @@ prose carries everything an editor needs.
 - Keep the CLI part at overview level. Do not duplicate the validate, prompts,
   eval, or codes chapters; name what the CLI can do and let the later chapters
   teach the commands.
+
+## 40-ai-llms/01a-coding-with-pi
+
+- Use `pi install npm:@novedu/pi` for every school. Server selection happens
+  when starting Pi. Students need neither a repository checkout nor the Novedu CLI.
+- Pi sign-in is coding-only even for teachers. It neither signs the user into the
+  management CLI nor limits which local files Pi can access.
+- The server selection order matches the CLI. Pi keeps one Novedu sign-in per
+  profile, so don't promise that it remembers separate accounts for DEV and PROD.
+- A key request identifies the requester. It proves nothing about use. Pi can keep
+  local history and send it to the next activity when the student switches models.
 
 ## 40-ai-llms/02-llms-txt
 

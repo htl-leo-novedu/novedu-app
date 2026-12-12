@@ -185,9 +185,9 @@ test("creating a coding code shows the share link like every other module", {
 
   // The share-link box is shown, exactly like tutor/quiz/writing…
   await expect(page.getByLabel("Share link", { exact: true })).toBeVisible();
-  // …and the little-coder connection config is NOT — that lives on the student page
+  // …and the connection steps are NOT — those live on the student page
   // and the teacher detail page, keyed to the visitor's personal key.
-  await expect(page.getByRole("button", { name: "Copy models.json" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Copy activity command" })).toHaveCount(0);
 });
 
 // Multi-delete end-to-end: tick several rows and remove them all in ONE action. Files only — no LLM

@@ -1,0 +1,34 @@
+{
+  "name": "@novedu/pi",
+  "version": "0.1.0",
+  "description": "Use Novedu coding activities in Pi. Sign in with your school account and choose a lesson by code or link.",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/htl-leo-novedu/novedu-app.git",
+    "directory": "pi-extension"
+  },
+  "homepage": "https://docs.novedu.at/40-ai-llms/01a-coding-with-pi/",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "files": [
+    "index.ts",
+    "client.ts"
+  ],
+  "keywords": [
+    "pi-package",
+    "novedu",
+    "education"
+  ],
+  "pi": {
+    "extensions": [
+      "./index.ts"
+    ]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-ai": "*",
+    "@earendil-works/pi-coding-agent": "*"
+  }
+}

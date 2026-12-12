@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { LIVE_CODING_URL, mintCode, mintCodingKey } from "./code.utils";
 import { fetchServedModel, type PiAgentResult, runPiAgent } from "./pi-agent.utils";
 
-// A REAL external coding agent (pi, the engine under little-coder) talking to
+// A REAL external coding agent (pi, without the Novedu extension) talking to
 // the coding module's public OpenAI-compatible endpoint, once per LLM PROVIDER:
 // mint a coding code, mint a per-user API key for it (`novedu_coding_keys`,
 // exactly like a student's `/{code}` visit would), point pi at the proxy with

@@ -16,7 +16,7 @@ Four modules share one generic "codes" pipeline (access, storage, attribution):
 - **tutor** — a chat with an LLM configured entirely by a *tutor-definition YAML*.
 - **quiz** — LLM-graded open-ended questions, with an opt-in follow-up discussion chat; questions can let students answer with photos (`imageInput`, e.g. handwritten work). The grader is server-only.
 - **writing** — a split-screen Markdown editor where an AI assistant gives feedback (it can *read* the draft but never edit it) and the student saves their text.
-- **coding** — an OpenAI-compatible Chat Completions endpoint an external coding agent (e.g. little-coder) points at; each student mints a personal API key on the code's page and uses it as the bearer key, and the teacher's system prompt + model are injected server-side.
+- **coding** lets students use the teacher's instructions and model in an external coding agent. [Novedu for Pi](pi-extension/README.md) handles the personal key after sign-in. Other OpenAI-compatible tools can use the connection settings on the activity page.
 
 All four kinds share **prompt fragments** — reusable, parameterized system-prompt pieces (persona, safety, ground rules) assembled from **fragment libraries**. Written once, they are placed inline in any activity's instructions (for a quiz, the preamble reaches both the grader and the discussion chat). See [`docs/prompt-fragments.md`](docs/prompt-fragments.md).
 
@@ -460,7 +460,7 @@ channel ([`api.md`](docs/api.md)), LLM providers ([`ai-models.md`](docs/ai-model
 [`testing.md`](docs/testing.md), [`filtered-lists.md`](docs/filtered-lists.md),
 [`styling.md`](docs/styling.md),
 CI security ([`ci-security.md`](docs/ci-security.md)), CLI publishing
-([`cli-publish.md`](docs/cli-publish.md)), and the
+([`cli-publish.md`](docs/cli-publish.md)), [Pi publishing](docs/pi-publish.md), and the
 teacher guide corpus + docs site ([`teacher-docs.md`](docs/teacher-docs.md)).
 `AGENTS.md` is the slim router that ties them together.
 

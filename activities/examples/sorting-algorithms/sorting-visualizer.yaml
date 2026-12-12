@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/htl-leo-novedu/novedu-app/refs/heads/main/activities/coding/coding-yaml.schema.json
 # Coding activity for the "sorting algorithms" unit: students build a Bubble
 # Sort / Selection Sort visualizer in TypeScript + p5.js with an external
-# coding agent (e.g. little-coder) pointed at this activity's endpoint.
+# coding agent (e.g. Pi) pointed at this activity's endpoint.
 #
 # The `instructions` below inform the coding agent about the students' prior
 # knowledge, keep generated code inside the beginner-friendly TypeScript

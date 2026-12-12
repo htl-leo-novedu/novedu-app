@@ -190,6 +190,19 @@ export async function lookupCodingKey(apiKey: string): Promise<CodingKeyLookup> 
   }
 }
 
+/** Only the caller's existing keys. The caller must recheck each code before disclosure. */
+export async function listOwnCodingKeys(userId: string) {
+  try {
+    return await getDb()
+      .select({ code: codingKeys.code, apiKey: codingKeys.apiKey })
+      .from(codingKeys)
+      .where(eq(codingKeys.userId, userId));
+  } catch (error) {
+    reportStoreFailure("coding-key-store", "listing own keys", error);
+    return undefined;
+  }
+}
+
 /** One row of the teacher's issued-keys list for a coding code. */
 export interface CodingKeyIssuance {
   /** The requesting user's session user id (`novedu_user.id`). */

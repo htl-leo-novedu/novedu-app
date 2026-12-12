@@ -53,7 +53,7 @@ These must hold; each is explained in its section below:
     Entra `oid` (a demo persona's `credential` account holds the user id).
   - `novedu_verification`: better-auth's short-lived OAuth state during a sign-in
     round trip. It is why the session cookie is the only cookie better-auth sets.
-  - `novedu_device_code`: the CLI sign-in flow (`docs/api.md`).
+  - `novedu_device_code`: CLI and Pi sign-in requests (`docs/api.md`).
 - The **only two foreign keys** in the `novedu_*` space are `novedu_session.user_id`
   and `novedu_account.user_id`, both `→ novedu_user.id ON DELETE CASCADE`. There are
   none between `novedu_*` and `mastra_*` (`docs/database.md`).
@@ -154,8 +154,10 @@ not the browser's Microsoft session.
 
 ## `/device`
 
-Where a person approves the CLI's sign-in request. The CLI always prints the full link
-with its code (`/device?user_code=…`), so there is **no code-entry form**.
+The CLI and Pi both give the user a full approval link (`/device?user_code=…`).
+The client on the stored request determines both what the page asks the user
+to approve and which credential can be issued. Pi approval must never create
+a session, even temporarily. See the device flow in `docs/api.md`.
 
 - Viewing the link while signed in **claims** the code for that user
   (`auth.api.deviceVerify`). Approving or denying fails with "not claimed" unless the
@@ -163,10 +165,10 @@ with its code (`/device?user_code=…`), so there is **no code-entry form**.
   Anyone else sees no buttons.
 - The decisions are server actions in `lib/device-actions.ts`.
 
-## Two auth channels
+## Two session channels
 
-The app authenticates callers in exactly two ways. Every server entry point uses one or
-the other, never both:
+A better-auth session reaches the app through one of two channels. A route
+must never accept both.
 
 1. **Browser cookie sessions** (this doc): the session cookie, the `proxy.ts` gate,
    teacher gating via `requireEffectiveTeacher()`.

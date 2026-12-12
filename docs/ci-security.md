@@ -39,6 +39,7 @@ that have secrets do not run untrusted PR code.**
 | `docker-publish.yml` | `push` to `main`, `workflow_dispatch` | No | `GITHUB_TOKEN` + OIDC, nothing stored |
 | `promote.yml` | `workflow_dispatch`; job `promote` in environment `production` | No | OIDC, nothing stored |
 | `publish-cli.yml` | push of a `cli-v*` tag | No | npm trusted publishing (OIDC), nothing stored (`docs/cli-publish.md`) |
+| `publish-pi.yml` | push of a `pi-v*` tag | No | Separate npm publisher for `@novedu/pi` (`docs/pi-publish.md`) |
 
 **`qa.yml`** is secret-free by construction: it references no `secrets.*`, sets
 `permissions: contents: read`, and its `env:` holds only test dummies (the
@@ -84,8 +85,8 @@ No Azure credential exists in GitHub. `docker-publish.yml`'s `deploy-dev` and
 `promote.yml`'s `promote` log in with a short-lived OIDC token that Azure exchanges
 for access to a user-assigned identity, one per stage.
 
-- `id-token: write` is granted per job to those two, and at workflow level in the
-  single-job `publish-cli.yml`. Nowhere else. A token is worthless without a
+- `id-token: write` is granted per job to those two and the Pi publish job, and at
+  workflow level in the single-job `publish-cli.yml`. A token is worthless without a
   matching federated subject on the other side.
 - Each identity trusts one exact subject: dev only `main`, prod only the
   `production` environment (the subjects and roles are in

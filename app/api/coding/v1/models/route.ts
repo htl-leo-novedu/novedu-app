@@ -1,6 +1,6 @@
 import { checkCode } from "@/lib/code-store";
 import { CODING_MODEL_ID } from "@/lib/coding-connection";
-import { errorResponse, invalidApiKey, serviceUnavailable } from "@/lib/coding-http";
+import { inactiveApiKey, invalidApiKey, serviceUnavailable } from "@/lib/coding-http";
 import { lookupCodingKey } from "@/lib/coding-key-store";
 import { parseBearerKey } from "@/lib/coding-proxy";
 
@@ -42,12 +42,7 @@ export async function GET(req: Request): Promise<Response> {
         return invalidApiKey();
       case "not-started":
       case "expired":
-        return errorResponse(
-          "This key is not active. It is outside its availability window.",
-          403,
-          "invalid_request_error",
-          "key_inactive",
-        );
+        return inactiveApiKey();
       default:
         return serviceUnavailable();
     }

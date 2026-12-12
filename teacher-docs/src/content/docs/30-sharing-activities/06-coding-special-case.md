@@ -1,19 +1,20 @@
 ---
 title: "Connecting a coding activity to an outside tool"
-description: How a student picks up a personal API key for a coding code, the attribution notice that comes with it, and what you see as the teacher.
+description: How a student opens a coding code in Pi or another coding tool, the attribution notice that comes with it, and what you see as the teacher.
 sidebar:
   order: 6
 audience: teacher
-keywords: [coding, code, API key, personal key, connection, base URL, little-coder, models.json, attribution, issued keys]
+keywords: [coding, code, API key, personal key, connection, base URL, Pi, attribution, issued keys]
 related:
   - 30-sharing-activities/01-creating-codes
   - 30-sharing-activities/04-anonymous-vs-per-user
   - 30-sharing-activities/02-viewing-usage
   - 20-building-activities/06-coding
+  - 40-ai-llms/01a-coding-with-pi
   - 00-introduction/06-coding-overview
 ---
 
-You share a coding activity exactly like any other: create the code and hand its link to your class. What is different is what happens after a student opens that link. There is no chat inside Novedu to greet them; instead, they sign in and pick up a personal key for their own coding tool.
+You share a coding activity exactly like any other: create the code and hand its link to your class. What is different is what happens after a student opens that link. There is no chat inside Novedu to greet them; instead, they sign in and follow the steps to open the activity in their own coding tool.
 
 ## Sharing works like any other activity
 
@@ -21,25 +22,39 @@ Creating a coding code follows the same steps as a tutor, quiz, or writing code:
 
 ## What a student sees
 
-Opening the link asks a student to sign in with their school account, the same as any other activity. Because a coding activity has no chat page, the page then shows connection details instead of a conversation:
+Opening the link asks a student to sign in with their school account, the same as any other activity. Because a coding activity has no chat page, the page then shows how to open the activity in [Pi](https://pi.dev/):
+
+1. Install the Novedu extension, once for their computer account.
+2. Start Pi in the folder for the exercise.
+3. Sign in to Novedu from Pi.
+4. Open the activity with `/novedu` and its code.
+
+Each command has a copy button and already contains the right code and Novedu site. Pi collects the personal key, so students don't copy any connection details.
+
+Students who already have Pi set up don't need the page. They can type `/novedu` and the code from the board straight into Pi. If they haven't opened the activity before, Pi explains what you'll see and asks them to confirm before requesting a key.
+
+### Connecting a different coding tool
+
+Under **Connect a different coding tool**, the activity page shows what any other OpenAI-compatible coding tool needs:
 
 - the server address (base URL),
 - a personal API key, theirs alone,
-- a model name,
-- for [little-coder](https://github.com/itayinbarr/little-coder), a ready-to-paste configuration file (`models.json`) and a run command.
+- a model name.
 
-Each detail has a copy button, so setting up the coding tool is copy, save, run. The key stays the same every time the student comes back, from any device, so they only need to set their tool up once.
+Each setting has a copy button. The key stays the same every time the student comes back, from any device, so they only need to set their tool up once.
 
-The page also carries a notice a student cannot miss: requesting this activity's API key is recorded with their name for you, and that their coding conversations are never stored. Opening the page and signing in is what asks for the key, so make sure your class knows that in advance, the same way they know that reporting a conversation is not anonymous.
+### The notice about names
+
+The activity page carries a notice a student cannot miss: requesting this activity's API key is recorded with their name for you, and that their coding conversations are never stored. Opening the page and signing in is what asks for the key, so make sure your class knows that in advance, the same way they know that reporting a conversation is not anonymous.
 
 ## What you see as the teacher
 
 A coding code's own page (reached from the **Codes** list) shows your instructions and the pinned model, plus two things about connections:
 
-- **Your own connection details.** You can get a personal key for yourself, the same kind a student gets, so you can test the endpoint end to end before handing out the code. It is not handed to you automatically: the page offers a **Get my API key** button, and only pressing it creates the key. Once you have one, the page shows your connection details straight away on every later visit.
-- **Issued keys**, a read-only list of everyone who has requested a key for this code, with the time they requested it. There is no per-student conversation to open, because coding conversations are never stored; the list only tells you who is connected, not what they asked.
+- **Your own connection details.** You can get a personal key for yourself, the same kind a student gets, so you can test the endpoint end to end before handing out the code. Select **Get my API key** or enable the activity in Pi. Once you have one, the page shows the steps for Pi and your connection details straight away on every later visit.
+- **Issued keys** lists everyone who has requested a key for this code and when they first requested it. You can't tell from the list whether someone used the key. Novedu doesn't store coding conversations.
 
-Getting your own key is recorded exactly like a student's, so the button carries the same notice: your name goes into the **Issued keys** list below it. That is why the key is behind a button rather than automatic. Simply opening a coding code's page records nothing, so you can review your activities without appearing in your own class list.
+If you request a key yourself, your name appears under **Issued keys** too. Simply opening the teacher's page from **Codes** lets you review the activity without appearing in your own class list.
 
 ## Access control is the window, not the key
 
@@ -50,4 +65,4 @@ There is no button to take a single key away. Access to a coding activity works 
 
 ## The activity code itself opens nothing on its own
 
-The code string you share is not, by itself, an API key. A student who only has the code and has not signed in gets nowhere: pasting a bare code into a coding tool does not work, only a personal key does. This means a leaked code grants nothing on its own, someone would still need to sign in with a school account to turn it into a working key.
+Share the activity code with the class. Keep personal keys private. A student needs to sign in with a school account to turn the code into a working key, whether they use Pi or the website.

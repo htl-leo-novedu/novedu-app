@@ -1,0 +1,57 @@
+name: Publish Pi extension to npm
+
+on:
+  push:
+    tags:
+      - 'pi-v*'
+
+concurrency:
+  group: publish-pi-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: github.repository == 'htl-leo-novedu/novedu-app'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+
+      # Pi loads TypeScript directly. The installed package is exercised in
+      # QA, so this OIDC job needs no dependencies or build scripts.
+      - name: Verify the release commit and package
+        run: |
+          git merge-base --is-ancestor HEAD origin/main || {
+            echo "::error::Release tags must point to a commit on main"
+            exit 1
+          }
+          version="$(jq -er .version pi-extension/package.json)"
+          if [[ "$GITHUB_REF_NAME" != "pi-v$version" || ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Expected a stable tag matching pi-extension/package.json (pi-v$version)"
+            exit 1
+          fi
+          npm pack --workspace @novedu/pi --ignore-scripts --json > "$RUNNER_TEMP/pi-pack.json"
+          jq -e --arg version "$version" '
+            length == 1 and
+            .[0].name == "@novedu/pi" and .[0].version == $version and
+            (.[0].files | map(.path) | sort) == ["README.md", "client.ts", "index.ts", "package.json"]
+          ' "$RUNNER_TEMP/pi-pack.json"
+
+      - name: Publish the verified tarball via npm trusted publishing
+        run: |
+          archive="$(jq -er '.[0].filename' "$RUNNER_TEMP/pi-pack.json")"
+          npm publish "./$archive" --ignore-scripts --access public --provenance

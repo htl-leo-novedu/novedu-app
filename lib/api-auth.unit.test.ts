@@ -1,6 +1,6 @@
 // This module is server-only (it pulls in the auth instance); the node realm is
 // the one it actually runs in.
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The bearer gate over a stubbed `auth.api.getSession`: the auth instance itself
 // needs a database and Entra credentials, so the session lookup is the seam.
@@ -10,6 +10,7 @@ vi.mock("@/auth", () => ({ auth: { api: { getSession: vi.fn() } } }));
 
 import { auth } from "@/auth";
 import { ApiAuthError, requireBearerTeacher, requireBearerUser } from "@/lib/api-auth";
+import { issueCodingSession } from "@/lib/coding-session";
 import { bearerSession } from "@/tests/mock-auth-session";
 
 const getSession = vi.mocked(auth.api.getSession);
@@ -102,6 +103,66 @@ describe("requireBearerUser", () => {
     expect(forwarded.get("authorization")).toBe("Bearer session-token");
     expect(forwarded.get("cookie")).toBeNull();
     expect([...forwarded.keys()]).toEqual(["authorization"]);
+  });
+});
+
+describe("Coding credentials", () => {
+  const path = "/api/coding/activities";
+  function resolve(token: string, method = "GET", pathname = path) {
+    return requireBearerUser(
+      new Request(`https://school.example${pathname}`, {
+        method,
+        headers: { authorization: `Bearer ${token}` },
+      }),
+      "coding",
+    );
+  }
+
+  beforeEach(() => {
+    vi.stubEnv("AUTH_SECRET", "test-only-coding-issuer");
+    // Even a working teacher session must never be a fallback for this gate.
+    getSession.mockResolvedValue(session({ isTeacher: true }));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    expect(getSession).not.toHaveBeenCalled();
+  });
+
+  it.each(["GET", "POST"])("returns only an identity for %s", async (method) => {
+    const token = await issueCodingSession("teacher");
+    await expect(resolve(token.access_token, method)).resolves.toEqual({ userId: "teacher" });
+  });
+
+  it.each([
+    ["DELETE", path],
+    ["GET", `${path}/other`],
+    ["POST", "/api/coding/v1/chat/completions"],
+    ["GET", "/api/me"],
+  ])("rejects accidental opt-in on %s %s", async (method, url) => {
+    const token = await issueCodingSession("student");
+    await expectRejection(resolve(token.access_token, method, url), 401);
+  });
+
+  it("rejects full sessions and modified or foreign credentials", async () => {
+    const { access_token: token } = await issueCodingSession("student");
+    await expectRejection(resolve("session-token"), 401);
+    const tag = token.lastIndexOf(".") + 1;
+    const changed = token.slice(0, tag) + (token[tag] === "a" ? "b" : "a") + token.slice(tag + 1);
+    await expectRejection(resolve(changed), 401);
+    vi.stubEnv("AUTH_SECRET", "another-school");
+    await expectRejection(resolve(token), 401);
+  });
+
+  it("expires at the advertised deadline even after recent use", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const start = Date.UTC(2026, 0, 1);
+    vi.setSystemTime(start);
+    const token = await issueCodingSession("student");
+    const expiry = start + token.expires_in * 1000;
+    vi.setSystemTime(expiry - 1);
+    await expect(resolve(token.access_token)).resolves.toEqual({ userId: "student" });
+    vi.setSystemTime(expiry);
+    await expectRejection(resolve(token.access_token), 401);
   });
 });
 

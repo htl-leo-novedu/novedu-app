@@ -95,7 +95,7 @@ export const schemaRegistry: readonly SchemaRegistryEntry[] = [
     id: `${RAW_BASE}/coding/coding-yaml.schema.json`,
     title: "Coding Activity YAML",
     description:
-      "Schema for a coding activity: an OpenAI-compatible coding endpoint an external coding agent (e.g. little-coder) points at.",
+      "Schema for a coding activity: an OpenAI-compatible coding endpoint an external coding agent (e.g. Pi) points at.",
     sourceFile: "lib/coding-schema.ts",
   },
   {

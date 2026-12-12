@@ -130,7 +130,7 @@ export interface CodeFormProps {
   initialMoodle?: boolean;
   /**
    * Edit mode only: the module's result body (server-rendered), shown above the form —
-   * tutor/quiz/writing render the share link, coding its little-coder connection config.
+   * the share link, for every module.
    */
   resultSlot?: ReactNode;
 }

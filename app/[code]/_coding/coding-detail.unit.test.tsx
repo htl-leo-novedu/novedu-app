@@ -6,8 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // the read-only issued-keys list. The key read is READ-ONLY — viewing the page
 // must never mint — so the no-key state offers the "Get my API key" button plus
 // its attribution notice instead. The session, the key store, and `loadCoding` are
-// mocked; `codingConnectionProps` is the real, pure derivation. Invoked directly
-// (an async server component); runs in CI, no DB.
+// mocked; `CodingConnection` is real. Invoked directly (an async server component);
+// runs in CI, no DB.
 
 const getSession = vi.hoisted(() => vi.fn());
 const getStoredCodingKey = vi.hoisted(() => vi.fn());
@@ -16,6 +16,7 @@ const listCodingKeys = vi.hoisted(() => vi.fn());
 const loadCoding = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/session", () => ({ getSession }));
+vi.mock("@/lib/app-origin", () => ({ resolveAppOriginOr: async () => "https://dev.novedu.at" }));
 vi.mock("@/lib/coding-key-store", () => ({
   getStoredCodingKey,
   // Exported here only so the component can be caught calling it: the mint path
@@ -23,10 +24,7 @@ vi.mock("@/lib/coding-key-store", () => ({
   getOrCreateCodingKey,
   listCodingKeys,
 }));
-vi.mock("@/lib/coding-fetch", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/coding-fetch")>()),
-  loadCoding,
-}));
+vi.mock("@/lib/coding-fetch", () => ({ loadCoding }));
 
 import { CodingDetail } from "@/app/[code]/_coding/coding-detail";
 import type { CodeEntry } from "@/lib/code-store";
@@ -70,6 +68,15 @@ describe("the teacher's own connection block", () => {
     expect(getStoredCodingKey).toHaveBeenCalledWith("a1b2c3d4e5", "teacher-oid-1");
     expect(html).toContain("nvk-teacherkey");
     expect(html).not.toContain("Get my API key");
+  });
+
+  it("shows the Pi commands for this activity and server, and the settings for other tools", async () => {
+    getStoredCodingKey.mockResolvedValue(teacherKey);
+    const html = await render();
+    expect(html).toContain("pi install npm:@novedu/pi");
+    expect(html).toContain("pi --server https://dev.novedu.at");
+    expect(html).toContain("/novedu a1b2c3d4e5");
+    expect(html).toContain("https://dev.novedu.at/api/coding/v1");
   });
 
   it("NEVER mints while rendering — the button's action owns that", async () => {
@@ -151,9 +158,7 @@ describe("issued-keys list", () => {
       { userId: "student-oid-1", displayName: "Ada Lovelace", createdAt: new Date() },
     ]);
     const html = await render();
-    // Only the teacher's OWN key may appear — it can legitimately show up more
-    // than once (the key field + the models.json snippet), but never a second,
-    // different key value.
+    // Only the teacher's OWN key may appear, never a second, different key value.
     const keys = new Set(html.match(/nvk-[a-z0-9]+/g));
     expect(keys).toEqual(new Set(["nvk-teacherkey"]));
   });

@@ -1,4 +1,5 @@
 import { auth } from "@/auth";
+import { codingSessionUser } from "@/lib/coding-session";
 
 // Bearer-token gate for the CLI/API routes (docs/api.md) — the analogue of
 // `checkCode` for codes: every bearer route (see the proxy.ts exclusions) gates
@@ -6,7 +7,7 @@ import { auth } from "@/auth";
 // Those routes are excluded from the proxy.ts session gate (a CLI has no
 // cookie), so THIS module is their entire access control.
 //
-// The credential is a better-auth session token — the same token the browser
+// The default credential is a better-auth session token — the same token the browser
 // carries in its signed cookie, handed to the CLI by the device flow. The
 // `bearer()` plugin resolves it through `auth.api.getSession`, so a signed-out
 // or expired session stops working on this channel immediately, and the teacher
@@ -47,13 +48,31 @@ export class ApiAuthError extends Error {
 }
 
 /**
- * Resolves the `Authorization: Bearer` session token of an API request and
- * returns the caller. Throws `ApiAuthError` (401) when the header is missing or
- * malformed, and when the token matches no live session.
+ * The default gate resolves a better-auth session. The coding scope accepts
+ * only a coding bearer and returns an identity without role information.
+ * A missing, malformed or invalid credential throws `ApiAuthError` (401).
  */
-export async function requireBearerUser(request: Request): Promise<BearerUser> {
+export function requireBearerUser(request: Request): Promise<BearerUser>;
+export function requireBearerUser(request: Request, scope: "coding"): Promise<{ userId: string }>;
+export async function requireBearerUser(
+  request: Request,
+  scope?: "coding",
+): Promise<BearerUser | { userId: string }> {
   const header = request.headers.get("authorization");
   if (!header || !/^Bearer\s+\S+$/i.test(header)) throw new ApiAuthError(401, "Unauthorized");
+
+  // Explicit opt-in AND an exact operation allowlist. There is no session
+  // fallback on this path and the result has no role to authorize a teacher.
+  if (scope === "coding") {
+    if (
+      new URL(request.url).pathname === "/api/coding/activities" &&
+      (request.method === "GET" || request.method === "POST")
+    ) {
+      const userId = await codingSessionUser(header.replace(/^Bearer\s+/i, ""));
+      if (userId) return { userId };
+    }
+    throw new ApiAuthError(401, "Unauthorized");
+  }
 
   // A fresh Headers object with nothing but the authorization header: whatever
   // else the request carried (a session cookie above all) must not be able to

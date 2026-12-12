@@ -2,20 +2,16 @@ import { spawn } from "node:child_process";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { buildLittleCoderConfig } from "../lib/little-coder-config";
+import { CODING_API_PATH, CODING_MODEL_ID } from "../lib/coding-connection";
 
 // Drives the REAL pi coding agent (`@earendil-works/pi-coding-agent`, a pinned
-// devDependency — little-coder is a thin wrapper over it) against the coding
-// module's public OpenAI-compatible endpoint, exactly the way a student's tool
-// connects: a `models.json` with a minted per-user API key (`nvk-…`, from
+// devDependency) against the coding module's public OpenAI-compatible endpoint,
+// the way a manually configured tool connects, without the Novedu extension (that
+// is `pi-extension.spec.ts`): a `models.json` with a minted per-user API key (`nvk-…`, from
 // `novedu_coding_keys` via `mintCodingKey`). Used only by `coding-agent.spec.ts`.
-//
-// Plain `node:child_process` + `node:fs`; `buildLittleCoderConfig` is the app's own pure,
-// client-safe config builder, so the generated file can never drift from what
-// the connection page tells students to paste.
 
 // The Playwright baseURL (playwright.config.ts) + the documented endpoint path.
-const CODING_BASE_URL = "http://localhost:3000/api/coding/v1";
+const CODING_BASE_URL = `http://localhost:3000${CODING_API_PATH}`;
 
 // A full agent round-trip should be well under this; a hung child must not eat
 // the whole 120 s test timeout, so kill it early enough to leave room for the
@@ -45,11 +41,15 @@ export async function runPiAgent(options: {
   try {
     await writeFile(
       path.join(tempDir, "models.json"),
-      buildLittleCoderConfig({
-        baseUrl: CODING_BASE_URL,
-        apiKey: options.apiKey,
-        modelId: "coding",
-        modelName: "Novedu coding",
+      JSON.stringify({
+        providers: {
+          novedu: {
+            api: "openai-completions",
+            baseUrl: CODING_BASE_URL,
+            apiKey: options.apiKey,
+            models: [{ id: CODING_MODEL_ID, contextWindow: 128000, maxTokens: 16384 }],
+          },
+        },
       }),
       "utf8",
     );
@@ -64,7 +64,7 @@ export async function runPiAgent(options: {
           "--provider",
           "novedu",
           "--model",
-          "coding",
+          CODING_MODEL_ID,
           "--print",
           "--no-tools",
           "--no-session",

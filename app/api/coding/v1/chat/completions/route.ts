@@ -2,7 +2,12 @@ import { randomUUID } from "node:crypto";
 import { readBoundedJson } from "@/lib/bounded-json";
 import { checkCode, effectiveLlm } from "@/lib/code-store";
 import { loadCoding } from "@/lib/coding-fetch";
-import { errorResponse, invalidApiKey, serviceUnavailable } from "@/lib/coding-http";
+import {
+  errorResponse,
+  inactiveApiKey,
+  invalidApiKey,
+  serviceUnavailable,
+} from "@/lib/coding-http";
 import { lookupCodingKey } from "@/lib/coding-key-store";
 import {
   blockedCompletion,
@@ -21,7 +26,7 @@ import { blockMessageOf, blockTextsOrNone, screen } from "@/lib/youth-protection
 
 // PUBLIC, NON-ENTRA route (excluded from the proxy.ts gate, like /api/files): the
 // OpenAI-compatible Chat Completions endpoint for the "coding" module. An external
-// coding agent (e.g. little-coder) points at `<origin>/api/coding/v1` and
+// coding agent (Pi with pi-extension/, or any other) points at `<origin>/api/coding/v1` and
 // authenticates with the student's PERSONAL `nvk-…` API key, issued for one
 // `(code, user)` pair and stored in `novedu_coding_keys`.
 //
@@ -39,8 +44,8 @@ import { blockMessageOf, blockTextsOrNone, screen } from "@/lib/youth-protection
 export const dynamic = "force-dynamic";
 
 // Reject oversized client bodies: the body is buffered to parse + re-serialize, so an
-// unbounded one is a memory/OOM vector on this public endpoint. The cap is far above a
-// real request for a 32k-context model, but bounds worst-case memory.
+// unbounded one is a memory/OOM vector on this public endpoint. The cap is well above a
+// real request for a 128k-context model, but bounds worst-case memory.
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
 
 // The usage-tap accumulates decoded response text only to find the trailing `usage`.
@@ -134,12 +139,7 @@ export async function POST(req: Request): Promise<Response> {
         return invalidApiKey();
       case "not-started":
       case "expired":
-        return errorResponse(
-          "This key is not active. It is outside its availability window.",
-          403,
-          "invalid_request_error",
-          "key_inactive",
-        );
+        return inactiveApiKey();
       default:
         return serviceUnavailable();
     }

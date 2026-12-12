@@ -9,6 +9,7 @@ import { entraAuthOptions } from "@/lib/auth-entra-options";
 import { mergeAuthOptions } from "@/lib/auth-options-merge";
 import { getDb } from "@/lib/db";
 import { authSchema } from "@/lib/db/auth-schema";
+import { piDevicePlugin, piGrant } from "@/lib/pi-device";
 import { requiredEnv } from "@/lib/required-env";
 
 const DAY_SECONDS = 60 * 60 * 24;
@@ -91,13 +92,15 @@ const shared = {
     cookiePrefix: "novedu",
   },
   plugins: [
-    // The CLI's sign-in: it asks for a device code and polls while the person
+    // The CLI and Pi request a device code and poll while the person
     // approves it at /device in a browser that already has a session.
     deviceAuthorization({
       verificationUri: "/device",
+      grant: piGrant,
       validateClient: async (clientId) => clientId === "novedu-cli",
       schema: { deviceCode: { modelName: "novedu_device_code" } },
     }),
+    piDevicePlugin,
     // Accepts the session token as `Authorization: Bearer …` — the CLI/API channel.
     bearer(),
     // Lets server actions and route handlers set better-auth's cookies. MUST stay

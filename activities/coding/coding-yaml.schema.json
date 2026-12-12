@@ -3,7 +3,7 @@
   "$id": "https://raw.githubusercontent.com/htl-leo-novedu/novedu-app/refs/heads/main/activities/coding/coding-yaml.schema.json",
   "$comment": "Generated from lib/coding-schema.ts by `npm run generate:schemas` — do not edit by hand.",
   "title": "Coding Activity YAML",
-  "description": "Schema for a coding activity: an OpenAI-compatible coding endpoint an external coding agent (e.g. little-coder) points at.",
+  "description": "Schema for a coding activity: an OpenAI-compatible coding endpoint an external coding agent (e.g. Pi) points at.",
   "type": "object",
   "properties": {
     "id": {
