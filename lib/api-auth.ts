@@ -1,4 +1,5 @@
 import { auth } from "@/auth";
+import { userIdForOid, verifyPlaygroundToken } from "@/lib/coding-entra";
 import { codingSessionUser } from "@/lib/coding-session";
 
 // Bearer-token gate for the CLI/API routes (docs/api.md) — the analogue of
@@ -35,8 +36,9 @@ export interface BearerUser {
 
 /**
  * Thrown for every rejected request. `status` is 401 (invalid/missing token)
- * or 403 (valid token, insufficient role); the message is deliberately generic
- * — route handlers return it verbatim without leaking validation detail.
+ * or 403 (valid token, but no Novedu user or not a teacher); the message is
+ * deliberately generic — route handlers return it verbatim without leaking
+ * validation detail.
  */
 export class ApiAuthError extends Error {
   readonly status: 401 | 403;
@@ -49,8 +51,10 @@ export class ApiAuthError extends Error {
 
 /**
  * The default gate resolves a better-auth session. The coding scope accepts
- * only a coding bearer and returns an identity without role information.
- * A missing, malformed or invalid credential throws `ApiAuthError` (401).
+ * only a coding bearer or the playground's Entra access token and returns an
+ * identity without role information. A missing, malformed or invalid credential
+ * throws `ApiAuthError` (401), a valid Entra token of someone who never signed in
+ * to Novedu a 403. Any other error is an outage, which the route answers with 503.
  */
 export function requireBearerUser(request: Request): Promise<BearerUser>;
 export function requireBearerUser(request: Request, scope: "coding"): Promise<{ userId: string }>;
@@ -68,8 +72,16 @@ export async function requireBearerUser(
       new URL(request.url).pathname === "/api/coding/activities" &&
       (request.method === "GET" || request.method === "POST")
     ) {
-      const userId = await codingSessionUser(header.replace(/^Bearer\s+/i, ""));
-      if (userId) return { userId };
+      const token = header.replace(/^Bearer\s+/i, "");
+      const codingUser = await codingSessionUser(token);
+      if (codingUser) return { userId: codingUser };
+
+      const oid = await verifyPlaygroundToken(token);
+      if (oid) {
+        const userId = await userIdForOid(oid);
+        if (!userId) throw new ApiAuthError(403, "Forbidden");
+        return { userId };
+      }
     }
     throw new ApiAuthError(401, "Unauthorized");
   }

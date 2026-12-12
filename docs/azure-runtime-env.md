@@ -692,6 +692,10 @@ Both are single-tenant, carry `groupMembershipClaims: All` with the optional
 is matched against), plus the optional `given_name` and `family_name` claims on
 the id token (the start page greets with `given_name`, `docs/auth.md`), request
 Graph `User.Read` and `profile` with per-user consent, and grant no implicit flow.
+Both expose the delegated scope `coding.access` under `api://<client id>`, issue
+version 2 access tokens, and pre-authorize the TypeScript playground
+(`35291812-866e-4a08-8f6f-bba2d8bf8f57`) for it, so its students see no consent prompt
+(`docs/api.md`, "Coding bearer and school login").
 
 Accounts are keyed by the Entra `oid`, which is tenant-wide, so the same person
 is the same user under both registrations; the two stages nevertheless share no

@@ -17,6 +17,7 @@ const MODE_READERS: Record<string, string> = {
   "app/api/auth/[...all]/route.ts": "the demo allowlist",
   "app/sign-in/page.tsx": "the demo sign-in buttons",
   "app/layout.tsx": "the DEMO ribbon",
+  "lib/coding-entra.ts": "no Entra tokens in a demo build",
 };
 
 // Demo-only modules. `lib/auth-demo-options.ts` is the one sanctioned static import
