@@ -192,7 +192,7 @@ test("creating a coding code shows the share link like every other module", {
 
 // Multi-delete end-to-end: tick several rows and remove them all in ONE action. Files only — no LLM
 // — so it runs in CI against the SQL container.
-test("the files list pages, sorts and multi-deletes — all DB-side", {
+test("the files list finds my files, widens to all owners and multi-deletes", {
   tag: ["@live", "@live-db"],
 }, async ({ page }) => {
   const stamp = Date.now();
@@ -218,67 +218,17 @@ test("the files list pages, sorts and multi-deletes — all DB-side", {
     await expect(page.getByRole("row").filter({ hasText: name })).toHaveCount(1);
   }
 
-  // DB-side paging over the same two files: `size=1` makes the filtered list two
-  // pages, so prev/next, the range label and the ?page= round trip are all exercised
-  // without seeding 21 rows (docs/filtered-lists.md).
-  await page.goto(`/files?q=${prefix}&size=1`);
-  const previous = page.getByRole("link", { name: /Previous/ });
-  const next = page.getByRole("link", { name: /Next/ });
-  await expect(page.getByText("Showing 1–1 of 2")).toBeVisible();
-  await expect(page.getByRole("row").filter({ hasText: prefix })).toHaveCount(1);
-  await expect(previous).toHaveCount(0); // page 1: rendered as a disabled <span>
-  await next.click();
-  await expect(page).toHaveURL(/[?&]page=2/);
-  await expect(page.getByText("Showing 2–2 of 2")).toBeVisible();
-  await expect(next).toHaveCount(0); // last page
-  await expect(previous).toHaveCount(1);
-  // Applying a filter from page 2 goes back to page 1 but keeps the size override.
-  await searchList(page, "Search files", `${prefix}-`);
-  await expect(page).not.toHaveURL(/[?&]page=/);
-  await expect(page).toHaveURL(/[?&]size=1/);
-
-  // DB-side sorting over the same two files, still at `size=1` so the ORDER BY has
-  // to reach the SQL — sorting only the rendered page could never show `-b` first.
-  // The header cycles asc → desc → no sort (docs/filtered-lists.md).
-  const nameHeader = page.getByRole("link", { name: "Name" });
-  const firstRow = page.getByRole("row").filter({ hasText: prefix });
-  await nameHeader.click();
-  await expect(page).toHaveURL(/[?&]sort=name/);
-  await expect(firstRow).toContainText(`${prefix}-a`);
-  await nameHeader.click();
-  await expect(page).toHaveURL(/[?&]sort=-name/);
-  await expect(firstRow).toContainText(`${prefix}-b`);
-  // Re-filtering keeps the sort.
-  await searchList(page, "Search files", prefix);
-  await expect(page).toHaveURL(/[?&]sort=-name/);
-  await expect(page).not.toHaveURL(/[?&]page=/);
-  // The third click clears it, back to the list's default order.
-  await nameHeader.click();
-  await expect(page).not.toHaveURL(/[?&]sort=/);
-
-  // DB-side OWNER filter (docs/filtered-lists.md). The signed-in teacher wrote both
-  // files, so they own them: the column shows an owner and the default view needs no
-  // `?owner=` at all — which is also what makes "Clear all" return to my own items.
-  await page.goto(`/files?q=${prefix}&size=1`);
+  // I wrote both files, so the default view (my own) has them. Widening to every owner is
+  // the panel's job; paging, sorting and "Clear all" are the shared list's
+  // (`e2e/codes-list.spec.ts`).
   await expect(page.getByText(/Owner: mine/)).toBeVisible();
-  await expect(firstRow.getByRole("cell").nth(4)).not.toBeEmpty();
-  // Widening to every owner is a URL param, and Apply still resets to page 1.
   await openFilters(page);
   await page.getByRole("button", { name: "All owners" }).click();
   await page.getByRole("button", { name: "Apply" }).click();
-  await expect(page).toHaveURL(/[?&]owner=all/);
-  await expect(page).not.toHaveURL(/[?&]page=/);
-  await expect(page.getByRole("row").filter({ hasText: prefix })).toHaveCount(1);
-  // The owner column sorts in SQL like every other one.
-  await page.getByRole("link", { name: "Owner" }).click();
-  await expect(page).toHaveURL(/[?&]sort=owner/);
-  await expect(page).toHaveURL(/[?&]owner=all/);
-  // "Clear all" drops every filter, back to my own files; the sort and the size stay.
-  await page.getByRole("link", { name: "Clear all" }).click();
-  await expect(page).not.toHaveURL(/[?&](q|owner)=/);
-  await expect(page).toHaveURL(/[?&]sort=owner/);
-
-  await page.goto(`/files?q=${prefix}`);
+  await expect(page.getByText(/Owner: all owners/)).toBeVisible();
+  for (const name of names) {
+    await expect(page.getByRole("row").filter({ hasText: name })).toHaveCount(1);
+  }
 
   // Tick the two specific rows, then delete them both in ONE action; the dialog names
   // the count.

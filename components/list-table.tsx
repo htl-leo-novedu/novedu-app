@@ -14,7 +14,7 @@ export type ListColumnKind = "numeric" | "time" | "actions";
 // doesn't double the card edge. The card is also the horizontal SCROLLER: a scroll container
 // clips exactly like `overflow-hidden`, but a table wider than its column stays reachable.
 export const TABLE_CARD_CLASSES =
-  "overflow-x-auto rounded-xl border border-foreground/10 bg-card shadow-xs [&_tbody_tr:last-child>td]:border-b-0";
+  "overflow-x-auto rounded-xl border border-foreground/10 bg-card [&_tbody_tr:last-child>td]:border-b-0";
 export const TABLE_CLASSES = "w-full border-collapse text-sm";
 export const TH_CLASSES =
   "border-foreground/25 border-b-2 bg-foreground/5 px-3 py-2 text-left font-semibold text-foreground/70 text-xs uppercase tracking-wide";
