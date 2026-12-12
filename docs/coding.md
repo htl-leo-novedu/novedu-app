@@ -27,7 +27,8 @@ These must hold; each is explained below:
 
 - **The code string is not the API key.** A teacher shares `/<code>` like any other
   code. A signed-in student gets a personal `nvk-…` key, stable across visits. Pi
-  fetches it after `/login` and `/novedu <code>`. Any other tool is configured by hand
+  fetches it after `/login` and `/novedu <code>`, the TypeScript playground with the
+  student's school login (Attribution). Any other tool is configured by hand
   with the key and the base URL (`<origin>/api/coding/v1`) from the `/<code>` page.
 - **No in-app chat.** There is no CopilotKit runtime agent and no Mastra memory; the
   `/<code>` page only shows how to connect: the Pi steps first, the settings for
@@ -100,6 +101,11 @@ the requesting user's id. Every issuing surface must disclose this.
 - **Pi** must be safe to start and refresh without recording a student's name
   against a new activity. Only an explicit confirmation in `/novedu` may request
   a missing key. The same rule applies when the user owns the code.
+- **The TypeScript playground** lists and requests keys through
+  `/api/coding/activities` with the student's school login instead of Pi's coding
+  bearer (`docs/api.md`, "Coding bearer and school login"). Listing never issues a
+  key; a key is issued only for a code the student picks or types, and the playground
+  shows the notice next to that field. The key then works like any other.
 
 The teacher detail also lists who requested a key and when (`listCodingKeys`),
 read-only. The `anonymous` flag stays frozen `true` with its narrower meaning: there

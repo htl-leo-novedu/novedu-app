@@ -120,6 +120,9 @@ describe("Coding credentials", () => {
 
   beforeEach(() => {
     vi.stubEnv("AUTH_SECRET", "test-only-coding-issuer");
+    // An Entra build always has these; lib/coding-entra.unit.test.ts covers Entra's tokens.
+    vi.stubEnv("AZURE_TENANT_ID", "tenant");
+    vi.stubEnv("AZURE_CLIENT_ID", "client");
     // Even a working teacher session must never be a fallback for this gate.
     getSession.mockResolvedValue(session({ isTeacher: true }));
   });

@@ -1,7 +1,8 @@
 # CLI / API bearer authentication & management API
 
 The CLI calls management routes with a **session token as a bearer**. Coding
-agents use a separate coding-only bearer. Cookie sessions, teacher roles and
+agents use a separate coding-only bearer, and the TypeScript playground an Entra access
+token; both open only `/api/coding/activities`. Cookie sessions, teacher roles and
 student mode are in `docs/auth.md`.
 
 Read it before touching `lib/api-auth.ts`, `app/api/me/**`, `app/api/codes/**`,
@@ -158,12 +159,31 @@ and `GET /api/coding/v1/models` take neither a session token nor a cookie. A per
 coding API key authenticates them, under one gate that re-verifies the key row and
 the code row on every request (`docs/coding.md`).
 
-**Coding bearer.** `GET /api/coding/activities` lists the caller's own open
-coding activities and personal keys. `POST /api/coding/activities` takes
+**Coding bearer and school login.** `GET /api/coding/activities` lists the caller's
+own open coding activities and personal keys. `POST /api/coding/activities` takes
 `{ code }` and returns one such entry, issuing a key on first use. Both opt into
-`requireBearerUser(request, "coding")`, which accepts only the coding bearer and
-checks the method and path. They share the bounded coding proxy exclusion.
-The CLI, web and coding proxy credentials cannot substitute for this bearer.
+`requireBearerUser(request, "coding")`, which accepts only the two credentials below,
+checks the method and path, and returns no role. They share the bounded coding proxy
+exclusion. The CLI, web and coding proxy credentials cannot substitute for them.
+
+- **Coding bearer:** Pi's credential (The device flow).
+- **School login:** an Entra access token that the TypeScript playground's server gets
+  for its logged-in student (`lib/coding-entra.ts`). The student has already signed in
+  with the same school account, so the device flow would only ask for the password and
+  an approval again. This is the one place that accepts an Entra token, for this one
+  client. Everything else stays on sessions, which Novedu can end and which carry the
+  server-owned role.
+  - **Checks.** Signature, expiry, issuer, `aud` (Novedu's own client ID), `azp` (the
+    playground's client ID, a constant) and `scp` (`coding.access`). The issuer is
+    always the tenant in `AZURE_TENANT_ID`: an app registration can admit accounts
+    from outside the school.
+  - **User.** Only `novedu_account` with provider `microsoft` and `account_id` = the
+    token's `oid`. Never match by name or e-mail, and never create a user here.
+  - **Answers the playground relies on.** `401`: the token is not accepted. `403`: the
+    token is valid, but the person has never signed in to Novedu. `503`: Entra's keys
+    or the database cannot be reached. An outage must never become a `401` or `403`.
+  - A demo build never accepts an Entra token. The token and its claims never reach
+    the log or telemetry.
 
 **Moodle LTI routes.** `GET /api/lti/jwks`, `GET`/`POST /api/lti/login`,
 `POST /api/lti/launch` and `POST /api/lti/pick` are public (proxy exclusion
