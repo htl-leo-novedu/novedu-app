@@ -4,9 +4,9 @@
 // rows the current page happens to render. The sort lives in the URL (`?sort=`), so
 // it is shareable and back-button friendly like every other list param.
 //
-// This is the URL half, and like `lib/db/paging.ts` it is deliberately free of any
-// database or drizzle import: the list components (`components/list/`) build the header
-// links and the Sort menu from it. The drizzle half — turning a parsed sort into ORDER BY terms — is
+// This is the URL half, and like `lib/db/paging.ts` it is deliberately free of any database or
+// drizzle import: the list components (`components/list/`) build the header links and the Sort menu
+// from it. The drizzle half — turning a parsed sort into ORDER BY terms — is
 // `lib/db/sort-order.ts`.
 
 import { carryParams, type ParamRecord } from "@/lib/db/paging";

@@ -18,6 +18,8 @@ These must hold; each is explained below:
 The small tables a page embeds (the per-code stats, the writing savers, the coding keys,
 the usage dashboard, diagnostics) are no lists in this sense: they use `ListTable`
 (`components/list-table.tsx`), which has no filters, sorting, paging or selection.
+The writing savers' search box is a plain GET form of its own; it filters in SQL like
+every list.
 
 ## The one firm rule: filter in the database, never in memory
 
@@ -50,7 +52,7 @@ throws the draft away, and so does a change of the applied filters under an open
 everything else.
 
 **A default is "not set".** A filter that is on without a param (my own rows, the open
-reports) reads as an empty draft value, also when an old URL spells it out, so it counts
+reports) reads as an empty draft value, also when the URL spells it out, so it counts
 neither for the Filters badge nor for "Clear all". The summary line still names it,
 because it narrows the list.
 
@@ -74,9 +76,6 @@ folded cell in the same server pass, and CSS shows one or the other
 table within a clamp (`components/page-main.tsx`). **Only the table may size that
 column**: every other child carries `w-0 min-w-full`, and a new child without it silently
 widens the list.
-
-`searchParams` is a `Promise` in Next 16: `await` it. Reading it makes the page
-dynamic, which these auth-gated pages are anyway.
 
 ### Views
 
@@ -131,8 +130,7 @@ name (`ownerJoin`). On the owner lists no condition reaches into `novedu_user` (
 search does not match owner names), so the COUNT stays join-free. The option query
 gets the list's **base** conditions only, never the active search, or the owner a
 teacher just picked could vanish from the filter. Both the filter and the `owner`
-sort key use `ownerLabel`, so the column sorts by what it shows. `/reports` is the
-exception: its Student column sorts by the bare joined name (`lib/report-store.ts`).
+sort key use `ownerLabel`, so the column sorts by what it shows.
 
 A page adds the feature with `parseOwner` and the filter group, summary part and column
 of `components/list/owner.tsx`.
@@ -143,22 +141,15 @@ Every list selects and acts on rows the same way, through `ListSelection`
 (`components/list/selection.tsx`) and the bulk bar (`components/list/bulk-bar.tsx`).
 
 **Delete is bulk-only.** The bulk bar is the only way to delete a code, file, image or
-report: no per-row trash button, no edit-page delete. The store keeps the per-item
-work in one helper taking a `DbExecutor` (`closeActiveFile` in `lib/file-store.ts`,
-`closeActiveImage` in `lib/image-store.ts`, `deleteCodeRows` in
-`lib/code-stats-store.ts`), and the teacher-gated bulk action loops it inside one
-transaction.
+report: no per-row trash button, no edit-page delete. The store's bulk function closes or
+deletes the app's rows for the whole selection all or nothing, and the server action only
+checks the teacher and calls it. What cannot join that transaction runs outside it: an
+image's stored bytes after it (`docs/images.md`), a code's Mastra threads before it
+(`docs/database.md`, "Deletion").
 
 **A `confirm` text says what the action costs.** With one, the action asks through the
 app's `ConfirmDialog` (`components/ui/confirm-dialog.tsx`); without one it runs at once
-(the `/reports` "Mark resolved" and "Reopen", `docs/reports.md`). Every delete has one,
-naming what is lost with the row.
-
-**Two pools, no shared transaction.** Drizzle (`novedu_*`) and Mastra (`mastra_*`) use
-separate pools. A file delete is one transaction, and an image delete closes its rows in
-one transaction and removes the stored bytes afterwards (`docs/images.md`). A code
-delete runs its `novedu_*` rows in one transaction but deletes each code's Mastra
-threads and messages outside it (`deleteCodesAndData`).
+(the `/reports` "Mark resolved" and "Reopen", `docs/reports.md`). Every delete has one.
 
 **The selection key is what the action takes** (a file name, a code, a report id).
 `ListSelection`'s `allIds` and `ListGrid`'s `rowKey` must be the same key.
@@ -179,8 +170,7 @@ Follow `app/files/` (one column set) or `app/codes/_list/` (several views).
    the row actions. A cell recipe used by two lists moves to `components/list/` or
    `components/ui/` (`docs/styling.md`).
 3. Make the page `async`: gate, `await searchParams`, parse, query once, map to plain rows,
-   and compose the parts, `RememberListFilter` included. Compute page columns only when
-   the view shows them.
+   and compose the parts, `RememberListFilter` included.
 4. Add a sibling `loading.tsx` rendering `PageLoading` (`app/page-loading.tsx`). Without it
    the route shows a frozen page while the server query runs.
 5. For a bulk action, add a bulk store function and a teacher-gated server action, and give
@@ -211,7 +201,7 @@ Rules every paged store follows:
 - **Pager hrefs derive from the effective, clamped page** (`PagedResult.page`), never
   from `?page=`.
 
-**Known scaling limit.** The sort columns are unindexed and `OFFSET n` is O(n), which
+**Known scaling limit.** Most sort columns are unindexed and `OFFSET n` is O(n), which
 is fine at teaching volumes. Keyset pagination is the upgrade path, and `PagedResult`
 does not preclude it.
 
@@ -220,24 +210,23 @@ does not preclude it.
 The `ORDER BY` is SQL too: the list is paged, so a sort must span the whole filtered
 set, not the rendered rows. The sort lives in the URL as one param, `?sort=name`
 ascending or `?sort=-name` descending; a header click cycles ascending, descending,
-none. One sort column, never nested. A key outside the store's sort map reads as no
-sort, so a bad URL degrades to the default order.
+none. One sort column, never nested. A key outside that allow-list reads as no sort, so a bad URL degrades to the default order.
 
-- **The store owns the allow-list.** Its exported sort-column map builds the
-  `ORDER BY` and is what the page hands `parseSort`, so sortable keys are declared once.
+- **The store owns the sort keys.** Its exported sort-column map builds the `ORDER BY`,
+  and the page hands it to `parseSort`; a list with views hands over only the keys of the
+  active view's columns.
 - **An explicit sort replaces the default order**, it does not layer on top. On
   `/reports` the urgent-first order leads only while no column is sorted.
-- **Sortable columns** are the ones backed by the list's own query. The selection and
-  Actions columns are not, nor is any aggregate computed after the page is read (the
-  codes list's Interactions).
 - **Sort by what the cell displays**: the owner label, the `/reports` Status as a
-  `CASE` over `resolved_at` (`lib/report-store.ts`).
+  `CASE` over `resolved_at` (`lib/report-store.ts`). Exceptions: the `/reports` Student
+  and Code columns and the `/codes` Note column sort by the bare name or note, not by the
+  id or code shown when it is missing.
 - **NULLs** follow the Postgres default (last ascending, first descending); `asc()` and
   `desc()` are used plain.
 
 A sort link and a pager link both build on `carryParams` (`lib/db/paging.ts`), so they
 never disagree about the filter. A sort link drops `page`, since page 7 of a re-sorted
-list is a different set. Applying a filter keeps the sort and a non-default `size`.
+list is a different set.
 
 ## Remembering the last filter
 

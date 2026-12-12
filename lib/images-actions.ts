@@ -71,7 +71,7 @@ export async function uploadImage(
 }
 
 /**
- * Bulk soft-delete behind the images list's "Delete Selected" button — the only way
+ * Bulk soft-delete behind the images list — the only way
  * to delete an image. Teacher-only; soft-deletes every selected image (and its
  * backing object, best-effort) in one transaction (`softDeleteImages`). Revalidates
  * the list on success. Mirrors `deleteSelectedFilesAction`.

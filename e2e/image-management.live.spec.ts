@@ -19,11 +19,11 @@ import { deleteRow, searchList } from "./list.utils";
 // (novedu_images / novedu_codes / novedu_user_chats). It needs no Azure
 // credentials, so it runs in CI (test:e2e:ci) — see docs/testing.md.
 //
-// Exercises BOTH image routes over real HTTP, never bypassing them by
-// importing lib/image-store or lib/image-fs directly: the bearer multipart upload (POST /api/images/<name>), the
-// cookie-session byte route (GET /api/image-content/<id>), and the web upload
-// form + delete UI. The "student" phase runs on the project's DEFAULT storage
-// state (a real student, not a teacher in view-as-student mode).
+// Exercises BOTH image routes over real HTTP, never bypassing them by importing lib/image-store or
+// lib/image-fs directly: the bearer multipart upload (POST /api/images/<name>), the cookie-session
+// byte route (GET /api/image-content/<id>), and the web upload form + delete UI. The "student"
+// phase runs on the project's DEFAULT storage state (a real student, not a teacher in
+// view-as-student mode).
 
 loadEnvConfig(process.cwd());
 

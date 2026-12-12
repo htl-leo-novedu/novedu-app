@@ -7,7 +7,8 @@ import { WINDOW_STATUSES, type WindowStatus } from "@/lib/code-window";
 import { type OwnerOption, parseOwner } from "@/lib/db/owner-filter";
 import type { ParamRecord } from "@/lib/db/paging";
 
-// The `/codes` list's filters (`docs/filtered-lists.md`). Each is a URL param the store turns into SQL:
+// The `/codes` list's filters (`docs/filtered-lists.md`). Each is a URL param the store turns into
+// SQL:
 //
 //   q       contains-search over note/code (the panel's search field)
 //   owner   absent = me, `all`, or a user id

@@ -9,11 +9,10 @@ import { buttonVariants } from "@/components/ui/button";
 import type { ParamRecord } from "@/lib/db/paging";
 import { cn } from "@/lib/utils";
 
-// A list's control area (`docs/filtered-lists.md`): one toolbar row — view picker, the phone Sort menu, Filters, and
-// the page's own actions on the right (on a phone they get the top row) — then
-// the filter panel while it is open, then the summary line. While rows are
-// ticked the bulk bar takes the toolbar's place (from `md` up; on a phone it
-// floats and the toolbar stays).
+// A list's control area (`docs/filtered-lists.md`): one toolbar row — view picker, the phone Sort
+// menu, Filters, and the page's own actions on the right (on a phone they get the top row) — then
+// the filter panel while it is open, then the summary line. While rows are ticked the bulk bar
+// takes the toolbar's place (from `md` up; on a phone it floats and the toolbar stays).
 //
 // The view picker, the search field, the filter groups and the summary arrive
 // server-rendered as nodes and are only arranged here; the panel's open state

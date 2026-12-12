@@ -1,9 +1,9 @@
 import { carryParams, type ParamRecord } from "@/lib/db/paging";
 
-// The URL half of the lists' filters (`docs/filtered-lists.md`). The URL stays the ONE filter state the server reads, so
-// every filter control is a link (or a form) that builds the next URL from the
-// current one. Directive-free and DB-free like `lib/db/paging.ts`: the server
-// pages build their links here, the client filter panel its Apply.
+// The URL half of the lists' filters (`docs/filtered-lists.md`). The URL stays the ONE filter state
+// the server reads, so every filter control is a link (or a form) that builds the next URL from the
+// current one. Directive-free and DB-free like `lib/db/paging.ts`: the server pages build their
+// links here, the client filter panel its Apply.
 
 /** A param's first value, trimmed — `""` when absent. First-wins, as everywhere. */
 export function paramValue(sp: ParamRecord, key: string): string {

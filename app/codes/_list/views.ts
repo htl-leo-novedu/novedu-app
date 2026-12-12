@@ -1,9 +1,9 @@
 import type { CodeColumnId } from "./columns";
 
-// The `/codes` list's views (`docs/filtered-lists.md`, "Views"): named column sets for a use case, defined here in code. A view
-// decides which columns show, so it also decides which sorts are allowed and
-// which page columns get computed at all. Unsorted, every view lists the newest
-// codes first (the store's default order).
+// The `/codes` list's views (`docs/filtered-lists.md`, "Views"): named column sets for a use case,
+// defined here in code. A view decides which columns show, so it also decides which sorts are
+// allowed and which page columns get computed at all. Unsorted, every view lists the newest codes
+// first (the store's default order).
 
 export interface CodeView {
   id: string;

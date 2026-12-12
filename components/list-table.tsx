@@ -9,11 +9,16 @@ import { cn } from "@/lib/utils";
 
 export type ListColumnKind = "numeric" | "time" | "actions";
 
-// The table chrome — private: every table renders through <ListTable>.
-const TABLE_CLASSES = "w-full border-collapse text-sm";
-const TH_CLASSES =
+// The table chrome, shared with the list pages' `ListGrid` (`components/list/list-grid.tsx`);
+// no other table restates it. The card is rounded, and the last row drops its hairline so it
+// doesn't double the card edge. The card is also the horizontal SCROLLER: a scroll container
+// clips exactly like `overflow-hidden`, but a table wider than its column stays reachable.
+export const TABLE_CARD_CLASSES =
+  "overflow-x-auto rounded-xl border border-foreground/10 bg-card shadow-xs [&_tbody_tr:last-child>td]:border-b-0";
+export const TABLE_CLASSES = "w-full border-collapse text-sm";
+export const TH_CLASSES =
   "border-foreground/25 border-b-2 bg-foreground/5 px-3 py-2 text-left font-semibold text-foreground/70 text-xs uppercase tracking-wide";
-const TD_CLASSES = "border-foreground/15 border-b px-3 py-2 align-middle";
+export const TD_CLASSES = "border-foreground/15 border-b px-3 py-2 align-middle";
 // The footer row (a totals line): the header's weight and tint, a heavy rule above.
 const TF_CLASSES = "border-foreground/25 border-t-2 bg-foreground/5 px-3 py-2 font-semibold";
 
@@ -109,17 +114,7 @@ export function ListTable<T>({
   );
 
   return (
-    // The white card holding every table: rounded, and the last row drops its hairline so it doesn't double the card edge.
-    // The card is also the horizontal SCROLLER — a scroll container clips exactly
-    // like `overflow-hidden`, but a table wider than its column stays reachable
-    // instead of being cut off; the scrollbar renders on the card's bottom edge
-    // only when it overflows.
-    <div
-      className={cn(
-        "overflow-x-auto rounded-xl border border-foreground/10 bg-card shadow-xs [&_tbody_tr:last-child>td]:border-b-0",
-        className,
-      )}
-    >
+    <div className={cn(TABLE_CARD_CLASSES, className)}>
       <table className={cn(TABLE_CLASSES, sticky && STICKY_TABLE_CLASSES)}>
         <thead>
           <tr>

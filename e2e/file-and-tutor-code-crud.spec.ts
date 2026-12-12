@@ -190,8 +190,8 @@ test("creating a coding code shows the share link like every other module", {
   await expect(page.getByRole("button", { name: "Copy models.json" })).toHaveCount(0);
 });
 
-// Multi-delete end-to-end: tick several rows and remove them all in ONE action. Files only — no LLM — so it runs in CI against
-// the SQL container.
+// Multi-delete end-to-end: tick several rows and remove them all in ONE action. Files only — no LLM
+// — so it runs in CI against the SQL container.
 test("the files list pages, sorts and multi-deletes — all DB-side", {
   tag: ["@live", "@live-db"],
 }, async ({ page }) => {

@@ -95,7 +95,7 @@ function listConditions(opts?: { search?: string; createdBy?: string }): SQL[] {
 }
 
 // The row's owner name (display-only; see `ownerJoin`) and the label the `owner`
-// sort key orders by — the same coalesced expression the dropdown shows, so the
+// sort key orders by — the same coalesced expression the filter shows, so the
 // column sorts by exactly what it displays.
 const JOIN_OWNER = ownerJoin(files.createdBy);
 const OWNER_LABEL = ownerLabel(files.createdBy);
@@ -111,7 +111,7 @@ export const FILE_SORT_COLUMNS = {
 
 /**
  * The distinct owners (last writers) of the active files, for the `/files` owner
- * dropdown. Base conditions only — see `listOwners`. Never throws.
+ * filter. Base conditions only — see `listOwners`. Never throws.
  */
 export async function listFileOwners(): Promise<OwnerOption[]> {
   return listOwners(files, files.createdBy, listConditions());
@@ -122,7 +122,7 @@ export async function listFileOwners(): Promise<OwnerOption[]> {
  * `sort` says otherwise. Filtering happens IN THE DATABASE (see `docs/filtered-lists.md`), never in
  * memory: an optional `search` term is a case-insensitive contains-match over
  * name/title/description, and `createdBy` narrows to one writer's files (the
- * owner dropdown). Content is intentionally NOT selected (it can be large
+ * owner filter). Content is intentionally NOT selected (it can be large
  * and the list never shows it). `undefined` on a database error, which the page
  * notes.
  *
@@ -331,7 +331,7 @@ async function closeActiveFile(
 export type DeleteFilesResult = { ok: boolean; deleted: number };
 
 /**
- * Bulk soft-delete (the list's "Delete Selected", the only delete path): closes
+ * Bulk soft-delete (the list's bulk delete, the only delete path): closes
  * every named file in ONE transaction via the `closeActiveFile` primitive — the
  * GET endpoint then 404s and the list drops the row, while the full history
  * (including who deleted it) stays. All-or-nothing: any DB error rolls the whole

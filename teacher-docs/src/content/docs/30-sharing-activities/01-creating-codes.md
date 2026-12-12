@@ -18,10 +18,10 @@ Once an activity is ready, you hand it to a class as a code: a short link that o
 
 ## What you need first
 
-The activity's YAML file must be reachable at a public web address. There are two ways to get one:
+Novedu must be able to read the activity's YAML file at a web address. There are two ways to get one:
 
 - **Host the file yourself**, for example in a public GitHub repository, and use the raw file address.
-- **Upload it to Novedu's file store.** Every stored file gets a public address, and the file list offers a **Create code** shortcut that opens the create form with the kind and the address already filled in.
+- **Upload it to Novedu's file store.** Every stored file gets an address that only teachers can read, and the file list offers a **Create code** action that opens the create form with the kind and the address already filled in.
 
 ## Create the code
 
@@ -71,7 +71,7 @@ The code points at your file, not at a copy of it. If you edit the activity file
 
 ## Finding a code in the list
 
-The Codes page holds every teacher's codes, and it opens on your own. Select **Filters** to change that: under **Owner**, choose **All owners** to see the whole staff room's codes, or pick a colleague to see only theirs. You can also search by note or code text, and filter by kind of activity and by status (active, upcoming, or expired). Nothing changes until you select **Apply**. The line above the list says which filters are on, and **Clear all** brings you back to your own codes.
+The Codes page holds every teacher's codes, and it opens on your own. Select **Filters** to change that: under **Owner**, choose **All owners** to see the whole staff room's codes, or pick a colleague to see only theirs. You can also search by note or code text, and filter by kind of activity and by status (active, upcoming, or expired). Nothing changes until you select **Apply**. The line above the list says which filters are on, and **Clear all** there brings you back to your own codes.
 
 Sort the list by selecting a column header, or with the sort button on a phone. The **View** menu switches between two sets of columns: **Overview** shows the time window and how often each code was used, and **Models** shows which AI model each code runs on.
 

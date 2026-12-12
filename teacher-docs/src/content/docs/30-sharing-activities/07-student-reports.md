@@ -45,18 +45,18 @@ When you open the page it shows the reports that still need attention, with the 
 - Only reports on your own codes. To see reports on codes created by other teachers, select **Filters**, choose **All codes**, and select **Apply**.
 - The urgent **Holy sh..** reports float to the top and carry a red stripe, so the ones that need you now are easy to spot.
 
-Select **Filters** to change what the list shows: switch between **Open**, **Resolved**, and **All**, pick a single reaction, or search for a description, a student, or a code. Nothing changes until you select **Apply**, and **Clear all** brings back your own open reports.
+Select **Filters** to change what the list shows: switch between **Open**, **Resolved**, and **All**, pick a single reaction, or search for a description, a student, or a code. Nothing changes until you select **Apply**. The line above the list says which filters are on, and **Clear all** there brings back your own open reports.
 
 ## Opening a report
 
 Each report opens to show you exactly what the student saw. How it opens depends on where it came from:
 
-- A **chat** report opens the full conversation as a read-only transcript, so you can read the whole exchange around the flagged moment.
-- A **quiz** report opens a detail view with the question, the student's answer, and the AI's feedback, shown just as the student saw them when the answer was graded.
+- A **chat** report has an **Open transcript** action. It opens the full conversation as a read-only transcript, so you can read the whole exchange around the flagged moment.
+- A **quiz** report has no transcript. Its **View details** action shows the question, the student's answer, and the AI's feedback, just as the student saw them when the answer was graded.
 
 A quiz report carries its own copy of the answer and the feedback. Quiz answers are not stored anywhere else, so this copy is the only record of that graded moment: keep the report if you want to keep the answer. If the student answered with a photo, the report notes that a photo was attached, but the photo itself is not kept.
 
-Every report also has a details view that shows the reaction, the student's name, the code, and the note they wrote, whatever kind of report it is.
+The **View details** action works on every report and shows the reaction, the student's name, the code, and the note they wrote, whatever kind of report it is.
 
 ## Working through reports
 

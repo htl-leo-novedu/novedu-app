@@ -34,8 +34,11 @@ Open the **Images** page in the app (you need a teacher account).
 The list holds every teacher's images, and it opens on your own. Select
 **Filters** to change that: under **Owner**, choose **All owners** to see
 everyone's images, or pick a colleague to see only theirs. You can also search by
-name. Nothing changes until you select **Apply**, and **Clear all** brings you
-back to your own images. The **View image** action opens an image so you can check
+name. Nothing changes until you select **Apply**. The line above the list says
+which filters are on, and **Clear all** there brings you back to your own images.
+Sort the list by selecting a column header, or with the sort button on a phone.
+
+The **View image** action opens an image so you can check
 you picked the right one, and **Copy name** copies the name for your YAML.
 
 An image's owner is whoever saved it last, the same rule that applies to hosted
@@ -91,7 +94,7 @@ references a deleted name simply shows no image.
 ## Four things to get right
 
 - Reference images by **name** with `hosted: true`, never by pasting a link.
-  The link the image list offers only opens for a signed-in Novedu user, in a
+  The link that `images list` prints only opens for a signed-in Novedu user, in a
   browser; the name keeps working everywhere, including in the YAML.
 - A name that is already taken is rejected, in the app and in the CLI alike.
   Pick a new name, or delete the old image first if you want to replace it.

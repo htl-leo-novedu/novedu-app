@@ -4,12 +4,12 @@ import { mintCode, VALID_QUIZ_URL } from "./code.utils";
 import { deleteRow, openFilters } from "./list.utils";
 import { watchErrors } from "./page.utils";
 
-// `/codes` (`docs/filtered-lists.md`) against the real database: the filter panel
-// (applied on Apply or Enter), sort header and pager drive ONE URL the server filters on, the summary line names the applied filters and clears
-// them, also under an open panel, the bulk bar deletes, the view picker switches
-// to the Models view (each code's YAML model, its override and the reasoning
-// level that runs), and a wide screen shows the row actions inline. Minted codes
-// belong to the e2e creator, hence `owner=all`.
+// `/codes` (`docs/filtered-lists.md`) against the real database: the filter panel (applied on Apply
+// or Enter), sort header and pager drive ONE URL the server filters on, the summary line names the
+// applied filters and clears them, also under an open panel, the bulk bar deletes, the view picker
+// switches to the Models view (each code's YAML model, its override and the reasoning level that
+// runs), and a wide screen shows the row actions inline. Minted codes belong to the e2e creator,
+// hence `owner=all`.
 
 test.use({ storageState: TEACHER_STORAGE_STATE });
 

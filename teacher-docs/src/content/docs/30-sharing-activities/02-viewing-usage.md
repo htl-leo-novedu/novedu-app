@@ -20,7 +20,7 @@ A use is counted when a student actually writes something: sends a chat message,
 
 ## A code's statistics page
 
-The **Codes** list shows a quick interaction count next to every code. Select the stats icon on a row to open that code's own page. What it shows depends on the module:
+In its **Overview** view, the **Codes** list shows how often each code was used. Select a code's note, or its **View stats** action, to open that code's own page. What it shows depends on the module:
 
 - **Tutor and quiz codes** show the number of conversations (for a quiz, discussions), and a table of each one with its first and last message time and how many messages the student wrote. Each row opens the full conversation as a read-only transcript.
 - **Writing codes** show who saved a text: each student's name, when they last saved, and how many feedback conversations they had. Opening a student takes you to their saved text and their conversations, with previous and next buttons to read through the whole class.

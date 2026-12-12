@@ -31,7 +31,7 @@ function storage(): Storage | undefined {
 
 /**
  * Records the filter currently applied to `pathname`. An EMPTY `search` removes
- * the entry rather than storing a blank, so "Clear" genuinely forgets.
+ * the entry rather than storing a blank, so "Clear all" genuinely forgets.
  */
 export function rememberListFilter(pathname: string, search: string): void {
   const store = storage();

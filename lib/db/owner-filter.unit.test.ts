@@ -31,7 +31,7 @@ describe("parseOwner", () => {
 
   it("keeps an unknown oid rather than falling back — the control mirrors the URL", () => {
     // A stale bookmark must not silently become "my items": it filters (and finds
-    // nothing), and the page appends the value as its own dropdown option.
+    // nothing), and the page appends the value as its own filter option.
     expect(parseOwner({ owner: "deadbeef" }, ME)).toEqual({
       value: "deadbeef",
       createdBy: "deadbeef",

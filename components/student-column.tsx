@@ -9,8 +9,7 @@ export interface StudentRow {
 }
 
 // Server-safe builder (NOT "use client") for the shared STUDENT column, so a
-// per-code teacher list opts in with ONE entry in its `columns` array — the same
-// shape as `ownerColumn`. Used by the writing savers list and the coding module's
+// per-code teacher list opts in with ONE entry in its `columns` array. Used by the writing savers list and the coding module's
 // issued-keys list, which must keep showing a student identically.
 //
 // The user id is the fallback label for a student who has no `novedu_user` row yet, and

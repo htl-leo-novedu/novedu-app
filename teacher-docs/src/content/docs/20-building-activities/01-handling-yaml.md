@@ -54,7 +54,7 @@ A file on GitHub works differently: in a public repository, anyone can read it, 
 
 ## Finding a file in the list
 
-The Files page holds every teacher's files, and it opens on your own. Select **Filters** to change that: under **Owner**, choose **All owners** to see everyone's files, or pick a colleague to see only theirs. You can also search by name, title, and description. Nothing changes until you select **Apply**, and **Clear all** brings you back to your own files. Sort the list by selecting a column header, or with the sort button on a phone.
+The Files page holds every teacher's files, and it opens on your own. Select **Filters** to change that: under **Owner**, choose **All owners** to see everyone's files, or pick a colleague to see only theirs. You can also search by name, title, and description. Nothing changes until you select **Apply**. The line above the list says which filters are on, and **Clear all** there brings you back to your own files. Sort the list by selecting a column header, or with the sort button on a phone.
 
 A file's owner is whoever **saved it last**, not whoever created it. So if you edit a colleague's file, it becomes yours: it moves out of their default view and into yours. Nothing is lost, and everyone can still find it under **All owners** or by name, but it is worth knowing before you wonder where a file went.
 

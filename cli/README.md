@@ -349,8 +349,7 @@ images list   [--search <q>] [--all]
 - `files upload <name>` is an **upsert**: creating a new file requires
   `--kind`; an existing file's kind is frozen at create time (a contradicting
   `--kind` fails with 409). The YAML comes from `--file <path>` or stdin.
-  Every hosted file is public at the `url` the list returns — no download
-  command needed.
+  The `url` the list returns is readable with a signed-in teacher account only.
 - `images upload <name>` uploads a **new** app-hosted image — `.png`,
   `.jpg`/`.jpeg` or `.svg` (the type comes from the file extension), max 5 MB.
   Unlike `files upload` it is **create-only**: a taken name fails with 409 —

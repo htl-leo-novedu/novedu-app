@@ -334,7 +334,7 @@ describe("validateExistingFileAction", () => {
   });
 });
 
-// The bulk delete behind the list's "Delete Selected" — the only delete path: the
+// The list's bulk delete — the only delete path: the
 // teacher gate, the `softDeleteFiles` store primitive, and the list revalidation.
 describe("deleteSelectedFilesAction", () => {
   it("rejects a non-teacher and never touches the store", async () => {

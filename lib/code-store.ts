@@ -553,7 +553,7 @@ function listConditions(opts?: CodeListFilter): SQL[] {
 }
 
 // The row's owner name (display-only; see `ownerJoin`) and the label the `owner`
-// sort key orders by — the same coalesced expression the dropdown shows, so the
+// sort key orders by — the same coalesced expression the filter shows, so the
 // column sorts by exactly what it displays.
 const JOIN_OWNER = ownerJoin(codes.createdBy);
 const OWNER_LABEL = ownerLabel(codes.createdBy);
@@ -589,7 +589,7 @@ export type CodeSortKey = keyof typeof CODE_SORT_COLUMNS;
 
 /**
  * The distinct owners (creating teachers) of the listed codes, for the `/codes`
- * owner dropdown. Base conditions only — see `listOwners`. Never throws.
+ * owner filter. Base conditions only — see `listOwners`. Never throws.
  */
 export async function listCodeOwners(): Promise<OwnerOption[]> {
   return listOwners(codes, codes.createdBy, listConditions());

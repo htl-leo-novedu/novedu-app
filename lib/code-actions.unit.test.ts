@@ -325,7 +325,7 @@ describe("updateCodeAction", () => {
   });
 });
 
-// The bulk delete behind the list's "Delete Selected" — the only way to delete a
+// The list's bulk delete — the only way to delete a
 // code: teacher-gated (NOT owner-gated) and runs `deleteCodesAndData`.
 describe("deleteSelectedCodesAction", () => {
   it("deletes the selected codes and revalidates — no ownership check", async () => {

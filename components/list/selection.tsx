@@ -13,9 +13,9 @@ import {
   useTransition,
 } from "react";
 
-// Row selection for the list pages (`docs/filtered-lists.md`): the selected-id set, page-scoped, plus the one way a bulk action
-// runs over it. The selection id is what the list's bulk actions take (a code, a
-// file name) — `allIds` and every `RowCheckbox` must use that same key.
+// Row selection for the list pages (`docs/filtered-lists.md`): the selected-id set, page-scoped,
+// plus the one way a bulk action runs over it. The selection id is what the list's bulk actions
+// take (a code, a file name) — `allIds` and every `RowCheckbox` must use that same key.
 
 export type BulkActionResult = { ok: boolean; message?: string };
 export type BulkAction = (ids: string[]) => Promise<BulkActionResult>;

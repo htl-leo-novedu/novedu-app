@@ -24,13 +24,13 @@ function href(link: { element: () => Element }): string | null {
   return link.element().getAttribute("href");
 }
 
-test("a list records the filter it is showing, and Clear forgets it", async () => {
+test("a list records the filter it is showing, and 'Clear all' forgets it", async () => {
   const screen = await render(<RememberListFilter pathname="/codes" search="q=math&owner=all" />);
   await vi.waitFor(() =>
     expect(localStorage.getItem(listFilterKey("/codes"))).toBe("q=math&owner=all"),
   );
 
-  // "Clear" pushes the bare pathname, so the next render carries no search at all.
+  // With nothing but filters set, "Clear all" opens the bare pathname, so the next render carries no search at all.
   await screen.rerender(<RememberListFilter pathname="/codes" search="" />);
   await vi.waitFor(() => expect(localStorage.getItem(listFilterKey("/codes"))).toBeNull());
 });

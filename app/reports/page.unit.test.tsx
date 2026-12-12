@@ -153,7 +153,7 @@ describe("teacher", () => {
     expect(plain).not.toContain("Clear all");
   });
 
-  it("reads a default spelled out in an old URL as the default", async () => {
+  it("reads a default spelled out in the URL as the default", async () => {
     const plain = text(await renderPage({ status: "open", mine: "1" }));
     expect(listReports).toHaveBeenCalledWith(
       expect.objectContaining({ status: "open", codeCreatedBy: OID }),

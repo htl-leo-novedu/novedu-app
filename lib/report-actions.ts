@@ -256,7 +256,7 @@ export async function reopenSelectedReportsAction(ids: string[]): Promise<Submit
   return { ok: true };
 }
 
-/** Bulk "Delete Selected" — teacher-only, the only way to delete reports. */
+/** Bulk delete — teacher-only, the only way to delete reports. */
 export async function deleteSelectedReportsAction(ids: string[]): Promise<SubmitReportResult> {
   const gate = await requireReportsTeacher();
   if (!gate.ok) return gate;

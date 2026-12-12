@@ -152,11 +152,11 @@ export async function validateExistingFileAction(
   return { ok: true, warnings: validation.warnings };
 }
 
-/** The uniform shape every list's "Delete Selected" action returns. */
+/** The uniform shape every list's bulk delete action returns. */
 export type DeleteSelectedResult = { ok: true; deleted: number } | { ok: false; message: string };
 
 /**
- * Bulk soft-delete behind the files list's "Delete Selected" button — the only way
+ * Bulk soft-delete behind the files list — the only way
  * to delete a file. Teacher-only; soft-deletes every selected file in one
  * transaction (`softDeleteFiles`). Revalidates the list on success.
  */

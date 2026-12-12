@@ -15,7 +15,7 @@ import { mintCodingKeyAction } from "@/lib/coding-key-actions";
 // re-render (delivered with the action's response, inside the transition) swaps
 // this button for the connection block. On failure the message is shown inline
 // and the button stays, so the teacher can retry; same pending-Spinner +
-// FieldError recipe as the shared bulk-action buttons.
+// FieldError recipe as the lists' bulk bar.
 export function MintKeyButton({ code }: { code: string }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
