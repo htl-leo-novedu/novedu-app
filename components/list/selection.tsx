@@ -29,7 +29,11 @@ interface SelectionValue {
   /** Every visible row is selected (and there is at least one). */
   allSelected: boolean;
   pending: boolean;
-  /** Runs `action` over the selection; on success clears it and refreshes the page. */
+  /**
+   * Runs `action` over the selection; on success clears it and refreshes the page. A
+   * rejected action (a lost server action call) resolves as a failure: thrown inside the
+   * transition it would take the whole list down.
+   */
   run: (action: BulkAction) => Promise<BulkActionResult>;
 }
 
@@ -88,7 +92,7 @@ export function ListSelection({ allIds, children }: { allIds: string[]; children
     run: (action) =>
       new Promise<BulkActionResult>((resolve) => {
         startTransition(async () => {
-          const result = await action(selectedIds);
+          const result = await action(selectedIds).catch((): BulkActionResult => ({ ok: false }));
           if (result.ok) {
             setSelected(new Set());
             router.refresh();

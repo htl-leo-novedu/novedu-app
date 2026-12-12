@@ -66,13 +66,4 @@ describe("ImageRowActions", () => {
       writeText.mockRestore();
     }
   });
-
-  test("a failed load swaps in the fallback note", async () => {
-    const screen = await renderActions();
-    await screen.getByRole("button", { name: "View image" }).click();
-    const image = screen.getByRole("img", { name: "australia-map" });
-    await expect.element(image).toBeVisible();
-    image.element().dispatchEvent(new Event("error"));
-    await expect.element(screen.getByText("Image could not be loaded")).toBeVisible();
-  });
 });

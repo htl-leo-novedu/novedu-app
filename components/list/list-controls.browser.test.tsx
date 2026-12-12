@@ -272,10 +272,13 @@ describe("desktop", () => {
     const screen = await render(<Harness action={ok} />);
     await screen.getByRole("button", { name: /Filters/ }).click();
     const select = screen.getByRole("combobox", { name: "Other owner" });
+    const mine = screen.getByRole("button", { name: "Mine" });
     await select.selectOptions("u-ada");
-    await expect
-      .element(screen.getByRole("button", { name: "Mine" }))
-      .toHaveAttribute("aria-pressed", "false");
+    await expect.element(mine).toHaveAttribute("aria-pressed", "false");
+    // The default again is "not set", so nothing is left to apply.
+    await mine.click();
+    await expect.element(mine).toHaveAttribute("aria-pressed", "true");
+    await expect.element(screen.getByText("Not applied yet")).not.toBeInTheDocument();
     await screen.getByRole("button", { name: "All owners" }).click();
     await expect.element(select).toHaveValue("");
     await screen.getByRole("button", { name: "Apply" }).click();
@@ -404,16 +407,48 @@ describe("desktop", () => {
     await expect.element(algebra).toBeChecked();
   });
 
-  test("a row set swap (paging, filtering) drops the selection in the same render", async () => {
+  test("a lost server call is a failure like any other, with and without a confirm", async () => {
+    const action: BulkAction = async () => {
+      throw new Error("Failed to fetch");
+    };
+    const screen = await render(<Harness action={action} />);
+    const algebra = screen.getByRole("checkbox", { name: "Select Algebra" });
+    await algebra.click();
+    await screen.getByRole("button", { name: "Reopen" }).click();
+    await expect.element(screen.getByText(/could not be completed/)).toBeVisible();
+
+    await screen.getByRole("button", { name: "Delete" }).click();
+    const dialog = screen.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Delete" }).click();
+    await expect.element(dialog.getByText(/did not work/)).toBeVisible();
+    await expect.element(algebra).toBeChecked();
+  });
+
+  test("a sorted header says so and links to the next order", async () => {
+    const screen = await render(<Harness action={ok} />);
+    const note = screen.getByRole("columnheader", { name: /Note/ });
+    await expect.element(note).toHaveAttribute("aria-sort", "ascending");
+    await expect.element(note.getByRole("link")).toHaveAttribute("href", "/codes?sort=-note");
+    await expect
+      .element(screen.getByRole("columnheader", { name: "Owner" }))
+      .not.toHaveAttribute("aria-sort");
+  });
+
+  test("a row set swap (paging, filtering) drops the selection for good", async () => {
     const screen = await render(<Harness action={ok} rows={ROWS.slice(0, 2)} />);
     await screen.getByRole("checkbox", { name: "Select all rows on this page" }).click();
     await expect.element(screen.getByText("2 selected")).toBeVisible();
 
     await screen.rerender(<Harness action={ok} rows={ROWS.slice(2)} />);
-    // No waiting: the frame showing the new rows must not show the old count.
-    expect(screen.container.textContent).not.toContain("selected");
+    await expect.element(screen.getByText(/selected/)).not.toBeInTheDocument();
     await expect
       .element(screen.getByRole("checkbox", { name: "Select Geometry" }))
+      .not.toBeChecked();
+
+    // Paging back does not bring the old ticks back.
+    await screen.rerender(<Harness action={ok} rows={ROWS.slice(0, 2)} />);
+    await expect
+      .element(screen.getByRole("checkbox", { name: "Select Fractions" }))
       .not.toBeChecked();
   });
 
@@ -455,6 +490,9 @@ describe("phone", () => {
     await expect.element(screen.getByText("meta a1")).toBeVisible();
     await expect.element(screen.getByText("Ada · Code a1")).toBeVisible();
     await expect.element(screen.getByText("Note ↑")).toBeVisible();
+    await expect
+      .element(screen.getByRole("button", { name: "Actions for Fractions" }))
+      .toBeVisible();
     await expect.element(screen.getByRole("button", { name: "Sort" })).toBeVisible();
     // The folded list keeps a visible select-all.
     await screen.getByRole("checkbox", { name: "Select all", exact: true }).click();

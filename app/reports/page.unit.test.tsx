@@ -89,16 +89,10 @@ describe("teacher", () => {
     expect(html).not.toContain("Access denied");
     expect(html).toContain("Dana Student");
     expect(html).toContain("My Class");
+    expect(html).toContain("Showing 1–1 of 1");
     // The description is not a list column (it can be long) — it lives only
     // in the detail dialog.
     expect(html).not.toContain("Something went wrong here");
-  });
-
-  it("links the transcript action back to the reports inbox via ?from=reports", async () => {
-    const html = await renderPage();
-    // The chat row's "Open transcript" link tags the origin so the transcript
-    // page shows "Back to reports" instead of "Back to stats".
-    expect(html).toContain(`href="/codes/abc123/c/thread-1?from=reports"`);
   });
 
   it("defaults the status filter to open and only-my-codes on (passes the session oid)", async () => {

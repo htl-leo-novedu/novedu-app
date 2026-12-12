@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { TEACHER_STORAGE_STATE } from "./auth.constants";
 import { mintCode, VALID_QUIZ_URL } from "./code.utils";
-import { deleteRow, openFilters } from "./list.utils";
+import { deleteRow, openFilters, searchList } from "./list.utils";
 import { watchErrors } from "./page.utils";
 
 // `/codes` (`docs/filtered-lists.md`) against the real database: the filter panel (applied on Apply
@@ -28,9 +28,7 @@ test("the filter panel, sort and pager build one URL the database filters on", {
 
   await page.goto("/codes?owner=all&size=1");
   // The panel is a draft: Enter in its search field applies it...
-  await openFilters(page);
-  await page.getByRole("searchbox", { name: "Search codes" }).fill(tag);
-  await page.keyboard.press("Enter");
+  await searchList(page, "Search codes", tag);
   await expect(page.getByText("4 codes", { exact: true })).toBeVisible();
 
   // ...and pill clicks load nothing until Apply.

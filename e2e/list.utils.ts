@@ -22,13 +22,20 @@ export async function searchList(page: Page, label: string, term: string) {
   await expect(page.getByText(`Search: “${term}”`)).toBeVisible();
 }
 
-/** Ticks the row named `name`, deletes it through the bulk bar, and waits until it is gone. */
-export async function deleteRow(page: Page, name: string) {
-  await page.getByRole("checkbox", { name: `Select ${name}` }).check();
+/** Deletes the ticked rows through the bulk bar and its dialog, which must say `title` if given. */
+export async function deleteTicked(page: Page, title?: string) {
   await page
     .getByRole("region", { name: "Bulk actions" })
     .getByRole("button", { name: "Delete" })
     .click();
-  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  const dialog = page.getByRole("dialog");
+  if (title) await expect(dialog).toContainText(title);
+  await dialog.getByRole("button", { name: "Delete" }).click();
+}
+
+/** Ticks the row named `name`, deletes it through the bulk bar, and waits until it is gone. */
+export async function deleteRow(page: Page, name: string) {
+  await page.getByRole("checkbox", { name: `Select ${name}` }).check();
+  await deleteTicked(page);
   await expect(page.getByRole("row").filter({ hasText: name })).toHaveCount(0);
 }

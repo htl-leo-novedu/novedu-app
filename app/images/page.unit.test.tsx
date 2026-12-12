@@ -91,6 +91,7 @@ it("shows the image's data without loading a single image", async () => {
   expect(html).toContain('aria-label="View image"');
   expect(html).toContain('aria-label="Select australia-map"');
   expect(html).not.toContain("<img");
+  expect(text(html)).toContain("Showing 1–1 of 1");
 });
 
 it("tells an empty list from a filter that matches nothing", async () => {

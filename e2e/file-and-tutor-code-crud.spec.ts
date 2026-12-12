@@ -3,7 +3,7 @@ import { unixSecondsToDatetimeLocal } from "../lib/datetime-local";
 import { mintSessionToken } from "./api-auth.utils";
 import { TEACHER_STORAGE_STATE } from "./auth.constants";
 import { VALID_CODING_URL, VALID_TUTOR_URL } from "./code.utils";
-import { deleteRow, openFilters, searchList } from "./list.utils";
+import { deleteRow, deleteTicked, openFilters, searchList } from "./list.utils";
 import { setEditorContent } from "./page.utils";
 
 // @live end-to-end CRUD over BOTH a hosted YAML file and a tutor link ("tutor
@@ -285,13 +285,7 @@ test("the files list pages, sorts and multi-deletes — all DB-side", {
   for (const name of names) {
     await page.getByRole("checkbox", { name: `Select ${name}` }).check();
   }
-  await page
-    .getByRole("region", { name: "Bulk actions" })
-    .getByRole("button", { name: "Delete" })
-    .click();
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("Delete 2 files?");
-  await dialog.getByRole("button", { name: "Delete" }).click();
+  await deleteTicked(page, "Delete 2 files?");
 
   // Both rows are gone and neither file is served any more.
   for (const name of names) {

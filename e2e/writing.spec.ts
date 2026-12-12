@@ -97,6 +97,15 @@ test("write → save → reload restores → teacher review", {
     await expect(saverLink).toBeVisible();
     await expect(page.getByTitle(saver.id)).toHaveText(SAVER_NAME);
 
+    // The search filters the savers, and Clear empties its box too.
+    const search = page.getByRole("searchbox", { name: "Search students" });
+    await search.fill("nobody by this name");
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+    await expect(page.getByText("No students match your search.")).toBeVisible();
+    await page.getByRole("link", { name: "Clear", exact: true }).click();
+    await expect(saverLink).toBeVisible();
+    await expect(search).toHaveValue("");
+
     // 5. Opening that student's page shows the saved text (rendered markdown) and the
     //    resolved name in the header.
     await saverLink.click();

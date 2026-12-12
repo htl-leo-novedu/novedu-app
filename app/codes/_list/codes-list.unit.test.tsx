@@ -21,6 +21,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: 
 vi.mock("next/link", () => import("@/tests/mocks/next-link"));
 
 import { CodesList } from "./codes-list";
+import { CodeRowActions } from "./columns";
 
 const ROW: CodeListRow = {
   code: "abc123defg",
@@ -93,6 +94,26 @@ describe("CodesList", () => {
     expect(getInteractionCounts).toHaveBeenCalledWith([ROW.code]);
     expect(html).toMatch(/>7</);
     expect(html).toContain("7 interactions");
+  });
+
+  it("marks an expired code and offers its activity only while active", async () => {
+    expect(await render()).toContain("active");
+    listCodes.mockResolvedValue(page([{ ...ROW, validUntil: new Date("2020-01-01") }]));
+    const html = await render();
+    expect(html).toContain("expired");
+    expect(html).toContain("Open activity (only while active)");
+    expect(html).not.toContain(`href="/${ROW.code}"`);
+  });
+
+  it("copies the students' link, not the teacher's page", () => {
+    const { items } = CodeRowActions({
+      row: { code: ROW.code, status: "active", note: ROW.note } as Parameters<
+        typeof CodeRowActions
+      >[0]["row"],
+    }).props;
+    expect(items).toContainEqual(
+      expect.objectContaining({ label: "Copy link", path: `/${ROW.code}` }),
+    );
   });
 
   it("sums up the applied filters under the toolbar and offers the views", async () => {

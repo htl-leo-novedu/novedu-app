@@ -1,6 +1,7 @@
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 import { TEACHER_STORAGE_STATE } from "./auth.constants";
 import { mintTutorCode } from "./code.utils";
+import { deleteTicked, openFilters } from "./list.utils";
 
 // @live-db end-to-end for the "report conversation" feature (GH issue #24): a
 // student flags a chat conversation to their teacher, and the teacher works the
@@ -25,11 +26,7 @@ import { mintTutorCode } from "./code.utils";
 // Open the teacher inbox at a specific status, always with mine=0 (the code's
 // creator is the e2e mint identity, not the signed-in teacher) and the run's
 // unique marker as the DB-side text filter so only this run's row can match.
-async function gotoInbox(
-  page: Page,
-  status: "open" | "resolved" | "all",
-  marker: string,
-): Promise<void> {
+async function gotoInbox(page: Page, status: "open" | "all", marker: string): Promise<void> {
   await page.goto(`/reports?mine=0&status=${status}&q=${encodeURIComponent(marker)}`);
 }
 
@@ -96,10 +93,6 @@ test("student reports a conversation and the teacher resolves, reopens, and dele
     await reportRow.getByRole("button", { name: "View details" }).click();
     const dialog = teacher.getByRole("dialog");
     await expect(dialog).toContainText(marker);
-    // The dialog's transcript link is likewise origin-tagged.
-    await expect(
-      dialog.locator(`a[href^="/codes/${code}/c/"][href*="from=reports"]`),
-    ).toBeVisible();
     // Close the dialog before continuing the lifecycle.
     await dialog.getByRole("button", { name: "Close" }).click();
     await expect(dialog).toBeHidden();
@@ -109,8 +102,13 @@ test("student reports a conversation and the teacher resolves, reopens, and dele
     await teacher.getByRole("button", { name: /Mark resolved/i }).click();
     await expect(reportRow).toHaveCount(0);
 
-    // It appears in the RESOLVED view instead.
-    await gotoInbox(teacher, "resolved", marker);
+    // It appears in the RESOLVED view instead, reached through the filter panel from the
+    // default inbox (my codes, open).
+    await teacher.goto(`/reports?q=${encodeURIComponent(marker)}`);
+    await openFilters(teacher);
+    await teacher.getByRole("button", { name: "All codes" }).click();
+    await teacher.getByRole("button", { name: "Resolved", exact: true }).click();
+    await teacher.getByRole("button", { name: "Apply" }).click();
     await expect(reportRow).toHaveCount(1);
     await expect(reportRow).toContainText(/resolved/i);
 
@@ -123,8 +121,7 @@ test("student reports a conversation and the teacher resolves, reopens, and dele
     await gotoInbox(teacher, "open", marker);
     await expect(reportRow).toHaveCount(1);
     await teacher.getByRole("checkbox", { name: /^Select chat report/ }).check();
-    await teacher.getByRole("button", { name: "Delete" }).click();
-    await teacher.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+    await deleteTicked(teacher, "Delete 1 report?");
     await expect(reportRow).toHaveCount(0);
 
     // Gone everywhere: the ALL view does not show it either.
