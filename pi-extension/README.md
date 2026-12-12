@@ -1,6 +1,6 @@
 # Novedu for Pi
 
-Use your teacher's [Novedu](https://app.novedu.at) coding activities in
+Use your teacher's [Novedu](https://novedu.at/) coding activities in
 [Pi](https://pi.dev/). Each activity gives you the model and teaching
 instructions your teacher chose. Pi handles the personal API key for you.
 
