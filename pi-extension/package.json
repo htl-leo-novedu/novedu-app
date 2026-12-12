@@ -1,6 +1,6 @@
 {
   "name": "@novedu/pi",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Use Novedu coding activities in Pi. Sign in with your school account and choose a lesson by code or link.",
   "license": "UNLICENSED",
   "repository": {
@@ -8,7 +8,7 @@
     "url": "git+https://github.com/htl-leo-novedu/novedu-app.git",
     "directory": "pi-extension"
   },
-  "homepage": "https://docs.novedu.at/40-ai-llms/01a-coding-with-pi/",
+  "homepage": "https://novedu.at/",
   "publishConfig": {
     "access": "public"
   },
