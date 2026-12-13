@@ -651,9 +651,11 @@ protection secret above. Prod has none of these settings: generation is off ther
   `SynthesizedCharacters` metric.
 
 **On a developer machine** set only `NOVEDU_TTS_MODEL`: that selects fake Speech, free
-and offline (`docs/testing.md`, "Fake LLM"). To hear real voices, add an endpoint and
-`NOVEDU_TTS_CREDENTIAL=azure-cli`, which uses the `az` profile in `AZURE_CONFIG_DIR`,
-and empty your local `tts/` first. `azure-cli` is refused in production.
+and offline (`docs/testing.md`, "Fake LLM"). To hear real voices, add an endpoint and a
+credential: the Foundry local-dev service principal (`docs/ai-models.md`), which holds
+*Cognitive Services Speech User* on `foundry-rstropek-sweden`, as `service-principal`, or
+`azure-cli`, the `az` profile in `AZURE_CONFIG_DIR` (refused in production). Empty your
+local `tts/` after every switch: fake clips are stored like real recordings and play on.
 
 ### Deliberately not set
 
