@@ -26,7 +26,9 @@ description: |
   Ich helfe dir, Bubble Sort und Selection Sort in TypeScript zu verstehen ...
 
 llm:
-  model: RedHatAI/gemma-4-31B-it-FP8-Dynamic
+  model: openai/gpt-6-luna
+  provider: OpenRouter
+  reasoning: medium
 
 prompt:
   tutor_instructions: |

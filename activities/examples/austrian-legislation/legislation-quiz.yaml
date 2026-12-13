@@ -19,7 +19,9 @@ description: >-
 # The texts follow the path of a law, so keep the authored order.
 shuffle: false
 llm:
-  model: RedHatAI/gemma-4-31B-it-FP8-Dynamic
+  model: openai/gpt-6-luna
+  provider: OpenRouter
+  reasoning: medium
 instructions: |
   Gib auf Deutsch Rückmeldung. Akzeptiere sinngemäße Antworten in eigenen
   Worten. Verlange nur, was im Text vorkommt, und keine Fachbegriffe, wenn
