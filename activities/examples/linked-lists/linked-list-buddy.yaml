@@ -16,7 +16,9 @@ name: "Linked List Buddy — TypeScript"
 title: "Verkettete Listen selbst bauen (TypeScript)"
 
 llm:
-  model: RedHatAI/gemma-4-31B-it-FP8-Dynamic
+  model: openai/gpt-6-luna
+  provider: OpenRouter
+  reasoning: medium
 
 # Shared safety net from ../shared/general-fragments.yaml — the SAME library the
 # sorting example pulls in, so the teenager-safety rule reaches the external coding

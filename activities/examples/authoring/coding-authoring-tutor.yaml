@@ -28,7 +28,9 @@ exampleQuestions:
     question: "My coding activity fails validation. Can I paste the error and the YAML so you can fix it?"
 
 llm:
-  model: RedHatAI/gemma-4-31B-it-FP8-Dynamic
+  model: openai/gpt-6-luna
+  provider: OpenRouter
+  reasoning: medium
 
 prompt:
   tutor_instructions: |

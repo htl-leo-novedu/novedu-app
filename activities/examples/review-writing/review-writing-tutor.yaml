@@ -33,7 +33,9 @@ exampleQuestions:
     question: "How do I finish a feedback letter — and when do I use 'Yours sincerely' or 'Yours faithfully'?"
 
 llm:
-  model: RedHatAI/gemma-4-31B-it-FP8-Dynamic
+  model: openai/gpt-6-luna
+  provider: OpenRouter
+  reasoning: medium
 
 prompt:
   fragment_files:

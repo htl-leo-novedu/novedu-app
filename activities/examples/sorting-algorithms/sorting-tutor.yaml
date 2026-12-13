@@ -35,7 +35,9 @@ exampleQuestions:
 anonymous: false
 
 llm:
-  model: RedHatAI/gemma-4-31B-it-FP8-Dynamic
+  model: openai/gpt-6-luna
+  provider: OpenRouter
+  reasoning: medium
 
 prompt:
   fragment_files:

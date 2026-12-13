@@ -30,18 +30,14 @@ You get a short summary: what the file is, which AI model it uses, and how long 
 ```
 ✔ Prompts — tutor — activities/examples/sorting-algorithms/sorting-tutor.yaml
   id: ts-sorting-algorithms
-  provider: SCCH   model: RedHatAI/gemma-4-31B-it-FP8-Dynamic
+  provider: OpenRouter   model: openai/gpt-6-luna   reasoning: medium
   prompts: 1
     system: 5132 chars
 
   Run again with --json for the full prompt text.
 ```
 
-When the file also sets a thinking-effort level, the same line names it:
-
-```
-  provider: Azure Foundry   model: gpt-5.6-terra   reasoning: low
-```
+The `reasoning` part only appears when the file sets a thinking-effort level.
 
 These are the settings of the **file** you pointed at. A code that overrides the AI settings when you share the activity is not taken into account, because the command describes a file, not a share link.
 
@@ -82,7 +78,7 @@ A quiz produces more, because a quiz asks the AI to do more. You get one complet
 ```
 ✔ Prompts — quiz — activities/examples/sorting-algorithms/sorting-quiz.yaml
   id: sorting-algorithms-quiz
-  provider: SCCH   model: RedHatAI/gemma-4-31B-it-FP8-Dynamic
+  provider: OpenRouter   model: openai/gpt-6-luna   reasoning: medium
   prompts: 9
     grading: bubble-idea: 3003 chars
     grading: bubble-dialogue: 3487 chars
