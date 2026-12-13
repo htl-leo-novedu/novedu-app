@@ -116,6 +116,7 @@ const YOUTH_PROTECTION_ENV = {
 // Quiz audio with the fake Speech (lib/speech/fake.ts): the model alone, outside
 // production. Every other setting `.env` may hold is blanked, so a run never pays.
 const TTS_ENV = {
+  NOVEDU_MEDIA_STAGE_MONTHLY_CHARACTER_LIMIT: "100000",
   NOVEDU_TTS_MODEL: "MAI-Voice-2.1",
   NOVEDU_TTS_ENDPOINT: "",
   NOVEDU_TTS_CREDENTIAL: "",

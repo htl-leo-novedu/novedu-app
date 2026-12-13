@@ -64,6 +64,7 @@ function dynamicHeading(pathname: string): string | undefined {
     if (segments[1] === "edit" && segments.length >= 3) return "Edit YAML File";
   }
   if (segments[0] === "images" && segments[1] === "new") return "New Image";
+  if (pathname === "/media") return "My Media";
   // Reached from the user menu, not from this one.
   if (pathname === "/settings") return "Settings";
   return undefined;

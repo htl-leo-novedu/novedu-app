@@ -82,7 +82,7 @@ symlink refusal. The rules behind it:
   share is away would lose data the moment it returns. A missing, wrong or unwritable
   root makes every image operation answer `unavailable`; the rest of the app keeps
   running.
-- **The root has a second tenant.** The quiz audio cache keeps its MP3s in `tts/`
+- **Shared root.** Private podcasts live in `media/` (`docs/student-media.md`). The quiz audio cache keeps its MP3s in `tts/`
   (`docs/files.md`, "Quiz audio"). It shares the root check and the sentinel
   (`verifyStorageRoot`) and nothing else, so a missing `tts/` leaves images working, and
   the other way round.
@@ -185,7 +185,7 @@ authenticated byte route, not from a public URL the optimizer could transform.
 `docs/azure-runtime-env.md`. `npm run images:init-root` (`scripts/init-image-root.mjs`,
 helper `scripts/lib/image-root.mjs`) provisions a root explicitly
 and idempotently, and refuses `/` and `/home`. It creates the root, the sentinel,
-`images/` and `tts/`, and leaves existing files alone, so running it again adds what an
+`images/`, `tts/` and `media/`, and leaves existing files alone, so running it again adds what an
 older root lacks. The running app expects all four and creates none of them. Run it once
 per root before the app serves images from it. A broken root is logged at startup (`instrumentation.ts`, never
 fatal) and shows on the teacher-only `images` health probe (`checkImageStorage`,

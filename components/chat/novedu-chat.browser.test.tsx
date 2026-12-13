@@ -280,3 +280,23 @@ describe("errors", () => {
     await expect.element(screen.getByRole("button", { name: "Retry" })).toBeVisible();
   });
 });
+
+test("uses the podcast progress label while the tool input streams", async () => {
+  const transport = scriptedTransport([
+    { type: "start", messageId: "podcast" },
+    { type: "tool-input-start", toolCallId: "c1", toolName: "create_media" },
+    { type: "tool-input-delta", toolCallId: "c1", inputTextDelta: '{"title":"Test' },
+    { type: "finish" },
+  ]);
+  const release = transport.hold();
+  const screen = await renderChat(transport, {
+    toolProgress: { create_media: "Writing your podcast…" },
+  });
+  await screen.getByTestId("chat-input").fill("A podcast please");
+  await screen.getByTestId("chat-send").click();
+  await expect
+    .element(screen.getByTestId("chat-generating-note"))
+    .toHaveTextContent("Writing your podcast…");
+  release();
+  await expect.element(screen.getByTestId("chat-generating-note")).not.toBeInTheDocument();
+});

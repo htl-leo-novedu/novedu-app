@@ -9,6 +9,7 @@ import { USAGE_CODE, USAGE_MODULE, USAGE_USER_ID } from "@/lib/usage-context-key
 import { evalJudgeAgent, evalTutorAgent } from "./eval-agents";
 import { quizDiscussionAgent, quizEvaluatorAgent } from "./quiz-agents";
 import { tutorAgent } from "./tutor-agent";
+import { mastraTutorTools } from "./tutor-tools";
 import { usageExporter } from "./usage-exporter";
 import { writingAgent } from "./writing-agents";
 
@@ -102,6 +103,7 @@ export const mastra = new Mastra({
   // ONE tutor turn a tutor eval measures for `POST /api/eval/respond`
   // (docs/cli-eval.md). Like `quizEvaluator`, the runtime route never allows their ids,
   // so neither is ever web-reachable by students.
+  tools: mastraTutorTools,
   agents: {
     tutor: tutorAgent,
     quizDiscussion: quizDiscussionAgent,

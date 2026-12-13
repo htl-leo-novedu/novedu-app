@@ -132,9 +132,8 @@ an eval measures the exact production prompt.
 `POST /api/eval/respond` runs the memory-less `evalTutor` (`app/mastra/eval-agents.ts`).
 
 - **The tutor's real `tools:` grant is bound** through the runtime's `selectTutorTools`,
-  so a tool-using tutor is evaluated on the path it actually runs. Tool calls really
-  execute, which is harmless because the catalog's executors are pure /
-  injected-effect. A tool name the catalog does not know is a **terminal `400`**, the
+  with simulated acceptance for `create_media`. It validates the script and counts
+  the call without creating or billing a recording. A tool name the catalog does not know is a **terminal `400`**, the
   same loud failure the runtime produces, never a silent tool-less run.
 - **The `board` tool starts empty on every turn.** The eval tutor has no thread and the
   scripted history is text only (`docs/tutor-board.md`). A case can check that the tutor

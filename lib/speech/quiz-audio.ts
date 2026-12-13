@@ -7,8 +7,8 @@ import {
   readRecording,
   writeRecording,
 } from "@/lib/speech/audio-cache";
-import { SpeechError, synthesize } from "@/lib/speech/client";
-import { type SpeechConfig, speechConfig } from "@/lib/speech/config";
+import { SpeechError, speak } from "@/lib/speech/client";
+import { speechConfig } from "@/lib/speech/config";
 import { billableCharacters, type SpeechInput, speechInput, speechKey } from "@/lib/speech/input";
 import { recordError } from "@/lib/telemetry";
 import { recordSpeechSynthesis } from "@/lib/usage-store";
@@ -95,15 +95,6 @@ export type GenerateAudioResult =
       reason: "no-audio" | "disabled" | "storage" | "speech";
       message: string;
     };
-
-async function speak(
-  config: Extract<SpeechConfig, { kind: "azure" | "fake" }>,
-  input: SpeechInput,
-): Promise<Uint8Array<ArrayBuffer>> {
-  if (config.kind === "azure") return synthesize(config, input);
-  const { fakeSynthesize } = await import("@/lib/speech/fake");
-  return fakeSynthesize(input);
-}
 
 /**
  * Fills the gap for ONE question: reuses a recording that is already there, otherwise

@@ -63,15 +63,4 @@ export function buildSsml(input: SpeechInput): string {
   return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${escapeXml(input.language)}">${voices}</speak>`;
 }
 
-/**
- * Azure's billing rule, applied locally because the REST answer carries no count: every
- * Unicode character of the text, Han characters twice. The SSML has no other tags than
- * `<speak>` and `<voice>`, which are free.
- */
-export function billableCharacters(input: SpeechInput): number {
-  let count = 0;
-  for (const { text } of input.segments) {
-    for (const char of text) count += /\p{Script=Han}/u.test(char) ? 2 : 1;
-  }
-  return count;
-}
+export { billableCharacters } from "./characters";

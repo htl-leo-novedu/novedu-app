@@ -5,8 +5,7 @@ import type { SpeechConfig } from "@/lib/speech/config";
 import { buildSsml, SPEECH_OUTPUT_FORMAT, type SpeechInput } from "@/lib/speech/input";
 
 // The ONE client of Azure Speech (docs/azure-runtime-env.md, "Quiz audio"): one
-// synchronous REST call per recording. Only a teacher's explicit generation request
-// reaches it (lib/speech/quiz-audio.ts).
+// synchronous REST call per recording. Called by teacher quiz generation and student podcasts.
 //
 // Plain `Authorization: Bearer <Entra token>` works on the resource's OWN host only; the
 // regional hosts want an `aad#<resource id>#<token>` form. Importing this module creates
@@ -19,7 +18,7 @@ type AzureSpeech = Extract<SpeechConfig, { kind: "azure" }>;
 
 const SCOPE = "https://cognitiveservices.azure.com/.default";
 const TOKEN_TIMEOUT_MS = 15_000;
-/** Speech streams while it speaks; the longest allowed passage takes well under this. */
+/** One request per recording. Verify near-limit scripts on the target resource before rollout. */
 const SYNTHESIS_TIMEOUT_MS = 120_000;
 
 /** About ten minutes at 48 kbit/s, where Azure cuts a recording off. */
@@ -141,4 +140,13 @@ export async function probeSpeech(config: AzureSpeech, timeoutMs: number): Promi
   });
   await response.body?.cancel();
   return response.status;
+}
+
+export async function speak(
+  config: Extract<SpeechConfig, { kind: "azure" | "fake" }>,
+  input: SpeechInput,
+): Promise<Uint8Array<ArrayBuffer>> {
+  if (config.kind === "azure") return synthesize(config, input);
+  const { fakeSynthesize } = await import("@/lib/speech/fake");
+  return fakeSynthesize(input);
 }

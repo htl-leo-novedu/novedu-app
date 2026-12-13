@@ -21,7 +21,7 @@ import { reportStoreFailure } from "@/lib/store-failure";
 
 /**
  * The metric deltas; any omitted field defaults to 0 (a no-op increment). The two
- * `yp*` youth protection deltas and `ttsCharacters` exist on `usage_by_code` only.
+ * `yp*` youth protection deltas exist on `usage_by_code` only.
  */
 interface UsageDeltas {
   inputTokensNew?: number;
@@ -140,6 +140,7 @@ async function bumpByUser(userId: string, hour: Date, d: UsageDeltas): Promise<v
       writingSaves: d.writingSaves ?? 0,
       codingRequests: d.codingRequests ?? 0,
       boardDrawings: d.boardDrawings ?? 0,
+      ttsCharacters: d.ttsCharacters ?? 0,
     })
     .onConflictDoUpdate({
       target: [usageByUser.userId, usageByUser.hour],
@@ -153,6 +154,7 @@ async function bumpByUser(userId: string, hour: Date, d: UsageDeltas): Promise<v
         writingSaves: sql`${usageByUser.writingSaves} + excluded.writing_saves`,
         codingRequests: sql`${usageByUser.codingRequests} + excluded.coding_requests`,
         boardDrawings: sql`${usageByUser.boardDrawings} + excluded.board_drawings`,
+        ttsCharacters: sql`${usageByUser.ttsCharacters} + excluded.tts_characters`,
       },
     });
 }
@@ -316,5 +318,18 @@ export function recordSpeechSynthesis(input: { characters: number }): Promise<vo
     new Date(),
     { ttsCharacters: input.characters },
     "recordSpeechSynthesis",
+  );
+}
+
+export const MEDIA_USAGE_CODE = "media-tts";
+
+export function recordMediaSynthesis(ownerId: string, characters: number) {
+  return record(
+    MEDIA_USAGE_CODE,
+    MEDIA_USAGE_CODE,
+    ownerId,
+    new Date(),
+    { ttsCharacters: characters },
+    "recordMediaSynthesis",
   );
 }

@@ -8,6 +8,7 @@ import {
   parseLenientReasoningLevel,
   type ReasoningLevel,
 } from "@/lib/llm/provider";
+import { type CreateMedia, MEDIA_BINDING } from "@/lib/tutor-tools/media";
 import { loadAndBuildTutorPrompt } from "@/lib/tutors";
 import { chatMemory } from "./agent-context";
 import { modelEntry } from "./model-entry";
@@ -137,7 +138,13 @@ export const tutorAgent = new Agent({
   // The YAML's opt-in tool selection (top-level `tools:`, docs/tutor-tools.md) —
   // an empty map for the (default) tool-less tutor. The platform never mentions
   // tools in the prompt; authors reference them in `tutor_instructions`.
-  tools: async ({ requestContext }) => selectTutorTools((await loadTutor(requestContext)).tools),
+  tools: async ({ requestContext }) => {
+    const binding = requestContext.get(MEDIA_BINDING);
+    return selectTutorTools(
+      (await loadTutor(requestContext)).tools,
+      typeof binding === "function" ? (binding as CreateMedia) : undefined,
+    );
+  },
   // Persist the conversation so the tutor remembers earlier turns (`chatMemory`,
   // shared with every chat agent). No explicit storage here: Memory inherits the
   // Mastra instance's Postgres store (see `index.ts`), so threads/messages land in the

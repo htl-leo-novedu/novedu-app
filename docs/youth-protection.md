@@ -225,6 +225,7 @@ them in their own card (`docs/dashboard.md`).
 
 ## Known limits
 
+- Student requests for podcasts are screened. Generated scripts go to Speech without a separate check (`docs/student-media.md`).
 - Photos are not screened (tutor and quiz accept them); a photo with text gets
   through.
 - The writing draft the agent reads through `getCurrentText` is not screened.

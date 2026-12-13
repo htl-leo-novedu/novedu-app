@@ -7,6 +7,7 @@ import { render } from "vitest-browser-react";
 // lib/tutor-actions.unit.test.ts); the chat itself has its own suite
 // (components/chat/novedu-chat.browser.test.tsx).
 
+vi.mock("next/link", () => import("@/tests/mocks/next-link"));
 const resumeTutorThread = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/tutor-actions", () => ({
   resumeTutorThread,

@@ -1,8 +1,7 @@
 // Mastra bindings for the pure tutor-tool catalog (lib/tutor-tools). This is
 // the ONLY place tool defs meet `createTool`: the catalog stays framework-free
-// (and CLI-bundlable), while every Mastra `Tool` instance is created once at
-// module load — tools are stateless, so instances are safely shared across
-// requests and the per-request `tools` resolver just picks a subset.
+// (and CLI-bundlable). Stateless tools are shared across requests. The paid
+// tool alone gets a per-run binding.
 //
 // A stateful tool (`board`) gets the thread's earlier successful calls of the
 // same tool injected per call (`priorCalls`, docs/tutor-board.md): every stored
@@ -27,6 +26,7 @@ import {
   type TutorToolName,
   tutorToolCatalog,
 } from "@/lib/tutor-tools";
+import type { CreateMedia } from "@/lib/tutor-tools/media";
 import { USAGE_CODE, USAGE_MODULE, USAGE_USER_ID } from "@/lib/usage-context-keys";
 import { recordBoardDrawing } from "@/lib/usage-store";
 
@@ -96,7 +96,7 @@ export function meterBoardDrawing(
   void record({ code, module, userId });
 }
 
-function bind(def: AnyTutorToolDef): AnyMastraTool {
+function bind(def: AnyTutorToolDef, createMedia?: CreateMedia): AnyMastraTool {
   return createTool({
     id: def.name,
     description: def.description,
@@ -105,7 +105,7 @@ function bind(def: AnyTutorToolDef): AnyMastraTool {
     execute: async (input, context) => {
       const result = await def.execute(
         input,
-        defaultTutorToolDeps,
+        { ...defaultTutorToolDeps, createMedia },
         def.stateful ? await priorCallsFor(context as ToolCallAgentContext) : NO_PRIOR_CALLS,
       );
       meterBoardDrawing(def.name, result, context as ToolCallAgentContext);
@@ -114,7 +114,7 @@ function bind(def: AnyTutorToolDef): AnyMastraTool {
   });
 }
 
-const mastraTutorTools: Record<TutorToolName, AnyMastraTool> = Object.fromEntries(
+export const mastraTutorTools: Record<TutorToolName, AnyMastraTool> = Object.fromEntries(
   TUTOR_TOOL_NAMES.map((name) => [name, bind(tutorToolCatalog[name])]),
 ) as Record<TutorToolName, AnyMastraTool>;
 
@@ -124,9 +124,16 @@ const mastraTutorTools: Record<TutorToolName, AnyMastraTool> = Object.fromEntrie
  * the schema already rejects those at load time, so hitting this throw means a
  * wiring bug, not bad authoring input.
  */
-export function selectTutorTools(names: readonly string[]): Record<string, AnyMastraTool> {
+export function selectTutorTools(
+  names: readonly string[],
+  createMedia?: CreateMedia,
+): Record<string, AnyMastraTool> {
   const toolset: Record<string, AnyMastraTool> = {};
   for (const name of names) {
+    if (name === "create_media") {
+      if (createMedia) toolset[name] = bind(tutorToolCatalog.create_media, createMedia);
+      continue;
+    }
     const tool = mastraTutorTools[name as TutorToolName];
     if (!tool) throw new Error(`Unknown tutor tool: ${name}`);
     toolset[name] = tool;

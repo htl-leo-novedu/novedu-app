@@ -1,4 +1,4 @@
-// Whether this stage may generate quiz audio, with which Azure Speech resource and as
+// Whether this stage may generate audio, with which Azure Speech resource and as
 // whom (docs/azure-runtime-env.md, "Quiz audio"). Read from the environment:
 //
 // - `NOVEDU_TTS_MODEL` blank: generation is OFF and the other settings are ignored.
@@ -102,7 +102,7 @@ export function speechConfig(env: Record<string, string | undefined> = process.e
   return { kind: "azure", endpoint: url.origin, credential: { kind: credential } };
 }
 
-/** Whether teachers can generate audio here. All that the teacher preview learns. */
+/** The teacher preview needs only this flag. Podcasts also require a stage budget. */
 export function speechGenerationEnabled(): boolean {
   const { kind } = speechConfig();
   return kind === "fake" || kind === "azure";

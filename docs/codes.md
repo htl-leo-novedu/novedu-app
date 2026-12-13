@@ -355,7 +355,7 @@ hides *who* a student is, never *what* they wrote.
     (`lib/quiz-audio-actions.ts`) re-checks the code and the thread token, loads the quiz
     from the code's own URL and returns the MP3 or "missing". The client sends a question
     id, never a URL, a voice or a file name. A missing recording never blocks the
-    question, and nothing a student does reaches Azure Speech. Teachers generate the
+    question. Student quiz actions never call Azure Speech. Teachers generate the
     recordings (`docs/files.md`, "Quiz audio").
 - **Photo answers.** The effective `imageInput` (quiz default, per-question override)
   is re-derived on every server action; the client copy is never trusted. Two

@@ -11,6 +11,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // attribution, telemetry and `handleChatStream` (captured, so a test reads
 // exactly what the route handed Mastra).
 
+const getUserSettings = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/user-settings-store", () => ({ getUserSettings }));
 const getSession = vi.hoisted(() => vi.fn());
 const checkCode = vi.hoisted(() => vi.fn());
 const recordUserChat = vi.hoisted(() => vi.fn());
@@ -45,6 +47,7 @@ import {
   resetThreadTokenSecretForTests,
   signThreadToken,
 } from "@/lib/thread-token";
+import { MEDIA_BINDING } from "@/lib/tutor-tools/media";
 import { USAGE_CODE, USAGE_MODULE, USAGE_USER_ID } from "@/lib/usage-context-keys";
 import { studentModeCookies, TEST_SESSION_ID } from "@/tests/mocks/student-mode-cookies";
 import { POST } from "./route";
@@ -114,6 +117,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   resetThreadTokenSecretForTests();
   getSession.mockResolvedValue({ user: { id: USER_ID } });
+  vi.stubEnv("NOVEDU_MEDIA_STAGE_MONTHLY_CHARACTER_LIMIT", "0");
   cookies.mockResolvedValue(studentModeCookies(false));
   checkCode.mockResolvedValue({
     ok: true,
@@ -130,6 +134,24 @@ describe("gate", () => {
     const res = await POST(chatRequest());
     expect(res.status).toBe(401);
     expect(handleChatStream).not.toHaveBeenCalled();
+  });
+
+  it("only binds media to an authenticated new-chat tutor run, including a stored retry", async () => {
+    vi.stubEnv("NOVEDU_MEDIA_STAGE_MONTHLY_CHARACTER_LIMIT", "10000");
+    vi.stubEnv("NOVEDU_TTS_MODEL", "MAI-Voice-2.1");
+    for (const key of ["ENDPOINT", "CREDENTIAL", "TENANT_ID", "CLIENT_ID", "CLIENT_SECRET"])
+      vi.stubEnv(`NOVEDU_TTS_${key}`, "");
+    getUserSettings
+      .mockResolvedValueOnce({ newChat: false })
+      .mockResolvedValueOnce({ newChat: true });
+    await POST(chatRequest({ token: token(crypto.randomUUID()) }));
+    expect(getUserSettings).not.toHaveBeenCalled();
+    await POST(chatRequest());
+    expect(contextSet).not.toHaveBeenCalledWith(MEDIA_BINDING, expect.anything());
+    storedMessagePlace.mockResolvedValue("retry");
+    await POST(chatRequest());
+    expect(getUserSettings).toHaveBeenLastCalledWith(USER_ID);
+    expect(contextSet).toHaveBeenCalledWith(MEDIA_BINDING, expect.any(Function));
   });
 
   it("413s a declared body over the cap before checking the code", async () => {

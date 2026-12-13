@@ -12,6 +12,7 @@
 import { randomInt } from "node:crypto";
 import { z } from "zod";
 import { apply, replay, summary } from "@/lib/board/model";
+import { type CreateMedia, type MediaResult, mediaInput, mediaUnavailable } from "./media";
 import type { TutorToolName } from "./names";
 
 /**
@@ -26,6 +27,7 @@ export type RandomIntFn = (minInclusive: number, maxInclusive: number) => number
 /** Injected effects for tool executors — swap in tests for determinism. */
 export interface TutorToolDeps {
   randomInt: RandomIntFn;
+  createMedia?: CreateMedia;
 }
 
 export const defaultTutorToolDeps: TutorToolDeps = {
@@ -48,7 +50,7 @@ export interface TutorToolDef<In, Out> {
   /** Wire-level tool description, written FOR the model. */
   description: string;
   inputSchema: z.ZodType<In>;
-  outputSchema: z.ZodType<Out>;
+  outputSchema: z.ZodType<Awaited<Out>>;
   /**
    * Whether the executor needs the thread's earlier successful calls
    * (`context.priorCalls`); the binding loads them only for such a tool.
@@ -171,6 +173,18 @@ export const boardTool: TutorToolDef<z.infer<typeof boardInput>, z.infer<typeof 
   },
 };
 
+export const mediaTool: TutorToolDef<z.infer<typeof mediaInput>, Promise<MediaResult>> = {
+  name: "create_media",
+  description:
+    "Start one podcast only when the student explicitly asks for a recording. Never call for questions about podcasts or progress. Write a plain spoken summary of this conversation using the student's examples. Use speaker A for narration or A and B for dialogue. Aim for the requested duration at about 900 characters per minute. Target at most 4,500 characters to stay below the hard limit of 5,000 (Han count twice). Offer a shorter version if needed. Report the result and link to [My Media](/media) for progress, playback and download. You cannot see recordings or check their status.",
+  inputSchema: mediaInput,
+  outputSchema: z.strictObject({ ok: z.boolean(), message: z.string() }),
+  execute: async (input, deps) => {
+    if (!deps.createMedia) return mediaUnavailable;
+    return deps.createMedia(input);
+  },
+};
+
 /**
  * Every tool, keyed by name. The `satisfies` clause forces this record to stay
  * in lockstep with `TUTOR_TOOL_NAMES`: adding a name without a catalog entry
@@ -179,6 +193,7 @@ export const boardTool: TutorToolDef<z.infer<typeof boardInput>, z.infer<typeof 
 export const tutorToolCatalog = {
   random_number: randomNumberTool,
   board: boardTool,
+  create_media: mediaTool,
 } satisfies Record<TutorToolName, AnyTutorToolDef>;
 
 /** Resolve a validated `tools:` selection to its catalog entries, in YAML order. */
