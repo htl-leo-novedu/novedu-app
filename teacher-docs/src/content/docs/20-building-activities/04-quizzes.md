@@ -179,7 +179,9 @@ For a conversation, write `dialogue` instead of `text` and give each speaker a v
 
 **Grading.** The AI knows the whole text when it grades and when it discusses the question, so your `evaluation` doesn't have to repeat it.
 
-With `modes: [listen]`, students never get the words as text, not even hidden in the page. They can still play the recording as often as they like. A picture that belongs to the question appears together with the question, not with the recording.
+With `modes: [listen]`, the question page shows the recording only, never its words. Don't rely on that in an exam: students can play the recording as often as they like, and the AI may quote the text in its feedback or in the discussion. A picture that belongs to the question appears together with the question, not with the recording.
+
+If someone in your class can't follow a recording, for example because of a hearing impairment, offer `read` or `both` as well. A listen-only question has no text they could use instead.
 
 ## Creating the audio for a quiz
 

@@ -174,11 +174,15 @@ function AudioPlayer({
         <audio ref={player} controls src={url} aria-label="Recording" className="w-full max-w-md" />
       ) : (
         <>
-          {audio.status === "missing" ? (
-            <p role="status" className="text-sm">
-              {AUDIO_MISSING}
-            </p>
-          ) : null}
+          {/* Always mounted: screen readers announce a change, not a new element. Sighted
+              students see the loading state on the button. */}
+          <p role="status" className={audio.status === "missing" ? "text-sm" : "sr-only"}>
+            {audio.status === "missing"
+              ? AUDIO_MISSING
+              : audio.status === "loading"
+                ? "Loading audio"
+                : ""}
+          </p>
           {audio.status === "error" ? <FieldError>{audio.message}</FieldError> : null}
           {/* Stays focusable while it loads, so the keyboard does not lose its place. */}
           <Button onClick={play} aria-disabled={audio.status === "loading"}>
@@ -192,9 +196,6 @@ function AudioPlayer({
               "Try again"
             )}
           </Button>
-          <span role="status" className="sr-only">
-            {audio.status === "loading" ? "Loading audio" : ""}
-          </span>
         </>
       )}
       <p className="text-sm text-foreground/55">The voices in this recording are synthetic.</p>

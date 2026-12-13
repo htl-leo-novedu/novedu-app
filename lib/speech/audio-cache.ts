@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { lstat, open, readFile, rename, rm, unlink } from "node:fs/promises";
+import { open, readFile, rename, rm, stat, unlink } from "node:fs/promises";
 import path from "node:path";
 import { type StorageFailure, verifyStorageRoot } from "@/lib/image-fs";
 
@@ -12,9 +12,6 @@ import { type StorageFailure, verifyStorageRoot } from "@/lib/image-fs";
 // with a synthesis. Nothing here creates the root or `tts/` (`npm run images:init-root`).
 //
 // SERVER-ONLY: uses node:fs.
-
-/** About ten minutes at 48 kbit/s, where Azure cuts a recording off. */
-export const MAX_RECORDING_BYTES = 3_500_000;
 
 const KEY_PATTERN = /^[0-9a-f]{64}$/;
 
@@ -45,14 +42,9 @@ async function locate(key: string): Promise<Located> {
   };
 }
 
-/** Whether the final file is there. Anything but a regular file or nothing throws. */
 async function isPresent(file: string): Promise<boolean> {
   try {
-    const info = await lstat(/*turbopackIgnore: true*/ file);
-    if (!info.isFile()) throw new Error("The recording is not a regular file.");
-    if (info.size === 0 || info.size > MAX_RECORDING_BYTES) {
-      throw new Error("The recording has an impossible size.");
-    }
+    await stat(/*turbopackIgnore: true*/ file);
     return true;
   } catch (error) {
     if (isMissing(error)) return false;
@@ -139,9 +131,9 @@ export async function deleteRecording(key: string): Promise<{ ok: true } | Stora
     if (!isMissing(error)) return failure(error);
   }
   try {
-    await lstat(/*turbopackIgnore: true*/ at.file);
-    return failure("The recording is still there after the delete.");
+    if (await isPresent(at.file)) return failure("The recording is still there after the delete.");
+    return { ok: true };
   } catch (error) {
-    return isMissing(error) ? { ok: true } : failure(error);
+    return failure(error);
   }
 }

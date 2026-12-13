@@ -341,12 +341,12 @@ hides *who* a student is, never *what* they wrote.
 - **Question images** carry no secret, so they survive `toPublicQuiz` and are
   resolved server-side (`docs/images.md`).
 - **Listening and reading material** (`comprehension`, `lib/quiz-comprehension.ts`)
-  comes before the question, which stays out of the page until the student selects
-  **Show question**.
+  comes before the question, which is not rendered until the student selects
+  **Show question** (it is in the page's data: presentation, not protection).
   - **The browser gets what the modes show.** `toPublicQuiz` sends the transcript only
     when a mode shows text. For a listen-only question neither the page nor an error may
     carry the words. That is a projection, not exam security: the recording itself still
-    says them.
+    says them, and feedback or discussion may quote them.
   - **The grader and the discussion always get the text**, labelled as material so it is
     not read as instructions. It stays literal: `{{…}}` markers in it are never rendered.
   - **The lenient parser is strict here.** Half-read material would show students the

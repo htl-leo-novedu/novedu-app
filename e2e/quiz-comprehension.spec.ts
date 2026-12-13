@@ -158,7 +158,8 @@ questions:
     const afterDialogue = await ttsCharacters();
     expect(afterDialogue).toBeGreaterThan(before);
 
-    // Only the passage is left, and its first attempt fails (the fixture's marker).
+    // Only the passage is left, and its first attempt fails (the fixture's marker). The
+    // server remembers that attempt: after a run that broke off here, restart it.
     await page.getByRole("button", { name: "Generate all audio" }).click();
     await expect(page.getByText("Audio for 1 of 1 question could not be generated.")).toBeVisible();
     await expect(question(page, /PASSAGE-QUESTION/)).toContainText("Audio missing");
@@ -199,6 +200,8 @@ questions:
     await expect(student.getByText("Fake LLM verdict: correct.")).toBeVisible({ timeout: 60_000 });
     await student.getByRole("button", { name: "Chat about this" }).click();
     await sendAndExpectReply(student, { message: "What did they say?" });
+    // The discussion's seeds carry the words, and they stay on the server.
+    expect(await student.content()).not.toContain("PASSAGE-MATERIAL");
     await student.keyboard.press("Escape");
     await student.getByRole("button", { name: "Next question" }).click();
 

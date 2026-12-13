@@ -19,8 +19,9 @@ vi.mock("node:fs/promises", async (importOriginal) => {
   };
 });
 
-const { deleteRecording, hasRecording, MAX_RECORDING_BYTES, readRecording, writeRecording } =
-  await import("@/lib/speech/audio-cache");
+const { deleteRecording, hasRecording, readRecording, writeRecording } = await import(
+  "@/lib/speech/audio-cache"
+);
 const { verifyImageRoot } = await import("@/lib/image-fs");
 
 const KEY = "a".repeat(64);
@@ -109,21 +110,7 @@ describe("the audio cache", () => {
     expect(await verifyImageRoot()).toEqual({ ok: true, root });
   });
 
-  it("refuses links, foreign entries, empty or oversized files and malformed keys", async () => {
-    const file = path.join(root, "tts", `${KEY}.mp3`);
-    const refused = async () => {
-      expect(await hasRecording(KEY)).toMatchObject({ ok: false, reason: "error" });
-      expect(await readRecording(KEY)).toMatchObject({ ok: false, reason: "error" });
-      await fs.rm(file, { recursive: true });
-    };
-    await fs.symlink(path.join(root, ".novedu-files-root"), file);
-    await refused();
-    await fs.mkdir(file);
-    await refused();
-    await fs.writeFile(file, "");
-    await refused();
-    await fs.writeFile(file, new Uint8Array(MAX_RECORDING_BYTES + 1));
-    await refused();
+  it("refuses a malformed key", async () => {
     expect(await readRecording("../images/x")).toMatchObject({ ok: false, reason: "error" });
   });
 

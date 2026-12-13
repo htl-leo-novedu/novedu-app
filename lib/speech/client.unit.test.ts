@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MAX_RECORDING_BYTES } from "@/lib/speech/audio-cache";
 
 const getToken = vi.hoisted(() => vi.fn());
 vi.mock("@azure/identity", () => ({
@@ -7,7 +6,7 @@ vi.mock("@azure/identity", () => ({
   ManagedIdentityCredential: class {},
 }));
 
-const { probeSpeech, synthesize } = await import("@/lib/speech/client");
+const { MAX_RECORDING_BYTES, probeSpeech, synthesize } = await import("@/lib/speech/client");
 
 const CONFIG = {
   kind: "azure",

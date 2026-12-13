@@ -1,7 +1,6 @@
 import { getBearerTokenProvider } from "@azure/identity";
 import { buildSpeechCredential } from "@/lib/azure-credential";
 import { withTimeout } from "@/lib/promise-timeout";
-import { MAX_RECORDING_BYTES } from "@/lib/speech/audio-cache";
 import type { SpeechConfig } from "@/lib/speech/config";
 import { buildSsml, SPEECH_OUTPUT_FORMAT, type SpeechInput } from "@/lib/speech/input";
 
@@ -22,6 +21,9 @@ const SCOPE = "https://cognitiveservices.azure.com/.default";
 const TOKEN_TIMEOUT_MS = 15_000;
 /** Speech streams while it speaks; the longest allowed passage takes well under this. */
 const SYNTHESIS_TIMEOUT_MS = 120_000;
+
+/** About ten minutes at 48 kbit/s, where Azure cuts a recording off. */
+export const MAX_RECORDING_BYTES = 3_500_000;
 
 /** A failed generation. `message` is shown to the teacher. */
 export class SpeechError extends Error {

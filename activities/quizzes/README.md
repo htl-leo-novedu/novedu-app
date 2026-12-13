@@ -462,8 +462,11 @@ Rules the validator checks:
 - Spoken material is limited to 3,000 characters and 50 turns per question. Text that
   is only read has no limit.
 
-With `modes: [listen]` the words never reach the student's browser. An `image` of such a
-question appears together with the question.
+With `modes: [listen]` the page shows no text and does not contain it either. That is not
+exam security: students can replay the recording, and the feedback or the discussion may
+quote it. Offer `read` or `both` too when a student needs a text alternative, for example
+because of a hearing impairment. An `image` of a listen-only question appears together
+with the question.
 
 #### Generating the audio
 
