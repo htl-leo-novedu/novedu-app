@@ -32,10 +32,7 @@ export default async function PreviewQuizPage({
   return (
     <Main>
       <PageBody>
-        <div>
-          <BackLink href="/files">Back to files</BackLink>
-          <h1 className="text-xl font-bold">Preview Quiz Questions</h1>
-        </div>
+        <BackLink href="/files">Back to files</BackLink>
         {/* A plain GET form: another quiz is a new page, so nothing of the previous
             preview, such as a running generation, survives. */}
         <form action="/files/preview" className="flex flex-wrap items-end gap-2">

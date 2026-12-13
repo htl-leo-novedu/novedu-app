@@ -294,9 +294,7 @@ function QuestionButton({
     >
       <span className="font-mono text-xs wrap-anywhere text-foreground/55">{question.id}</span>
       {/* The Markdown source, not rendered: a button must not contain links. */}
-      <span className="line-clamp-4 text-sm wrap-anywhere whitespace-pre-line">
-        {question.question.trim()}
-      </span>
+      <span className="line-clamp-4 text-sm wrap-anywhere">{question.question.trim()}</span>
       {question.image || imageMissing || question.comprehension ? (
         <span className="flex flex-wrap gap-1.5">
           {question.image ? <Badge>Image</Badge> : null}
