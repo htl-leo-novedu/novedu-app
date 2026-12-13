@@ -38,7 +38,9 @@ Deleting a code removes the code and everything that was recorded under it:
 - For a quiz that students hand in to Moodle, Novedu forgets where their results go. Grades already in Moodle stay there, and the Moodle activity then leads to an unknown-code page.
 - The code's statistics page is gone, along with its interaction counts and per-student view.
 
-One thing stays: the code's token usage. The **Usage** page keeps counting what the code used before you deleted it, so the usage and cost figures for past weeks and months stay complete.
+Students keep their personal podcasts in **My Media** when you delete a code. If a student deletes a podcast, its script stays in the conversation until the code is deleted. Existing exports and downloaded copies stay with whoever saved them.
+
+The code's token usage also stays. The **Usage** page keeps counting what the code used before you deleted it, so the usage and cost figures for past weeks and months stay complete.
 
 Review the code's statistics and read or copy anything you still need before you delete: there's no way to open a deleted code's conversations, saved texts, or statistics afterwards.
 

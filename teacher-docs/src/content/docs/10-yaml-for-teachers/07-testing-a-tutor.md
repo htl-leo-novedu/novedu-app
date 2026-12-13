@@ -95,6 +95,8 @@ The run's missing-tool-calls line appears only when some conversation asked for 
 
 Write `required_tools` only where the tool really is the point, such as a practice number that has to be drawn rather than invented. For a drawing tutor, `required_tools: [board]` checks that the tutor draws. Every evaluated answer starts with an empty board, so follow-ups that change an existing drawing can't be checked this way; try those in the chat yourself. For everything else, say what the answer must look like in `grading_instructions`.
 
+For a podcast tutor, add `required_tools: [create_media]` to a conversation that ends with a request for a recording. The evaluation checks the call and simulates acceptance. It creates no recording and uses no podcast allowance. Try playback in a live tutor.
+
 ## Check the file, for free
 
 ```bash

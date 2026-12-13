@@ -60,6 +60,7 @@ When youth protection is not working, every teacher's start page shows a warning
 
 Youth protection lowers the risk, it does not replace your attention:
 
+- **Podcast requests are checked.** Youth protection doesn't check the script the tutor writes. Azure Speech receives the words, language, and voices. The script can contain personal details and may be processed outside your region.
 - **Photos are not checked.** Text in a photo a student sends to a tutor or as a quiz answer gets through.
 - **Only what students write in the chat is checked**, not the text a student writes in the editor of a writing activity.
 - **The AI's answers are not checked.** Youth protection only reads what students write.
