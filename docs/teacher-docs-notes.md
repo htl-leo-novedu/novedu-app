@@ -201,6 +201,8 @@ prose carries everything an editor needs.
 - Hosted images are the opposite: any signed-in user, students included, can open
   one. Do not let the chapter suggest an exam is private end to end if it shows
   hosted images.
+- The question preview shows the last SAVED copy and stops before the answer. Do not
+  say a teacher can try the grading there.
 
 ## 20-building-activities/02-available-llms
 
@@ -238,6 +240,13 @@ prose carries everything an editor needs.
   that just happens, never as a step anyone configures. HEIC is the one format
   worth naming: it is an iPhone default and the only common case that can fail
   outright.
+- Hiding the question until **Show question** is a matter of presentation, not exam
+  security. Only the words of a listen-only question stay off the student's device.
+  Do not promise a limited number of plays; there is none.
+- A recording is shared by every quiz with the same spoken words and voices, across
+  teachers. Deleting it is never local to one quiz.
+- No prices for audio, only what is charged (the text, once per recording) and what
+  is free (playing, reusing).
 
 ## 20-building-activities/07-fragments
 

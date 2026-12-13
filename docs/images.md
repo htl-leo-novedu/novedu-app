@@ -23,7 +23,7 @@ These must hold; each is explained in its section below:
   namespace, and there is never a fourth (Read route).
 - The app never creates the storage root, `images/` or the sentinel, and there is no
   fallback directory (Storage).
-- `lib/image-fs.ts` is the only code that touches the filesystem, and
+- `lib/image-fs.ts` is the only code that touches the image files, and
   `lib/image-store.ts` the only code that touches the table (Storage).
 
 ## Layers
@@ -82,6 +82,10 @@ symlink refusal. The rules behind it:
   share is away would lose data the moment it returns. A missing, wrong or unwritable
   root makes every image operation answer `unavailable`; the rest of the app keeps
   running.
+- **The root has a second tenant.** The quiz audio cache keeps its MP3s in `tts/`
+  (`docs/files.md`, "Quiz audio"). It shares the root check and the sentinel
+  (`verifyStorageRoot`) and nothing else, so a missing `tts/` leaves images working, and
+  the other way round.
 - **Keys are server-generated** and checked against their exact shape before any disk
   access. Client-supplied names never reach the adapter.
 - **No file locks**: the Azure Files SMB mount advises against them, which is why
@@ -180,8 +184,10 @@ authenticated byte route, not from a public URL the optimizer could transform.
 `IMAGE_STORAGE_ROOT` is the one setting; each Azure stage's value and its share are in
 `docs/azure-runtime-env.md`. `npm run images:init-root` (`scripts/init-image-root.mjs`,
 helper `scripts/lib/image-root.mjs`) provisions a root explicitly
-and idempotently, and refuses `/` and `/home`. Run it once per root before the app
-serves images from it. A broken root is logged at startup (`instrumentation.ts`, never
+and idempotently, and refuses `/` and `/home`. It creates the root, the sentinel,
+`images/` and `tts/`, and leaves existing files alone, so running it again adds what an
+older root lacks. The running app expects all four and creates none of them. Run it once
+per root before the app serves images from it. A broken root is logged at startup (`instrumentation.ts`, never
 fatal) and shows on the teacher-only `images` health probe (`checkImageStorage`,
 `lib/health.ts`).
 

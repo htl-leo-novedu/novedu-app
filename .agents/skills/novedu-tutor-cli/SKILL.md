@@ -8,8 +8,8 @@ description: >-
   lint, or debug any activity file (tutor, fragment library, quiz, writing,
   coding, or eval); dump the exact prompts the LLM receives; run evals or
   regression-test a grading rubric or a tutor's behaviour; sign in to Novedu or
-  check who is signed in; mint or share activity codes; upload app-hosted YAML
-  or images; sync a course repo's activity registry and lock file; triage
+  check who is signed in; mint or share activity codes; generate the audio of a
+  quiz's listening questions; upload app-hosted YAML or images; sync a course repo's activity registry and lock file; triage
   student reports; or export a code's student conversations to analyse them and
   improve the activity. Reach for it even when the user never names the CLI. Do NOT
   use it for teacher-docs chapters — that is the novedu-teacher-docs skill.
@@ -59,6 +59,7 @@ failure modes and the cost/safety notes that decide whether a run is correct.
 | `eval <evalPathOrUrl…>` | Does the rubric grade — or the tutor behave — as intended? | teacher | [references/eval.md](references/eval.md) |
 | `login` / `logout` / `whoami` | Who am I signed in as? | — | below |
 | `codes create` / `codes list` | Share one activity with students | teacher | [references/teacher-api.md](references/teacher-api.md) |
+| `codes generate-audio <code> [--dry-run] [--question <id>…]` | Do the listening questions have their audio? Make what is missing | teacher | [references/teacher-api.md](references/teacher-api.md) |
 | `codes sync <registry-file>` | Mint codes for a whole repo of material | teacher | [references/registry-sync.md](references/registry-sync.md) |
 | `files upload` / `files list` | Host activity YAML in the app | teacher | [references/teacher-api.md](references/teacher-api.md) |
 | `images upload` / `images list` | Host an image a quiz can show | teacher | [references/teacher-api.md](references/teacher-api.md) |
@@ -77,7 +78,9 @@ failure modes and the cost/safety notes that decide whether a run is correct.
   server's structured detail names the exact problem. (`login`, `logout` and
   `whoami` follow it too; `validate`, `codes sync` and `eval` have their own
   report formats plus `--json`, and `codes export` streams JSON Lines — one header
-  line, then one conversation per line — but their hard failures still follow this.)
+  line, then one conversation per line — but their hard failures still follow this.
+  `codes generate-audio` reports one result per question. When any question failed, the
+  whole report, successes included, is on stderr with exit 1.)
 - **The server validates, not the CLI.** Don't pre-validate before
   `codes create` / `files upload` — the server runs the identical pipeline as the
   web forms. `validate` is for offline checks, not a gate on upload.
@@ -143,6 +146,12 @@ token on every request.
   ([teacher-api.md](references/teacher-api.md)). Material that lives in a repo:
   a registry file + `codes sync`, never hand-pasted codes
   ([registry-sync.md](references/registry-sync.md)).
+- *"Students should listen to something first."* → a `comprehension` block on the quiz
+  question, see
+  [Building a quiz](https://docs.novedu.at/20-building-activities/04-quizzes.md). Then
+  `validate`, publish, mint the code and run `codes generate-audio <code>`. Generating
+  costs money per character, so check with `--dry-run` first.
+  → [teacher-api.md](references/teacher-api.md)
 - *"What did students say?"* → `reports list` → `show` → fix the YAML →
   `validate` → `files upload` → `reports resolve`.
   → [teacher-api.md](references/teacher-api.md)
@@ -156,7 +165,7 @@ token on every request.
 
 It cannot edit or delete codes (which is why `codes sync` mints a new code
 instead of changing an existing one), delete files or images, overwrite an
-image, browse stats or other teachers' conversations (`codes export` covers only
+image, delete generated audio, browse stats or other teachers' conversations (`codes export` covers only
 the caller's OWN codes; a reported chat's transcript is visible via `reports
 show`), file/reopen/delete reports, or deploy. Those
 stay in the web app on purpose — an agent should never destroy a student's

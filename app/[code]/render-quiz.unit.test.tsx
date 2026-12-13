@@ -14,10 +14,19 @@ vi.mock("@/lib/user-settings-store", () => ({ getUserSettings }));
 // toPublicQuiz strips the server-only `evaluation`; the stub passes the quiz
 // through (the strip is covered elsewhere).
 vi.mock("@/lib/quiz-yaml", () => ({ toPublicQuiz: (q: object) => q }));
+vi.mock("@/lib/image-resolve", () => ({ resolveImageRef: vi.fn() }));
 vi.mock("./_quiz/quiz-runner", () => ({
-  QuizRunner: ({ code, autoSave }: { code: string; autoSave: boolean }) => (
+  QuizRunner: ({
+    code,
+    thread,
+    autoSave,
+  }: {
+    code: string;
+    thread: { threadId: string; threadToken: string };
+    autoSave: boolean;
+  }) => (
     <div data-testid="runner" data-auto-save={String(autoSave)}>
-      quiz for {code}
+      quiz for {code} in {thread.threadId} with {thread.threadToken}
     </div>
   ),
 }));
@@ -32,7 +41,13 @@ const entry = {
 } as unknown as CodeEntry;
 
 async function render() {
-  const element = await RenderQuiz({ entry, code: "a1b2c3d4e5", userId: "u1" });
+  const element = await RenderQuiz({
+    entry,
+    code: "a1b2c3d4e5",
+    userId: "u1",
+    threadId: "thread-1",
+    threadToken: "token-1",
+  });
   return renderToStaticMarkup(element);
 }
 
@@ -44,7 +59,7 @@ describe("RenderQuiz", () => {
   it("loadable quiz → renders the runner scoped to the code", async () => {
     loadQuiz.mockResolvedValue({ ok: true, quiz: { questions: [] } });
     const html = await render();
-    expect(html).toContain("quiz for a1b2c3d4e5");
+    expect(html).toContain("quiz for a1b2c3d4e5 in thread-1 with token-1");
   });
 
   it("unloadable quiz → renders the notice with the reason, not the runner", async () => {

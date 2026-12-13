@@ -26,6 +26,8 @@ its own tests:
 - `POST /api/eval/grade`, `/api/eval/respond`, `/api/eval/judge` — a deterministic
   grader, tutor and judge for `eval`, steered by markers in the fixtures and with
   injectable failures for the retry paths (`docs/cli-eval.md`).
+- `GET`/`POST /api/codes/<code>/generate-audio` — fixed quiz codes with cached, missing
+  and failing recordings for `codes generate-audio` (`docs/api.md`).
 - `POST /api/images/<name>` — the one-shot multipart image upload for `images upload`.
 
 The `lib/tutors` unit tests need no files at all — their synthetic tutor/fragment
@@ -52,12 +54,15 @@ activities/
              live-tutor.yaml, live-tools-tutor.yaml, board-tutor.yaml,
              vision-tutor.yaml [real model id]
   quizzes/   test-quiz.yaml, broken-quiz.yaml, fragments-quiz.yaml,
-             vision-quiz.yaml [real model id]
+             comprehension-quiz.yaml (→ comprehension-chapter.yaml),
+             comprehension-chapter.yaml, broken-comprehension-quiz.yaml,
+             reading-quiz.yaml, vision-quiz.yaml [real model id]
   writings/  test-writing.yaml [real model id], broken-writing.yaml, fragments-writing.yaml
   coding/    test-coding.yaml, broken-coding.yaml, fragments-coding.yaml,
              live-coding.yaml [real model id]
   evals/     quiz evals (→ quizzes/test-quiz.yaml): test-eval.yaml, mismatch-eval.yaml,
-             judge-eval.yaml, broken-eval.yaml;
+             judge-eval.yaml, broken-eval.yaml; comprehension-eval.yaml
+             (→ quizzes/comprehension-quiz.yaml);
              tutor evals: tutor-eval.yaml, tutor-judge-eval.yaml, broken-tutor-eval.yaml
              (→ tutors/eval-tutor.yaml), tutor-tools-eval.yaml,
              tutor-old-server-eval.yaml (→ tutors/tools-tutor.yaml)

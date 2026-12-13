@@ -17,6 +17,7 @@
 import { z } from "zod";
 import { providerSchema, reasoningLevelSchema } from "@/lib/llm/provider";
 import { FragmentFileRefSchema, TextFileRefSchema } from "@/lib/prompt-fragments";
+import { ComprehensionSchema } from "@/lib/quiz-comprehension";
 
 /**
  * A live quiz include: alias + URL, mirroring `FragmentFileRefSchema` (same URL
@@ -85,6 +86,8 @@ const QuizQuestionSchema = z
         "The grading prompt. SERVER-ONLY: never sent to the browser, so it may embed the expected answer and the grading rubric.",
     }),
     image: ImageRefSchema.optional(),
+    // Listening / reading material shown before the question (lib/quiz-comprehension.ts).
+    comprehension: ComprehensionSchema.optional(),
     // Overrides the quiz-level `llm.imageInput` for this question only.
     imageInput: z.boolean().optional().meta({
       description:

@@ -67,3 +67,33 @@ npx @novedu/cli codes sync ddp-activities.yaml             # writes the lock fil
   ignored annotation.
 - `--json` gives `{ entries: [{ key, module, fileUrl, action, code?, url?,
   error? }], warnings }` for scripting.
+
+## After changing a listening quiz
+
+`codes sync` does not generate audio. Do it after publishing, because the server reads
+the published file:
+
+1. List the changed quizzes: `git diff --name-only <last published commit>.. -- '*.yaml'`.
+   A quiz that includes a changed one through `quiz_files` is affected too.
+2. Push, then run `codes sync` if an entry is new.
+3. Find the registry key of each affected quiz and read its code from
+   `activity-codes` in the lock file.
+4. Generate. Check the whole quiz first when you do not know what changed:
+
+```bash
+# The lock says: loops: nlc90ezf5z
+npx @novedu/cli codes generate-audio nlc90ezf5z --dry-run
+npx @novedu/cli codes generate-audio nlc90ezf5z
+```
+
+When the diff shows that only one dialogue changed, name it. For the overall quiz that
+includes the chapter as `loops`, the same question is `loops/dialogue`:
+
+```bash
+npx @novedu/cli codes generate-audio nlc90ezf5z --question dialogue
+npx @novedu/cli codes generate-audio hb34gpvahn --question loops/dialogue
+# → { "results": [{ "question": "loops/dialogue", "status": "cached", "characters": 0 }] }
+```
+
+The second call finds the recording of the first one, because both quizzes speak the same
+words. One of the two is enough.

@@ -1,28 +1,31 @@
 import { Notice } from "@/components/notice";
 import { Main, PageBody } from "@/components/page-main";
 import type { CodeEntry } from "@/lib/code-store";
-import { resolveImageRef } from "@/lib/image-resolve";
 import { moodleAvailable } from "@/lib/moodle-config";
 import { getOwnTarget } from "@/lib/moodle-store";
 import { loadQuiz } from "@/lib/quiz-fetch";
-import type { ResolvedQuiz, ResolvedQuizQuestion } from "@/lib/quiz-types";
-import { toPublicQuiz } from "@/lib/quiz-yaml";
+import { resolvePublicQuiz } from "@/lib/quiz-public";
 import { getUserSettings } from "@/lib/user-settings-store";
 import { QuizRunner } from "./_quiz/quiz-runner";
 
 // The quiz module's student render: load + leniently parse the quiz YAML from the
 // code's file_url and ship ONLY the student-facing fields (never the `evaluation`
-// grading prompts) to the client runner. The submitAnswer / startDiscussion
-// actions and the runtime route re-verify the code on every touch. Invoked by the
+// grading prompts) to the client runner. The submitAnswer / startDiscussion /
+// loadQuizAudio actions and the runtime route re-verify the code on every touch; the
+// thread token is what loadQuizAudio checks on top. Invoked by the
 // thin module switch in app/[code]/page.tsx.
 export async function RenderQuiz({
   entry,
   code,
   userId,
+  threadId,
+  threadToken,
 }: {
   entry: CodeEntry;
   code: string;
   userId: string;
+  threadId: string;
+  threadToken: string;
 }) {
   // The user's quiz-save setting only picks what the Finish page shows first;
   // `saveQuizResult` re-reads it inside its transaction. A failed read asks.
@@ -41,17 +44,7 @@ export async function RenderQuiz({
     );
   }
 
-  // Resolve each question's optional content image to a usable URL here, at page
-  // render: a hosted image becomes the app's own byte URL for its active version,
-  // so the client runner only ever sees ready-to-render URLs.
-  const publicQuiz = toPublicQuiz(loaded.quiz);
-  const questions: ResolvedQuizQuestion[] = await Promise.all(
-    publicQuiz.questions.map(async ({ image, ...rest }) => {
-      const resolved = await resolveImageRef(image, entry.fileUrl);
-      return resolved ? { ...rest, image: resolved } : rest;
-    }),
-  );
-  const quiz: ResolvedQuiz = { ...publicQuiz, questions };
+  const { quiz } = await resolvePublicQuiz(loaded.quiz, entry.fileUrl);
 
   return (
     <Main>
@@ -61,6 +54,7 @@ export async function RenderQuiz({
         <QuizRunner
           code={code}
           quiz={quiz}
+          thread={{ threadId, threadToken }}
           autoSave={settings?.saveQuizResults ?? false}
           moodle={moodle}
         />

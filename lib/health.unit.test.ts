@@ -5,7 +5,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 // fetch. The Foundry token is mocked; credential selection stays real.
 vi.mock("@/app/mastra", () => ({ mastra: {} }));
 vi.mock("@/lib/db/pool", () => ({ databaseHost: () => null }));
-vi.mock("@/lib/image-fs", () => ({ verifyImageRoot: vi.fn() }));
+const verifyStorageRoot = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/image-fs", () => ({ verifyImageRoot: vi.fn(), verifyStorageRoot }));
+const probeSpeech = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/speech/client", () => ({ probeSpeech }));
 
 const foundry = vi.hoisted(() => ({ foundryBearerToken: vi.fn() }));
 vi.mock("@/lib/llm/foundry-endpoint", async (importOriginal) => ({
@@ -13,7 +16,7 @@ vi.mock("@/lib/llm/foundry-endpoint", async (importOriginal) => ({
   foundryBearerToken: foundry.foundryBearerToken,
 }));
 
-const { checkFoundry, checkOpenRouter } = await import("@/lib/health");
+const { checkFoundry, checkOpenRouter, checkSpeech } = await import("@/lib/health");
 
 function stubFetch(byUrl: Record<string, Response>) {
   const fetchMock = vi.fn(async (url: string) => {
@@ -133,5 +136,55 @@ describe("checkFoundry", () => {
     expect(result.detail).not.toContain("22222222-client");
     expect(foundry.foundryBearerToken).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("checkSpeech", () => {
+  const enable = () => {
+    vi.stubEnv("NOVEDU_TTS_MODEL", "MAI-Voice-2.1");
+    vi.stubEnv("NOVEDU_TTS_ENDPOINT", "https://speech.cognitiveservices.azure.com");
+    vi.stubEnv("NOVEDU_TTS_CREDENTIAL", "managed-identity");
+  };
+
+  it("reports a switched-off stage as disabled, without an access probe", async () => {
+    vi.stubEnv("NOVEDU_TTS_MODEL", "");
+    verifyStorageRoot.mockResolvedValue({ ok: true, root: "/novedu-files" });
+    expect(await checkSpeech()).toMatchObject({ ok: true, disabled: true });
+    expect(probeSpeech).not.toHaveBeenCalled();
+  });
+
+  it("fails without the cache directory, which playback needs on every stage", async () => {
+    vi.stubEnv("NOVEDU_TTS_MODEL", "");
+    verifyStorageRoot.mockResolvedValue({ ok: false, detail: "/novedu-files/tts is missing" });
+    expect(await checkSpeech()).toMatchObject({
+      ok: false,
+      detail: expect.stringContaining("/novedu-files/tts"),
+    });
+  });
+
+  it("checks the access and keeps Entra details out", async () => {
+    enable();
+    verifyStorageRoot.mockResolvedValue({ ok: true, root: "/novedu-files" });
+    probeSpeech.mockResolvedValueOnce(200);
+    expect(await checkSpeech()).toMatchObject({ ok: true });
+    probeSpeech.mockResolvedValueOnce(403);
+    expect(await checkSpeech()).toMatchObject({
+      ok: false,
+      detail: expect.stringContaining("HTTP 403"),
+    });
+    probeSpeech.mockRejectedValueOnce(new Error("AADSTS700016 client-id-1234"));
+    const failed = await checkSpeech();
+    expect(failed.ok).toBe(false);
+    expect(failed.detail).not.toContain("1234");
+  });
+
+  it("reports a configuration problem", async () => {
+    enable();
+    vi.stubEnv("NOVEDU_TTS_MODEL", "Other");
+    verifyStorageRoot.mockResolvedValue({ ok: true, root: "/novedu-files" });
+    expect(await checkSpeech()).toMatchObject({
+      ok: false,
+      detail: expect.stringContaining("NOVEDU_TTS_MODEL"),
+    });
   });
 });

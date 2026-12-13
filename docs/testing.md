@@ -209,6 +209,14 @@ A **grader request** is recognised by its schema (a top-level `result`, as in
 needs its own rule in `fake-llm/markers.mjs`**; until then the fake fails it loudly
 with a 400.
 
+**Fake Speech.** Quiz audio has its own stand-in (`lib/speech/fake.ts`), chosen by the
+app itself: `NOVEDU_TTS_MODEL` without any other `NOVEDU_TTS_*` setting means fake
+Speech, outside production only. Every text gets the same short, playable MP3, and the
+markers `FAKE-SPEECH-FAIL` and `FAKE-SPEECH-FAIL-ONCE` in the spoken text make it fail.
+`playwright.config.ts` pins exactly that, so no test ever pays Azure. A fake recording
+lies in the cache under the real name: empty `tts/` before you switch a local setup to
+real Speech (`docs/azure-runtime-env.md`, "Quiz audio").
+
 **Container image.** `fake-llm/Dockerfile` packages the same server and markers at the
 root `package.json`'s aimock pin. `docker-publish.yml`'s `build-and-push-demo` job
 publishes it as `:fake-llm` for `compose.yaml`, which runs it beside the `:demo` image
@@ -378,3 +386,4 @@ container.
 - **Telemetry**: `docs/telemetry.md`.
 - **LLM diagnostics**: `docs/diagnostics.md` ("Testing").
 - **Moodle hand-in**: "Moodle" above and `docs/moodle.md`.
+- **Quiz audio**: "Fake Speech" above.

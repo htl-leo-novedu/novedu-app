@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
 import type { ResolvedQuiz } from "@/lib/quiz-types";
@@ -44,7 +45,15 @@ vi.mock("@/app/[code]/_quiz/quiz-discussion", () => ({
 // report server actions; mock them so the browser bundle doesn't pull next/cache.
 vi.mock("@/lib/report-actions", () => ({ submitChatReport: vi.fn(), submitQuizReport: vi.fn() }));
 
-import { QuizRunner } from "@/app/[code]/_quiz/quiz-runner";
+const loadQuizAudio = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/quiz-audio-actions", () => ({ loadQuizAudio }));
+
+import { QuizRunner as RealQuizRunner } from "@/app/[code]/_quiz/quiz-runner";
+
+const THREAD = { threadId: "thread-1", threadToken: "token-1" };
+const QuizRunner = (props: Omit<ComponentProps<typeof RealQuizRunner>, "thread">) => (
+  <RealQuizRunner thread={THREAD} {...props} />
+);
 
 const CODE = "a1b2c3d4e5";
 
@@ -501,4 +510,102 @@ test("the answer field stops growing at 40% of the viewport and scrolls from the
   const cap = window.innerHeight * 0.4;
   expect(Math.abs(field.getBoundingClientRect().height - cap)).toBeLessThan(2);
   expect(field.scrollHeight).toBeGreaterThan(field.clientHeight);
+});
+
+// --- comprehension questions (the material itself: app/_quiz/question-presentation) ---
+
+/** Two questions; the first has material and, when asked, takes photos. */
+function comprehensionQuiz(imageInput = false): ResolvedQuiz {
+  const quiz = quizOf(2);
+  quiz.questions[0] = {
+    id: "q1",
+    question: "QUESTION-1",
+    imageInput,
+    comprehension: {
+      modes: ["listen", "read"],
+      language: "de-DE",
+      transcript: [{ text: "MATERIAL" }],
+    },
+  };
+  return quiz;
+}
+
+test("comprehension: the answer box comes with the question, Skip and Finish are there before", async () => {
+  const screen = await render(<QuizRunner code={CODE} quiz={comprehensionQuiz()} />);
+  await expect.element(screen.getByRole("button", { name: "Show question" })).toBeVisible();
+  expect(screen.getByText("QUESTION-1").query()).toBeNull();
+  expect(screen.getByRole("textbox").query()).toBeNull();
+  expect(screen.getByRole("button", { name: "Submit answer" }).query()).toBeNull();
+  await expect.element(screen.getByRole("button", { name: "Skip for now" })).toBeVisible();
+  await expect.element(screen.getByRole("button", { name: "Finish" })).toBeVisible();
+
+  await screen.getByRole("button", { name: "Show question" }).click();
+  await expect.element(screen.getByText("QUESTION-1")).toBeVisible();
+  await expect.element(screen.getByRole("textbox")).toBeVisible();
+});
+
+test("comprehension: mode changes and a skip keep the answer, the photos and the reveal", async () => {
+  const screen = await render(<QuizRunner code={CODE} quiz={comprehensionQuiz(true)} />);
+  await screen.getByRole("button", { name: "Show question" }).click();
+  await screen.getByRole("textbox").fill("half an idea");
+  attachFiles(
+    document.querySelector("input[type=file]") as HTMLInputElement,
+    await realPng("a.png"),
+  );
+  await expect.element(screen.getByAltText("a.png")).toBeVisible();
+
+  await screen.getByText("Read", { exact: true }).click();
+  await expect.element(screen.getByText("MATERIAL")).toBeVisible();
+  await expect.element(screen.getByRole("textbox")).toHaveValue("half an idea");
+  await expect.element(screen.getByAltText("a.png")).toBeVisible();
+
+  await screen.getByRole("button", { name: "Skip for now" }).click();
+  await screen.getByRole("textbox").fill("a2");
+  await screen.getByRole("button", { name: "Submit answer" }).click();
+  await screen.getByRole("button", { name: "Next question" }).click();
+  await expect.element(screen.getByText("QUESTION-1")).toBeVisible();
+  await expect.element(screen.getByRole("textbox")).toHaveValue("half an idea");
+  await expect.element(screen.getByAltText("a.png")).toBeVisible();
+});
+
+test("comprehension: a drill repeat starts hidden, empty and downloads again", async () => {
+  const quiz = comprehensionQuiz();
+  const [q1] = quiz.questions;
+  buildQuestionSequence.mockReturnValue([q1, q1]);
+  loadQuizAudio.mockResolvedValue({ status: "missing" });
+  const screen = await render(<QuizRunner code={CODE} quiz={quiz} />);
+  await screen.getByRole("button", { name: "Play" }).click();
+  await expect.element(screen.getByText(/Audio is not available yet/)).toBeVisible();
+  await screen.getByRole("button", { name: "Show question" }).click();
+  await screen.getByRole("textbox").fill("a1");
+  await screen.getByRole("button", { name: "Submit answer" }).click();
+  await screen.getByRole("button", { name: "Next question" }).click();
+
+  await expect.element(screen.getByText("Question 2 of 2")).toBeVisible();
+  await expect.element(screen.getByRole("button", { name: "Show question" })).toBeVisible();
+  expect(screen.getByText("QUESTION-1").query()).toBeNull();
+  await screen.getByRole("button", { name: "Play" }).click();
+  expect(loadQuizAudio.mock.calls).toEqual([
+    [{ code: CODE, ...THREAD, questionId: "q1" }],
+    [{ code: CODE, ...THREAD, questionId: "q1" }],
+  ]);
+  await screen.getByRole("button", { name: "Show question" }).click();
+  await expect.element(screen.getByRole("textbox")).toHaveValue("");
+});
+
+test("comprehension: a slow download does not lead to a second submission", async () => {
+  loadQuizAudio.mockReturnValue(new Promise(() => {}));
+  const grade = Promise.withResolvers<unknown>();
+  submitAnswer.mockReturnValueOnce(grade.promise);
+  const screen = await render(<QuizRunner code={CODE} quiz={comprehensionQuiz()} />);
+  await screen.getByRole("button", { name: "Play" }).click();
+  await screen.getByRole("button", { name: "Show question" }).click();
+  await screen.getByRole("textbox").fill("a1");
+  await screen.getByRole("button", { name: "Submit answer" }).click();
+  await expect.element(screen.getByRole("button", { name: "Checking…" })).toBeDisabled();
+  grade.resolve({ ok: true, result: "correct", feedback: "FB-1" });
+  await expect.element(screen.getByText("FB-1")).toBeVisible();
+  // The material stays at hand after the verdict.
+  await expect.element(screen.getByText(/synthetic/)).toBeVisible();
+  expect(submitAnswer).toHaveBeenCalledTimes(1);
 });

@@ -1,0 +1,8 @@
+# Golden answer for a question with a passage: the grader must get the passage too.
+id: comprehension-eval
+target: ../quizzes/comprehension-quiz.yaml
+questions:
+  - question: passage
+    answers:
+      - expect: correct
+        answer: They spoke.

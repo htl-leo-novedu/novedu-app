@@ -1,0 +1,18 @@
+# Opens in the question preview without an audio or image lookup.
+id: reading-quiz
+name: "Reading Test Quiz"
+title: "Reading Test Quiz"
+llm:
+  model: test-model
+questions:
+  - id: reading
+    title: "Lost and found"
+    question: READING-QUESTION
+    evaluation: READING-RUBRIC
+    comprehension:
+      modes: [read]
+      language: de-DE
+      text: READING-MATERIAL
+  - id: plain
+    question: PLAIN-QUESTION
+    evaluation: PLAIN-RUBRIC

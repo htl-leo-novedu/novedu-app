@@ -6,6 +6,7 @@ import {
   ManagedIdentityCredential,
   type TokenCredential,
 } from "@azure/identity";
+import type { SpeechCredential } from "@/lib/speech/config";
 
 // The ONE way this app authenticates against its data store — the Postgres
 // database behind the single shared pool (lib/db/pool.ts), used by Drizzle for
@@ -159,4 +160,27 @@ export function buildYouthProtectionCredential(principal: {
 // SERVER-ONLY: handles Azure credentials. Never import from client components.
 export function buildMonitorCredential(): TokenCredential {
   return new ChainedTokenCredential(new AzureCliCredential({}), new ManagedIdentityCredential());
+}
+
+// How this app authenticates against Azure Speech when a teacher generates quiz audio
+// (docs/azure-runtime-env.md, "Quiz audio"). `NOVEDU_TTS_CREDENTIAL` names ONE identity
+// (lib/speech/config.ts), so nothing is chained and a wrong setup fails visibly: the
+// stage's Managed Identity, a service principal of its own when the Speech resource is in
+// another tenant, or the `az login` identity in local development. Whichever it is needs
+// `Cognitive Services Speech User` on the Speech resource.
+//
+// SERVER-ONLY: handles Azure credentials. Never import from client components.
+export function buildSpeechCredential(credential: SpeechCredential): TokenCredential {
+  switch (credential.kind) {
+    case "managed-identity":
+      return new ManagedIdentityCredential();
+    case "azure-cli":
+      return new AzureCliCredential({});
+    case "service-principal":
+      return new ClientSecretCredential(
+        credential.tenantId,
+        credential.clientId,
+        credential.secret,
+      );
+  }
 }

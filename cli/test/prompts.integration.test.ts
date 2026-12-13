@@ -80,6 +80,27 @@ describe("novedu-cli prompts — local files", () => {
     expect(dump.discussion.system).toContain("You are helping a student understand");
   });
 
+  it("dumps the listening and reading material of a compound quiz as it is written", async () => {
+    const { code, stdout } = await runCli([
+      "prompts",
+      `${activitiesDir}quizzes/comprehension-quiz.yaml`,
+      "--kind",
+      "quiz",
+      "--json",
+    ]);
+
+    expect(code).toBe(0);
+    const systems = new Map<string, string>(
+      JSON.parse(stdout).grading.questions.map((q: { id: string; system: string }) => [
+        q.id,
+        q.system,
+      ]),
+    );
+    expect(systems.get("passage")).toContain("PASSAGE-MATERIAL {{fragment not-a-fragment}}");
+    expect(systems.get("ch1/dialogue")).toMatch(/Mia: DIALOGUE-TURN-1\s+Klaus: DIALOGUE-TURN-2/);
+    expect(systems.get("plain")).not.toContain("MATERIAL");
+  });
+
   it("dumps the writing coach and the coding activity's injected prompt", async () => {
     const writing = await runCli([
       "prompts",
