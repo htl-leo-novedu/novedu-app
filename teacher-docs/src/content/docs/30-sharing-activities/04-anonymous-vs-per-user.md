@@ -70,6 +70,8 @@ At the end of a quiz, a student can choose to save the result to their personal 
 
 Only the student sees their saved results. You cannot see them, not even as an aggregate, and they do not change what an anonymous quiz shows you. Students can delete their saved results under **Settings** at any time, and deleting a code removes every result saved for it.
 
+Students can keep podcasts in **My Media** even in an anonymous activity. Only the student can open their library. The conversation viewer leaves out the podcast script. The teacher who created the code can export the title and script with the conversation, including any personal details in the words.
+
 ## Linking a Moodle account for hand-ins
 
 A quiz can let students hand in their results to Moodle. A student who opens such a quiz from Moodle and confirms that their Moodle and Novedu accounts belong together has that link stored with their account, together with where in Moodle their result goes, even in an anonymous quiz. You see nothing of it in Novedu, and the student can undo the link under **Settings**. The chapter on handing in quiz results to Moodle covers what is stored.

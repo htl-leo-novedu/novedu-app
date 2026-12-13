@@ -33,6 +33,14 @@ Reloading the page doesn't lose the conversation: as long as the student stays i
 
 Novedu is getting a new chat. Anyone signed in, teacher or student, can try it for tutors: open **Settings** from the user menu and switch on **New chat (preview)** under **Chat**. Tutors then open in the new chat from the next time the page loads. It looks and works like the chat described above, but it is a preview, so something may not work yet. Switching it on or off starts a new conversation: a conversation from one chat does not continue in the other. Quizzes and writing activities keep their chat for now.
 
+## Taking a podcast home
+
+If your tutor offers podcasts, ask **each student** to turn on **New chat (preview)** under **Settings → Chat** before opening the tutor. Your own switch only affects your chat.
+
+Students see “Podcasts use Azure Speech and are saved in My Media” above the message box. Select **Learn more** to read how Novedu stores the recording and who can see the script. Try asking “Please summarise our conversation in a five-minute podcast. Explain how I know when to stop sorting.”
+
+Once the tutor starts the recording, students can close the chat. On the start page, select **View all** under **My Media** to check progress, listen, or download the MP3.
+
 ## How you shape a tutor
 
 Everything the tutor does comes from instructions you write. Typical instructions cover:

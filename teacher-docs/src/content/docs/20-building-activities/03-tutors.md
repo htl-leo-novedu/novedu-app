@@ -4,7 +4,7 @@ description: The fields that make a tutor YAML file, what students see on the em
 sidebar:
   order: 3
 audience: teacher
-keywords: [tutor, tutor_instructions, instructions, fragments, fragment library, starter questions, exampleQuestions, greeting, tools, random_number, built-in tools, board, whiteboard, drawing, diagram, highlight, zoom, full screen, YAML]
+keywords: [tutor, tutor_instructions, instructions, fragments, fragment library, starter questions, exampleQuestions, greeting, tools, create_media, podcasts, random_number, built-in tools, board, whiteboard, drawing, diagram, highlight, zoom, full screen, YAML]
 related:
   - 00-introduction/03-tutors-overview
   - 20-building-activities/02-available-llms
@@ -66,7 +66,7 @@ You can define any number of starter questions, but students see at most five. W
 
 ## Built-in tools
 
-A tutor can give its AI model access to built-in tools: small helpers that run on the Novedu server while the tutor chats. The model decides when to call a tool, the server runs it, and the model uses the result in its answer. Students only see the finished reply.
+A tutor can give its AI model access to built-in tools: small helpers that run on the Novedu server while the tutor chats. The model decides when to call a tool, the server runs it, and the model uses the result in its answer.
 
 You opt in with a top-level `tools:` list. Without it, a tutor has no tools.
 
@@ -81,6 +81,7 @@ The complete list of available tools:
 | --------------- | --------------------------------------------------------------------------------------------------------- |
 | `random_number` | Returns a random whole number between `min` and `max` (both included), with true server-side randomness. |
 | `board`         | Draws on a whiteboard next to the chat and changes the same drawing when the student follows up. The next section covers it.  |
+| `create_media` | Turns a conversation into a podcast at the student's request. |
 
 Why `random_number` matters: AI models are surprisingly bad at being random. Ask a model to "pick a random number" and it tends to produce the same few values in every session, so your students end up practising with the same exercises. The tool draws a genuinely random number instead, which gives every student varied practice problems.
 
@@ -88,6 +89,30 @@ Two rules to get right:
 
 - **Validation checks the names.** A tool name that Novedu doesn't offer fails validation, so a typo can't slip through quietly.
 - **Tell the tutor to use its tools.** Novedu never mentions the tools in the prompt for you, and validation warns you when your instructions never name a tool you added. Say it in your `tutor_instructions`, for example: "When the student asks for a practice problem, use the random_number tool to pick the values. Don't invent the numbers yourself."
+
+## Offering a podcast
+
+Give your tutor the `create_media` tool and tell it when to use it. For example, this tutor helps students review sorting.
+
+```yaml
+id: sorting-review
+name: Sorting review
+description: Review sorting algorithms on the way home.
+llm:
+  model: openai/gpt-6-luna
+  provider: OpenRouter
+tools: [create_media]
+prompt:
+  tutor_instructions: |
+    Help students understand sorting. Use create_media only when a student
+    explicitly asks for a podcast. Direct status questions to My Media.
+```
+
+Ask each student to turn on **New chat (preview)** under **Settings → Chat** before opening the tutor. Look for the storage notice above the message box. Students can ask for one narrator or a dialogue. A request starts the recording without a second confirmation. The tutor can start a podcast but can't check its progress. Open **My Media** on the start page to follow it.
+
+Five minutes is a target. Each script can contain up to 5,000 characters, including spaces and punctuation. Each Han character counts twice. Students can have two recordings in progress and use up to 10,000 characters over seven days. The school also has a monthly limit. Ask for a shorter version if a script is too long.
+
+If a recording fails, select **Retry** in **My Media** to reuse the script, up to three times. Sending the chat request again can create a second recording. Deleting a recording doesn't restore the allowance.
 
 ## Drawing on the board
 
