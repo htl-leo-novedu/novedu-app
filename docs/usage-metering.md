@@ -6,7 +6,7 @@ and operational monitoring now and per-student token quotas later.
 
 Readers: `usage_by_code` feeds the teacher usage dashboard at `/usage`
 (`docs/dashboard.md`) and the teacher's start-page facts; `usage_by_user` is read
-only by the user themselves, on their own start page (`docs/home.md`). Anything else
+for personal progress (`docs/home.md`) and podcast limits (`docs/student-media.md`). Anything else
 queries the tables directly (SQL / Log Analytics).
 
 These must hold; each is explained below:
@@ -112,6 +112,16 @@ A synthesis counts once Azure has answered with audio, even if storing the file 
 fails, because it is billed. Playing, reusing and deleting a recording write nothing.
 Azure Monitor's `SynthesizedCharacters` metric is the figure to compare with. The usage
 dashboard does not show these characters.
+
+## Student podcasts
+
+`recordMediaSynthesis` increments `tts_characters` independently for synthetic
+code and module `media-tts` and for the owner in `novedu_usage_by_user`. The user
+column counts podcasts only. Charge successful synthesis even if storage fails.
+Admission adds active attempts (including those waiting for Speech) and the
+proposed script to each total, using 168 UTC hourly buckets for the student and
+the Vienna calendar month for the stage. These are best-effort limits. Deletion
+never reduces metered usage.
 
 ## The observability exporter
 

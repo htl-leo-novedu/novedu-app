@@ -11,6 +11,14 @@ prose carries everything an editor needs.
 
 ## Rules that span chapters
 
+- Podcasts require each student to switch on **New chat (preview)** and a
+  tutor with the grant. Publish the walkthrough only where the school has enabled
+  generation. A tutor cannot check progress. Evals simulate the call.
+- **My Media** belongs only to its owner. Code deletion leaves the library
+  alone. Recording deletion leaves the script in conversation data. The
+  transcript viewer omits the arguments. Even for anonymous codes the creator
+  alone can export the title and script. No export grants MP3 access.
+
 - **No version numbers and no release history**, for the app, the CLI, or the
   skills tool. The app is under heavy development, so a version is stale within
   weeks. Describe how things behave now.

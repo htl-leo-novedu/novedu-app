@@ -100,7 +100,7 @@ preview and the teacher API.
 - **Recordings belong to all teachers.** Any effective teacher may generate or delete any
   of them. Deleting one takes it from every quiz that speaks the same words, which the
   dialog says.
-- **Generation is always a teacher's choice**, per question: the preview and
+- **Quiz audio generation is always a teacher's choice**, per question: the preview and
   `POST /api/codes/<code>/generate-audio` (`docs/api.md`). Saving, validating, minting a
   code and a student's Play never generate. "Generate all audio" is the browser or the
   CLI going through the questions one by one, so there is no server-side job to lose.

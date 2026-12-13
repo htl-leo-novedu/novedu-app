@@ -14,14 +14,17 @@ import { storedMessagePlace } from "@/lib/chat-history";
 import { CHAT_FAILURE_TEXT, CHAT_UNREADABLE_MESSAGE, parseChatRequest } from "@/lib/chat-request";
 import { codeModules } from "@/lib/code-modules/registry";
 import { checkCode } from "@/lib/code-store";
+import { liveMedia, mediaEnabled } from "@/lib/media-generation";
 import { RUNTIME_CODE_HEADER, RUNTIME_THREAD_TOKEN_HEADER } from "@/lib/runtime-headers";
 import { getSession } from "@/lib/session";
 import { effectiveTeacherForSession } from "@/lib/student-mode";
 import { recordError } from "@/lib/telemetry";
 import { getThreadTokenSecret, THREAD_ID_PATTERN, verifyThreadToken } from "@/lib/thread-token";
+import { MEDIA_BINDING } from "@/lib/tutor-tools/media";
 import { setUsageContext } from "@/lib/usage-context-keys";
 import { recordUserMessage } from "@/lib/usage-store";
 import { recordUserChat } from "@/lib/user-chat-store";
+import { getUserSettings } from "@/lib/user-settings-store";
 
 // The new chat's backend (docs/chat.md): Mastra natively through the AI SDK's UI
 // message stream, for every module that has a chat agent. A cookie-session route
@@ -153,6 +156,10 @@ export async function POST(req: Request): Promise<Response> {
   }
   // Usage attribution: app/mastra/usage-exporter.ts reads these keys off every span.
   setUsageContext(built.context, { code, userId, module: entry.module });
+
+  if (entry.module === "tutor" && mediaEnabled() && (await getUserSettings(userId))?.newChat) {
+    built.context.set(MEDIA_BINDING, liveMedia(userId));
+  }
 
   let response: Response;
   try {

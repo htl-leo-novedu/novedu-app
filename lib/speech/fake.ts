@@ -11,7 +11,10 @@ import type { SpeechInput } from "@/lib/speech/input";
 //
 // SERVER-ONLY.
 
-const failedOnce = new Set<string>();
+// Creation and retry can come from different Next.js module bundles.
+const shared = globalThis as typeof globalThis & { fakeSpeechFailures?: Set<string> };
+shared.fakeSpeechFailures ??= new Set<string>();
+const failedOnce = shared.fakeSpeechFailures;
 
 export async function fakeSynthesize(input: SpeechInput): Promise<Uint8Array<ArrayBuffer>> {
   const text = input.segments.map((segment) => segment.text).join("\n");

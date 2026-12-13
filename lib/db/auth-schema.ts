@@ -34,7 +34,7 @@ import {
 // minting — must set it explicitly.
 //
 // Foreign keys: `novedu_session.user_id` and `novedu_account.user_id` reference
-// `novedu_user.id` with ON DELETE CASCADE. These are the ONLY FKs in the
+// `novedu_user.id` with ON DELETE CASCADE. These are the only auth FKs in the
 // `novedu_*` space — `novedu_device_code.user_id` deliberately has none (it holds
 // a claim that outlives nothing), and the "no FK between novedu_* and mastra_*"
 // rule is untouched.

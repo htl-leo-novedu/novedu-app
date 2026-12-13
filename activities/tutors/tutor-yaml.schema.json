@@ -124,7 +124,8 @@
       "type": "string",
       "enum": [
         "random_number",
-        "board"
+        "board",
+        "create_media"
       ],
       "description": "Name of a built-in tutor tool."
     },

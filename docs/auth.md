@@ -56,8 +56,8 @@ These must hold; each is explained in its section below:
   - `novedu_verification`: better-auth's short-lived OAuth state during a sign-in
     round trip. It is why the session cookie is the only cookie better-auth sets.
   - `novedu_device_code`: CLI and Pi sign-in requests (`docs/api.md`).
-- The **only two foreign keys** in the `novedu_*` space are `novedu_session.user_id`
-  and `novedu_account.user_id`, both `→ novedu_user.id ON DELETE CASCADE`. There are
+- The foreign keys in the `novedu_*` space are `novedu_session.user_id`,
+  `novedu_account.user_id` and `novedu_student_media.owner_id`, all `→ novedu_user.id ON DELETE CASCADE`. There are
   none between `novedu_*` and `mastra_*` (`docs/database.md`).
 
 ## Sessions

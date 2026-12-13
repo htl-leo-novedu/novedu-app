@@ -309,6 +309,20 @@ Available tools (this list is exhaustive):
 | --------------- | ----------------------------------------------------------------------------------------------------- |
 | `random_number` | Returns a uniformly random integer between `min` and `max` (both inclusive), using true server-side randomness. |
 | `board`         | Draws on a whiteboard next to the chat (boxes, arrows, groups, message sequences, bit layouts) and changes the same drawing in place on follow-ups. Tested with GPT-6 Luna. |
+| `create_media` | Starts a personal MP3 podcast on an explicit student request in Novedu chat. |
+
+For a podcast tutor, each student turns on **Settings → Chat → New chat (preview)**
+before opening the tutor. Look for the storage notice above the input. The school
+must enable generation. The tutor can create a recording, while students check
+progress, listen, download and retry in **My Media**.
+
+```yaml
+tools: [create_media]
+prompt:
+  tutor_instructions: |
+    Help students understand sorting. Use create_media only when a student
+    explicitly asks for a podcast. Direct status questions to My Media.
+```
 
 Use `random_number` when the tutor generates practice problems: language models
 are poor at inventing random values on their own — they repeat the same "random"

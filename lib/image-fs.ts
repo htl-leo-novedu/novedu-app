@@ -16,6 +16,7 @@ import { Readable } from "node:stream";
 //
 //     <root>/.novedu-files-root      the operator-provisioned sentinel
 //     <root>/images/<key>/content    one object per image version
+//     <root>/media/<owner id>/<entry id>.mp3   private recordings
 //     <root>/tts/<sha256>.mp3        the audio cache, not touched in this file
 //
 // The adapter NEVER creates the root, `images/`, or the sentinel, and there is
@@ -90,7 +91,7 @@ function message(error: unknown): string {
  * the images working. Never creates anything, never throws. `detail` always
  * names the root path — the health probe and the e2e mismatch check read it.
  */
-export async function verifyStorageRoot(directory: "images" | "tts"): Promise<RootCheck> {
+export async function verifyStorageRoot(directory: "images" | "tts" | "media"): Promise<RootCheck> {
   const configured = process.env.IMAGE_STORAGE_ROOT;
   const root = typeof configured === "string" ? configured.trim() : "";
   if (root === "") {

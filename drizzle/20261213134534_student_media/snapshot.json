@@ -1,0 +1,319 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "1b64cac7-cd88-4957-ad36-22612f7b9c4e",
+  "prevIds": ["9ed9b4e4-0533-4a9a-92db-cdc289644b72"],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "novedu_student_media"],
+      "writes": [
+        "s|tbl|public.novedu_student_media",
+        "n|tbl|public.novedu_student_media",
+        "e|tbl|public.novedu_student_media",
+        "n|rel|public.novedu_student_media",
+        "n|type|public.novedu_student_media",
+        "n|rel|public.novedu_student_media_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "novedu_usage_by_user", "tts_characters"],
+      "writes": [
+        "s|col|public.novedu_usage_by_user.tts_characters",
+        "n|col|public.novedu_usage_by_user.tts_characters",
+        "e|col|public.novedu_usage_by_user.tts_characters"
+      ],
+      "reads": ["n|tbl|public.novedu_usage_by_user", "n|sch|public"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "novedu_student_media", "ix_media_owner_ready"],
+      "writes": [
+        "s|idx|public.ix_media_owner_ready",
+        "n|idx|public.ix_media_owner_ready",
+        "e|idx|public.ix_media_owner_ready",
+        "n|rel|public.ix_media_owner_ready"
+      ],
+      "reads": [
+        "n|tbl|public.novedu_student_media",
+        "n|sch|public",
+        "n|col|public.novedu_student_media.owner_id",
+        "n|col|public.novedu_student_media.ready_at",
+        "n|col|public.novedu_student_media.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "novedu_student_media"],
+      "writes": [
+        "s|fk|public.novedu_student_media.novedu_student_media_owner_id_novedu_user_id_fkey",
+        "n|fk|public.novedu_student_media.novedu_student_media_owner_id_novedu_user_id_fkey",
+        "e|fk|public.novedu_student_media.novedu_student_media_owner_id_novedu_user_id_fkey",
+        "n|con|public.novedu_student_media.novedu_student_media_owner_id_novedu_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.novedu_student_media",
+        "n|sch|public",
+        "n|tbl|public.novedu_user",
+        "n|sch|public",
+        "n|col|public.novedu_student_media.owner_id",
+        "n|col|public.novedu_user.id",
+        "e|uniqueness|public.novedu_user.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "novedu_student_media",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "novedu_student_media",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "novedu_student_media",
+        "name": "owner_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "novedu_student_media",
+        "name": "title",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "novedu_student_media",
+        "name": "script",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "novedu_student_media",
+        "name": "characters",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "novedu_student_media",
+        "name": "state",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'generating'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "novedu_student_media",
+        "name": "failure",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "novedu_student_media",
+        "name": "retries",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "novedu_student_media",
+        "name": "started_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "novedu_student_media",
+        "name": "ready_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "novedu_usage_by_user",
+        "name": "tts_characters",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "novedu_student_media",
+        "name": "ix_media_owner_ready",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "owner_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "ready_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "novedu_student_media",
+        "name": "novedu_student_media_owner_id_novedu_user_id_fkey",
+        "nameExplicit": false,
+        "columns": ["owner_id"],
+        "schemaTo": "public",
+        "tableTo": "novedu_user",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "novedu_student_media",
+        "name": "novedu_student_media_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

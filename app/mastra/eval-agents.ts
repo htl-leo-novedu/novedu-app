@@ -1,6 +1,7 @@
 import { Agent } from "@mastra/core/agent";
 import type { RequestContext } from "@mastra/core/request-context";
 import { EVAL_JUDGE_CONTEXT, EVAL_TUTOR_CONTEXT } from "@/lib/llm-context";
+import { mediaAccepted } from "@/lib/tutor-tools/media";
 import { contextInstructions, contextModel } from "./agent-context";
 import { selectTutorTools } from "./tutor-tools";
 
@@ -65,5 +66,6 @@ export const evalTutorAgent = new Agent({
   name: "Eval Tutor",
   instructions: contextInstructions(EVAL_TUTOR_CONTEXT),
   model: contextModel(EVAL_TUTOR_CONTEXT),
-  tools: ({ requestContext }) => selectTutorTools(toolNames(requestContext, EVAL_TUTOR_TOOLS)),
+  tools: ({ requestContext }) =>
+    selectTutorTools(toolNames(requestContext, EVAL_TUTOR_TOOLS), async () => mediaAccepted),
 });

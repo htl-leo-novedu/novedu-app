@@ -1,5 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { type Browser, expect, type Page, test } from "@playwright/test";
+import { toAguiChatMessages } from "../lib/conversation-collapse";
+import { toExportMessage } from "../lib/conversation-export";
+import { mintSessionToken } from "./api-auth.utils";
 import {
   BOARD_TUTOR_URL,
   getStoredMessages,
@@ -9,6 +12,7 @@ import {
   VISION_TUTOR_URL,
 } from "./code.utils";
 import { query } from "./db";
+import { FIXTURES_BASE } from "./fixtures.constants";
 import { watchErrors, withoutNetworkNoise } from "./page.utils";
 import { mintSession, sessionCookie, studentModeCookie } from "./principal.utils";
 
@@ -276,4 +280,90 @@ test.describe("reasoning", () => {
     expect(teacherBody).not.toContain('"type":"reasoning');
     await teacher.context().close();
   });
+});
+
+test("podcast grant, retry from My Media, offline download and playback", {
+  tag: ["@live", "@live-db"],
+}, async ({ browser, request }) => {
+  const page = await freshUser(browser, { newChat: false });
+  const code = await mintTutorCode({ tutor: `${FIXTURES_BASE}/tutors/media-tutor.yaml` });
+  const prompt = `[podcast] ${code}`;
+  const notice = page.getByText(/Podcasts use Azure Speech/);
+  await page.goto(`/${code}`);
+  await expect(page.getByTestId("copilot-chat-textarea")).toBeVisible();
+  await expect(notice).toHaveCount(0);
+  await page.getByTestId("copilot-chat-textarea").fill(prompt);
+  await page.getByTestId("copilot-send-button").click();
+  await expect(page.getByTestId("copilot-assistant-message").last()).toContainText(
+    "Podcast tool absent",
+  );
+
+  const teacher = await mintSessionToken({ teacher: true, userId: `e2e-media-${code}` });
+  const result = await request.post("/api/eval/respond", {
+    headers: { Authorization: `Bearer ${teacher}` },
+    data: {
+      llm: { model: "novedu-fake" },
+      system: "Use create_media.",
+      tools: ["create_media"],
+      messages: [{ role: "user", text: prompt }],
+    },
+  });
+  expect(await result.json()).toMatchObject({
+    toolCalls: ["create_media"],
+    text: expect.stringContaining("Podcast started"),
+  });
+  expect(
+    await query("SELECT id FROM novedu_student_media WHERE owner_id=$1", [`e2e-media-${code}`]),
+  ).toEqual([]);
+
+  await page.goto("/settings");
+  await flipNewChat(page, "true");
+  await page.goto(`/${await mintTutorCode()}`);
+  await expect(page.getByTestId("novedu-chat")).toBeVisible();
+  await expect(notice).toHaveCount(0);
+  await send(page, prompt, 1);
+  await expect(page.getByTestId("chat-assistant-message")).toContainText("Podcast tool absent");
+
+  await page.goto(`/${code}`);
+  await expect(notice).toBeVisible();
+  await send(page, prompt, 1);
+  await expect(page.getByTestId("chat-assistant-message")).toContainText("Podcast started");
+  await page.goto("/");
+  const card = page.getByRole("region", { name: "My Media" });
+  await expect(card.getByText("Sorting review")).toHaveCount(0);
+  await card.getByRole("link", { name: "View all" }).click();
+  await expect(page.getByText(/The speech service could not finish/)).toBeVisible();
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(page.getByText("Ready", { exact: true })).toBeVisible();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download" }).click();
+  expect((await download).suggestedFilename()).toBe("Sorting review.mp3");
+  await expect(page.locator("audio")).toBeHidden();
+  await page.goto("/");
+  await card.getByRole("button", { name: "Play" }).click();
+  const player = card.locator("audio");
+  await expect(player).toBeVisible();
+  await expect
+    .poll(() => player.evaluate((el: HTMLAudioElement) => el.currentTime))
+    .toBeGreaterThan(0);
+  await player.evaluate((el: HTMLAudioElement) => {
+    el.pause();
+    el.currentTime = 0.5;
+  });
+  await expect
+    .poll(() => player.evaluate((el: HTMLAudioElement) => el.currentTime))
+    .toBeCloseTo(0.5);
+  await card.getByRole("link", { name: "View all" }).click();
+  await page.getByRole("checkbox", { name: "Select Sorting review" }).check();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByText("Sorting review")).toHaveCount(0);
+  const rows = await getStoredMessages(code);
+  expect(
+    JSON.stringify(rows.flatMap((r, i) => toAguiChatMessages({ ...r, id: String(i) }))),
+  ).not.toContain("A silent swap");
+  expect(
+    JSON.stringify(rows.map((r) => toExportMessage({ ...r, createdAt: new Date() }))),
+  ).toContain("A silent swap");
+  await page.context().close();
 });

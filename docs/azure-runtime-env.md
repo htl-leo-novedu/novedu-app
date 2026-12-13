@@ -643,10 +643,10 @@ protection secret above.
 - **A wrong setting never stops the boot.** Quizzes and stored recordings do not need
   Speech. The startup log and the "Quiz audio" row on `/health` name the variable, and
   generation is refused. The health check asks for the voice list, which is free.
-- **What leaves the school.** Azure Speech receives the text a teacher wrote for a
-  question, the language and the voices. It receives no student data: no student action
-  calls it. The model is a public preview without an SLA, and Microsoft routes its
-  requests globally, so a stage runs it only after that was accepted for school use.
+- **What leaves the school.** Azure Speech receives teacher-authored quiz text or
+  student-derived podcast scripts, language and voices. Scripts can contain personal
+  details. The school has approved global processing of these scripts by the public
+  preview model, which has no SLA.
 - **The cache** is `/novedu-files/tts` on the stage's share. Novedu never empties it.
   An operator may delete any file there, the question then reads as missing and can be
   generated again at the usual cost. Provisioning an older root again
@@ -654,6 +654,16 @@ protection secret above.
 - **Cost.** Azure bills characters. The estimate is under code `tts` in
   `novedu_usage_by_code` (`docs/usage-metering.md`), the exact figure is the resource's
   `SynthesizedCharacters` metric.
+
+**Student podcasts** (`docs/student-media.md`) also require a positive integer
+`NOVEDU_MEDIA_STAGE_MONTHLY_CHARACTER_LIMIT`. Unset or zero disables creation and
+retry while keeping playback available. The shared monthly target is about $100
+at $22 per million characters (4,400,000 PROD and 100,000 DEV). Before enabling,
+check the Speech identity, test near-limit narration and dialogue with synthetic
+text for complete audio within 120 seconds and 3,500,000 bytes, and provision
+`media/` on the private share with `npm run images:init-root -- <mount>`. Lower
+the recording limit if needed. Monitor share usage. When removing an account,
+also remove `media/<owner id>/`. The database cascade only removes the rows.
 
 **On a developer machine** set only `NOVEDU_TTS_MODEL`: that selects fake Speech, free
 and offline (`docs/testing.md`, "Fake LLM"). To hear real voices, add an endpoint and a

@@ -217,8 +217,8 @@ stage isolation".
   id. Code must never assume `novedu_user.id` equals the `oid`.
 - **HARD RULE: no foreign keys between `novedu_*` and `mastra_*` tables.** Mastra owns
   its data model; relationships are by value (`docs/codes.md`, the join model). The
-  only foreign keys in the `novedu_*` space are `novedu_session.user_id` and
-  `novedu_account.user_id` → `novedu_user.id` (cascade, `docs/auth.md`); every other
+  only foreign keys in the `novedu_*` space are `novedu_session.user_id`,
+  `novedu_account.user_id` and `novedu_student_media.owner_id` → `novedu_user.id` (cascade, `docs/auth.md`); every other
   `user_id` / `created_by` column, and `novedu_user_chats.code`, joins by value.
 
 ### Query gotchas
@@ -248,6 +248,7 @@ Each table's meaning and rules live in its feature doc:
 | `novedu_reports` | `docs/reports.md` |
 | `novedu_coding_keys` | `docs/coding.md` |
 | `novedu_files` | `docs/files.md` |
+| `novedu_student_media` | `docs/student-media.md` |
 | `novedu_images` | `docs/images.md` |
 | `novedu_usage_by_code`, `novedu_usage_by_user` | `docs/usage-metering.md` |
 | `novedu_achievements`, `novedu_quiz_results`, `novedu_user_settings` | `docs/home.md` |

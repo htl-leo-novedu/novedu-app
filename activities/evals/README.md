@@ -141,6 +141,10 @@ differently is not a problem, only one that breaks a stated rule.
 
 ### Did the tutor use its tool?
 
+For a podcast request, `required_tools: [create_media]` checks the call. The
+evaluation simulates acceptance without creating a recording or using the
+student audio budget. Test playback in a live tutor.
+
 If your tutor has built-in **tools** (`tools:` in the tutor file — for example
 `random_number`), a case can require that the tutor actually reached for one:
 

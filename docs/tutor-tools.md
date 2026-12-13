@@ -1,8 +1,8 @@
 # Built-in tutor tools
 
 Opt-in, server-side LLM tools for tutor activities. A tutor YAML grants tools with a
-top-level `tools:` list of well-known names, and the tutor agent exposes exactly
-those to the model. Off by default: a tutor without `tools:` gets no tool surface at
+top-level `tools:` list of well-known names, and the tutor agent exposes the
+granted tools available in that chat. Off by default: a tutor without `tools:` gets no tool surface at
 all. The tools and what they do are listed in `activities/tutors/README.md`.
 
 ## Pure catalog vs Mastra binding
@@ -17,7 +17,7 @@ The code is split across the CLI-bundling boundary:
   `app/**`, the DB or `lib/llm/model.ts`, or carry `"use server"`.** Node builtins
   are fine. Changing it warrants a CLI release (`docs/cli-publish.md`).
 - **`app/mastra/tutor-tools.ts`** is the only place catalog entries meet
-  `createTool`, and the only place with I/O (the thread store, metering).
+  `createTool` and receive their server-side effects.
   `app/mastra/tutor-agent.ts` picks the granted subset per request.
 
 ## Stateful tools
@@ -46,10 +46,11 @@ tutor, `docs/cli-eval.md`) uses only its own calls.
 - **Tool grants are independent of the LLM.** `tools:` is top-level, not part of
   `llm:`: a code's LLM override replaces the `llm` pair wholesale and never touches
   the tool selection. The code row knows nothing about tools.
-- **Tools are harmless to execute.** Executors have no side effects. The binding's
-  only effects are reading the thread's prior calls and counting a board drawing
-  (`meterBoardDrawing`, `docs/usage-metering.md`); both need a thread, so an eval run
-  (`POST /api/eval/respond`) can execute real tool calls safely.
+- **Paid effects require an explicit server binding.** Only verified Novedu tutor
+  chat supplies the session owner's one-use `create_media` binding. The agent
+  selects it only with a grant. CopilotKit omits it. The eval tutor validates
+  the same input and simulates success. Unbound execution returns unavailable.
+  Usage attribution never authorizes a tool (`docs/student-media.md`).
 - **Metering is content-free.** Tool executions surface as `TOOL_CALL` spans that
   `app/mastra/usage-exporter.ts` counts. Tool arguments and results must never reach
   telemetry or the usage tables.
@@ -68,6 +69,4 @@ tutor, `docs/cli-eval.md`) uses only its own calls.
    teacher-docs tutors chapter (`novedu-teacher-docs` skill).
 6. Cut a CLI release, since `lib/tutor-tools/` is bundled.
 
-Nothing else changes: the Mastra binding iterates `TUTOR_TOOL_NAMES`, the CopilotKit
-route and the code module are tool-agnostic, and metering picks the calls up on its
-own.
+A tool with side effects also needs an explicit rule for each runtime and evals.

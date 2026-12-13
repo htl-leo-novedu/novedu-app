@@ -30,8 +30,8 @@ import { llmCallUsage } from "../shared";
 // every other id 404s); the gate here is `requireBearerTeacher`, which has no student
 // mode; the `system` prompt comes from the CLIENT (the CLI assembled it offline from the
 // teacher's own YAML), so no server-held prompt is involved; and the agent is memory-less
-// while this route writes nothing. Real tool calls DO execute — harmless by construction:
-// the catalog's executors are pure / injected-effect and the run is teacher-initiated.
+// while this route writes nothing. Eval tools execute with the simulated media binding.
+// The live chat capability never reaches this route.
 //
 // Stated plainly: a teacher-scoped LLM pass-through, deliberate and acceptable under this
 // repo's trust model exactly as the grade route argues.

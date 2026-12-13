@@ -4,7 +4,7 @@ The start page (`/`) is every signed-in user's home, chosen by **effective** rol
 (`effectiveTeacherForSession`, `docs/auth.md`):
 
 - **Students**, and a teacher in view-as-student mode (built from that teacher's
-  own usage): the code field and Recently used, then the user's own progress (XP,
+  own usage): the code field, Recently used and My Media, then the user's own progress (XP,
   weekly streak, calendar, medals and retake nudges, badges).
 - **Teachers**: a dashboard over the codes they created, with their own badges
   (Teacher dashboard).
@@ -182,6 +182,11 @@ Each data section is an async server component behind its own `<Suspense>`, so
 sections degrade independently: a section whose group failed shows a "could not be
 loaded" note, never zeros. A badge whose group failed is left out unless already
 stored.
+
+The student **My Media** card always links to the personal library through
+**View all**, even with no ready audio. It shows at most five ready recordings
+by completion time, newest first. Its separate per-owner home cache holds
+metadata only and is invalidated on publication and deletion (`docs/student-media.md`).
 
 ## Load protection
 
