@@ -55,7 +55,7 @@ The recorders are `recordLlmUsage` (tokens and tool calls; the only one that kno
 provider and model) and the `+1` counters `recordUserMessage`, `recordBoardDrawing`,
 `recordQuizAnswer` and `recordWritingSave`. Each writes `usage_by_code` always and
 `usage_by_user` when it has a user id (every current caller has one).
-`recordYouthProtectionCheck` writes `usage_by_code` only.
+`recordYouthProtectionCheck` and `recordSpeechSynthesis` write `usage_by_code` only.
 
 Each write is one `INSERT … ON CONFLICT DO UPDATE` that adds the deltas in place, so
 concurrent writers on one bucket both land. Provider and model are not increments,
@@ -75,6 +75,7 @@ first-seen value. That is negligible for a cost aggregate.
 | board drawings | `meterBoardDrawing` (`app/mastra/tutor-tools.ts`) | `recordBoardDrawing`, `+1` per successful `board` call in a conversation; a run without a thread (the eval tutor) counts nothing |
 | quiz answers | `submitAnswer` (`lib/quiz-actions.ts`) | `after()` → `recordQuizAnswer` on a successful grade |
 | writing saves | `saveWriting` (`lib/writing-actions.ts`) | `after()` → `recordWritingSave` after a successful save |
+| quiz audio characters | `generateAudio` (`lib/speech/quiz-audio.ts`) | `recordSpeechSynthesis` per synthesis Azure answered with audio (Quiz audio) |
 | youth protection checks + their input tokens | `screen()` (`lib/youth-protection/screen.ts`) | `recordYouthProtectionCheck` per answered check, `usage_by_code` only (Youth protection checks) |
 
 Agent runs are attributed by three RequestContext keys (`lib/usage-context-keys.ts`,
@@ -97,6 +98,20 @@ provider and model describe the chat's LLM, and the cost cards price those colum
 by that model. Blocked and observe-mode checks count, failed and skipped ones do
 not (no answer, no usage). There is no `usage_by_user` column yet; a student quota
 that includes screening would add one.
+
+## Quiz audio
+
+Azure bills synthesized characters and reports no count per request, so
+`billableCharacters` (`lib/speech/input.ts`) estimates them by Azure's rules: spaces and
+punctuation count, Han characters count twice, the `speak` and `voice` tags do not count.
+The sum goes to `tts_characters` under the synthetic code and module `tts`, with no code,
+file, question or user. Recordings are shared by every quiz that speaks the same words,
+so no code owns the cost.
+
+A synthesis counts once Azure has answered with audio, even if storing the file then
+fails, because it is billed. Playing, reusing and deleting a recording write nothing.
+Azure Monitor's `SynthesizedCharacters` metric is the figure to compare with. The usage
+dashboard does not show these characters.
 
 ## The observability exporter
 

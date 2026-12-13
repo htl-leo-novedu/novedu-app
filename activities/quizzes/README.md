@@ -73,8 +73,11 @@ questions:
 This repository ships complete examples you can copy from:
 
 - [`../examples/sorting-algorithms/sorting-quiz.yaml`](../examples/sorting-algorithms/sorting-quiz.yaml)
-  — a seven-question quiz about sorting algorithms with code-reading questions,
-  a discussion prompt, and `shuffle: false` (the questions build on each other).
+  — an eight-question quiz about sorting algorithms with code-reading questions, a
+  conversation to listen to (`bubble-dialogue`), a discussion prompt, and
+  `shuffle: false` (the questions build on each other).
+- [`../examples/austrian-legislation/legislation-quiz.yaml`](../examples/austrian-legislation/legislation-quiz.yaml)
+  — how Austria makes a federal law, told by one narrator in three short recordings.
 - [`../examples/review-writing/review-writing-quiz.yaml`](../examples/review-writing/review-writing-quiz.yaml)
   — an anonymous English-class quiz about writing reviews and feedback letters.
 
@@ -299,6 +302,7 @@ is reused across activity kinds.
 | `question`    | yes      | The **Markdown** shown to the student (math via `$…$` and code fences render).    |
 | `evaluation`  | yes      | The **grading prompt**. SERVER-ONLY — never sent to the browser.                  |
 | `image`       | no       | An optional content image shown above the question (see below).                  |
+| `comprehension` | no     | A passage or dialogue to listen to or read before the question (see below).      |
 | `imageInput`  | no       | Overrides the quiz-level `llm.imageInput` for this question only (photo answers on/off). |
 
 The `evaluation` is the heart of a question. Because it never reaches the browser,
@@ -336,6 +340,141 @@ image:
 Omit `hosted` (or set it `false`) to use an absolute `http(s)` URL or a path
 relative to the quiz's own URL as `src`. The image carries no secret, so it
 crosses to the browser (unlike `evaluation`).
+
+### Listening and reading material (`comprehension`)
+
+A question can start with a passage or a conversation. Students listen to it, read it
+or both, and only then select **Show question**. The answer and the grading stay the
+same. The grader and the discussion chat know the text, so your `evaluation` does not
+have to repeat it.
+
+This quiz uses every form side by side:
+
+```yaml
+id: kinoabend
+name: Ein Abend im Kino
+shuffle: false
+llm:
+  provider: OpenRouter
+  model: openai/gpt-6-luna
+
+questions:
+  # 1. Plain question
+  - id: wortschatz
+    question: Was bedeutet „ausverkauft“ an der Kinokassa?
+    evaluation: Es gibt keine Karten mehr für diese Vorstellung.
+
+  # 2. Image shown with the question
+  - id: kinokarte
+    image:
+      hosted: true
+      src: kinokarte
+      alt: Kinokarte für die Vorstellung um 19:30 Uhr in Saal 3.
+    question: Wann beginnt die Vorstellung und in welchen Saal musst du gehen?
+    evaluation: Vollständig bei 19:30 Uhr und Saal 3. Eine Angabe allein ist teilweise richtig.
+
+  # 3. One speaker, listening only
+  - id: durchsage
+    comprehension:
+      modes: [listen]
+      language: de-DE
+      voice: de-DE-Harper
+      text: >-
+        Achtung, liebe Kinogäste! Wegen eines technischen Problems
+        beginnt die Vorstellung heute zwanzig Minuten später.
+        Ihre Karten bleiben gültig.
+    question: Was ändert sich für die Kinogäste und was bleibt gleich?
+    evaluation: >-
+      Die Vorstellung beginnt zwanzig Minuten später. Die Karten gelten
+      weiterhin. Für beide Aussagen volle, für eine teilweise Anerkennung.
+
+  # 4. Two speakers, student chooses the mode
+  - id: treffpunkt
+    comprehension:
+      modes: [listen, read, both]
+      language: de-DE
+      speakers:
+        Mia: de-DE-Mia
+        Klaus: de-DE-Klaus
+      dialogue:
+        - speaker: Mia
+          text: Klaus, wo steckst du denn? Ich warte schon seit zehn Minuten vor dem Kino!
+        - speaker: Klaus
+          text: Wie bitte? Ich steh doch direkt neben der Kassa. Hier riecht alles nach Popcorn.
+        - speaker: Mia
+          text: Moment mal. Bist du etwa im Kino am Hauptplatz?
+        - speaker: Klaus
+          text: Ja, klar! Du etwa nicht?
+        - speaker: Mia
+          text: Nein, ich bin beim Bahnhof! Bleib, wo du bist. Ich nehm die Straßenbahn.
+    question: Warum haben sich Mia und Klaus verpasst, und wie lösen sie das Problem?
+    evaluation: >-
+      Sie warten bei verschiedenen Kinos. Mia fährt mit der Straßenbahn
+      zum Hauptplatz und Klaus wartet dort. Für eine vollständige Antwort
+      müssen sowohl das Missverständnis als auch der Plan klar sein.
+
+  # 5. Reading only
+  - id: fundbuero
+    comprehension:
+      modes: [read]
+      language: de-DE
+      text: >-
+        Fundsachen können Sie bis Sonntag an der Kinokassa abholen.
+        Am Montag bringen wir alles ins städtische Fundbüro.
+    question: Wo fragst du am Dienstag nach deinem verlorenen Schal?
+    evaluation: Beim städtischen Fundbüro.
+```
+
+| Question | Extra YAML | What the student sees first |
+| --- | --- | --- |
+| `wortschatz` | none | The question |
+| `kinokarte` | `image` | The ticket and the question together |
+| `durchsage` | `text` and `voice` | An audio player only |
+| `treffpunkt` | `speakers` and `dialogue` | A choice of Listen, Read or Both |
+| `fundbuero` | `text`, no voice | The passage only |
+
+To try it, first upload a picture of a cinema ticket on the **Images** page under the
+name `kinokarte`. It shows a screening at 19:30 in auditorium 3.
+
+The fields of `comprehension`:
+
+| Field | Required | What it is |
+| --- | --- | --- |
+| `modes` | yes | One or more of `listen`, `read` and `both`, each at most once. Students start in the first one. With a single mode there is no choice to make. `both` shows the text next to the player. |
+| `language` | yes | The language tag of the text, such as `de-DE` or `en-GB`. |
+| `text` | this or `dialogue` | One passage. |
+| `dialogue` | this or `text` | The turns of a conversation in order, each with a `speaker` and a `text`. |
+| `voice` | for a spoken `text` | The voice that reads the passage, such as `de-DE-Harper`. |
+| `speakers` | for a spoken `dialogue` | One voice per speaker, such as `Mia: de-DE-Mia`. |
+
+Rules the validator checks:
+
+- The text is plain text. Markdown, SSML and `{{fragment …}}` markers are read out or
+  shown as they are.
+- A voice starts with the `language`. Azure's list of
+  [MAI voices](https://learn.microsoft.com/azure/ai-services/speech-service/mai-voices)
+  has the names. Leave out the model behind the colon. Whether a voice exists turns out
+  when you generate the audio.
+- Speaker names appear in the text but are not spoken. Every turn needs a speaker from
+  `speakers`.
+- With `modes: [read]` there is nothing to speak, so leave out `voice` and `speakers`.
+  A read-only dialogue still names the `speaker` of each turn.
+- Spoken material is limited to 3,000 characters and 50 turns per question. Text that
+  is only read has no limit.
+
+With `modes: [listen]` the words never reach the student's browser. An `image` of such a
+question appears together with the question.
+
+#### Generating the audio
+
+Saving or validating a quiz does not create audio. Open **Preview Quiz Questions** from
+**YAML Files**, load your quiz and select **Generate all audio**, or run
+`novedu-cli codes generate-audio <code>` for a quiz that already has a code. Until then
+students read that the audio is not available yet.
+
+A recording belongs to its exact words and voices. Every quiz that uses the same ones
+shares it. Changing the spoken text, a voice or the order of turns needs a new recording.
+Changing the question or the `evaluation` does not.
 
 ---
 
@@ -444,7 +583,9 @@ The validator checks, in order:
    `question`, and an `evaluation`).
 3. Every question `id` is unique (and contains no `/`), and every `quiz_files`
    alias is unique.
-4. For a compound quiz, **every referenced quiz file is fetched and fully
+4. Listening and reading material is complete: known modes, a voice for everything
+   that is spoken, declared speakers and the length limit.
+5. For a compound quiz, **every referenced quiz file is fetched and fully
    checked** the same way — a broken chapter quiz blocks the final quiz.
 
 ### See the exact prompt
@@ -460,10 +601,10 @@ novedu-cli prompts ./quizzes/my-quiz.yaml --kind quiz --json   # the full text
 
 For **each question** you get the complete grading prompt: your quiz-level
 `instructions` (with any `{{fragment …}}` markers replaced by the text they stand
-for), the question as the student sees it, and your `evaluation` criteria, wrapped
-in the frame that asks the model for a verdict and feedback. You also get the
-**discussion** chat's prompt and the messages that discussion starts from. For a
-compound quiz the list covers every imported question, each carrying its own
+for), the listening or reading material, the question as the student sees it, and your
+`evaluation` criteria, wrapped in the frame that asks the model for a verdict and
+feedback. You also get the **discussion** chat's prompt and the messages that discussion
+starts from. For a compound quiz the list covers every imported question, each carrying its own
 chapter's `instructions` — exactly the way it will be graded.
 
 Nothing is uploaded and no sign-in is needed; the command only reads your file.
@@ -540,5 +681,7 @@ running a whole folder at once) is in [`../evals/README.md`](../evals/README.md)
 - [ ] For a compound quiz: aliases are short and unique, every referenced quiz
       file is published and valid, and `question_count` is set if the combined
       pool is large.
+- [ ] Listening questions have their audio: **Preview Quiz Questions** shows
+      **Audio ready** for each of them.
 - [ ] The file is **public** and **pushed** (if hosted on GitHub).
 - [ ] You validated the quiz and it passes.

@@ -505,6 +505,9 @@ export const usageByCode = pgTable(
     // bucket's provider/model describe the chat's LLM, not the check's.
     ypChecks: integer("yp_checks").notNull().default(0),
     ypInputTokens: bigint("yp_input_tokens", { mode: "number" }).notNull().default(0),
+    // Estimated billable characters of generated quiz audio. Only the rows of the
+    // synthetic code `tts` carry them (docs/usage-metering.md).
+    ttsCharacters: bigint("tts_characters", { mode: "number" }).notNull().default(0),
   },
   (t) => [
     // Per-code cost-over-time is the PK's natural read; the extra index serves the

@@ -99,7 +99,10 @@ show:
   include is fetched, ids are the namespaced `"<alias>/<id>"` ones, and each imported
   question's grading prompt carries its source quiz's preamble (`sourcePreamble`).
   That preamble applies to grading only; the discussion prompt uses only the compound
-  file's own instructions (`lib/quiz-discussion-prompt.ts` says why).
+  file's own instructions (`lib/quiz-discussion-prompt.ts` says why). Listening and
+  reading material is part of each question's grading prompt, a dialogue with its
+  speaker labels, and `seedMessages.comprehension` is the discussion's first message
+  for such a question. A dump never looks for recordings.
 
 ## Tests
 

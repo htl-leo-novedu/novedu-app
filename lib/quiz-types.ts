@@ -22,6 +22,39 @@ export function verdictLabel(verdict: QuizVerdict): string {
   }
 }
 
+/** Ways a student can take in comprehension material (lib/quiz-comprehension.ts). */
+export const COMPREHENSION_MODES = ["listen", "read", "both"] as const;
+export type ComprehensionMode = (typeof COMPREHENSION_MODES)[number];
+
+/** Whether any mode plays audio, so the question can have a recording. */
+export function offersAudio({ modes }: { modes: readonly ComprehensionMode[] }): boolean {
+  return modes.some((mode) => mode !== "read");
+}
+
+/** Whether any mode shows the text. Otherwise the transcript must not reach students. */
+export function showsText({ modes }: { modes: readonly ComprehensionMode[] }): boolean {
+  return modes.some((mode) => mode !== "listen");
+}
+
+/** One piece of the material; `speaker` only in a dialogue. */
+export interface MaterialTurn {
+  speaker?: string;
+  text: string;
+}
+
+/**
+ * A question's comprehension material as shipped to the browser. `transcript` is ABSENT
+ * when listening is the only mode: the text must then stay on the server. Voices never
+ * cross the wire.
+ */
+export interface ComprehensionPublic {
+  /** The allowed modes; the first one is where students start. */
+  modes: ComprehensionMode[];
+  /** Language tag of the material, for the `lang` attribute. */
+  language: string;
+  transcript?: MaterialTurn[];
+}
+
 /** A single question as shipped to the browser — NEVER carries the `evaluation` prompt. */
 export interface QuizQuestionPublic {
   id: string;
@@ -31,6 +64,8 @@ export interface QuizQuestionPublic {
   question: string;
   /** Optional content image — carries no secret, so it crosses the wire unchanged. */
   image?: ImageRef;
+  /** Material to listen to or read before the question is revealed. */
+  comprehension?: ComprehensionPublic;
   /**
    * Whether the student may attach photos to the answer — the EFFECTIVE flag,
    * resolved server-side from the per-question override / quiz-level default

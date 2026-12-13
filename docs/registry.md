@@ -127,3 +127,17 @@ The reference consumer (the Quarto book) lists the lock under `metadata-files` i
 `_quarto.yml`, so `activity-codes` becomes document metadata. Its quiz shortcode
 takes a registry **key** and looks the code up there; an unknown key fails the
 render with a message telling the author to run `codes sync` and commit the lock.
+
+### Audio of listening quizzes
+
+`codes sync` generates no audio: it works from the registry and never reads a quiz's
+questions. The lock file closes the gap, because it maps a key to the code
+`codes generate-audio` needs. After publishing changed quizzes, an agent:
+
+1. takes the changed quiz files from the Git diff, plus every registered quiz that
+   includes one of them through `quiz_files`,
+2. finds their keys in the registry and the codes in the lock,
+3. runs `novedu-cli codes generate-audio <code>` for each. With `--question
+   <alias>/<id>` it names only the changed questions.
+
+Two keys for the same quiz share their recordings, so one of the codes is enough.

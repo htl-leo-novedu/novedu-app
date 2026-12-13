@@ -74,6 +74,8 @@ const LOCAL_CASES: [file: string, kind: string, exitCode: number, output: string
   [`${quizzesDir}test-quiz.yaml`, "quiz", 0, "Valid quiz"],
   [`${quizzesDir}broken-quiz.yaml`, "quiz", 1, "QUIZ_SCHEMA_ERROR"],
   [`${quizzesDir}fragments-quiz.yaml`, "quiz", 0, "Valid quiz"],
+  [`${quizzesDir}comprehension-quiz.yaml`, "quiz", 0, "Valid quiz"],
+  [`${quizzesDir}broken-comprehension-quiz.yaml`, "quiz", 1, 'The speaker "Klaus"'],
   [`${writingsDir}test-writing.yaml`, "writing", 0, "Valid writing activity"],
   [`${writingsDir}broken-writing.yaml`, "writing", 1, "WRITING_SCHEMA_ERROR"],
   [`${writingsDir}fragments-writing.yaml`, "writing", 0, "Valid writing activity"],

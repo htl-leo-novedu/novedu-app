@@ -3,7 +3,13 @@ import type { ImageRef } from "./image-ref";
 import type { LlmProvider, ReasoningLevel } from "./llm/provider";
 import type { FragmentBlock } from "./prompt-fragments";
 import { readFragmentBlock } from "./prompt-fragments/block";
-import type { QuizPublic, QuizQuestionPublic } from "./quiz-types";
+import { type Comprehension, ComprehensionSchema, materialTurns } from "./quiz-comprehension";
+import {
+  type ComprehensionPublic,
+  type QuizPublic,
+  type QuizQuestionPublic,
+  showsText,
+} from "./quiz-types";
 
 // LENIENT runtime parse of a quiz YAML — the STUDENT path. Quizzes are stored in
 // `novedu_files` under `kind: "quiz"`. This is a small typed read that checks just
@@ -27,6 +33,12 @@ export interface QuizQuestion {
   evaluation: string;
   /** Optional content image — carries no secret, so it survives into the public projection. */
   image?: ImageRef;
+  /**
+   * Listening / reading material shown before the question. SERVER-ONLY in this form:
+   * students get `publicComprehension`, which leaves out the voices and, in a
+   * listen-only question, the text.
+   */
+  comprehension?: Comprehension;
   /** Per-question override of the quiz-level `imageInput` (unset ⇒ inherit). */
   imageInput?: boolean;
   /**
@@ -182,12 +194,28 @@ export function parseQuiz(content: string): QuizParseResult {
     // grading prompt — skip anything missing one rather than failing the quiz.
     if (!id || !question || !evaluation || seenIds.has(id)) continue;
     seenIds.add(id);
+    // The one strict part of this parser: dropping or half-reading a broken block would
+    // show the question without its material, so it fails the whole load. The message
+    // names the field only, never the offending text (students see it).
+    let comprehension: Comprehension | undefined;
+    if (q.comprehension !== undefined) {
+      const checked = ComprehensionSchema.safeParse(q.comprehension);
+      if (!checked.success) {
+        const field = checked.error.issues[0]?.path.join(".");
+        return {
+          ok: false,
+          message: `The comprehension part of question "${id}" is not valid${field ? ` (field ${field})` : ""}.`,
+        };
+      }
+      comprehension = checked.data;
+    }
     questions.push({
       id,
       title: asString(q.title),
       question,
       evaluation,
       image: asImageRef(q.image),
+      ...(comprehension ? { comprehension } : {}),
       // Only a literal boolean overrides; anything malformed inherits the
       // quiz-level flag rather than failing the quiz.
       ...(typeof q.imageInput === "boolean" ? { imageInput: q.imageInput } : {}),
@@ -245,6 +273,15 @@ export function effectiveImageInput(quiz: Quiz, question: QuizQuestion): boolean
   return question.imageInput ?? quiz.imageInput;
 }
 
+/** A question's material as students may see it (see `ComprehensionPublic`). */
+function publicComprehension(comprehension: Comprehension): ComprehensionPublic {
+  return {
+    modes: comprehension.modes,
+    language: comprehension.language,
+    ...(showsText(comprehension) ? { transcript: materialTurns(comprehension) } : {}),
+  };
+}
+
 /**
  * The student-facing projection — strips every server-only field, above all the
  * `evaluation` grading prompts, the per-question `sourcePreamble`s, the `instructions`
@@ -259,6 +296,7 @@ export function toPublicQuiz(quiz: Quiz): QuizPublic {
     question: q.question,
     // The image carries no secret (unlike `evaluation`) — pass it through unchanged.
     image: q.image,
+    ...(q.comprehension ? { comprehension: publicComprehension(q.comprehension) } : {}),
     // Resolve the two-level flag here so the client sees ONE effective boolean
     // per question (the server actions re-derive it — the client is never trusted).
     imageInput: effectiveImageInput(quiz, q),

@@ -236,6 +236,9 @@
         "image": {
           "$ref": "#/$defs/image"
         },
+        "comprehension": {
+          "$ref": "#/$defs/comprehension"
+        },
         "imageInput": {
           "description": "Overrides the quiz-level llm.imageInput for this question only (photo answers on/off).",
           "type": "boolean"
@@ -276,6 +279,84 @@
       ],
       "additionalProperties": false,
       "description": "An optional content image attached to a question."
+    },
+    "comprehension": {
+      "type": "object",
+      "properties": {
+        "modes": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "listen",
+              "read",
+              "both"
+            ],
+            "description": "listen: audio only. read: text only. both: audio with the text next to it."
+          },
+          "description": "How students may take in the material. They start in the first mode and can switch between the listed ones. List each mode once."
+        },
+        "language": {
+          "type": "string",
+          "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$",
+          "description": "Language tag of the material, for example de-DE."
+        },
+        "text": {
+          "description": "A passage with one speaker, as plain text. Use either text or dialogue. {{…}} markers are not replaced here.",
+          "type": "string"
+        },
+        "voice": {
+          "description": "The voice that speaks the passage, for example de-DE-Mia. Required for text with the listen or both mode, otherwise omit it.",
+          "type": "string",
+          "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?-([A-Z]{2}|[0-9]{3})-[A-Z][A-Za-z0-9]*$"
+        },
+        "speakers": {
+          "description": "The voice of each speaker, for example Mia: de-DE-Mia. Required for a dialogue with the listen or both mode, otherwise omit it.",
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?-([A-Z]{2}|[0-9]{3})-[A-Z][A-Za-z0-9]*$",
+            "description": "Short Azure voice ID, for example de-DE-Mia. The language part must match the language field. Novedu adds the model suffix. Azure checks whether the voice exists when a recording is generated."
+          }
+        },
+        "dialogue": {
+          "description": "A conversation as an ordered list of turns. Use either text or dialogue. {{…}} markers are not replaced here.",
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/dialogueTurn"
+          }
+        }
+      },
+      "required": [
+        "modes",
+        "language"
+      ],
+      "additionalProperties": false,
+      "description": "Material students listen to or read before they reveal the question: a passage (text) or a conversation (dialogue)."
+    },
+    "dialogueTurn": {
+      "type": "object",
+      "properties": {
+        "speaker": {
+          "type": "string",
+          "description": "Who speaks. Shown as a label in the transcript and never spoken. When the dialogue offers audio, the name must be declared under speakers."
+        },
+        "text": {
+          "type": "string",
+          "description": "What the speaker says, as plain text."
+        }
+      },
+      "required": [
+        "speaker",
+        "text"
+      ],
+      "additionalProperties": false,
+      "description": "One turn of the dialogue."
     }
   }
 }

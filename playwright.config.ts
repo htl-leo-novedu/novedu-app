@@ -113,6 +113,17 @@ const YOUTH_PROTECTION_ENV = {
   YOUTH_PROTECTION_MODE: "block",
 };
 
+// Quiz audio with the fake Speech (lib/speech/fake.ts): the model alone, outside
+// production. Every other setting `.env` may hold is blanked, so a run never pays.
+const TTS_ENV = {
+  NOVEDU_TTS_MODEL: "MAI-Voice-2.1",
+  NOVEDU_TTS_ENDPOINT: "",
+  NOVEDU_TTS_CREDENTIAL: "",
+  NOVEDU_TTS_TENANT_ID: "",
+  NOVEDU_TTS_CLIENT_ID: "",
+  NOVEDU_TTS_CLIENT_SECRET: "",
+};
+
 const ENTRA_SERVERS = [
   // The fake LLM comes FIRST: web servers start in array order, and the app
   // lists the SCCH models once at boot (app/mastra/scch.ts), so the fake must
@@ -138,6 +149,7 @@ const ENTRA_SERVERS = [
       // service principal settings `.env` may hold are blanked, and the mode is pinned
       // to block whatever rules.yaml ships with.
       ...YOUTH_PROTECTION_ENV,
+      ...TTS_ENV,
       USAGE_COST_HF_API_BASE: `${FIXTURES_BASE}/prices/hf/api`,
       USAGE_COST_OPENROUTER_MODELS_URL: `${FIXTURES_BASE}/prices/openrouter/models`,
       ...MOODLE_ENV,

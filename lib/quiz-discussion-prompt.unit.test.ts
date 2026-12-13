@@ -57,6 +57,13 @@ describe("the discussion thread's seed messages", () => {
     );
   });
 
+  it("puts the material of a comprehension question before it", () => {
+    const reading = { modes: ["read" as const], language: "de-DE", text: " {question} und $& " };
+    expect(buildQuestionSeed("Was nun?", reading)).toBe(
+      "Listen to or read the following material:\n\n{question} und $&\n\nThen answer the following question: Was nun?",
+    );
+  });
+
   it("renders the verdict seed with the student-facing label", () => {
     expect(buildVerdictSeed("partial", "Almost — check the units.")).toBe(
       "Your answer is partly correct. Almost — check the units.",

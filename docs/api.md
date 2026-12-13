@@ -11,7 +11,7 @@ Read it before touching `lib/api-auth.ts`, `app/api/me/**`, `app/api/codes/**`,
 shared services (`lib/code-service.ts`, `lib/file-service.ts`,
 `lib/image-service.ts`), the CLI (`cli/src/auth.ts`, `cli/src/api.ts`,
 `cli/src/commands/{login,logout,whoami,codes,files,images,reports,eval}.ts`,
-`cli/src/conversation-export.ts`), `app/device/page.tsx`, `lib/device-actions.ts`,
+`cli/src/conversation-export.ts`, `cli/src/generate-audio.ts`), `app/device/page.tsx`, `lib/device-actions.ts`,
 or when adding a bearer-protected endpoint.
 
 These must hold; each is explained below:
@@ -225,6 +225,21 @@ API surface. Every other route below is a session-token bearer route.
     joins `novedu_user_chats` or `novedu_user`. Photos are replaced by placeholders
     inside Postgres, so the base64 never leaves the database.
   - Coding codes store no conversations and answer an empty page.
+- **`/api/codes/<code>/generate-audio`**
+  (`app/api/codes/[code]/generate-audio/route.ts`, teacher-only): the recordings of one
+  quiz code (`docs/files.md`, "Quiz audio"); backs `novedu-cli codes generate-audio`.
+  - **`GET`** → `{ results: [{ question, status }] }`: every question that offers audio,
+    in the quiz's order, as `cached` or `missing`. It generates nothing and works with
+    generation switched off.
+  - **`POST`** `{ question }` → `{ question, status, characters }` with `cached` (0
+    characters) or `generated` and the estimated billable ones. One question per
+    request, so one failure costs one question and the caller knows which.
+  - **Any teacher, not only the creator**: recordings are shared, and the preview lets
+    any teacher generate them too. The quiz always comes from the stored code's URL,
+    also before its window opens, so no request can name text, voices or a URL.
+  - Failures: `400` for a code of another activity, an unknown question or one without
+    audio; `404` unknown code; `422` the quiz does not load; `502` Speech refused or
+    failed; `503` generation is off, or the storage or database does not answer.
 - **`GET /api/files?q=&mine=`** (`app/api/files/route.ts`, teacher-only): active
   versions **without content**.
 - **`GET /api/files/<name>`** (`app/api/files/[name]/route.ts`, teacher-only): the
@@ -324,6 +339,11 @@ API surface. Every other route below is a session-token bearer route.
   listing, and one entry's rejection is reported in the run's report, not fatal.
 - **`codes export`** (`cli/src/conversation-export.ts`) walks the export route to its
   `null` cursor and writes JSON Lines.
+- **`codes generate-audio`** (`cli/src/generate-audio.ts`) is one `GET` for what is
+  missing and then one `POST` per question, one after the other. A failed question does
+  not stop the rest; a rejected sign-in does. The one report lists every question, on
+  stdout when all worked, otherwise on stderr with exit 1. `--question` skips the `GET`,
+  since the server reuses an existing recording anyway.
 - **`images upload`** never sets `content-type` itself, so `fetch` adds the multipart
   boundary.
 - **`reports`** drives the triage loop (`reports list` → `reports show <id>` → fix the

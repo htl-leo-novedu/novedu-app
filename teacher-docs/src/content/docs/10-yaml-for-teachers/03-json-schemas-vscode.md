@@ -89,6 +89,12 @@ The second is for an **eval file**, the test file you run with the Novedu CLI to
 # yaml-language-server: $schema=https://raw.githubusercontent.com/htl-leo-novedu/novedu-app/refs/heads/main/activities/evals/eval-yaml.schema.json
 ```
 
+## Hints for listening and reading material
+
+The quiz schema also knows the `comprehension` block, which puts a passage or a conversation in front of a question. While you write one, the editor offers its fields (`modes`, `language`, `text`, `dialogue`, `voice`, and `speakers`), suggests the three modes `listen`, `read`, and `both`, and explains each field on hover.
+
+The editor doesn't suggest voice names, and it can't tell you that a voice doesn't exist. You find that out when you generate the audio.
+
 ## The editor helps, Novedu decides
 
 Schema support in the editor is a comfort feature: it catches most typos while you write. Novedu still runs its own, stricter checks when you save a file, and those checks are the ones that count. A file with no red underlines can still be rejected (for example, when a tutor refers to a fragment that doesn't exist), so treat the editor's hints as a first pass, not as final approval.

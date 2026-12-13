@@ -4,7 +4,7 @@ description: Keep every activity of a course in one registry file and let the CL
 sidebar:
   order: 8
 audience: teacher
-keywords: [registry, codes sync, lock file, many quizzes, course material, book, activity-codes, key]
+keywords: [registry, codes sync, lock file, many quizzes, course material, book, activity-codes, key, generate audio]
 related:
   - 30-sharing-activities/01-creating-codes
   - 40-ai-llms/01-novedu-cli
@@ -166,7 +166,31 @@ Once the registry is in place, adding an activity is five short steps:
 
 No code is ever copied by hand again.
 
+## Audio for listening questions
+
+`codes sync` creates codes, but no audio. If a quiz in your registry has listening questions, create their recordings after you've published the quiz or changed its spoken text.
+
+1. Commit and push the quiz file, because the audio is made from the published version.
+2. Look up the quiz's code in the lock file. The line `number-systems: hb34gpvahn`, for example, gives you the code `hb34gpvahn`.
+3. Create the missing audio:
+
+```bash
+npx @novedu/cli codes generate-audio hb34gpvahn
+```
+
+Without further options, the command finds the missing recordings of the whole quiz by itself, so you don't need to know which question you changed. If you do know, name the questions with `--question`, for example in a script that works out the changes from your git history:
+
+```bash
+npx @novedu/cli codes generate-audio hb34gpvahn --question binary-dialogue
+```
+
+A final quiz that takes its questions from chapter quizzes uses the same recordings. After you change a chapter quiz, run the command for either one. In the final quiz, the question's name starts with the alias of its chapter, for example `conditions/binary-dialogue`.
+
+GitHub can take a few minutes to serve a new version at the raw address. If the report still says `cached` for a question whose text you've just changed, wait a moment and run the command again.
+
 ## Options at a glance
+
+These are the options of `codes sync`:
 
 | Option | What it does |
 | --- | --- |

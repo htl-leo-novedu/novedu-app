@@ -55,6 +55,7 @@ unit — across modules — so the files that are used together sit together:
 | Folder | Topic |
 | --- | --- |
 | [`examples/sorting-algorithms/`](examples/sorting-algorithms/) | Bubble & Selection Sort in TypeScript + p5.js — tutor, quiz, and coding activity |
+| [`examples/austrian-legislation/`](examples/austrian-legislation/) | How Austria makes a federal law — quiz with three recordings to listen to or read |
 | [`examples/review-writing/`](examples/review-writing/) | Writing an English review/critique — tutor, quiz, and writing activity |
 | [`examples/authoring/`](examples/authoring/) | Authoring coaches for teachers ("Tutor Tutor", "Quiz Tutor", …) + their fragment library |
 | [`examples/shared/`](examples/shared/) | Fragment libraries reused across topics (referenced as `../shared/<name>.yaml`) |
@@ -64,6 +65,7 @@ Validate any file with the `@novedu/cli` (see [`cli/README.md`](../cli/README.md
 ```bash
 npx @novedu/cli validate ./activities/examples/sorting-algorithms/sorting-tutor.yaml
 npx @novedu/cli validate ./activities/examples/sorting-algorithms/sorting-quiz.yaml --kind quiz
+npx @novedu/cli validate ./activities/examples/austrian-legislation/legislation-quiz.yaml --kind quiz
 npx @novedu/cli validate ./activities/examples/review-writing/restaurant-review-letter.yaml --kind writing
 npx @novedu/cli validate ./activities/examples/sorting-algorithms/sorting-visualizer.yaml --kind coding
 ```

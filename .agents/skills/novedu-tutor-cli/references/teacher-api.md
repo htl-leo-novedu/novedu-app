@@ -12,6 +12,7 @@ codes create --module <tutor|quiz|writing|coding> --file <url>
              [--llm-provider <p> --llm-model <m>] [--llm-reasoning <level>]
 codes list   [--search <q>] [--module <m>] [--all]
 codes export <code> [--out <file>]
+codes generate-audio <code> [--dry-run | --question <id>...]
 
 files upload <name> [--kind <kind>] (--file <path> | reads stdin)
 files list   [--search <q>] [--all]
@@ -41,6 +42,31 @@ to students.
   block, so omitting the level also drops the file's own.
 - For material kept in a repo, prefer `codes sync` over minting by hand — see
   [registry-sync.md](registry-sync.md).
+
+## `codes generate-audio`
+
+Makes the recordings for the listening questions of a **quiz** code. Any teacher may run
+it, for any quiz code, also before the code's window opens. It reads the quiz from the
+code's own URL, so **publish first**: commit and push, or `files upload`. Recordings
+belong to a stage, so pass the `--server` the students use.
+
+- `--dry-run` lists every question that offers audio as `cached` or `missing`. Free.
+- Without options it generates everything that is missing. **Every missing recording is
+  billed by its characters.** Run `--dry-run` first and tell the user how many are
+  missing. Existing recordings are reused at no cost, so running the command again is
+  safe.
+- `--question <id>` (repeatable) generates only the named questions, in that order. A
+  question from an included quiz is `<alias>/<id>`, as `--dry-run` prints it. Not
+  together with `--dry-run`.
+- A recording belongs to the exact words and voices. After a change to the spoken text
+  the question is `missing` again. A new question text or `evaluation` needs no new audio.
+- The report is `{ "results": [{ "question", "status", "characters" }] }` with the status
+  `generated` or `cached`, or `failed` with a `message`. A failed question does not stop
+  the others. If one failed, the report is on **stderr** with exit 1: run the command
+  again, or name the failed ids with `--question`. A voice that does not exist fails
+  every time, so fix the YAML instead.
+- `Audio generation is switched off here.` means this stage cannot generate. Existing
+  recordings still play. Nothing in the YAML will change that.
 
 ## `files upload`
 
@@ -126,6 +152,11 @@ npx @novedu/cli codes create --module quiz \
   --file https://…/api/files/sorting-quiz \
   --start 2026-07-07T08:00:00Z --note "3A Monday"
 # → { "code": "…", "url": "https://…/<code>", … }   — hand the url to students
+
+# Audio for its listening questions: look first, then generate what is missing
+npx @novedu/cli codes generate-audio k7f3qz --dry-run
+# → { "results": [{ "question": "intro", "status": "cached" }, { "question": "ch1/dialogue", "status": "missing" }] }
+npx @novedu/cli codes generate-audio k7f3qz
 
 # Host an image, then reference it from a quiz question by name
 npx @novedu/cli images upload sorting-diagram --file ./diagram.png --credit "CC BY 4.0"

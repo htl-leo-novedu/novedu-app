@@ -745,3 +745,39 @@ describe("saveQuizResult", () => {
     expect(invalidateHome).not.toHaveBeenCalled();
   });
 });
+
+describe("comprehension questions", () => {
+  // Listening only: the student never saw this text, the grader must know it anyway.
+  const comprehension = {
+    modes: ["listen"],
+    language: "de-DE",
+    voice: "de-DE-Mia",
+    text: "Die Vorstellung beginnt später.",
+  };
+  beforeEach(() => {
+    const questions = [{ ...quiz.questions[0], comprehension }];
+    loadQuiz.mockResolvedValue({ ok: true, quiz: { ...quiz, questions } });
+  });
+
+  it("gives the grader the passage and returns neither it nor the rubric", async () => {
+    const result = await submitAnswer({ code: entry.code, questionId: "q1", answer: "Später." });
+    expect(result).toEqual({ ok: true, result: "correct", feedback: "Well done." });
+    expect(JSON.stringify(gradedContext().get(QUIZ_EVAL_CONTEXT.instructions))).toContain(
+      comprehension.text,
+    );
+  });
+
+  it("gives the discussion the passage without the rubric", async () => {
+    const result = await startDiscussion({
+      code: entry.code,
+      questionId: "q1",
+      answer: "Später.",
+      result: "correct",
+      feedback: "Gut.",
+    });
+    expect(result.ok).toBe(true);
+    const stored = JSON.stringify(saveMessages.mock.calls);
+    expect(stored).toContain(comprehension.text);
+    expect(stored).not.toContain("4 is correct.");
+  });
+});

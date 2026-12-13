@@ -1,5 +1,5 @@
 import type { VariantProps } from "class-variance-authority";
-import { CopyIcon, EditIcon, ShareIcon } from "@/components/icons";
+import { CopyIcon, EditIcon, EyeIcon, ShareIcon } from "@/components/icons";
 import type { GridColumn } from "@/components/list/list-grid";
 import { ownerColumn } from "@/components/list/owner";
 import { type RowActionItem, RowActions } from "@/components/list/row-actions";
@@ -7,6 +7,7 @@ import { Badge, type badgeVariants } from "@/components/ui/badge";
 import { codeModuleLabels, isCodeModule } from "@/lib/code-modules/types";
 import { type FileKind, isFileKind } from "@/lib/file-name";
 import type { FILE_SORT_COLUMNS, FileListRow } from "@/lib/file-store";
+import { quizPreviewPath } from "@/lib/file-url";
 import { LocalTime } from "../local-time";
 
 // The `/files` list's rows, columns and row actions (`docs/filtered-lists.md`).
@@ -103,6 +104,14 @@ export function FileRowActions({ row, url }: { row: FileRow; url: string }) {
       label: "Create code",
       href: `/codes/new?module=${row.kind}&file=${encodeURIComponent(url)}`,
       icon: <ShareIcon />,
+    });
+  }
+  if (row.kind === "quiz") {
+    items.push({
+      kind: "link",
+      label: "Preview Quiz Questions",
+      href: quizPreviewPath(url),
+      icon: <EyeIcon />,
     });
   }
   items.push({

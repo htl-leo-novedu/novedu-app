@@ -21,7 +21,7 @@ import { reportStoreFailure } from "@/lib/store-failure";
 
 /**
  * The metric deltas; any omitted field defaults to 0 (a no-op increment). The two
- * `yp*` youth protection deltas exist on `usage_by_code` only.
+ * `yp*` youth protection deltas and `ttsCharacters` exist on `usage_by_code` only.
  */
 interface UsageDeltas {
   inputTokensNew?: number;
@@ -35,6 +35,7 @@ interface UsageDeltas {
   boardDrawings?: number;
   ypChecks?: number;
   ypInputTokens?: number;
+  ttsCharacters?: number;
 }
 
 /**
@@ -98,6 +99,7 @@ async function bumpByCode(
       boardDrawings: d.boardDrawings ?? 0,
       ypChecks: d.ypChecks ?? 0,
       ypInputTokens: d.ypInputTokens ?? 0,
+      ttsCharacters: d.ttsCharacters ?? 0,
     })
     .onConflictDoUpdate({
       target: [usageByCode.code, usageByCode.hour],
@@ -113,6 +115,7 @@ async function bumpByCode(
         boardDrawings: sql`${usageByCode.boardDrawings} + excluded.board_drawings`,
         ypChecks: sql`${usageByCode.ypChecks} + excluded.yp_checks`,
         ypInputTokens: sql`${usageByCode.ypInputTokens} + excluded.yp_input_tokens`,
+        ttsCharacters: sql`${usageByCode.ttsCharacters} + excluded.tts_characters`,
         provider: sql`COALESCE(${usageByCode.provider}, excluded.provider)`,
         model: sql`COALESCE(${usageByCode.model}, excluded.model)`,
       },
@@ -297,5 +300,21 @@ export function recordYouthProtectionCheck(input: {
     input.at ?? new Date(),
     { ypChecks: 1, ypInputTokens: input.inputTokens },
     "recordYouthProtectionCheck",
+  );
+}
+
+/**
+ * The estimated billable characters of one successful speech synthesis, under the
+ * synthetic code `tts`: no activity code, no user, no question (docs/usage-metering.md).
+ * Never throws.
+ */
+export function recordSpeechSynthesis(input: { characters: number }): Promise<void> {
+  return record(
+    "tts",
+    "tts",
+    undefined,
+    new Date(),
+    { ttsCharacters: input.characters },
+    "recordSpeechSynthesis",
   );
 }

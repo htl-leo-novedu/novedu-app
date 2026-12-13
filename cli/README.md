@@ -48,6 +48,9 @@ npx @novedu/cli validate ./my-quiz.yaml --kind quiz --json
   `lib/coding-validate`), so an activity that passes here is the same one the
   app accepts — no separate, drifting rules. Validating a tutor also fully
   validates every fragment library it references.
+- For a quiz with listening or reading material it checks the texts, the voices' form and
+  the length. It contacts no speech service, so a voice that does not exist only shows up
+  when you generate the audio.
 - Exit code `0` = valid, `1` = errors found — usable as a pre-commit / CI gate.
 
 ## Seeing the exact prompts: `prompts`
@@ -90,7 +93,8 @@ npx @novedu/cli prompts ./sorting-quiz.yaml --kind quiz --json \
   reasoning level only when the file sets one). A **quiz** adds
   `grading` (a `system` prompt per question, the user-message templates and the
   grader's JSON-Schema response contract) and `discussion` (the chat's `system`
-  prompt, the three seed-message templates and the verdict wording). A **coding**
+  prompt, the seed-message templates and the verdict wording). What students listen to
+  or read before a question is part of that question's grading prompt. A **coding**
   activity also reports `upstreamSystemMessage` — what the proxy puts on the wire.
 - The **activity's own** `llm` block is reported; a code's per-code LLM override
   is not applied (a dump describes a file, and a file has no code).
@@ -319,6 +323,7 @@ codes create  --module <tutor|quiz|writing|coding> --file <url>
 codes list    [--search <q>] [--module <m>] [--all]
 codes sync    <registry-file> [--lock <path>] [--dry-run] [--json]
 codes export  <code> [--out <file>]
+codes generate-audio <code> [--dry-run | --question <id>...]
 files upload  <name> [--kind <tutor|fragment|quiz|writing|coding>]
               (--file <path> | reads stdin)
 files list    [--search <q>] [--all]
@@ -346,6 +351,8 @@ images list   [--search <q>] [--all]
 - `codes export <code>` downloads every conversation students had under one of
   **your** codes — see [Exporting conversations](#exporting-conversations-codes-export)
   below.
+- `codes generate-audio <code>` makes the recordings a listening quiz still lacks — see
+  [Audio for listening quizzes](#audio-for-listening-quizzes-codes-generate-audio) below.
 - `files upload <name>` is an **upsert**: creating a new file requires
   `--kind`; an existing file's kind is frozen at create time (a contradicting
   `--kind` fails with 409). The YAML comes from `--file <path>` or stdin.
@@ -428,6 +435,37 @@ npx @novedu/cli codes export k7f3qz | jq -r '
   select(.type == "conversation") | .messages[] | select(.role == "user")
   | .content | if type == "string" then . else map(.text // empty) | join("") end'
 ```
+
+## Audio for listening quizzes: `codes generate-audio`
+
+Questions of a quiz can start with a passage or a conversation to listen to. Their
+recordings are generated once and then played by everyone. `codes generate-audio <code>`
+fills in what is missing for the published quiz behind a code:
+
+```bash
+# Which questions have audio? Generates nothing and costs nothing
+npx @novedu/cli codes generate-audio k7f3qz --dry-run
+# { "results": [ { "question": "intro", "status": "cached" },
+#                { "question": "ch1/dialogue", "status": "missing" } ] }
+
+# Generate everything that is missing
+npx @novedu/cli codes generate-audio k7f3qz
+# { "results": [ { "question": "intro", "status": "cached", "characters": 0 },
+#                { "question": "ch1/dialogue", "status": "generated", "characters": 407 } ] }
+
+# Or only the questions you changed
+npx @novedu/cli codes generate-audio k7f3qz --question intro --question ch1/dialogue
+```
+
+- **Publish first.** The server reads the quiz from the code's URL, not your local copy.
+  The code may still be waiting for its start date.
+- **Each generated recording is billed** by its characters. `characters` is Novedu's
+  estimate. A recording that already exists costs nothing, also when another quiz with the
+  same words and voices made it.
+- **A question of an included quiz** is named `<alias>/<id>`, as `--dry-run` prints it.
+- **A failed question does not stop the others.** It is listed as `failed` with a
+  `message`, and the whole report goes to stderr with exit 1. Run the command again to try
+  the missing ones once more. A rejected sign-in stops the run.
 
 ## Many activities at once: `codes sync`
 

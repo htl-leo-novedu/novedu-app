@@ -13,6 +13,11 @@ export function filePublicUrl(origin: string, name: string): string {
   return `${origin}/api/files/${name}`;
 }
 
+/** The page that previews the questions of the quiz at `url` (app/files/preview). */
+export function quizPreviewPath(url: string): string {
+  return `/files/preview?url=${encodeURIComponent(url)}`;
+}
+
 /** The `/api/files/` prefix at a given origin — used to recognize self/sibling references. */
 export function filesUrlPrefix(origin: string): string {
   return `${origin}/api/files/`;

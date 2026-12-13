@@ -1,9 +1,10 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { basename } from "node:path";
-import type { Command } from "commander";
+import { type Command, Option } from "commander";
 import { REASONING_LEVELS } from "@/lib/llm/provider";
 import { failJson, performApiRequest, printJson, runApiRequest } from "../api";
 import { runConversationExport } from "../conversation-export";
+import { type GenerateAudioOptions, runGenerateAudio } from "../generate-audio";
 import { defaultLockPath, loadRegistry } from "../registry";
 import {
   buildLockCodes,
@@ -288,6 +289,42 @@ export function registerCodes(program: Command): void {
     .option(...SERVER_OPTION)
     .action(async (code: string, options: ExportCommandOptions) => {
       await runConversationExport(code, options);
+    });
+
+  codes
+    .command("generate-audio")
+    .description(
+      "Generate the missing audio of a quiz code's published quiz (listening questions only)",
+    )
+    .argument("<code>", "the quiz code whose questions need audio")
+    .addOption(
+      new Option(
+        "--dry-run",
+        "list which questions have audio (cached) and which do not (missing); generates nothing and costs nothing",
+      ).conflicts("question"),
+    )
+    .option(
+      "--question <id>",
+      "generate only this question, as <id> or <alias>/<id> for an included quiz (repeatable)",
+      (id: string, previous: string[] | undefined) => [...(previous ?? []), id],
+    )
+    .option(...SERVER_OPTION)
+    .addHelpText(
+      "after",
+      `
+Without --question the command asks the server which recordings are missing and
+generates only those, one after the other. Existing recordings are reused at no
+cost. Each generated one is billed by its characters (see "characters" in the
+report). A failed question does not stop the rest: run the command again, or name
+the failed ones with --question.
+
+Examples:
+  $ novedu-cli codes generate-audio a1b2c3d4e5 --dry-run
+  $ novedu-cli codes generate-audio a1b2c3d4e5
+  $ novedu-cli codes generate-audio a1b2c3d4e5 --question intro --question ch1/dialogue`,
+    )
+    .action(async (code: string, options: GenerateAudioOptions) => {
+      await runGenerateAudio(code, options);
     });
 
   codes

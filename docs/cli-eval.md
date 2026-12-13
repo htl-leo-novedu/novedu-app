@@ -53,6 +53,8 @@ The format is the strict zod schema in `lib/eval-schema.ts`, a discriminated uni
   `novedu-cli prompts --kind quiz` prints.
 - Golden answers are teacher-authored synthetic data. No student text is involved and
   nothing is stored.
+- The grader reads a question's listening or reading material exactly as for a student,
+  because the prompt comes from the same builder. An eval needs no recording.
 - Text only: a question with `imageInput` can be evaluated on typed answers; golden
   answers cannot carry photos.
 

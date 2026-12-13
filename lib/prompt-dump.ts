@@ -11,6 +11,7 @@ import {
 } from "@/lib/prompt-fragments";
 import {
   buildDiscussionInstructions,
+  QUIZ_SEED_COMPREHENSION_TEMPLATE,
   QUIZ_SEED_QUESTION_TEMPLATE,
   QUIZ_SEED_VERDICT_TEMPLATE,
 } from "@/lib/quiz-discussion-prompt";
@@ -99,9 +100,10 @@ export interface QuizDiscussionDump {
   /**
    * The three messages seeded into a discussion thread's memory. `question` and
    * `verdict` are templates (the variable parts are per-attempt); `answer` documents
-   * that the student's submitted answer is seeded verbatim.
+   * that the student's submitted answer is seeded verbatim. `comprehension` replaces
+   * `question` for a question with listening or reading material.
    */
-  seedMessages: { question: string; answer: string; verdict: string };
+  seedMessages: { question: string; comprehension: string; answer: string; verdict: string };
   /** The student-facing wording each verdict maps to (`verdictLabel`). */
   verdictLabels: Record<QuizVerdict, string>;
 }
@@ -234,6 +236,7 @@ const quizDumper: PromptDumper = {
           system: buildDiscussionInstructions(quiz),
           seedMessages: {
             question: QUIZ_SEED_QUESTION_TEMPLATE,
+            comprehension: QUIZ_SEED_COMPREHENSION_TEMPLATE,
             answer: "{answer}",
             verdict: QUIZ_SEED_VERDICT_TEMPLATE,
           },

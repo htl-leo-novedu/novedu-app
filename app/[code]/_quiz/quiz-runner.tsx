@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { ContentImage } from "@/components/content-image";
+import { QuestionPresentation } from "@/app/_quiz/question-presentation";
 import { ImageErrorNotice } from "@/components/image-error-notice";
 import { ReportButton } from "@/components/report-button";
 import { Button } from "@/components/ui/button";
@@ -29,6 +29,7 @@ import {
   skippedWaiting,
   startAttempt,
 } from "@/lib/quiz-attempt";
+import { loadQuizAudio } from "@/lib/quiz-audio-actions";
 import { buildQuestionSequence } from "@/lib/quiz-sequence";
 import {
   type QuizVerdict,
@@ -69,7 +70,9 @@ const VERDICT_VARS: Record<QuizVerdict, string> = {
 // to the back of the line and returns later with its draft answer restored. The
 // sequence semantics (shuffle passes, `question_count` truncation/repeats) live in
 // the pure `buildQuestionSequence` (lib/quiz-sequence.ts), the walk and skip rules
-// in the pure lib/quiz-attempt.ts; the runner only calls them. The quiz CODE
+// in the pure lib/quiz-attempt.ts; the runner only calls them. A comprehension question
+// shows its material first; the answer card appears with the revealed question
+// (app/_quiz/question-presentation.tsx). The quiz CODE
 // travels with every action so the server re-verifies it each time. Nothing is
 // stored about the run while it lasts — skips never reach the server and a
 // reload restarts the quiz. Only on the summary may the student save the
@@ -84,11 +87,14 @@ type Draft = { answer: string; images: AnswerImage[] };
 export function QuizRunner({
   quiz,
   code,
+  thread,
   autoSave = false,
   moodle,
 }: {
   quiz: ResolvedQuiz;
   code: string;
+  /** The page's signed thread, which `loadQuizAudio` verifies on every call. */
+  thread: { threadId: string; threadToken: string };
   /** The user's "save my quiz results" setting at page render (the server re-reads it). */
   autoSave?: boolean;
   /**
@@ -106,6 +112,9 @@ export function QuizRunner({
   const [order, setOrder] = useState<ResolvedQuizQuestion[]>(quiz.questions);
   const [attempt, setAttempt] = useState<AttemptState>(() => startAttempt(quiz.questions.length));
   const [ready, setReady] = useState(false);
+  // The comprehension questions the student has revealed, by SLOT: a skipped question
+  // comes back revealed, a drill repeat starts hidden again.
+  const [revealed, setRevealed] = useState<ReadonlySet<number>>(new Set());
   // The attempt's identity for a saved result: a repeated save of it is a no-op.
   const [attemptId, setAttemptId] = useState("");
   // The signed receipt of each answered slot, for the Moodle hand-in. Memory only.
@@ -127,6 +136,7 @@ export function QuizRunner({
     setAttempt(startAttempt(sequence.length));
     setAttemptId(crypto.randomUUID());
     receipts.current.clear();
+    setRevealed(new Set());
     setReady(true);
   }, [quiz]);
 
@@ -148,7 +158,9 @@ export function QuizRunner({
   const fileInputRef = useRef<HTMLInputElement>(null);
   // Keyboard flow (docs/styling.md, "Keyboard shortcuts"): Ctrl/⌘+Enter submits,
   // the verdict focuses Next/Finish, and Next/Skip focuses the next answer box —
-  // never on first load, so a phone keyboard doesn't pop up uninvited.
+  // never on first load, so a phone keyboard doesn't pop up uninvited. Without an answer
+  // box (a comprehension question before its reveal) the question itself takes the focus.
+  const questionRef = useRef<HTMLDivElement>(null);
   const answerRef = useRef<HTMLTextAreaElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
   const focusAnswer = useRef(false);
@@ -163,7 +175,7 @@ export function QuizRunner({
   useEffect(() => {
     if (!focusAnswer.current) return;
     focusAnswer.current = false;
-    answerRef.current?.focus();
+    (answerRef.current ?? questionRef.current)?.focus();
   });
   const [error, setError] = useState<string | null>(null);
   // The youth protection block text for the answer or the discussion just sent.
@@ -230,6 +242,7 @@ export function QuizRunner({
 
   const isLast = !canSkip(attempt);
   const waiting = skippedWaiting(attempt);
+  const isRevealed = !current.comprehension || revealed.has(slot);
   const keyOf = (s: number) => order[s]?.id;
 
   // Validate + read the picked files (camera or gallery). Accepted photos become
@@ -358,6 +371,20 @@ export function QuizRunner({
     moveTo(skipCurrent(attempt, keyOf));
   }
 
+  // Available before an answer, and before a comprehension question is revealed.
+  const leaveActions = (
+    <>
+      {canSkip(attempt) ? (
+        <Button variant="outline" onClick={handleSkip} disabled={grading}>
+          Skip for now
+        </Button>
+      ) : null}
+      <Button variant="outline" onClick={() => setFinished(true)} disabled={grading}>
+        Finish
+      </Button>
+    </>
+  );
+
   return (
     <div className={RUNNER}>
       {quiz.title || quiz.description ? (
@@ -373,13 +400,24 @@ export function QuizRunner({
         {waiting > 0 ? ` · ${waiting} skipped for later` : null}
       </p>
 
-      <section className={CARD}>
-        {current.title ? <h2 className="mb-2 text-lg font-semibold">{current.title}</h2> : null}
-        {current.image ? <ContentImage image={current.image} /> : null}
-        <MarkdownRenderer content={current.question} />
-      </section>
+      {/* Keyed by slot: leaving a question drops its recording and stops the player. */}
+      <div
+        key={slot}
+        ref={questionRef}
+        tabIndex={-1}
+        className="flex flex-col gap-4 focus-visible:outline-none"
+      >
+        <QuestionPresentation
+          question={current}
+          revealed={isRevealed}
+          onReveal={() => setRevealed((prev) => new Set(prev).add(slot))}
+          loadAudio={(questionId) => loadQuizAudio({ code, ...thread, questionId })}
+        />
+      </div>
 
-      {!verdict ? (
+      {!isRevealed ? (
+        <div className={ACTIONS}>{leaveActions}</div>
+      ) : !verdict ? (
         <section className={CARD}>
           <label className={LABEL} htmlFor="quiz-answer">
             Your answer
@@ -450,14 +488,7 @@ export function QuizRunner({
                 />
               </>
             ) : null}
-            {canSkip(attempt) ? (
-              <Button variant="outline" onClick={handleSkip} disabled={grading}>
-                Skip for now
-              </Button>
-            ) : null}
-            <Button variant="outline" onClick={() => setFinished(true)} disabled={grading}>
-              Finish
-            </Button>
+            {leaveActions}
           </div>
         </section>
       ) : (

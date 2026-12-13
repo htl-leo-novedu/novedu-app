@@ -62,6 +62,14 @@
 // answers 403 `{ message }` (someone else's code), anything else 404. Every request's
 // `limit`/`after` is captured on the returned `exportRequests` array.
 
+// `GET`/`POST /api/codes/<code>/generate-audio` fakes the recordings of a quiz code
+// (app/api/codes/[code]/generate-audio/route.ts) for `novedu-cli codes generate-audio`:
+// bearer required, and fixed codes — `audio1` has one cached question and three missing
+// ones, of which `broken` always answers 502; a question generated once is cached from
+// then on. `audioempty` has no audio questions, `audiodone` only cached ones, `audio403`
+// lists its questions but rejects every POST with 403. Anything else is a 404. Every
+// request is captured on the returned `audioRequests` array.
+
 // `GET /prices/hf/api/models/<owner>/<name>` and `GET /prices/openrouter/models` fake
 // the two public price lookups behind the usage dashboard's cost cards
 // (lib/usage-cost-lookup.ts; the e2e app server points its overridable base URLs
@@ -103,7 +111,7 @@ const CLI_PACKAGE_VERSION = JSON.parse(
  *
  * @param {number} [port]
  * @param {{ codes?: Array<Record<string, unknown>>, evalFailures?: number, respondFailures?: number, cliVersion?: string }} [options]
- * @returns {Promise<{ server: import("node:http").Server, baseUrl: string, codes: Array<Record<string, unknown>>, evalRequests: Array<Record<string, unknown>>, respondRequests: Array<Record<string, unknown>>, judgeRequests: Array<Record<string, unknown>>, imageUploads: Array<{ name: string, mime: string, credit: string | null, fileName: string, bytes: Buffer }>, exportRequests: Array<{ code: string, limit: string | null, after: string | null }> }>}
+ * @returns {Promise<{ server: import("node:http").Server, baseUrl: string, codes: Array<Record<string, unknown>>, evalRequests: Array<Record<string, unknown>>, respondRequests: Array<Record<string, unknown>>, judgeRequests: Array<Record<string, unknown>>, imageUploads: Array<{ name: string, mime: string, credit: string | null, fileName: string, bytes: Buffer }>, exportRequests: Array<{ code: string, limit: string | null, after: string | null }>, audioRequests: Array<{ method: string, code: string, body?: unknown }> }>}
  */
 export function startFixturesServer(port = 0, options = {}) {
   const codes = options.codes ?? [];
@@ -118,6 +126,10 @@ export function startFixturesServer(port = 0, options = {}) {
   const imageUploads = [];
   /** @type {Array<{ code: string, limit: string | null, after: string | null }>} */
   const exportRequests = [];
+  /** @type {Array<{ method: string, code: string, body?: unknown }>} */
+  const audioRequests = [];
+  /** @type {Set<string>} */
+  const generatedAudio = new Set();
   const evalState = { remainingFailures: options.evalFailures ?? 0 };
   const respondState = { remainingFailures: options.respondFailures ?? 0 };
   const reportedCliVersion = options.cliVersion ?? CLI_PACKAGE_VERSION;
@@ -167,6 +179,12 @@ export function startFixturesServer(port = 0, options = {}) {
         );
         return;
       }
+      const audioMatch = /^\/api\/codes\/([^/]+)\/generate-audio$/.exec(url.pathname);
+      if (audioMatch) {
+        const code = decodeURIComponent(audioMatch[1] ?? "");
+        await handleGenerateAudio(req, res, code, audioRequests, generatedAudio);
+        return;
+      }
       if (url.pathname.startsWith("/prices/")) {
         handlePrices(res, url);
         return;
@@ -206,6 +224,7 @@ export function startFixturesServer(port = 0, options = {}) {
         judgeRequests,
         imageUploads,
         exportRequests,
+        audioRequests,
       });
     });
   });
@@ -295,6 +314,50 @@ function handleConversationExport(req, res, url, code, exportRequests) {
     });
   } else {
     sendJson(res, 400, { message: "after is not a valid cursor." });
+  }
+}
+
+const AUDIO_CODES = {
+  audio1: { intro: "cached", "ch1/dialogue": "missing", broken: "missing", outro: "missing" },
+  audioempty: {},
+  audiodone: { intro: "cached" },
+  audio403: { intro: "missing", outro: "missing" },
+};
+
+/** The fake `/api/codes/<code>/generate-audio` (see the header comment). */
+async function handleGenerateAudio(req, res, code, audioRequests, generated) {
+  if (!/^Bearer .+/.test(req.headers.authorization ?? "")) {
+    sendJson(res, 401, { message: "Unauthorized" });
+    return;
+  }
+  const body = req.method === "POST" ? await readJsonBody(req) : undefined;
+  audioRequests.push({ method: req.method, code, ...(body ? { body } : {}) });
+  const questions = AUDIO_CODES[code];
+  if (!questions) {
+    sendJson(res, 404, { message: "No code with that name." });
+    return;
+  }
+  const isCached = (id) => questions[id] === "cached" || generated.has(`${code} ${id}`);
+  if (!body) {
+    const results = Object.keys(questions).map((question) => ({
+      question,
+      status: isCached(question) ? "cached" : "missing",
+    }));
+    sendJson(res, 200, { results });
+    return;
+  }
+  const { question } = body;
+  if (code === "audio403") {
+    sendJson(res, 403, { message: "Forbidden" });
+  } else if (!Object.hasOwn(questions, question)) {
+    sendJson(res, 400, { message: `This quiz has no question "${question}".` });
+  } else if (question === "broken") {
+    sendJson(res, 502, { message: "Speech unavailable." });
+  } else if (isCached(question)) {
+    sendJson(res, 200, { question, status: "cached", characters: 0 });
+  } else {
+    generated.add(`${code} ${question}`);
+    sendJson(res, 200, { question, status: "generated", characters: 407 });
   }
 }
 

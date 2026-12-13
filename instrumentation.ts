@@ -22,6 +22,9 @@ import type { Instrumentation } from "next";
 //      unset below. A missing/misconfigured root only warns: the app keeps
 //      booting and every image operation reports `unavailable` until an
 //      operator fixes it (`npm run images:init-root`).
+//   2a. Log whether this stage generates quiz audio (`NOVEDU_TTS_*`,
+//      lib/speech/config.ts). A wrong setup only warns: quizzes and stored
+//      recordings work without it.
 //   3. The provenance preflight (lib/db/auth-mode-preflight.ts): read-only, and
 //      BEFORE any DDL, it refuses a database holding the other mode's accounts
 //      (one sign-in mode per database).
@@ -77,6 +80,14 @@ export async function register(): Promise<void> {
     }
   } catch (error) {
     console.warn("instrumentation: image storage root check failed", error);
+  }
+
+  const { speechConfig } = await import("@/lib/speech/config");
+  const speech = speechConfig();
+  if (speech.kind === "invalid") {
+    console.warn(`instrumentation: audio generation misconfigured — ${speech.problem}`);
+  } else {
+    console.log(`instrumentation: audio generation ${speech.kind}`);
   }
 
   if (!process.env.DATABASE_URL) {

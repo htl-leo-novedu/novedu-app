@@ -4,7 +4,7 @@ description: Turn an activity into a short link for your class, with a note, an 
 sidebar:
   order: 1
 audience: teacher
-keywords: [code, share link, create code, note, availability window, model override, activity model, reasoning, codes create, owner]
+keywords: [code, share link, create code, note, availability window, model override, activity model, reasoning, codes create, owner, generate audio, codes generate-audio]
 related:
   - 30-sharing-activities/03-time-limitation
   - 30-sharing-activities/04-anonymous-vs-per-user
@@ -89,3 +89,27 @@ npx @novedu/cli codes create --module quiz \
 ```
 
 `--start` and `--end` take ISO 8601 times with an explicit offset (the `Z` above means UTC) and may be left out for an open-ended code. `--llm-provider` and `--llm-model` set the model override, always together, and `--llm-reasoning` adds a thinking-effort level (`none`, `minimal`, `low`, `medium`, `high`, or `xhigh`) on top of that pair; without the pair it is rejected, and left out it drops whatever level the activity file sets. For a quiz, `--moodle` ticks **Students can hand in results to Moodle**. `novedu-cli codes list` shows your codes.
+
+## Creating a quiz's audio from the command line
+
+If your quiz has listening questions, the Novedu CLI can create their audio once the quiz has a code. This does the same as **Generate all audio** in **Preview Quiz Questions**. Sign in with `novedu-cli login`, then check what is missing:
+
+```bash
+npx @novedu/cli codes generate-audio a1b2c3d4e5 --dry-run
+```
+
+The dry run lists every question with audio as `cached` (the recording exists) or `missing`. It creates nothing and costs nothing. To create what is missing, run the command without `--dry-run`:
+
+```bash
+npx @novedu/cli codes generate-audio a1b2c3d4e5
+```
+
+To limit it to certain questions, name them with `--question`, as often as you need. A question that comes from another quiz file has that file's alias in front:
+
+```bash
+npx @novedu/cli codes generate-audio a1b2c3d4e5 --question durchsage --question chapter1/treffpunkt
+```
+
+The report names each question as `generated`, `cached`, or `failed`, with the number of characters you were charged for. A recording that already exists costs nothing, so it's safe to run the command again. If some questions failed, the others are still done, and a second run tries only the missing ones.
+
+The command works on the published quiz, not on a file on your computer. If your quiz is on GitHub, commit and push first.

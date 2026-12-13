@@ -2,7 +2,7 @@ import { lookup } from "node:dns/promises";
 import { mastra } from "@/app/mastra";
 import { type FoundryCredentialKind, foundryCredentialKind } from "@/lib/azure-credential";
 import { databaseHost } from "@/lib/db/pool";
-import { verifyImageRoot } from "@/lib/image-fs";
+import { verifyImageRoot, verifyStorageRoot } from "@/lib/image-fs";
 import {
   foundryBearerToken,
   foundryConfigured,
@@ -15,6 +15,8 @@ import {
   openrouterKeyUrl,
 } from "@/lib/llm/openrouter-endpoint";
 import { withTimeout } from "@/lib/promise-timeout";
+import { probeSpeech } from "@/lib/speech/client";
+import { speechConfig } from "@/lib/speech/config";
 
 // Server-side health probes behind the teacher-only /api/health endpoint. Each
 // probe is independent and never throws — failures become `ok: false` /
@@ -26,6 +28,8 @@ const TIMEOUT_MS = 8_000;
 
 export interface HealthIndicator {
   ok: boolean;
+  /** Switched off on purpose: shown as "Disabled" instead of OK. */
+  disabled?: boolean;
   /** Human-readable outcome, shown next to the OK/Failed badge. */
   detail: string;
 }
@@ -191,6 +195,40 @@ export async function checkImageStorage(): Promise<HealthIndicator> {
       return { ok: false, detail: "IMAGE_STORAGE_ROOT is not set." };
     }
     return { ok: false, detail: `Root ${check.root}: ${check.detail}` };
+  } catch (e) {
+    return { ok: false, detail: errorMessage(e) };
+  }
+}
+
+/**
+ * Quiz audio: the cache directory, which playback needs on every stage, and the Azure
+ * Speech access that generation needs on a stage with `NOVEDU_TTS_MODEL`. Never
+ * synthesizes, so it costs nothing. The detail names settings and the kind of identity,
+ * never ids or Entra messages.
+ */
+export async function checkSpeech(): Promise<HealthIndicator> {
+  try {
+    const check = await withTimeout(verifyStorageRoot("tts"), "Audio cache check", TIMEOUT_MS);
+    const cache = check.ok ? "Audio cache ready." : `Audio cache unavailable: ${check.detail}`;
+    const config = speechConfig();
+    if (config.kind === "disabled") {
+      const detail = `Audio generation is switched off. ${cache}`;
+      return check.ok ? { ok: true, disabled: true, detail } : { ok: false, detail };
+    }
+    if (config.kind === "invalid") return { ok: false, detail: `${config.problem} ${cache}` };
+    if (config.kind === "fake") return { ok: check.ok, detail: `Fake Speech. ${cache}` };
+
+    const identity = config.credential.kind;
+    let status: number;
+    try {
+      status = await probeSpeech(config, TIMEOUT_MS);
+    } catch {
+      return { ok: false, detail: `Azure Speech (${identity}) could not be reached. ${cache}` };
+    }
+    if (status !== 200) {
+      return { ok: false, detail: `Azure Speech (${identity}) answered HTTP ${status}. ${cache}` };
+    }
+    return { ok: check.ok, detail: `Azure Speech accepts the ${identity}. ${cache}` };
   } catch (e) {
     return { ok: false, detail: errorMessage(e) };
   }

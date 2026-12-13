@@ -40,6 +40,10 @@ export const LIVE_CODING_URL = `${FIXTURES_BASE}/coding/live-coding.yaml`;
 export const VALID_QUIZ_URL = `${FIXTURES_BASE}/quizzes/test-quiz.yaml`;
 // A real-model quiz with photo answers enabled for the @live-llm image round-trip.
 export const VISION_QUIZ_URL = `${FIXTURES_BASE}/quizzes/vision-quiz.yaml`;
+// A quiz whose one question is a text to read, so its preview looks no recording up.
+export const READING_QUIZ_URL = `${FIXTURES_BASE}/quizzes/reading-quiz.yaml`;
+// A compound quiz with listening questions (fake Speech, see lib/speech/fake.ts).
+export const COMPREHENSION_QUIZ_URL = `${FIXTURES_BASE}/quizzes/comprehension-quiz.yaml`;
 // A valid WRITING activity URL (attributed, real model) for the full round-trip.
 export const VALID_WRITING_URL = `${FIXTURES_BASE}/writings/test-writing.yaml`;
 

@@ -1,0 +1,19 @@
+id: broken-comprehension-quiz
+name: "Broken Comprehension Test Quiz"
+# The second turn names a speaker without a voice → QUIZ_SCHEMA_ERROR at that turn.
+llm:
+  model: test-model
+questions:
+  - id: q1
+    question: What did they say?
+    evaluation: Anything.
+    comprehension:
+      modes: [listen]
+      language: de-DE
+      speakers:
+        Mia: de-DE-Mia
+      dialogue:
+        - speaker: Mia
+          text: Hallo!
+        - speaker: Klaus
+          text: Servus!

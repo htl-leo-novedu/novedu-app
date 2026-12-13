@@ -45,7 +45,7 @@ services:
       retries: 30
 
   # Provisions the image root once: the app never creates it, its `images/`
-  # directory or its sentinel file (docs/images.md), and runs as uid 1001.
+  # and `tts/` directories or its sentinel file (docs/images.md), and runs as uid 1001.
   image-root:
     image: busybox:1.37.0
     volumes:
@@ -54,7 +54,7 @@ services:
       - sh
       - -c
       - >-
-        mkdir -p /var/lib/novedu/images &&
+        mkdir -p /var/lib/novedu/images /var/lib/novedu/tts &&
         printf 'novedu-files-v1\n' > /var/lib/novedu/.novedu-files-root &&
         chown -R 1001:1001 /var/lib/novedu
     restart: "no"

@@ -91,6 +91,17 @@ it("offers copy, create code and edit, and selects a row by its file name", asyn
   expect(html).toContain('title="Adding and comparing"');
 });
 
+it("previews the questions of a quiz, and of no other kind", async () => {
+  const preview = `/files/preview?url=${encodeURIComponent("https://app.test/api/files/fractions")}`;
+  expect(await render()).not.toContain(preview);
+  listFiles.mockResolvedValue(unpagedResult([{ ...ROW, kind: "quiz" }]));
+  expect(await render()).toContain(`href="${preview}"`);
+});
+
+it("links to the preview for a quiz published elsewhere", async () => {
+  expect(await render()).toContain('href="/files/preview"');
+});
+
 it("offers no code for a fragment library", async () => {
   listFiles.mockResolvedValue(unpagedResult([{ ...ROW, kind: "fragment" }]));
   const html = await render();

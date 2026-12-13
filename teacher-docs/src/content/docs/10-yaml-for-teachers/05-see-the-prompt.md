@@ -83,8 +83,9 @@ A quiz produces more, because a quiz asks the AI to do more. You get one complet
 ✔ Prompts — quiz — activities/examples/sorting-algorithms/sorting-quiz.yaml
   id: sorting-algorithms-quiz
   provider: SCCH   model: RedHatAI/gemma-4-31B-it-FP8-Dynamic
-  prompts: 8
+  prompts: 9
     grading: bubble-idea: 3003 chars
+    grading: bubble-dialogue: 3487 chars
     grading: selection-idea: 2838 chars
     grading: bubble-trace: 2948 chars
     grading: swap-typescript: 3264 chars
@@ -95,6 +96,8 @@ A quiz produces more, because a quiz asks the AI to do more. You get one complet
 
   Run again with --json for the full prompt text.
 ```
+
+If a question has listening or reading material, its grading prompt contains the full text, with the speakers' names in a conversation. That holds for a question students can only listen to as well. The AI reads the words and never hears the recording, so it can't judge how something was said.
 
 A quiz built from other quizzes lists every imported question too, each one carrying the instructions of the quiz it came from, exactly the way it will be graded.
 

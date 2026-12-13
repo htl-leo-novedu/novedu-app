@@ -1,0 +1,37 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9ed9b4e4-0533-4a9a-92db-cdc289644b72",
+  "prevIds": ["715e75b1-2c82-4ac4-aaab-bc8728935780"],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "novedu_usage_by_code", "tts_characters"],
+      "writes": [
+        "s|col|public.novedu_usage_by_code.tts_characters",
+        "n|col|public.novedu_usage_by_code.tts_characters",
+        "e|col|public.novedu_usage_by_code.tts_characters"
+      ],
+      "reads": ["n|tbl|public.novedu_usage_by_code", "n|sch|public"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "novedu_usage_by_code",
+        "name": "tts_characters",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

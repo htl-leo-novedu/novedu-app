@@ -101,7 +101,15 @@ function renderModule(
         />
       );
     case "quiz":
-      return <RenderQuiz entry={entry} code={code} userId={userId} />;
+      return (
+        <RenderQuiz
+          entry={entry}
+          code={code}
+          userId={userId}
+          threadId={threadId}
+          threadToken={threadToken}
+        />
+      );
     case "writing":
       return (
         <RenderWriting entry={entry} code={code} threadId={threadId} threadToken={threadToken} />
