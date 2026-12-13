@@ -400,9 +400,8 @@ so it is unsuitable on both counts.
 RBAC mode, soft delete 90 days, no purge protection. The `novedu-dev` group is
 Key Vault Secrets Officer, the stage's app identity is Key Vault Secrets User.
 It holds the five secrets of *Configuration* below, the stage's Moodle key
-(*Moodle hand-in*) and its youth protection secret (*Youth protection*), dev's also the
-Speech secret (*Quiz audio*). Secret values go in as *Access*, "What stays with a human"
-says.
+(*Moodle hand-in*), its youth protection secret (*Youth protection*) and its Speech
+secret (*Quiz audio*). Secret values go in as *Access*, "What stays with a human" says.
 
 ### Storage account `stnovedudev` / `stnoveduprod`
 
@@ -497,8 +496,8 @@ new secret version needs no change to the app.
 | `OPENROUTER-API-KEY` | `openrouter-api-key` | `OPENROUTER_API_KEY` | each stage its own key in the OpenRouter workspace `rs-htl-leonding`: dev `novedu-dev`, prod `novedu-prod` (*OpenRouter* below) |
 | `APPLICATIONINSIGHTS-CONNECTION-STRING` | `appinsights-connection-string` | `APPLICATIONINSIGHTS_CONNECTION_STRING` | the stage's own `appi-novedu-<stage>` |
 
-Each vault also holds its stage's own Moodle key (*Moodle hand-in*) and youth
-protection secret (*Youth protection*), dev's also the Speech secret (*Quiz audio*).
+Each vault also holds its stage's own Moodle key (*Moodle hand-in*), youth protection
+secret (*Youth protection*) and Speech secret (*Quiz audio*).
 
 Apart from the SCCH key no secret is shared between the stages, so
 compromising dev's vault tells nobody anything about prod.
@@ -623,14 +622,20 @@ Teachers can have the listening questions of a quiz spoken by Azure Speech
 | `NOVEDU_TTS_CREDENTIAL` | `managed-identity`, or `service-principal` for a Speech resource in another tenant |
 | `NOVEDU_TTS_TENANT_ID`, `NOVEDU_TTS_CLIENT_ID`, `NOVEDU_TTS_CLIENT_SECRET` | only with `service-principal`, the secret as a Key Vault reference |
 
-Dev uses `https://foundry-rstropek-sweden.cognitiveservices.azure.com`, which sits next to
-`oai-rstropek-sweden` in the developer's *Microsoft Azure Sponsorship* subscription
-(*OpenRouter* below) and so in another tenant than the stage. It signs in as the app
-registration *Novedu Speech (dev)* (`3c6e35ff-5f44-44e2-a039-05ca92d9a843`) of that tenant
-(`022e4faf-c745-475a-be06-06b1e1c9e39d`). The client secret (`novedu-dev`, expiring
-2028-12-06) is `NOVEDU-TTS-CLIENT-SECRET` in dev's vault, wired as
+Both stages use `https://foundry-rstropek-sweden.cognitiveservices.azure.com`, which sits
+next to `oai-rstropek-sweden` in the developer's *Microsoft Azure Sponsorship* subscription
+(*OpenRouter* below) and so in another tenant than the stages. Each stage signs in as its
+own app registration of that tenant (`022e4faf-c745-475a-be06-06b1e1c9e39d`):
+
+| | dev | prod |
+|---|---|---|
+| App registration | *Novedu Speech (dev)* | *Novedu Speech (prod)* |
+| `NOVEDU_TTS_CLIENT_ID` | `3c6e35ff-5f44-44e2-a039-05ca92d9a843` | `1aa2d075-c1b8-46c0-8f19-1880ba3c39f0` |
+| Client secret | `novedu-dev`, expires 2028-12-06 | `novedu-prod`, expires 2028-12-06 |
+
+The client secret is `NOVEDU-TTS-CLIENT-SECRET` in the stage's own vault, wired as
 `novedu-tts-client-secret` → `NOVEDU_TTS_CLIENT_SECRET` and rotated like the youth
-protection secret above. Prod has none of these settings: generation is off there.
+protection secret above.
 
 - **The resource** needs a custom subdomain, because Entra tokens are only accepted on
   the resource's own host name. The identity needs *Cognitive Services Speech User* on
