@@ -1,29 +1,29 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/htl-leo-novedu/novedu-app/refs/heads/main/activities/quizzes/quiz-yaml.schema.json
-# Listening and reading quiz about the Austrian federal legislative process. A made-up
-# proposal for safer school routes passes through three stages. Each question starts with
-# a short recording by one narrator, which students can also read. Generate the audio once
-# with Preview Quiz Questions (or `novedu-cli codes generate-audio`).
+# Listening and reading comprehension about the Austrian federal legislative process. Each
+# short recording teaches one stage, and the question asks only for what was said in it.
+# Generate the audio once with Preview Quiz Questions (or `novedu-cli codes generate-audio`).
 #
 # Sources, from the Austrian Parliament's own guides:
+# - https://www.parlament.gv.at/verstehen/gesetzgebung/weg-eines-gesetzes
 # - https://www.parlament.gv.at/verstehen/gesetzgebung/weg-eines-gesetzes/nationalrat
 # - https://www.parlament.gv.at/verstehen/gesetzgebung/weg-eines-gesetzes/bundesrat
-# - https://www.parlament.gv.at/verstehen/politisches-system/bundespraesident/aufgaben
 # - https://www.parlament.gv.at/verstehen/gesetzgebung/weg-eines-gesetzes/beurkundung-kundmachung
 
 id: oesterreichische-gesetzgebung
 name: Österreichische Gesetzgebung
 title: Österreichische Gesetzgebung
 description: >-
-  Wie entsteht in Österreich ein Bundesgesetz? Begleite einen erfundenen
-  Vorschlag für sicherere Schulwege vom ersten Entwurf bis zur Veröffentlichung.
-  Beantworte nach jedem Abschnitt eine Frage in eigenen Worten.
-# The story follows the proposal, so keep the authored order.
+  Wie entsteht in Österreich ein Bundesgesetz? Du hörst oder liest drei kurze
+  Texte, vom ersten Vorschlag bis zur Veröffentlichung. Nach jedem Text
+  beantwortest du eine Frage dazu in eigenen Worten.
+# The texts follow the path of a law, so keep the authored order.
 shuffle: false
 llm:
   model: RedHatAI/gemma-4-31B-it-FP8-Dynamic
 instructions: |
   Gib auf Deutsch Rückmeldung. Akzeptiere sinngemäße Antworten in eigenen
-  Worten. Verlange keine Fachbegriffe, wenn die Erklärung stimmt.
+  Worten. Verlange nur, was im Text vorkommt, und keine Fachbegriffe, wenn
+  die Erklärung stimmt.
 
 questions:
   - id: nationalrat
@@ -33,74 +33,82 @@ questions:
       language: de-DE
       voice: de-DE-Mia
       text: >-
-        Stell dir vor, der Bund will Gemeinden dabei unterstützen, Schulwege
-        sicherer zu machen. Dazu liegt dem Nationalrat ein Gesetzesentwurf vor.
-        Im zuständigen Ausschuss beraten Abgeordnete über die Einzelheiten.
-        Sie hören Fachleute an und stimmen für den Entwurf. Jetzt kommt der
-        Vorschlag ins Plenum. Dort beraten die Abgeordneten des Nationalrats
-        darüber und stimmen schließlich über den gesamten Entwurf ab.
+        Jedes Bundesgesetz beginnt mit einem Vorschlag. Er kann zum Beispiel
+        von der Bundesregierung, von Abgeordneten oder aus einem Volksbegehren
+        kommen. Der Nationalrat darf darüber nicht sofort abstimmen. Zuerst
+        berät ein Ausschuss. Das ist eine kleinere Gruppe von Abgeordneten, die
+        sich mit dem Thema besonders gut auskennen. Oft laden sie auch Fachleute
+        ein und ändern den Entwurf noch. Danach kommt der Entwurf ins Plenum,
+        also in die Sitzung aller hundertdreiundachtzig Abgeordneten. Dort fällt
+        die Entscheidung. Für ein gewöhnliches Gesetz muss mindestens ein Drittel
+        der Abgeordneten anwesend sein, und die Mehrheit muss dafür stimmen.
     question: >-
-      Nach der Abstimmung im Ausschuss meldet die Schülerzeitung, der
-      Nationalrat habe das Gesetz schon beschlossen. Warum ist diese
-      Meldung verfrüht?
+      Welche Aufgabe hat der Ausschuss, und was passiert danach im Plenum?
     evaluation: |
-      - correct: Der Ausschuss bereitet den Beschluss vor. Erst das Plenum
-        des Nationalrats kann den Entwurf als Ganzes beschließen.
-      - partial: Erkennt, dass noch ein Schritt fehlt, bleibt aber unklar,
-        wer noch worüber abstimmen muss.
-      - incorrect: Hält die Zustimmung des Ausschusses für ausreichend
-        oder nennt eine falsche Stelle für den Beschluss des Nationalrats.
+      - correct: Nennt beides. Der Ausschuss berät den Entwurf zuerst genauer
+        (mit Fachwissen, oft mit eingeladenen Fachleuten, oft mit Änderungen).
+        Danach stimmen im Plenum alle Abgeordneten über den Entwurf ab.
+      - partial: Beschreibt nur die Aufgabe des Ausschusses oder nur die
+        Entscheidung im Plenum.
+      - incorrect: Beschreibt keines von beiden richtig, zum Beispiel wenn der
+        Ausschuss das Gesetz endgültig beschließt.
+      Die Zahl der Abgeordneten und die nötige Anwesenheit sind nicht gefragt.
 
   - id: bundesrat
-    title: Ein Einspruch im Bundesrat
+    title: Im Bundesrat
     comprehension:
       modes: [listen, read, both]
       language: de-DE
       voice: de-DE-Mia
       text: >-
-        Der Nationalrat hat die Förderung beschlossen. Nun befasst sich
-        der Bundesrat damit. Er vertritt die Interessen der Bundesländer.
-        In unserem Beispiel erhebt er Einspruch, weil er die Verteilung
-        des Geldes ungerecht findet. Wie in den meisten Fällen kann er
-        den Beschluss damit verzögern. Der Nationalrat kann aber nach
-        erneuter Beratung denselben Beschluss noch einmal fassen.
-        Das nennt man einen Beharrungsbeschluss.
+        Hat der Nationalrat ein Gesetz beschlossen, geht es weiter an den
+        Bundesrat. Er vertritt die Interessen der Bundesländer. Den Text ändern
+        darf der Bundesrat nicht. Er kann aber innerhalb von acht Wochen
+        Einspruch erheben und muss ihn begründen. Dann berät der Nationalrat
+        noch einmal. Er kann seinen ursprünglichen Beschluss wiederholen. Das
+        nennt man Beharrungsbeschluss. Dafür muss mindestens die Hälfte der
+        Abgeordneten anwesend sein. Gegen einen Beharrungsbeschluss kann der
+        Bundesrat nichts mehr tun. Meistens kann er ein Gesetz also nur
+        verzögern. Nur in wenigen Fällen muss er ausdrücklich zustimmen, etwa
+        wenn ein Verfassungsgesetz die Rechte der Länder einschränkt.
     question: >-
-      Ein Bürgermeister meint, mit dem Einspruch sei die Förderung endgültig
-      vom Tisch. Was könnte der Nationalrat in diesem Fall noch tun?
+      Was kann der Bundesrat tun, wenn er mit einem Gesetz nicht einverstanden
+      ist, und wie kann sich der Nationalrat in den meisten Fällen trotzdem
+      durchsetzen?
     evaluation: |
-      - correct: Der Einspruch wirkt hier nur aufschiebend. Der Nationalrat
-        kann den ursprünglichen Beschluss nach erneuter Beratung unverändert
-        wiederholen. Der Fachbegriff Beharrungsbeschluss ist optional.
-      - partial: Erkennt, dass die Förderung noch möglich ist, erklärt aber
-        den nächsten Schritt des Nationalrats nicht.
-      - incorrect: Hält den Einspruch in diesem Beispiel für endgültig
-        oder meint, der Bundesrat könne den Text selbst ändern.
-      Verallgemeinere das Beispiel nicht. Bei bestimmten Gesetzen ist die
-      ausdrückliche Zustimmung des Bundesrats erforderlich.
+      - correct: Nennt beides. Der Bundesrat kann Einspruch erheben. Der
+        Nationalrat kann seinen Beschluss wiederholen. Der Begriff
+        Beharrungsbeschluss, die Frist von acht Wochen und die nötige
+        Anwesenheit sind nicht verlangt.
+      - partial: Nennt nur den Einspruch oder nur den wiederholten Beschluss.
+      - incorrect: Nennt keines von beiden, zum Beispiel wenn der Bundesrat den
+        Text selbst ändert.
 
   - id: bundespraesident
-    title: Die Unterschrift des Bundespräsidenten
+    title: Unterschrift und Veröffentlichung
     comprehension:
       modes: [listen, read, both]
       language: de-DE
       voice: de-DE-Mia
       text: >-
-        Der Nationalrat bleibt bei seinem Beschluss. Jetzt liegt das Gesetz
-        dem Bundespräsidenten vor. Mit seiner Unterschrift bestätigt er,
-        dass das Gesetz nach den Regeln der Verfassung zustande gekommen ist.
-        Ob er selbst das Geld lieber für andere Projekte ausgeben würde,
-        spielt dabei keine Rolle. Danach unterschreibt auch der Bundeskanzler.
-        Schließlich wird das Gesetz im Bundesgesetzblatt veröffentlicht.
+        Bevor ein Gesetz gilt, braucht es zwei Unterschriften. Zuerst
+        unterschreibt der Bundespräsident oder die Bundespräsidentin. Diese
+        Unterschrift bestätigt, dass das Gesetz in einem korrekten Verfahren
+        zustande gekommen ist. Danach unterschreibt der Bundeskanzler oder die
+        Bundeskanzlerin. Nun wird das Gesetz im Bundesgesetzblatt veröffentlicht.
+        Früher war das ein gedrucktes Blatt, heute erscheint es im Internet. So
+        können alle nachlesen, was im Gesetz steht. Ab wann gilt das Gesetz?
+        Entweder nennt es selbst einen bestimmten Tag, oder es gilt ab dem Tag
+        nach der Veröffentlichung.
     question: >-
-      Eine Schülerin meint, die Unterschrift beweise, dass der Bundespräsident
-      die Förderung persönlich gut findet. Was bestätigt er tatsächlich,
-      und warum kann man daraus seine politische Meinung nicht ableiten?
+      Was bestätigt der Bundespräsident oder die Bundespräsidentin mit der
+      Unterschrift, und wo wird das Gesetz danach veröffentlicht?
     evaluation: |
-      - correct: Er beurkundet das verfassungsmäßige Zustandekommen des
-        Gesetzes. Die Unterschrift sagt nichts über seine persönliche
-        Zustimmung zur Förderung aus.
-      - partial: Erklärt nur die Bedeutung der Unterschrift oder nur den
-        Unterschied zur persönlichen Meinung.
-      - incorrect: Deutet die Unterschrift als politische Zustimmung oder
-        verwechselt die Beurkundung mit der Abstimmung im Nationalrat.
+      - correct: Nennt beides. Die Unterschrift bestätigt, dass das Gesetz in
+        einem korrekten Verfahren zustande gekommen ist. Veröffentlicht wird es
+        im Bundesgesetzblatt.
+      - partial: Nennt nur die Bedeutung der Unterschrift oder nur das
+        Bundesgesetzblatt. Auch „im Internet“ ohne das Bundesgesetzblatt ist
+        teilweise richtig.
+      - incorrect: Nennt keines von beiden, zum Beispiel wenn die Unterschrift
+        als persönliche Zustimmung zum Inhalt gedeutet wird.

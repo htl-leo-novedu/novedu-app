@@ -136,24 +136,29 @@ Photo answers are **off by default**. A few things to know:
 
 A question can start with a passage or a conversation. Students listen to it or read it first, then select **Show question** and answer as usual. The material stays available while they write.
 
-You add it with a `comprehension` block. The sample quiz **Österreichische Gesetzgebung** (`activities/examples/austrian-legislation/legislation-quiz.yaml`) follows a made-up law through the Austrian parliament, with one narrator and a short passage per question:
+You add it with a `comprehension` block. The sample quiz **Österreichische Gesetzgebung** (`activities/examples/austrian-legislation/legislation-quiz.yaml`) explains how Austria makes a federal law, with one narrator and a short passage per question:
 
 ```yaml
   - id: bundesrat
-    title: Ein Einspruch im Bundesrat
+    title: Im Bundesrat
     comprehension:
       modes: [listen, read, both]
       language: de-DE
       voice: de-DE-Mia
       text: >-
-        Der Nationalrat hat die Förderung beschlossen. Nun befasst sich
-        der Bundesrat damit. Er vertritt die Interessen der Bundesländer. ...
+        Hat der Nationalrat ein Gesetz beschlossen, geht es weiter an den
+        Bundesrat. ... Er kann aber innerhalb von acht Wochen Einspruch
+        erheben und muss ihn begründen. Dann berät der Nationalrat noch
+        einmal. Er kann seinen ursprünglichen Beschluss wiederholen. ...
     question: >-
-      Ein Bürgermeister meint, mit dem Einspruch sei die Förderung endgültig
-      vom Tisch. Was könnte der Nationalrat in diesem Fall noch tun?
+      Was kann der Bundesrat tun, wenn er mit einem Gesetz nicht einverstanden
+      ist, und wie kann sich der Nationalrat in den meisten Fällen trotzdem
+      durchsetzen?
     evaluation: |
-      - correct: Der Einspruch wirkt hier nur aufschiebend. ...
+      - correct: Nennt beides. Der Bundesrat kann Einspruch erheben. ...
 ```
+
+For listening comprehension, let the passage teach something and ask for what was said in it. A student who listened carefully can then answer without knowing the topic beforehand.
 
 For a conversation, write `dialogue` instead of `text` and give each speaker a voice. The sorting-algorithms sample quiz has one, in which Mia explains Bubble Sort to Klaus and makes a mistake that students have to find:
 
