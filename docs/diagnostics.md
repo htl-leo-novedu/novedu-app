@@ -46,10 +46,11 @@ hand-written query in Log Analytics uses the workspace `App*` names instead
 
 ## Time model — local in the UI, UTC in the report
 
-The UI thinks in the **viewer's** time zone, unlike `/usage`, which is UTC only
-(`docs/dashboard.md`, "Time model"). The server cannot know the zone, so the URL
-carries it as `tz`; a URL without one renders `EnsureRange`, which adds the
-browser's zone, and nothing is queried before that. Presets are resolved on the
+The UI thinks in the **viewer's** time zone, unlike `/usage`, which counts in UTC and
+only labels its hours in the viewer's zone (`docs/dashboard.md`, "Time model"). The
+server cannot know the zone, so the URL of a preset carries it as `tz`; without one the
+page renders `EnsureRange`, which adds the browser's zone, and nothing is queried before
+that. Presets are resolved on the
 server against an injected `now`, so reloading "Today" always shows fresh data. A
 custom range arrives as two ISO UTC instants the browser already converted.
 

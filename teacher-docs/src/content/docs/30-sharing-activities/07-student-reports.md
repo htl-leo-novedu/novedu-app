@@ -64,7 +64,7 @@ You handle reports in bulk from the Reports page. Tick the reports you want to a
 
 - **Mark resolved** clears the ones you've dealt with, so they drop out of the default open view. A report that is already resolved keeps the teacher who resolved it first.
 - **Reopen** brings a resolved report back if you need to look again.
-- **Delete** removes reports you no longer need to keep.
+- **Delete** removes reports you no longer need to keep. You can't undo it, and for a reported quiz answer the report is the only place where the answer is kept.
 
 Resolving a report does not delete it. It stays available under the **Resolved** and **All** filters, so you have a record of what was flagged and what you did about it.
 

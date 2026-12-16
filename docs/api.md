@@ -23,8 +23,8 @@ These must hold; each is explained below:
   model).
 - Each bearer route has its own path-bounded `proxy.ts` exclusion, never a blanket
   `/api` prefix, and a row in this doc (Auth channels and routes).
-- The cookie-session API routes are exactly three; there is no fourth (Auth
-  channels and routes).
+- The cookie-session API routes are exactly three, plus `POST /api/chat` for as long as
+  `/api/copilotkit` exists; never add another (Auth channels and routes).
 - The conversation export is creator-only and carries no student identity (Auth
   channels and routes).
 
@@ -112,7 +112,8 @@ Every **bearer** handler is `force-dynamic`, answers `Cache-Control: no-store`, 
 maps a store failure (an `undefined` return) to `503`. Every failure body on this
 channel, the generic 401/403 and the 500 fallback included, is `{ message }` or
 `{ errors: ValidationError[] }` (the same structured detail the web forms render);
-there is no third key for scripts to probe. Timestamps are ISO 8601 UTC or `null`.
+there is no third key for scripts to probe. The one exception is the raw
+`GET /api/files/<name>`, whose `404` and `503` are plain text. Timestamps are ISO 8601 UTC or `null`.
 Every `url` field is built from the request-time app origin (`lib/app-origin.ts`),
 never the stored `origin` column, which is operator-only.
 
@@ -268,7 +269,7 @@ API surface. Every other route below is a session-token bearer route.
   report. A chat report embeds its transcript as `messages`; a quiz report has no
   `messages` key (its snapshot is on the row). A malformed or unknown id is `404`.
 - **`POST /api/reports/resolve`** (`app/api/reports/resolve/route.ts`, teacher-only):
-  bulk resolve by id. **Resolve is the only mutation on this channel; reopen and
+  bulk resolve by id. **Resolve is the only change to a report on this channel; reopen and
   delete stay web-only**, because an agent should never destroy a student's report
   (`docs/reports.md`).
 - **The three eval routes** (`app/api/eval/**`, teacher-only, `docs/cli-eval.md`).

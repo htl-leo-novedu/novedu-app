@@ -10,6 +10,7 @@ structured validation detail names the exact problem.
 codes create --module <tutor|quiz|writing|coding> --file <url>
              [--start <iso>] [--end <iso>] [--note <text>]
              [--llm-provider <p> --llm-model <m>] [--llm-reasoning <level>]
+             [--moodle]   (quiz codes only: students can hand in to Moodle)
 codes list   [--search <q>] [--module <m>] [--all]
 codes export <code> [--out <file>]
 codes generate-audio <code> [--dry-run | --question <id>...]
@@ -60,11 +61,12 @@ belong to a stage, so pass the `--server` the students use.
   together with `--dry-run`.
 - A recording belongs to the exact words and voices. After a change to the spoken text
   the question is `missing` again. A new question text or `evaluation` needs no new audio.
-- The report is `{ "results": [{ "question", "status", "characters" }] }` with the status
-  `generated` or `cached`, or `failed` with a `message`. A failed question does not stop
-  the others. If one failed, the report is on **stderr** with exit 1: run the command
-  again, or name the failed ids with `--question`. A voice that does not exist fails
-  every time, so fix the YAML instead.
+- The report is `{ "results": [{ "question", "status", "characters" }] }` with the
+  status `generated` or `cached`, or `failed` with a `message`. A failed question does
+  not stop the others, but a lost sign-in (401/403) stops the run. If one failed, the
+  report is on **stderr** with exit 1: run the command again, or name the failed ids
+  with `--question`. A voice that does not exist fails every time, so fix the YAML
+  instead.
 - `Audio generation is switched off here.` means this stage cannot generate. Existing
   recordings still play. Nothing in the YAML will change that.
 
@@ -73,8 +75,10 @@ belong to a stage, so pass the `--server` the students use.
 An **upsert**: a new name requires `--kind`; an existing file's kind is frozen at
 create time, so contradicting `--kind` returns 409. Existing codes keep serving
 the file, which is why uploading a fix needs no re-share — this is the mechanism
-behind the report loop below. Every hosted file is public at the `url` the list
-returns.
+behind the report loop below. Hosted files are **not public**: the `url` the list
+returns answers only a signed-in teacher's token, because a file can hold an exam's
+questions and its grading prompts. The server reads them itself when a student opens
+a code.
 
 ## `images upload`
 

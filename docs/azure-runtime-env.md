@@ -407,9 +407,10 @@ secret (*Quiz audio*). Secret values go in as *Access*, "What stays with a human
 
 StorageV2, `Standard_LRS`, TLS 1.2 minimum, no public blob access, shared-key
 access enabled (the Azure Files mount needs it). One file share `novedu-files`
-with a 100 GiB quota, provisioned as a storage root (the sentinel, `images/` and
-`tts/`, from `scripts/lib/image-root.mjs`; `docs/images.md`). It is what the
-app's `IMAGE_STORAGE_ROOT` names. `tts/` holds the quiz recordings (*Quiz audio*)
+with a 100 GiB quota, provisioned as a storage root (the sentinel, `images/`, `tts/`
+and `media/`, from `scripts/lib/image-root.mjs`; `docs/images.md`). It is what the
+app's `IMAGE_STORAGE_ROOT` names. `media/` holds the students' podcasts
+(`docs/student-media.md`). `tts/` holds the quiz recordings (*Quiz audio*)
 and exists on every stage, because stored recordings play with generation off too.
 
 ### Application Insights `appi-novedu-<stage>`

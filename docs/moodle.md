@@ -56,7 +56,7 @@ itself; a registration with a pasted key needs the new public key pasted.
 These routes take **no Novedu session** and never create one (proxy exclusions
 `api/lti(?:/|$)` and `lti/pick(?:/|$)`). Launch and pick verify Moodle's signed message
 or one of Novedu's own short-lived signed tokens; login only accepts the configured
-issuer and client id, and the key set is public.
+issuer (and the configured client id, when Moodle sends one), and the key set is public.
 
 | Route | Caller |
 |---|---|
@@ -85,7 +85,7 @@ signed, expiring token (`lib/moodle-launch.ts`).
 `POST /api/lti/launch` verifies Moodle's `id_token` (`readLaunch`) and then branches.
 A deep-linking request goes to the picker. A resource-link launch that cannot lead
 to a hand-in (code unknown or switched off, launcher not a learner, no grade
-column) just opens `/<code>` and stores nothing; otherwise it sets the arrival
+column) just opens `/<code>`, or `/` when the launch names no code, and stores nothing; otherwise it sets the arrival
 cookie and sends the browser to `/lti/arrive`. A teacher who opens the activity
 therefore lands on the quiz.
 

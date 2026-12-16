@@ -38,11 +38,12 @@ See [`docs/azure-runtime-env.md`](docs/azure-runtime-env.md).
 | --- | --- |
 | **Next.js 16 app** (`app/`) | App Router UI. `app/page.tsx` is the start page — by effective role a student's code field, progress and badges, or a teacher's dashboard over their own codes ([`docs/home.md`](docs/home.md)); students and teachers set their preferences on `/settings`; `app/[code]/page.tsx` checks the code and **dispatches by its `module`** to the tutor/quiz/writing/coding renderer. Teachers create, list, and edit **codes** under `/codes` (new at `/codes/new`, edit at `/codes/edit/<code>`), author **app-hosted YAML files** under `/files` and **images** under `/images`, triage **student reports** under `/reports` ([`docs/reports.md`](docs/reports.md)), and see usage on the `/usage` dashboard. See [`docs/codes.md`](docs/codes.md). Lists filter in the DB — see [`docs/filtered-lists.md`](docs/filtered-lists.md). |
 | **Prompt-fragment core** (`lib/prompt-fragments/`) | The shared, framework-agnostic pipeline every activity kind builds on: fetch → parse YAML → Zod schema-validate → consistency-check → assemble with Handlebars. `assembleFragmentPrompt` resolves a document-level fragment block into a prompt string (a structured result, never throws); tutor, quiz, writing, and coding all call it. Handlebars is confined to this module (grep-guard enforced). Fragment files can be referenced by absolute `http(s)` URL or by a path **relative** to the activity YAML, and fragment inputs may declare **defaults**. See [`docs/prompt-fragments.md`](docs/prompt-fragments.md) and [`activities/tutors/README.md`](activities/tutors/README.md) (the authoring guide). |
-| **Mastra agents** (`app/mastra/`) | The `tutor`, `quizDiscussion`, and `writing` agents resolve their instructions + model per request and persist conversations via Mastra `Memory`; the server-only `quizEvaluator` grader and the eval agents `evalJudge` + `evalTutor` are never web-reachable by students (their only web callers are the teacher-only `/api/eval/*` routes). Agents are registered in `app/mastra/index.ts`. Storage is **Azure Database for PostgreSQL** via `@mastra/pg`, on the app's one shared pool, authenticated with Microsoft Entra ID (`az login` locally, Managed Identity on Azure). (The `coding` module has **no** Mastra agent — it is a thin proxy.) |
+| **Mastra agents** (`app/mastra/`) | The `tutor`, `quizDiscussion`, and `writing` agents resolve their instructions + model per request and persist conversations via Mastra `Memory`; the server-only `quizEvaluator` grader and the eval agents `evalJudge` + `evalTutor` are never web-reachable by students (the quiz's server action `submitAnswer` calls the grader; every other caller is a teacher-only `/api/eval/*` route). Agents are registered in `app/mastra/index.ts`. Storage is **Azure Database for PostgreSQL** via `@mastra/pg`, on the app's one shared pool, authenticated with Microsoft Entra ID (`az login` locally, Managed Identity on Azure). (The `coding` module has **no** Mastra agent — it is a thin proxy.) |
 | **Chat** | Novedu's own chat (`components/chat/`) streams Mastra agents through the Vercel AI SDK from `app/api/chat/route.ts`; the tutor runs on it for users who switch on "New chat (preview)" in Settings. See [`docs/chat.md`](docs/chat.md). Everything else still runs on CopilotKit (`@copilotkit/react-core/v2`), served through the AG-UI route handler at `app/api/copilotkit/[[...slug]]/route.ts`; see [`docs/chat-copilotkit.md`](docs/chat-copilotkit.md). |
 | **Coding proxy** (`app/api/coding/**`, `lib/coding-proxy.ts`, `lib/coding-key-store.ts`) | A **public**, OpenAI-compatible `POST /api/coding/v1/chat/completions` (plus `GET /api/coding/v1/models` as the sanctioned key-validity check) that authenticates with a **per-user API key** minted on the code's page (`novedu_coding_keys`; key row + code row re-verified on every request), appends the teacher's system prompt, pins the model, and streams the upstream's response straight back. See [`docs/coding.md`](docs/coding.md). |
 | **Images** (`app/images/**`, `lib/image-*.ts`) | Teacher-uploaded images stored under a configured filesystem root (`IMAGE_STORAGE_ROOT` — an Azure Files mount in production), streamed through the app on upload and served through the app's own cookie-session route `GET /api/image-content/<id>` — no signed URL of any kind, no direct-to-storage traffic. See [`docs/images.md`](docs/images.md). |
 | **Quiz audio** (`lib/speech/**`, `app/files/preview/**`) | A quiz question can start with a passage or dialogue to listen to or read. A teacher generates the recordings with Azure Speech, from the Preview Quiz Questions page or the CLI; they are cached as MP3 files under `IMAGE_STORAGE_ROOT` and shared by every quiz that speaks the same words. Students only ever play stored files. Off unless `NOVEDU_TTS_MODEL` is set. See [`docs/codes.md`](docs/codes.md) ("Quizzes") and [`docs/files.md`](docs/files.md) ("Quiz audio"). |
+| **Student podcasts** (`lib/media-*.ts`, `app/media/**`) | A tutor that is granted the `create_media` tool can turn a short script into a podcast with Azure Speech. The recording lands in the student's own **My Media** library, which only its owner can open and which names no code or chat. Works only in the new chat, and only while `NOVEDU_MEDIA_STAGE_MONTHLY_CHARACTER_LIMIT` is set. See [`docs/student-media.md`](docs/student-media.md). |
 | **Usage metering** (`lib/usage-store.ts`, `app/mastra/usage-exporter.ts`) | Per-hour token / tool-call / activity counts written off the response path into two anonymity-preserving tables (`novedu_usage_by_code`, `novedu_usage_by_user`), surfaced on the teacher `/usage` dashboard. See [`docs/usage-metering.md`](docs/usage-metering.md) and [`docs/dashboard.md`](docs/dashboard.md). |
 | **LLM providers** (`lib/llm/`, `app/mastra/scch.ts`, `lib/scch-endpoint.ts`) | Three OpenAI-compatible upstreams behind one server-only seam: a self-hosted vLLM GPU server ("SCCH", the default) plus two optional ones — **Azure Foundry** when `AZURE_FOUNDRY_ENDPOINT` is set (Entra auth via managed identity / `az login` or a Foundry service principal, no API key) and **OpenRouter** when `OPENROUTER_API_KEY` is set. The activity YAML's `llm:` block picks provider + model + an optional reasoning level, and a code can override the whole block; endpoints, keys, and tokens stay server-side. See [`docs/ai-models.md`](docs/ai-models.md). |
 | **Auth** (`auth.ts`, `proxy.ts`, `lib/api-auth.ts`) | **better-auth** with Microsoft Entra ID as the sign-in provider (the gate is `proxy.ts`, Next 16's name for middleware, which checks only for a session cookie). Any signed-in user passes the gate; teacher-only operations are gated by `TEACHER_GROUP_ID` membership (`session.user.isTeacher`), enforced server-side via `requireEffectiveTeacher()` (which honors "view as student" mode). Sessions are database-backed (`novedu_session`, no cookie cache). See [`docs/auth.md`](docs/auth.md). A second, cookie-free channel serves CLI/API clients: the same **session token as a bearer**, obtained by the CLI's own OAuth device flow, validated on every request by `lib/api-auth.ts` (`requireBearerUser` / `requireBearerTeacher`; no student mode on this channel). See [`docs/api.md`](docs/api.md). |
@@ -60,7 +61,8 @@ See [`docs/azure-runtime-env.md`](docs/azure-runtime-env.md).
    row + window and renders the experience for the code's `module` (tutor chat, quiz
    runner, writing editor, or the coding connection details).
 4. In-app chat (tutor / quiz discussion / writing) sends the code on the **`x-code`**
-   header to `/api/copilotkit`, which re-checks it on every request, dispatches to the
+   header to `/api/copilotkit` (a tutor with "New chat (preview)" switched on uses
+   `/api/chat`). The route re-checks it on every request, dispatches to the
    module's agent, and scopes Mastra memory by the code (`resourceId`). A per-student
    **`x-thread-token`** HMAC binds each thread to its owner. See [`docs/codes.md`](docs/codes.md).
 5. The **coding** module has no in-app chat: the student mints a personal API key on
@@ -180,7 +182,7 @@ AUTH_SECRET=your-generated-secret
 
 # Object id of the Entra group whose members are treated as teachers
 # (gates teacher-only operations such as creating codes). Tenant-specific
-# configuration, not a secret. Required — the app fails to start without it.
+# configuration, not a secret. Required — no page loads without it.
 TEACHER_GROUP_ID=your-entra-teacher-group-object-id
 
 # --- Postgres (Azure Database for PostgreSQL) — Mastra memory + app tables (novedu_*) ---
@@ -239,6 +241,9 @@ IMAGE_STORAGE_ROOT=/absolute/path/outside/the/repo
 # text, free and offline. Unset => generation is off, stored recordings still play. Real
 # Speech needs the other NOVEDU_TTS_* settings (docs/azure-runtime-env.md, "Quiz audio").
 NOVEDU_TTS_MODEL=MAI-Voice-2.1
+# Student podcasts (docs/student-media.md) use the same Speech settings and also need a
+# monthly character budget for the whole stage. Unset or 0 => no podcasts.
+# NOVEDU_MEDIA_STAGE_MONTHLY_CHARACTER_LIMIT=100000
 
 # --- Telemetry (optional) — OpenTelemetry, one of two backends (docs/telemetry.md) ---
 # Neither variable set => telemetry is fully OFF (no SDK, no exporter, no network
@@ -259,8 +264,9 @@ OTEL_SERVICE_NAME=novedu-chat
 
 Notes:
 
-- The app **fails fast at startup** if any required sign-in variable is missing — the
-  `AZURE_*` Entra credentials, `TEACHER_GROUP_ID`, and `AUTH_SECRET` (`auth.ts`).
+- The app **does not serve without its sign-in variables** — the `AZURE_*` Entra
+  credentials, `TEACHER_GROUP_ID`, and `AUTH_SECRET`. The server boots, but the first
+  page or API request that loads `auth.ts` fails and names the missing variable.
 - If `SCCH_BASE_URL` / `SCCH_API_KEY` are unset, the app still starts but no SCCH chat
   models are available (a warning is logged).
 - `AZURE_FOUNDRY_ENDPOINT` and `OPENROUTER_API_KEY` are **optional**: the app boots
@@ -315,6 +321,8 @@ others to the app. Moving a domain therefore means touching all of its rows:
 | `teacher-docs/astro.config.mjs` → `site` | **Docs domain.** Canonical origin baked into the teacher guide's `llms.txt` links, sitemap and canonical tags (build-time). |
 | `lib/teacher-guide.ts` → `TEACHER_GUIDE_URL` | **Docs domain.** The app's links to the guide (nav menu, environment ribbon) and the target of the `/docs/*` redirects in `next.config.ts`. |
 | `cli/src/main.ts` → `DOCS_URL` | **Docs domain.** The guide URLs in the CLI's help text. |
+| `lib/tutors/load.ts` → `TOOLS_GUIDE_URL` | **Docs domain.** The guide link in the validator's warning about a tool the prompt never mentions. |
+| `.github/workflows/promote.yml` → the `version.txt` check | **Docs domain.** The address the promotion polls until the new guide is live. |
 | `swa-novedu-docs` custom domain + DNS CNAME | **Docs domain.** The Static Web App's hostname (`docs/azure-runtime-env.md`). |
 | `novedu_codes.file_url` rows | App-hosted YAML URLs are stored absolute and served from the app's own database only when they start with `CODE_ORIGIN`; a stage whose hostname changes needs them rewritten (`docs/azure-runtime-env.md`). |
 | Stage GitHub variables `DEV_BASE_URL` / `PROD_BASE_URL` | The URL the deploy step polls for the new version (`docs/azure-runtime-env.md`). |
@@ -406,7 +414,7 @@ fake's models once at boot.
 | `npm run db:generate` | Generate a Drizzle migration after editing `lib/db/schema.ts` (commit the result in `drizzle/`). |
 | `npm run qa` | `check` + `typecheck` + `test` + `test:cli` + `build` + `docs:build`. (`qa:e2e` adds the e2e suite.) |
 | `npm run docs:dev` | Serve the teacher guide locally at `:4321/` (Astro Starlight; `docs:build` / `docs:preview` for the static build). |
-| `npm run cli` | Run the `@novedu/cli` companion CLI (workspace under `cli/`): `validate` activity YAML, `prompts` to dump the exact LLM prompts an activity produces, `eval` to run quiz/tutor evals, `login` / `logout` / `whoami` to sign in, and the teacher management commands `codes create/list/sync/export`, `files upload/list`, `images upload/list`, and `reports list/show/resolve` (JSON in/out) against the app's bearer-protected APIs. |
+| `npm run cli` | Run the `@novedu/cli` companion CLI (workspace under `cli/`): `validate` activity YAML, `prompts` to dump the exact LLM prompts an activity produces, `eval` to run quiz/tutor evals, `login` / `logout` / `whoami` to sign in, and the teacher management commands `codes create/list/sync/export/generate-audio`, `files upload/list`, `images upload/list`, and `reports list/show/resolve` (JSON in/out) against the app's bearer-protected APIs. |
 
 > Use the `dev` / `build` npm scripts rather than invoking `next` or `mastra` directly.
 
@@ -423,7 +431,7 @@ an activity file with the exact checks the app enforces, dumps the prompts an ac
 produces (`prompts`), runs evals against golden answers or scripted conversations
 (`eval`), signs in (`login` / `logout` / `whoami` — `login` prints a link to open and
 approve in the browser), and lets teachers
-manage the app over its bearer-protected APIs — `codes create/list/sync/export`,
+manage the app over its bearer-protected APIs — `codes create/list/sync/export/generate-audio`,
 `files upload/list`, `images upload/list`, and
 `reports list/show/resolve`, JSON in/out
 (`npm run cli` locally; published as `@novedu/cli` — see [`docs/api.md`](docs/api.md) and
@@ -508,6 +516,7 @@ teacher guide corpus + docs site ([`teacher-docs.md`](docs/teacher-docs.md)).
   operations (creating/listing codes, authoring files/images, the
   usage dashboard, the teacher dashboard on `/`) are gated by membership in `TEACHER_GROUP_ID`, surfaced as
   `session.user.isTeacher` and enforced server-side via `requireEffectiveTeacher()`
-  (`lib/student-mode.ts`, which also honors "view as student" mode). The public coding
+  (`lib/student-mode.ts`, which also honors "view as student" mode), and on the bearer API
+  routes via `requireBearerTeacher()` (`lib/api-auth.ts`). The public coding
   endpoints instead authenticate with a per-user API key (`docs/coding.md`). The public teacher
   guide is a separate static site (`docs/teacher-docs.md`). See `docs/auth.md`.

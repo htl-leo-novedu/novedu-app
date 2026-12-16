@@ -349,14 +349,15 @@ only for the answers that went wrong or came out unstable, the **question**, you
 **golden answer** and the **grader's feedback** side by side. Cases that simply passed
 are left out on purpose; the report is meant to be read, not to repeat everything.
 
-Anything the judge flagged gets its own **"Flagged feedback"** section at the end of each
-file: the question, your golden answer, the feedback exactly as the student would have
-read it, and one line per problem the judge found. Those cases usually *passed* — they
-are there because the wording needs work, not the verdict.
+Anything the judge flagged gets its own **"Flagged feedback"** section at the end of
+each file (**"Flagged responses"** for a tutor eval): the question, your golden answer,
+the feedback exactly as the student would have read it, and one line per problem the
+judge found. Those cases usually *passed* — they are there because the wording needs
+work, not the verdict.
 
 The report also tells you what the run **cost in tokens** (input, of which cached, and
-output). It counts only the calls that succeeded — gradings and judgings together — so
-treat it as a floor, not an invoice.
+output). It counts only the calls that succeeded — gradings, tutor answers and judgings
+together — so treat it as a floor, not an invoice.
 
 ---
 

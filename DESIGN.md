@@ -256,7 +256,7 @@ The shipped start page draws its calendar ramp from the brand blue and its strea
 
 **The Colour Has a Job Rule.** Saturated colour appears only where it encodes something: a kind or status badge, a chart series, calendar intensity, a badge family, or newness. Decorative colour is not part of the system.
 
-**The Amber Means New Rule.** `brand-amber` and its tints mark exactly one thing: what was earned since the last visit. They never mark warnings, emphasis or selection.
+**The Amber Means New Rule.** `brand-amber` and its tints mark what was earned since the last visit. The one other use is the glyph of a secret badge. They never mark warnings, emphasis or selection.
 
 ## Typography
 
@@ -309,7 +309,8 @@ Card padding is 16px horizontal on phones and 24px from md, 20px vertical.
 The system is flat. Cards rest on the canvas with a 1px hairline (ink at 15 percent) and no shadow; depth is the tonal step from slate-100 canvas to white card. Inside a card, regions are separated by hairlines, never by nested shadows. Shadows exist only on things that float over other content.
 
 ### Shadow Vocabulary
-- **Floating panel** (`box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)`): dropdown menus and the dark tooltip.
+- **Floating panel** (`box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)`): dropdown menus, the dark tooltip and, on phones, the bulk-action bar of a list.
+- **Floating control** (`shadow-sm`): the zoom controls on the tutor's board.
 - **Pin lift** (`box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)`): badge pins sitting on top of calendar cells.
 
 ### Named Rules
@@ -317,10 +318,10 @@ The system is flat. Cards rest on the canvas with a 1px hairline (ink at 15 perc
 
 ## Shapes
 
-Two shape families. Everything you press or type into is a full pill: buttons, inputs and selects, icon buttons, status and kind badges, meters, badge discs and pins. Containers are softly cornered: 8px for dashboard cards, stat tiles, menus and the new-badges strip; 12px for app cards, tables, dialogs and centered notices; 6px for segmented-nav items, menu rows and calendar day cells from md (4px on phones). Rings mark state on round things: an inset 1px ring for a locked badge disc, a 2px ring with a 2px card-coloured gap for today and for new items.
+Two shape families. Everything you press or type one line into is a full pill: buttons, inputs and selects, icon buttons, status and kind badges, meters, badge discs and pins. Containers are softly cornered: 8px for dashboard cards, stat tiles, menus, the new-badges strip and multi-line text fields (text areas, the YAML editor); 12px for app cards, tables, dialogs and centered notices; 6px for segmented-nav items, menu rows and calendar day cells from md (4px on phones). Rings mark state on round things: an inset 1px ring for a locked badge disc, a 2px ring with a 2px card-coloured gap for today and for new items.
 
 ### Named Rules
-**The Pill Control Rule.** If it is a control or a chip, it is fully round. If it holds content, it has an 8px or 12px corner.
+**The Pill Control Rule.** If it is a control or a chip, it is fully round. If it holds content, a multi-line text field included, it has an 8px or 12px corner.
 
 ## Components
 

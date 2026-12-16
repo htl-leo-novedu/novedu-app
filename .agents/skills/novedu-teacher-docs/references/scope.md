@@ -13,8 +13,8 @@ mechanism out.
   conversations", not how sign-in or permissions work.
 - Write "The link stops working when the time window closes or you delete the code",
   not how access is checked.
-- Write "You can run an activity on the school's AI server or on Azure, chosen per
-  code", not how either one connects.
+- Write "You can run an activity on the school's AI server, on Azure or through
+  OpenRouter, chosen per code", not how any of them connects.
 - Write "Deleting a code also deletes its statistics", not how they are stored.
 
 If a piece of the source has no teacher-facing effect, it is not documentation. If a

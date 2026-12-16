@@ -105,13 +105,13 @@ export const QuizYamlSchema = z.strictObject({
     .string()
     .optional()
     .meta({ description: "Optional human-readable quiz title (used as a label)." }),
-  // Student-facing welcome screen (both optional).
+  // Student-facing heading and text above every question (both optional).
   title: z.string().optional().meta({
-    description:
-      "Optional greeting shown to students on the welcome screen instead of the default message.",
+    description: "Optional heading shown to students above every question.",
   }),
   description: z.string().optional().meta({
-    description: "Optional description shown to students below the welcome greeting (Markdown).",
+    description:
+      "Optional text shown to students below the heading, above every question (Markdown).",
   }),
   // Privacy: quizzes default `anonymous: true` (answers recorded for aggregate
   // stats but not linked to a student). `anonymous: false` attributes each attempt.

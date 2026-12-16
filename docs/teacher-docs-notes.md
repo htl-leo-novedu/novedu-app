@@ -90,7 +90,8 @@ prose carries everything an editor needs.
   activities.
 - A reload brings the current conversation back only in the SAME browser tab and
   only while its last message is less than one hour old. Closing the tab, another
-  tab or another device, and signing out all start fresh. Never call the
+  tab or another device, and signing out all start fresh. A per-user tutor is the
+  exception: its student can reopen an earlier conversation at any age. Never call the
   conversation "saved" for this: nothing new is stored, and a resumed conversation
   adds nothing to the statistics.
 - "New chat (preview)" is a per-user setting every signed-in user sees, students
@@ -152,7 +153,7 @@ prose carries everything an editor needs.
   prototype-era activities may continue there.
 - What moved from the prototype to DEV: everything except chat messages and
   sign-in credentials (sessions, CLI sessions, coding API keys). Quiz answers are
-  not stored anywhere, so never list them as moved or kept. Make no claim about
+  not stored, except in a report a student files, so never list them as moved or kept. Make no claim about
   what `novedu.at` itself shows: nothing serves it as Novedu any more, and a
   landing page is still open.
 - Codes, uploaded files, and images are per environment; only the school account
@@ -166,12 +167,13 @@ prose carries everything an editor needs.
 
 - Reader: a teacher asking what happens when a student writes something
   inappropriate, and one who sees the start-page warning.
-- The check is per message, before the AI; it never reads the AI's replies,
-  photos or the writing editor's text. Never suggest otherwise.
+- The check is per message, before the AI. It judges only the student's message and
+  reads the AI's previous answer as context; it never judges the AI's replies, and it
+  never reads photos or the writing editor's text. Never suggest otherwise.
 - Blocked messages are not stored with the conversation: no transcript, export or
   report shows them, and no teacher is told who was blocked. The text of each
-  message a rule fired on is kept 30 days with its code, without a user, for the
-  people running Novedu only; never suggest a teacher can see it.
+  message a rule fired on, and the AI's answer before it, are kept 30 days with the
+  code, without a user, for the people running Novedu only; never suggest a teacher can see it.
 - A blocked quiz answer is not graded and does not count as a try.
 - The rule groups follow the categories in `youth-protection/rules.yaml`; which
   rules only count (politics, role play, personal data in coding) can change

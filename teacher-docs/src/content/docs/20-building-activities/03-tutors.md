@@ -39,6 +39,7 @@ prompt:
 - **`name`** is the human-readable title of the tutor.
 - **`description`** appears to students on the empty chat, below the greeting. Write it for them: say what the tutor helps with, in the language your class speaks.
 - **`llm.model`** names the AI model. An optional `provider` chooses where it runs, and an optional `reasoning` level says how hard the model thinks before it answers. When you create a code for the tutor you can override all three without touching the file. The chapter on choosing an AI model covers the details.
+- **`llm.imageInput`** (optional) decides whether students can attach photos to their messages. They can unless you set it to `false`. The model has to understand images.
 - **`tutor_instructions`** is where your own guidance goes: free text that tells the tutor how to behave.
 
 ## Your instructions
@@ -185,7 +186,7 @@ Two things to know before you rely on a library:
 
 ## The sample tutor, walked through
 
-The sorting-algorithms tutor (`activities/examples/sorting-algorithms/sorting-tutor.yaml`) declares one shared library and places four fragments with markers at the top of its instructions, then adds its own text:
+The sorting-algorithms tutor (`activities/examples/sorting-algorithms/sorting-tutor.yaml`) declares one shared library and places four fragments with markers at the top of its instructions, then adds its own text. Here it is, slightly shortened:
 
 ```yaml
 prompt:

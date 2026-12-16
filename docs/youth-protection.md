@@ -34,8 +34,8 @@ These must hold; each is explained below:
 ## What is screened
 
 One Decisions call per message (Azure OpenAI, `gpt-6-luna`) asks all rules of the
-surface at once, about the student's **newest** message only, with the assistant's
-previous answer as context. The conversation before that is not sent.
+surface at once, about that **one** message, with the assistant's previous answer as
+context. The conversation before that is not sent.
 
 | Surface | Where | Context sent |
 | --- | --- | --- |

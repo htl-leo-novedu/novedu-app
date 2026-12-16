@@ -46,4 +46,4 @@ A code brings a few settings with it, decided when you create it:
 - **An availability window.** An optional start and end time. Outside the window the code doesn't open, and students see a clear message instead. Leave either side open for a code without a start or without an end.
 - **Whether it records who did what.** Some activities are anonymous and store no names; others record which student did what, so you can review individual work. The default depends on the kind of activity.
 
-A code keeps working until you delete it. An expired code no longer opens for students, but it stays in your list, so its statistics remain available to you. The sharing chapters cover each of these settings in detail.
+Without an end time, a code keeps working until you delete it. An expired code no longer opens for students, but it stays in your list, so its statistics remain available to you. The sharing chapters cover each of these settings in detail.

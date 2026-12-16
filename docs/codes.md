@@ -60,8 +60,9 @@ core flow.
    `/files` editor.
 2. **The validator registry** (`lib/file-validators.ts`) is the **single source of
    truth** for "is this YAML valid, and what metadata does it carry". `/files` save,
-   the Validate button, code create and `novedu-cli validate` all call it; only the
-   fetcher differs. The four activity kinds share one validator body
+   the Validate button and code create call it. `novedu-cli validate` runs the same
+   `loadAndCheck*` checks directly, with its own fetcher and without the check that the
+   server can reach the file's provider. The four activity kinds share one validator body
    (`activityValidator`); when a kind's check carries no metadata, `anonymous`
    defaults to the privacy-safe `true`. Each activity kind also has a separate,
    deliberately lenient runtime parser (`parseQuiz`, `parseCoding`, …) for the
@@ -261,8 +262,8 @@ exceptions, each behind an explicit notice to the student:
 
 The per-code rows of all four are deleted with their code; the Moodle account link
 itself goes only by the student's own unlink. The teacher dashboard counts identified
-students through `chattersOfTeacherStatement` (`lib/user-chat-store.ts`), which
-returns counts and dates only.
+students through `studentsStatement` (`lib/teacher-facts-store.ts`), which unions the
+stores' per-student rows inside the query and returns counts and dates only.
 
 **Two reads of `anonymous`.** Attribution (`recordUserChat`, called from the runtime
 route via `after()` once a token-verified run got a 2xx) reads the flag **live** from

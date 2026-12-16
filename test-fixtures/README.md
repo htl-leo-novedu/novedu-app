@@ -28,6 +28,10 @@ its own tests:
   injectable failures for the retry paths (`docs/cli-eval.md`).
 - `GET`/`POST /api/codes/<code>/generate-audio` — fixed quiz codes with cached, missing
   and failing recordings for `codes generate-audio` (`docs/api.md`).
+- `GET /api/codes/<code>/conversations` — a fixed conversation export, one conversation per
+  page, for `codes export` (`docs/api.md`).
+- `/prices/…` — the Hugging Face and OpenRouter model lists behind the usage
+  dashboard's cost estimate (`docs/dashboard.md`).
 - `POST /api/images/<name>` — the one-shot multipart image upload for `images upload`.
 
 The `lib/tutors` unit tests need no files at all — their synthetic tutor/fragment
@@ -35,11 +39,12 @@ fixtures live in-code in `lib/tutors/test-fixtures.ts`.
 
 ## Models
 
-Hermetic fixtures use a fake `model: test-model` (nothing calls an LLM). The seven
+Hermetic fixtures use a fake model id, `test-model` almost everywhere (nothing calls
+an LLM). The seven
 LLM-backed fixtures carry a **real** model id: `tutors/live-tutor.yaml`,
 `tutors/live-tools-tutor.yaml`, `tutors/board-tutor.yaml`, `tutors/vision-tutor.yaml`,
 `quizzes/vision-quiz.yaml`, `writings/test-writing.yaml` and
-`coding/live-coding.yaml`. The vision pair serves only `@live-llm` specs (the live
+`coding/live-coding.yaml`. `quizzes/vision-quiz.yaml` serves only `@live-llm` specs (the live
 SCCH endpoint); the others also back CI specs that run against the fake LLM, which
 answers whatever model id it is asked for (`docs/testing.md`, "Fake LLM").
 
@@ -51,6 +56,7 @@ activities/
              broken-tutor.yaml (→ broken-fragments.yaml), broken-fragments.yaml,
              broken-template-fragments.yaml, tools-tutor.yaml,
              broken-tools-tutor.yaml, eval-tutor.yaml (the tutor evals' target),
+             media-tutor.yaml, per-user-tutor.yaml,
              live-tutor.yaml, live-tools-tutor.yaml, board-tutor.yaml,
              vision-tutor.yaml [real model id]
   quizzes/   test-quiz.yaml, broken-quiz.yaml, fragments-quiz.yaml,

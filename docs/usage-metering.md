@@ -71,7 +71,7 @@ first-seen value. That is negligible for a cost aggregate.
 | tokens + tool calls: tutor, quiz discussion, writing, quiz grader | Mastra observability exporter | `MODEL_GENERATION` + tool-call spans, attributed via `requestContext` |
 | tokens + coding requests: coding proxy | `app/api/coding/v1/chat/completions/route.ts` | taps the passthrough response for the `usage` chunk; `coding_requests` `+1` per metered response |
 | tokens: CLI evals | `POST /api/eval/grade`, `POST /api/eval/respond`, `POST /api/eval/judge` | the exporter path, tagged with the `cli-eval` sentinel below |
-| user messages | CopilotKit route (`run`) | `after()` → `recordUserMessage` |
+| user messages | CopilotKit route (`run`) and `POST /api/chat` | `after()` → `recordUserMessage` |
 | board drawings | `meterBoardDrawing` (`app/mastra/tutor-tools.ts`) | `recordBoardDrawing`, `+1` per successful `board` call in a conversation; a run without a thread (the eval tutor) counts nothing |
 | quiz answers | `submitAnswer` (`lib/quiz-actions.ts`) | `after()` → `recordQuizAnswer` on a successful grade |
 | writing saves | `saveWriting` (`lib/writing-actions.ts`) | `after()` → `recordWritingSave` after a successful save |
@@ -92,12 +92,12 @@ instead of being mistaken for a class's usage.
 ## Youth protection checks
 
 Each answered check (`docs/youth-protection.md`) is one Decisions call of about 10k
-input tokens; output is not charged. It is counted in its own columns,
-`yp_checks` and `yp_input_tokens`, never in the chat token columns: a bucket's
+input tokens; output is not charged. A check that carries a code is counted in its own
+columns, `yp_checks` and `yp_input_tokens`, never in the chat token columns: a bucket's
 provider and model describe the chat's LLM, and the cost cards price those columns
 by that model. Blocked and observe-mode checks count, failed and skipped ones do
-not (no answer, no usage). There is no `usage_by_user` column yet; a student quota
-that includes screening would add one.
+not (no answer, no usage). `usage_by_user` has no column for these checks;
+a student quota that includes screening would add one.
 
 ## Quiz audio
 
