@@ -15,7 +15,8 @@ These must hold; each is explained below:
 - `lib/file-store.ts` is the **only** module that touches `novedu_files`
   (Versions).
 - An invalid file is **never** stored (Saving and validation).
-- Only a teacher's explicit generation request may reach Azure Speech (Quiz audio).
+- Quiz audio reaches Azure Speech only on a teacher's explicit generation request (Quiz
+  audio). Student podcasts follow their own rules (`docs/student-media.md`).
 
 ## Raw GET and the access gate
 

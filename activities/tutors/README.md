@@ -610,8 +610,8 @@ tutor_instructions: |
 The **effective** values for a placement are the fragment's `input_schema` defaults
 overridden by that marker's arguments. Rules the validator enforces **per marker**:
 
-- Every input listed under `required` must be supplied by the marker (or have a
-  `default`).
+- Every input listed under `required` must be supplied by the marker, even when it
+  has a `default`.
 - Each argument's type must match what `input_schema` declares.
 - Supplying an argument the fragment doesn't declare is allowed but produces a
   **warning** (it usually means a typo).
@@ -710,11 +710,18 @@ serves the latest version. This is the easiest option when the app is deployed f
 
 ## 10. Validating your tutor
 
-Open the **Validate** page in the app, leave the selector on **Tutor**, paste your
-tutor file's public URL, and click **Validate**. You'll get either:
+In the app, open **YAML Files** (`/files`), create or edit your tutor (kind
+**Tutor**), and press:
 
-- the **assembled system prompt** (as markdown source), or
-- a **list of problems** to fix.
+- **Validate** — checks the YAML **without** saving, or
+- **Validate & save** (**Validate & create** for a new file) — checks again and stores
+  the file; an invalid one is rejected with the specific errors.
+
+From the terminal or CI, use the CLI:
+
+```bash
+novedu-cli validate ./tutors/my-tutor.yaml
+```
 
 The validator checks, in order:
 
@@ -736,17 +743,17 @@ The validator checks, in order:
 
 ### Validating a fragment library on its own
 
-If you maintain a fragment library, validate it directly: switch the selector to
-**Fragment library** and paste the library's URL (or, in the CLI,
-`novedu-cli validate <file> --kind fragment`). This checks the file's structure,
+If you maintain a fragment library, validate it directly: create or edit it under
+**YAML Files** with the kind **Fragment**, or run
+`novedu-cli validate <file> --kind fragment`. This checks the file's structure,
 that fragment ids are unique, and that **every** fragment's template renders
 against its own `input_schema` — so undeclared-variable typos and Handlebars
 syntax errors surface before any tutor references the library.
 
 ### See the exact prompt
 
-The assembled prompt is also available straight from the terminal, and it is
-worth a look whenever your tutor behaves oddly:
+The assembled prompt is available from the terminal, and it is worth a look
+whenever your tutor behaves oddly:
 
 ```bash
 novedu-cli prompts ./tutors/my-tutor.yaml
@@ -759,7 +766,8 @@ by the text it stands for. That is exactly what the tutor is told before it read
 a single student message — so when a rule seems to be ignored, check here first
 whether it really made it into the prompt.
 
-Nothing is uploaded and no sign-in is needed; the command only reads your file.
+Nothing is uploaded, and a file on your computer or at a public address needs no
+sign-in (a file uploaded to Novedu needs `novedu-cli login` as a teacher).
 
 ### Common problems and how to fix them
 
@@ -767,7 +775,7 @@ Nothing is uploaded and no sign-in is needed; the command only reads your file.
 | --------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------ |
 | `YAML_PARSE_ERROR`                                  | The file isn't valid YAML.                                     | Check indentation and quotes.                    |
 | `TUTOR_SCHEMA_ERROR` / `FRAGMENT_FILE_SCHEMA_ERROR` | A field is missing, has the wrong type, or is misspelled.      | Compare against this guide; fix the named field. |
-| `FETCH_FAILED`                                      | A URL couldn't be loaded.                                      | Check the URL is public and pushed.              |
+| `FETCH_FAILED`                                      | A URL couldn't be loaded.                                      | Check the URL is public and pushed. For a file uploaded to Novedu, run `novedu-cli login` as a teacher. |
 | `HOST_TEMPLATE_PARSE_ERROR`                         | A marker is malformed, or a literal `{{` was not escaped as `\{{`. | Fix the marker (the message gives a line:column), or escape the stray `{{`. |
 | `FRAGMENT_REF_NOT_LITERAL`                          | A `{{fragment}}` has no reference, or the reference isn't a quoted string. | Write it as `{{fragment "alias.id" …}}`.         |
 | `UNKNOWN_FRAGMENT_FILE_ALIAS`                       | A marker's alias (before the dot) doesn't match any `fragment_files` alias. | Use the exact alias you declared.                |

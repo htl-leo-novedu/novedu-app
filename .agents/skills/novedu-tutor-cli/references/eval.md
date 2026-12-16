@@ -254,10 +254,10 @@ question against a language rule. A case that no rule speaks to teaches nothing.
   into per-folder invocations with their own `--report`/`--out` names, so a
   failure costs one batch instead of the lot.
 - Failures are handled for you: 5xx/network is retried (4 attempts, linear
-  backoff), any 4xx is terminal, an auth failure aborts the run (`login` again),
-  and three consecutive errored cases trip a circuit breaker. If you see that
-  breaker, the server is down, unreachable, or lacks the feature — not the
-  rubric.
+  backoff), any 4xx is terminal, an auth failure aborts that file (`login`
+  again; the next files of a batch fail the same way), and three consecutive
+  errored cases trip a circuit breaker for that file. If you see that breaker,
+  the server is down, unreachable, or lacks the feature — not the rubric.
 - After an abort, untried cases are reported as **`skipped`**, not errored. A
   "3 errored, 249 skipped" report means ~3 real failures, not 252 — say so
   rather than alarming the user.

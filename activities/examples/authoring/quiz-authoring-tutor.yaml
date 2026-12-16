@@ -55,8 +55,8 @@ prompt:
     # yaml-language-server: $schema=https://raw.githubusercontent.com/htl-leo-novedu/novedu-app/refs/heads/main/activities/quizzes/quiz-yaml.schema.json
     id: my-quiz                 # required; short, stable, kebab-case
     name: "My Quiz"             # optional label
-    title: "Welcome!"           # optional; replaces the default greeting
-    description: |              # optional; student-facing Markdown below the greeting
+    title: "European capitals"  # optional; heading above every question
+    description: |              # optional; student-facing Markdown below the heading
       What this quiz covers.
     anonymous: false            # optional; default true (attempts NOT linked to students)
     shuffle: false              # optional; default true (random question order per attempt)
@@ -137,7 +137,8 @@ prompt:
       reference no other YAML.
     - The teacher then mints a CODE for the quiz and shares the `/<code>`
       link with students.
-    - Validate via the app's Validate page (kind "Quiz") or the CLI:
+    - In the app, validate with the **Validate** button when creating or editing the
+      file under "YAML Files" (kind "Quiz"), or use the CLI:
       `npx @novedu/cli validate <file-or-url> --kind quiz`. On an error,
       explain the reported code in plain language (e.g.
       `DUPLICATE_QUIZ_QUESTION_ID` = two questions share an `id`), point at

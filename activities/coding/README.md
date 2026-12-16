@@ -270,8 +270,8 @@ In the app, open **YAML Files** (`/files`), create or edit your activity (kind
 **Coding**), and press:
 
 - **Validate** — checks the YAML **without** saving, or
-- **Validate & save** — checks again and stores a new version; an invalid save is
-  rejected with the specific errors.
+- **Validate & save** (**Validate & create** for a new file) — checks again and stores
+  the file; an invalid one is rejected with the specific errors.
 
 From the terminal or CI, use the CLI:
 
@@ -284,6 +284,8 @@ The validator checks, in order:
 1. The file is valid YAML.
 2. The activity has the correct structure — no missing or misspelled fields, an
    `llm.model`, and a non-empty `instructions` block.
+3. Every `{{fragment …}}` and `{{file …}}` marker resolves, every referenced fragment
+   library loads, and every fragment in it renders, also the ones you don't use.
 
 ### See the exact prompt
 
@@ -299,9 +301,10 @@ The dump shows your `instructions` with every `{{fragment …}}` and `{{file …
 marker replaced by the text it stands for, plus `upstreamSystemMessage` — the
 system message the server actually sends. Your text is always **appended after**
 anything the student's agent sends as a system message, so you have the last word;
-the dump lets you confirm what that word is. Nothing is uploaded and no sign-in is
-needed; the command only reads your file. Like the file itself, the output is
-written for teachers, not students.
+the dump lets you confirm what that word is. Like the file itself, the output is
+written for teachers, not students. Nothing is uploaded, and a file on your computer
+or at a public address needs no sign-in (a file uploaded to Novedu needs
+`novedu-cli login` as a teacher).
 
 ### Common problems and how to fix them
 
@@ -309,7 +312,7 @@ written for teachers, not students.
 | --------------------- | -------------------------------------------------------------- | --------------------------------------------- |
 | `YAML_PARSE_ERROR`    | The file isn't valid YAML.                                     | Check indentation and quotes.                 |
 | `CODING_SCHEMA_ERROR` | A field is missing, has the wrong type, or is misspelled (the detail lines name the field). A missing `instructions` or `llm.model` is the usual cause. An unsupported field (e.g. `anonymous`, `description`, `placeholder`) is also rejected. | Compare against this guide; fix the named field. |
-| `FETCH_FAILED`        | The URL couldn't be loaded.                                    | Check the URL is public and pushed.           |
+| `FETCH_FAILED`        | The URL couldn't be loaded.                                    | Check the URL is public and pushed. For a file uploaded to Novedu, run `novedu-cli login` as a teacher. |
 
 ---
 

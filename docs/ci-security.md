@@ -108,7 +108,7 @@ for access to a user-assigned identity, one per stage.
 ## Real infrastructure
 
 CI's `@live-db` tests run against the throwaway Postgres container, with the image
-store on a temporary directory and LLM calls going to the fake LLM. All of these
+store in `e2e/.image-root` (wiped on every run) and LLM calls going to the fake LLM. All of these
 are local and non-secret. `npm run test:e2e:ci` excludes `@live-llm`,
 `@live-storage` and `@live-telemetry`, which need real infrastructure and run
 locally (`docs/testing.md`).

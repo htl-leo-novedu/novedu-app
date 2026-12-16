@@ -218,8 +218,9 @@ prompt:
       published URL, so publish the library alongside the tutor.
     - The teacher then mints a CODE for the tutor and shares the `/<code>`
       link with students.
-    - Validate via the app's Validate page (paste the tutor's URL) or the
-      CLI: `npx @novedu/cli validate <file-or-url>` (a fragment library on
+    - In the app, validate with the **Validate** button when creating or editing the
+      file under "YAML Files" (kind "Tutor"), or use the CLI:
+      `npx @novedu/cli validate <file-or-url>` (a fragment library on
       its own: add `--kind fragment`). On an error, explain the reported code
       in plain language, point at the YAML location, and provide the smallest
       corrected section.

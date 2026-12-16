@@ -103,8 +103,9 @@ dead `related:` slugs (build failure), and a post-build output check
   gets a `<link rel="canonical">` / `og:url` pointing at that origin regardless of
   where the build is served from. Both are wanted for a public guide; there is no
   Starlight switch to turn the sitemap off.
-- **The Markdown twins are the corpus source, not the rendered page.** They are
-  byte-faithful to `src/content/docs/`, so they keep straight quotes where the
+- **The Markdown twins are the corpus source, not the rendered page.** Each
+  is the chapter's body word for word, under a heading built from its title and
+  description and above a footer with the links, so they keep straight quotes where the
   HTML pages show Starlight's typographic ones (`don't` vs `don’t`) and keep
   Markdown constructs unexpanded. That is the point — an agent gets the source a
   teacher would edit.

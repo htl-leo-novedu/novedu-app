@@ -48,7 +48,7 @@ A blocked message never reaches the AI, and the student always sees why:
 
 ## What teachers see
 
-A blocked message and its notice are not saved with the conversation. So blocked messages never show up in a conversation you open, in an export, or in a report, and Novedu does not tell you who was blocked or what they wrote. So that the people who run Novedu can check whether the rules judge well, Novedu keeps the text of each message that broke a rule for 30 days, together with the activity's code but without the student's name. Teachers don't see these messages in Novedu.
+A blocked message and its notice are not saved with the conversation. So blocked messages never show up in a conversation you open, in an export, or in a report, and Novedu does not tell you who was blocked or what they wrote. So that the people who run Novedu can check whether the rules judge well, Novedu keeps the text of each message that broke a rule, and the AI's answer just before it, for 30 days. They are kept together with the activity's code but without the student's name. Teachers don't see these messages in Novedu.
 
 If a student tells you a harmless message was blocked, ask them to rephrase it. A student in distress gets a notice that points them to you, so be ready for that conversation.
 

@@ -224,7 +224,8 @@ npx @novedu/cli eval ./loops-tutor.eval.yaml --report loops.md
   `ignores_instructions` (most commonly: not stating the correct answer when the verdict
   is not `correct`, or the wrong language), and `leaks_rubric` (quoting the grading
   criteria at the student). Flags show as **`flagged feedback`** in the terminal report,
-  a **Flagged** column plus a **"Flagged feedback"** section in the Markdown report, and
+  a **Flagged** column plus a **"Flagged feedback"** section in the Markdown report
+  (`flagged responses` / "Flagged responses" for a tutor eval), and
   `totals.feedbackFlagged` / `repeats[].judge.issues` in the JSON. They never change the
   exit code.
 - **`required_tools`** (tutor kind) names built-in tools the generated answer must have
@@ -264,13 +265,14 @@ npx @novedu/cli eval ./loops-tutor.eval.yaml --report loops.md
   `tokens: 15,420 in (12,300 cached) / 2,810 out` — summed over the grading **and** judge
   calls that **succeeded**, so it is a lower bound (a retried or failed call reports
   nothing), and nothing at all is printed when the server reports no usage.
-- **Failure handling**: a 5xx or network hiccup is retried (4 attempts, linear
-  backoff); any 4xx is terminal; an auth failure aborts the run with one message; and
-  three consecutive errored cases trip a circuit breaker so a down server fails fast.
-  After an abort, untried cases are reported as **`skipped`**, not errored. If EVERY
-  case errors at once, suspect the server, not the rubric: the target must actually
-  offer `/api/eval/grade` (point `--server` at one that does), and a 1-case smoke
-  run localises the problem for the cost of a single grading call.
+- **Failure handling**: a 5xx or network hiccup is retried (4 attempts, linear backoff);
+  any 4xx is terminal; an auth failure aborts the file's run with one message (the next
+  files of a batch fail the same way); and three consecutive errored cases trip a
+  circuit breaker so a down server fails fast. After an abort, untried cases are
+  reported as **`skipped`**, not errored. If EVERY case errors at once, suspect the
+  server, not the rubric: the target must actually offer `/api/eval/grade` (point
+  `--server` at one that does), and a 1-case smoke run localises the problem for the
+  cost of a single grading call.
 - **Caveat**: a green run certifies **the file you ran it on**, not the app-hosted
   copy a live code serves — upload it (`files upload`) afterwards. An override run
   certifies the override, not the quiz's configured `llm`.
@@ -320,6 +322,7 @@ authoritative — the CLI sends your input as-is and relays the server's answer.
 codes create  --module <tutor|quiz|writing|coding> --file <url>
               [--start <iso>] [--end <iso>] [--note <text>]
               [--llm-provider <p> --llm-model <m>] [--llm-reasoning <level>]
+              [--moodle]   (quiz codes only: students can hand in to Moodle)
 codes list    [--search <q>] [--module <m>] [--all]
 codes sync    <registry-file> [--lock <path>] [--dry-run] [--json]
 codes export  <code> [--out <file>]

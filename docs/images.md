@@ -19,8 +19,8 @@ These must hold; each is explained in its section below:
   markup (Read route; Display).
 - Images are shared authenticated assets: the read route runs no `checkCode()`, checks
   no thread token and writes no user↔code link (Read route).
-- `/api/image-content` is one of exactly three cookie-session routes in the API
-  namespace, and there is never a fourth (Read route).
+- `/api/image-content` is one of the three lasting cookie-session routes in the API
+  namespace; never add another (Read route).
 - The app never creates the storage root, `images/` or the sentinel, and there is no
   fallback directory (Storage).
 - `lib/image-fs.ts` is the only code that touches the image files, and
@@ -157,7 +157,8 @@ route that serves image bytes; `<id>` is the immutable version row id.
 
 `/api/image-content` is one of exactly three cookie-session routes in an otherwise
 bearer-authenticated API namespace, beside `/api/copilotkit` and the teacher-only
-`/api/health` probe. It is a deliberate exception, not a precedent for a fourth
+`/api/health` probe (`POST /api/chat` is a temporary fourth, for as long as
+`/api/copilotkit` exists). It is a deliberate exception, not a precedent for another
 (`docs/api.md`, `docs/auth.md`).
 
 ## Resolution and display

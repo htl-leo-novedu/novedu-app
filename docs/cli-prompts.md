@@ -62,7 +62,7 @@ from the file alone, never from a code entry.
 So the dump reports the activity's own `llm` block. A code's per-code LLM override
 (`effectiveLlm`, `docs/ai-models.md`) is out of scope: a file has no code.
 
-There is no `fragment` kind. A library produces no prompt of its own; its fragments
+There is no `fragment` prompt kind. A library produces no prompt of its own; its fragments
 appear rendered in place inside the activities that place them.
 
 Adding a prompt-producing kind takes one dumper entry plus its loader. The command
@@ -71,8 +71,9 @@ renders through the kind-agnostic `promptSections(dump)`, so it needs no change.
 ## Runtime loaders, not the authoring gate
 
 `prompts` runs the lenient runtime loaders a student's request runs, because that is
-what makes the output faithful. A load failure is one `ACTIVITY_LOAD_FAILED` error
-carrying the loader's message. The strict authoring check (schema errors, duplicate
+what makes the output faithful. A quiz, writing or coding load failure is one
+`ACTIVITY_LOAD_FAILED` error carrying the loader's message; a tutor's loader already
+returns structured errors, which pass through unchanged. The strict authoring check (schema errors, duplicate
 ids, whole-library fragment validation) is `validate`; the two complement each other.
 
 ## Fetching

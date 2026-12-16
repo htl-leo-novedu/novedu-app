@@ -92,7 +92,8 @@ complete, or its progress toward a target.
   `lib/achievements/catalog.unit.test.ts`). Hidden (secret) entries reach the page
   data only once earned, so an unearned secret badge is never in Almost there,
   the Badges section, or anything sent to the browser.
-- No achievement rewards a time of day or a chat-message count.
+- No student achievement rewards a time of day or a chat-message count. (The teacher
+  badge Homework Hit does look at the time: it counts a code's use outside school hours.)
 - The Quiz-mastery rules read only the retained rows, and "consecutive" is
   evaluated inside the newest-50 run, so the extra best row kept beyond it is
   never paired across the gap.
@@ -139,6 +140,8 @@ cannot tell them apart.
 
 What the page shows (`buildTeacherHome`, sections in `app/_home/`):
 
+- **Youth protection warning**: above the greeting, only while the check is off or
+  broken (`docs/youth-protection.md`).
 - **Needs you**: three counters, each listing its codes. *Closing soon* (open now,
   window ends within a few days), *Open reports* (unresolved reports on own
   codes), *Never used* (created more than a week ago, open now, no usage row
@@ -264,10 +267,11 @@ no teacher gate, no bearer route. `updateUserSettings` rejects unknown fields.
 ## Error handling
 
 The stores return `undefined` (or `false`) on a database error and never throw,
-except `deleteResultsForCode` (`lib/quiz-result-store.ts`), which lets its error
-propagate so the code-delete transaction rolls back. They never pass the raw
-error on, since it embeds the SQL parameters; `lib/store-failure.ts` records a
-fixed message plus the SQLSTATE.
+except `deleteResultsForCode` (`lib/quiz-result-store.ts`) and the
+`…InTransaction` helpers of `lib/user-settings-store.ts`, which let their error
+propagate so the surrounding transaction rolls back. They never pass the raw error
+on, since it embeds the SQL parameters; `lib/store-failure.ts` records a fixed
+message plus the SQLSTATE.
 
 ## Testing
 

@@ -117,8 +117,8 @@ A quiz file has these fields. All of them are required unless marked optional.
 ```yaml
 id: my-quiz # short machine name, e.g. capitals-basics
 name: "My Quiz" # optional: human-readable label
-title: "Welcome!" # optional: greeting students see on the welcome screen
-description: "What this quiz covers." # optional: shown below the greeting
+title: "Capitals of the world" # optional: heading above every question
+description: "What this quiz covers." # optional: shown below the heading
 anonymous: false # optional: omit for default true; false attributes each attempt
 shuffle: true # optional: omit for default true; false keeps the authored order
 question_count: 30 # optional: questions per attempt (omit: every question once)
@@ -147,10 +147,9 @@ Required. A short machine-readable identifier for the quiz.
 
 ### `title` and `description`
 
-Both optional. Students see them on the welcome screen before the first question:
-`title` replaces the default greeting (omit it to keep the default), and
-`description` appears below it as Markdown. Write the `description` for your
-students.
+Both optional. Students see them above every question: `title` as the heading,
+`description` below it as Markdown. Write the `description` for your students, and
+keep it short, because it stays on the page while they answer.
 
 ### `anonymous`
 
@@ -293,7 +292,8 @@ is reused across activity kinds.
 
 ## 5. Questions and grading
 
-`questions` is a list with **at least one** entry. Each question:
+`questions` is a list with **at least one** entry, unless `quiz_files` supplies the
+questions. Each question:
 
 | Field         | Required | What it is                                                                       |
 | ------------- | -------- | -------------------------------------------------------------------------------- |
@@ -569,8 +569,8 @@ In the app, open **YAML Files** (`/files`), create or edit your quiz (kind
 **Quiz**), and press:
 
 - **Validate** — checks the YAML **without** saving, or
-- **Validate & save** — checks again and stores a new version; an invalid save is
-  rejected with the specific errors.
+- **Validate & save** (**Validate & create** for a new file) — checks again and stores
+  the file; an invalid one is rejected with the specific errors.
 
 From the terminal or CI, use the CLI:
 
@@ -588,7 +588,9 @@ The validator checks, in order:
    alias is unique.
 4. Listening and reading material is complete: known modes, a voice for everything
    that is spoken, declared speakers and the length limit.
-5. For a compound quiz, **every referenced quiz file is fetched and fully
+5. Every `{{fragment …}}` and `{{file …}}` marker resolves, every referenced fragment
+   library loads, and every fragment in it renders, also the ones you don't use.
+6. For a compound quiz, **every referenced quiz file is fetched and fully
    checked** the same way — a broken chapter quiz blocks the final quiz.
 
 ### See the exact prompt
@@ -610,7 +612,8 @@ feedback. You also get the **discussion** chat's prompt and the messages that di
 starts from. For a compound quiz the list covers every imported question, each carrying its own
 chapter's `instructions` — exactly the way it will be graded.
 
-Nothing is uploaded and no sign-in is needed; the command only reads your file.
+Nothing is uploaded, and a file on your computer or at a public address needs no
+sign-in (a file uploaded to Novedu needs `novedu-cli login` as a teacher).
 
 ### Testing the grading itself: golden answers (`eval`)
 
@@ -669,7 +672,7 @@ running a whole folder at once) is in [`../evals/README.md`](../evals/README.md)
 | `DUPLICATE_QUIZ_INCLUDE_ALIAS` | Two `quiz_files` entries share an alias.                    | Give each include a distinct alias.           |
 | `QUIZ_INCLUDE_UNREADABLE`   | A referenced quiz file couldn't be fetched, or fails its own checks (the message names the alias + URL and the nested problems). | Fix or re-publish the referenced quiz file.   |
 | `QUIZ_INCLUDE_NESTED`       | A referenced quiz declares `quiz_files` itself.                | Reference only plain (chapter) quizzes — includes don't nest. |
-| `FETCH_FAILED`              | The URL couldn't be loaded.                                    | Check the URL is public and pushed.           |
+| `FETCH_FAILED`              | The URL couldn't be loaded.                                    | Check the URL is public and pushed. For a file uploaded to Novedu, run `novedu-cli login` as a teacher. |
 
 ---
 

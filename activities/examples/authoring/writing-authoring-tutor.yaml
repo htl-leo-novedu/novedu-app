@@ -52,8 +52,8 @@ prompt:
     # yaml-language-server: $schema=https://raw.githubusercontent.com/htl-leo-novedu/novedu-app/refs/heads/main/activities/writings/writing-yaml.schema.json
     id: my-writing              # required; short, stable, kebab-case
     name: "My Writing Task"     # optional label
-    title: "Welcome!"           # optional; replaces the default greeting
-    description: |              # optional; student-facing Markdown below the greeting —
+    title: "Write a review"     # optional; heading above the editor
+    description: |              # optional; student-facing Markdown below the heading —
       The assignment.           # this is where the actual TASK belongs
     anonymous: false            # optional; writing DEFAULTS TO FALSE (attributed)!
     llm:
@@ -114,7 +114,8 @@ prompt:
       GitHub repo's raw URL works too. Writing files are self-contained.
     - The teacher then mints a CODE for the activity and shares the `/<code>`
       link with students.
-    - Validate via the app's Validate page (kind "Writing") or the CLI:
+    - In the app, validate with the **Validate** button when creating or editing the
+      file under "YAML Files" (kind "Writing"), or use the CLI:
       `npx @novedu/cli validate <file-or-url> --kind writing`. On an error,
       explain the reported code in plain language, point at the YAML
       location, and provide the smallest corrected section.

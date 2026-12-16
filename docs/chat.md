@@ -39,7 +39,8 @@ are shared by both chats and live here.
 `/api/chat` is a cookie-session route next to `/api/copilotkit` while the CopilotKit
 chat exists (`docs/api.md`). Its gate is the one every activity request passes:
 session, `checkCode()` on `x-code`, the `x-thread-token` HMAC over
-`(code, userId, threadId)` (`docs/codes.md`). Youth protection screens the message in
+`(code, userId, threadId)` (`docs/codes.md`). A body over `MAX_RUN_BODY_BYTES`
+(`lib/activity-gate.ts`, the cap both chat routes share) is a 413. Youth protection screens the message in
 the agent's input processor (`docs/youth-protection.md`); usage is metered by the
 attribution keys on the request context (`docs/usage-metering.md`).
 
@@ -54,7 +55,7 @@ What the code cannot say:
   (`lib/chat-request.ts`) and builds `params` from server-owned values.
 - **No `abortSignal`.** A reload or a closed tab does not stop the run: the UI
   stream reads Mastra's stream on its own, so the reply is stored once and metered.
-  Aborting mid-run stored the text before a tool call twice and lost the run's usage.
+  Aborting mid-run would store the text before a tool call twice and lose the run's usage.
 - **The message id is looked up before the run** (`storedMessagePlace`). The browser
   picks it, and Mastra's store saves by id with an upsert that moves an existing row
   into the saving thread, so an id stored anywhere but as a user message of this

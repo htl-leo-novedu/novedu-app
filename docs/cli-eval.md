@@ -220,7 +220,7 @@ kind reuses `POST /api/eval/judge` and `evalJudge` with **zero server change**.
   wholesale, dropping the level; `--judge-llm-reasoning` overrides only the level.
 - Judge strictness varies a lot by model. Observed: a small grader judging itself flags
   noise, while a strong judge over the same grader is accurate. The recommendation is a
-  strong judge, and the resolved judge spec is recorded in every report (`llm.judge`),
+  strong judge, and the resolved judge spec is recorded in every judged report (`llm.judge`),
   because two runs are only comparable when it matches.
 
 ### Report-only, and how it degrades
@@ -252,7 +252,7 @@ smoke-run mode.
 | --- | --- |
 | HTTP 5xx, or a network failure | **Retry** with linear backoff (`cli/src/retry.ts`) |
 | Any 4xx (bad body, unavailable provider, unknown model) | **Terminal**: retrying cannot help |
-| 401 / 403 / not signed in | **Abort the whole run** with one message. Token expiry mid-run is real; hundreds of per-case auth errors would be useless |
+| 401 / 403 / not signed in | **Abort the file's run** with one message; a batch goes on to its next file, which fails the same way. Token expiry mid-run is real; hundreds of per-case auth errors would be useless |
 | A case that exhausts its retries | `errored`; the run continues |
 | A tutor case with `required_tools` whose `200` has no `toolCalls` | `errored`, terminal (see `required_tools`) |
 | 3 consecutive fully-errored cases | **Circuit breaker**: abort. A down server fails the run in seconds, not after every case's full retry budget |
@@ -265,8 +265,8 @@ exist, are both a terminal `400` with the reason, so a run fails fast instead of
 the retry budget on every case. Rate limits, timeouts and outages stay retryable `502`s,
 and so does an upstream `401`/`403`: that is the provider refusing the **server's**
 credentials, and the message says the fault is server-side. Messages stop at the
-upstream status and code; the endpoint URL and the provider's own prose go to
-Application Insights only (`lib/llm/upstream-error.ts`).
+upstream status and code; the endpoint URL goes to Application Insights only, and the
+provider's own prose goes nowhere (`lib/llm/upstream-error.ts`).
 
 ### Troubleshooting a run-wide failure
 
@@ -417,7 +417,7 @@ injection).
 - `e2e/api-gate.spec.ts` proves, in CI, that the `api/eval` exclusion in `proxy.ts` still
   lets each eval route answer `401` itself (not a sign-in redirect) and that a
   non-teacher token gets `403`.
-- `e2e/eval-judge.live.spec.ts` is the one `@live-llm` spec (local only): whether a real
+- `e2e/eval-judge.live.spec.ts` is the one eval spec tagged `@live-llm` (local only): whether a real
   judge flags planted violations and leaves good output alone cannot be faked, and
   `evalJudge` has no other real-backend coverage. It matters most for the tutor kind,
   where the judge is the only check.

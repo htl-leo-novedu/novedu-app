@@ -70,7 +70,9 @@ images of) a page of closed dialogs, and unmounting an open one would lose the f
 
 **Phones.** Below `md` there is no sideways-scrolling table: each row also renders a
 folded cell in the same server pass, and CSS shows one or the other
-(`components/list/list-grid.tsx`). No client-side shaping.
+(`components/list/list-grid.tsx`). No client-side shaping. Folded rows have no column
+headers, so the toolbar shows a Sort button there instead
+(`components/list/sort-menu.tsx`), with the same sort links.
 
 **Page width.** A list page passes `wide` to `PageBody`, so the page column is sized by the
 table within a clamp (`components/page-main.tsx`). **Only the table may size that
@@ -191,8 +193,8 @@ Rules every paged store follows:
   drift.
 - **The `ORDER BY` must be unique.** `LIMIT`/`OFFSET` over a non-unique sort can
   repeat or skip rows between pages, so every list ends in its primary key
-  (`files.id`, `images.id`, `codes.code`, `reports.id`). `sortOrder` takes it as a
-  required argument.
+  (`files.id`, `images.id`, `codes.code`, `reports.id`, `media.id`). `sortOrder` takes
+  it as a required argument.
 - **The COUNT repeats the joins a filter needs**, and joins on primary keys only: a
   join that could multiply rows would inflate the count (`listReports` passes both its
   LEFT JOINs to `countRows`).

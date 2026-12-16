@@ -46,10 +46,10 @@ an override may add, change or drop the reasoning level too.
 
 ## Failures
 
-`prompts` runs the RUNTIME load path, so failures surface as a single
-`ACTIVITY_LOAD_FAILED` JSON error on stderr, exit 1 — deliberately coarse. For
-structured authoring errors run `validate` instead; it is the command that
-names the offending field.
+`prompts` runs the RUNTIME load path, and every failure is JSON on stderr with exit code 1.
+A quiz, writing or coding activity fails with a single, deliberately coarse
+`ACTIVITY_LOAD_FAILED`; run `validate` for the structured errors that name the
+offending field. A tutor reports its own validation errors, often more than one.
 
 ## Examples
 

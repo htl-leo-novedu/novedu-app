@@ -69,9 +69,10 @@ failure modes and the cost/safety notes that decide whether a run is correct.
 ## Contracts that hold across commands
 
 - **The auth split**: `validate` and `prompts` run fully offline — no server, no
-  DB, no LLM call. Everything else, `eval` included (it runs the model), needs a
-  signed-in **teacher**. A non-teacher gets a generic 403, so check `whoami` for
-  `"isTeacher": true` before blaming the command.
+  DB, no LLM call — except that a file uploaded to Novedu (`…/api/files/<name>`)
+  is read with the stored teacher sign-in. Everything else, `eval` included (it
+  runs the model), needs a signed-in **teacher**. A non-teacher gets a generic
+  403, so check `whoami` for `"isTeacher": true` before blaming the command.
 - **JSON I/O contract** for `codes` / `files` / `images` / `reports`: success
   objects verbatim on stdout, exit 0; every failure a JSON `{ message }` or
   `{ errors: [...] }` on stderr, exit 1. Read the stderr JSON and act on it — the
@@ -127,9 +128,9 @@ token on every request.
 - *"Write a tutor / make it draw / give it a tool."* → the teacher guide's
   [Building a tutor](https://docs.novedu.at/20-building-activities/03-tutors.md)
   chapter: the fields, the built-in tools (`random_number`, the `board`
-  whiteboard), the `tutor_instructions` paragraph a tool needs and the drawing
-  hints that make good diagrams. Then `validate`, which warns when a granted tool
-  is never mentioned in the prompt.
+  whiteboard, `create_media` for podcasts), the `tutor_instructions` paragraph a
+  tool needs and the drawing hints that make good diagrams. Then `validate`,
+  which warns when a granted tool is never mentioned in the prompt.
 - *"Is this valid? why won't it load?"* → `validate`, and re-run with `--json`
   when a schema error reads vague. → [validate.md](references/validate.md)
 - *"Why does the tutor/grader behave like that?"* → `prompts`. Validity and

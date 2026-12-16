@@ -38,10 +38,10 @@ instructions: |
 
 ## The task students see
 
-Two optional fields set the assignment on the welcome screen, before the student starts writing:
+Two optional fields set the assignment. Students see both above their text the whole time they write:
 
-- `title` replaces the default greeting. Leave it out to keep the default.
-- `description` appears below the greeting and supports Markdown. This is where you state the actual writing task: the situation, the text type, the length, and what the text must contain. Write it for your students.
+- `title` is the heading.
+- `description` appears below the heading and supports Markdown. Only the beginning of a long description is shown there, and students can open the full text. This is where you state the actual writing task: the situation, the text type, the length, and what the text must contain. Write it for your students.
 
 A third optional field, `placeholder`, is starter text prefilled into the editor. Leave it empty (`""`) for a blank page, or give the text a scaffold: headings, a formal opening line, or bracketed hints for each paragraph. A scaffold shows students the expected shape while they still write every sentence themselves.
 

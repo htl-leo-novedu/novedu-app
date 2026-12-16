@@ -56,7 +56,7 @@ Field by field:
 
 - **`id`** (required): a short machine name for the quiz.
 - **`name`** (optional): a human-readable label.
-- **`title`** and **`description`** (optional): what students see on the welcome screen before the first question. Write the `description` for your students.
+- **`title`** and **`description`** (optional): the heading and the short text students see above every question. Write the `description` for your students.
 - **`anonymous`** (optional, default `true`): by default a quiz is anonymous, so answers feed the statistics but aren't linked to a student. Set `anonymous: false` to attribute each attempt to the signed-in student. The setting is frozen onto a code when you create one; editing the file later doesn't change a live code.
 - **`shuffle`** (optional, default `true`): questions appear in a random order per attempt. Set `shuffle: false` to keep your authored order.
 - **`llm.model`** (required): the model that grades the answers and drives the discussion chat. You can also set an optional `llm.provider` (the provider decides where the AI runs) and an optional `llm.reasoning` level (how hard the model thinks before it grades); the create-code form can override all three per code.
