@@ -88,6 +88,39 @@ Local development runs against `novedu_dev`, where a group session acts as the d
 app role (Privilege model). Your machine's IP needs a firewall rule on `psql-novedu`
 (`docs/azure-runtime-env.md`).
 
+### Querying a stage by hand
+
+To look something up in a stage's data, run a small Node script with the repository's own
+`pg`, from the repository root. It signs in as the group, fetches the token itself, so the
+token is never shown, and can only read:
+
+```bash
+export AZURE_CONFIG_DIR=~/.htl-azure-novedu
+STAGE=dev node --input-type=module -e '
+import { execFileSync } from "node:child_process";
+import pg from "pg";
+const az = "account get-access-token --resource-type oss-rdbms --query accessToken -o tsv";
+const client = new pg.Client({
+  host: "psql-novedu.postgres.database.azure.com",
+  database: `novedu_${process.env.STAGE}`,
+  user: "novedu-dev",
+  password: execFileSync("az", az.split(" "), { encoding: "utf8" }).trim(),
+  ssl: true,
+  options: "-c default_transaction_read_only=on",
+});
+await client.connect();
+console.table((await client.query("SELECT module, count(*) FROM novedu_codes GROUP BY module")).rows);
+await client.end();
+'
+```
+
+- **Both databases hold real student data.** Ask for counts and ids where they answer the
+  question, and never export rows (`docs/azure-runtime-env.md`, "Access").
+- Keep the read-only option. A change to a stage's data is never an ad-hoc statement: it
+  is agreed with the developer leading the environment first.
+- For `psql` or `pg_dump`, use the `postgres:18` container image; its client version
+  matches the server.
+
 ## `lib/db/pool.ts`: the one seam
 
 `lib/db/pool.ts` imports nothing but `pg` and the credential builder, so the
