@@ -46,18 +46,20 @@ describe("mergeAuthOptions", () => {
 
   it("refuses a key both sides set", () => {
     expect(() =>
-      mergeAuthOptions({ ...base, rateLimit: { window: 10 } }, { rateLimit: { max: 1 } }),
-    ).toThrow(/"rateLimit" is set by both/);
+      mergeAuthOptions(
+        { ...base, emailAndPassword: { enabled: false } },
+        { emailAndPassword: { enabled: true } },
+      ),
+    ).toThrow(/"emailAndPassword" is set by both/);
     expect(() => mergeAuthOptions(base, { account: { modelName: "other" } })).toThrow(
       /"account.modelName" is set by both/,
     );
   });
 
-  it("merges the demo block: email sign-in without sign-up, the class-sized rate limit", () => {
+  it("merges the demo block: email sign-in without sign-up", () => {
     clearEntraEnv();
     const merged: BetterAuthOptions = mergeAuthOptions(base, demoAuthOptions());
     expect(merged.emailAndPassword).toEqual({ enabled: true, disableSignUp: true });
-    expect(merged.rateLimit?.customRules?.["/sign-in/email"]).toEqual({ window: 60, max: 100 });
     expect(merged.account).toEqual({ modelName: "novedu_account" });
     expect(merged.socialProviders).toBeUndefined();
   });

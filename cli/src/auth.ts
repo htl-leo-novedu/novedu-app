@@ -230,13 +230,20 @@ function pollFailureMessage(payload: unknown, status: number): string {
   return known ? `${known} (${detail})` : `Sign-in failed: ${detail}`;
 }
 
+/** better-auth sends `X-Retry-After` in seconds; a proxy may send `Retry-After`. */
+function retryAfterSeconds(headers: Headers): number {
+  const value = headers.get("retry-after") ?? headers.get("x-retry-after");
+  return value && /^\d+$/.test(value) ? Number(value) : 0;
+}
+
 const defaultSleep = (ms: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * Polls the token endpoint until the human approves the code in the browser,
  * and returns the session token. Waits `interval` seconds between polls,
- * honours the server's `slow_down` back-off, and gives up once the code's
+ * honours the server's `slow_down` back-off, keeps waiting through rate limits
+ * (a class shares one IP), 5xx and network errors, and gives up once the code's
  * `expires_in` window has passed. The clock, the sleeper and fetch are
  * injectable so tests need no real time.
  */
@@ -251,24 +258,37 @@ export async function pollDeviceToken(
 
   const deadline = now() + code.expires_in * 1000;
   let interval = code.interval > 0 ? code.interval : 5;
+  let wait = interval;
 
   while (true) {
-    await sleep(interval * 1000);
+    await sleep(Math.min(wait * 1000, deadline - now()));
     if (now() >= deadline) {
       throw new Error("The sign-in request expired before it was approved.");
     }
-    const response = await fetchImpl(new URL("/api/auth/device/token", server), {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "user-agent": `novedu-cli/${cliVersion()}`,
-      },
-      body: JSON.stringify({
-        grant_type: "urn:ietf:params:oauth:grant-type:device_code",
-        device_code: code.device_code,
-        client_id: CLIENT_ID,
-      }),
-    });
+    wait = interval;
+    let response: Response;
+    try {
+      response = await fetchImpl(new URL("/api/auth/device/token", server), {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "user-agent": `novedu-cli/${cliVersion()}`,
+        },
+        body: JSON.stringify({
+          grant_type: "urn:ietf:params:oauth:grant-type:device_code",
+          device_code: code.device_code,
+          client_id: CLIENT_ID,
+        }),
+      });
+    } catch {
+      // The device code stays usable through a connection failure.
+      continue;
+    }
+    if (response.status === 429 || response.status >= 500) {
+      if (response.status === 429) interval += 5;
+      wait = Math.max(interval, retryAfterSeconds(response.headers));
+      continue;
+    }
     const payload = await readJson(response);
 
     if (response.ok) {
@@ -281,6 +301,7 @@ export async function pollDeviceToken(
     if (error === "authorization_pending") continue;
     if (error === "slow_down") {
       interval += 5;
+      wait = interval;
       continue;
     }
     throw new Error(pollFailureMessage(payload, response.status));

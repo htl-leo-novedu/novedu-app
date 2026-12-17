@@ -17,14 +17,5 @@ export function demoAuthOptions(): AuthModeBlock {
   return {
     // Sign-in only: the personas are seeded at boot, nobody signs up.
     emailAndPassword: { enabled: true, disableSignUp: true },
-    rateLimit: {
-      customRules: {
-        // better-auth's production default is 3 sign-ins per 10 s per IP, and a
-        // class behind one NAT (or one Docker port mapping) shares one IP. The
-        // password is public, so throttling protects nothing; the cap only bounds
-        // the scrypt CPU an abuser can burn.
-        "/sign-in/email": { window: 60, max: 100 },
-      },
-    },
   };
 }
