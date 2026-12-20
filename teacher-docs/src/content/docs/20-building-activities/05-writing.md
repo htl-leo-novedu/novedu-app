@@ -24,7 +24,7 @@ Three things are required: an `id`, an AI model, and the coach's instructions.
 ```yaml
 id: my-essay
 llm:
-  model: RedHatAI/gemma-4-31B-it-FP8-Dynamic
+  model: openai/gpt-6-luna
 instructions: |
   You are an encouraging writing coach. Help the student improve THEIR essay,
   never write it for them. Read the current draft with the `getCurrentText` tool

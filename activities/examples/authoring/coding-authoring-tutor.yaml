@@ -73,8 +73,8 @@ prompt:
     title: "Shown on /<code>"   # optional; student-facing label on the connection page
     llm:
       model: openai/gpt-6-luna  # required; pinned server-side
-      provider: OpenRouter      # optional; one of "SCCH" (default), "Azure Foundry",
-                                # "OpenRouter". Azure Foundry serves an Azure OpenAI
+      provider: OpenRouter      # optional; one of "OpenRouter" (default), "Azure Foundry",
+                                # "SCCH". Azure Foundry serves an Azure OpenAI
                                 # deployment (model = the deployment name); OpenRouter
                                 # takes a namespaced id like openai/gpt-6-luna
       reasoning: medium         # optional; none, minimal, low, medium, high or xhigh;

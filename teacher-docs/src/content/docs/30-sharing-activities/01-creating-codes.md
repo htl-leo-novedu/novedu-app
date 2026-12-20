@@ -42,13 +42,13 @@ Above the override fields, the create and edit forms show the AI settings the ac
 
 The override section has three fields, with a quick-pick dropdown and two buttons below them:
 
-- **LLM provider override** and **LLM model override**, two free-text fields. They always go together: fill in both, or leave both blank. The provider is one of `SCCH`, `Azure Foundry`, or `OpenRouter`, written exactly like that.
+- **LLM provider override** and **LLM model override**, two free-text fields. They always go together: fill in both, or leave both blank. The provider is one of `OpenRouter`, `Azure Foundry`, or `SCCH`, written exactly like that.
 - **Reasoning (optional)**, a dropdown that starts on **Provider default** and offers the thinking-effort levels `none`, `minimal`, `low`, `medium`, `high`, and `xhigh`. A level only works alongside a provider and a model; on its own it is rejected. Not every model accepts every level, and some ignore the difference between them, so the chapter on choosing an AI model is worth reading before you set one.
 - **Quick picks**, a dropdown of common combinations of a provider and a model. A pick only works if your school's server has that provider set up and accepts that model. Choosing one changes nothing yet: select **Apply** to fill the whole override with it. **OpenRouter · GPT-6 Luna (medium)**, for example, fills in the provider `OpenRouter`, the model `openai/gpt-6-luna`, and the level `medium`. A pick without a level puts the dropdown back on **Provider default**. The fields stay editable after **Apply**, and **Clear** empties all three, so the code uses the activity's own settings again.
 
 The override replaces the activity file's whole `llm:` block for this code. If the activity file sets a reasoning level and you leave the dropdown on **Provider default**, the code runs without one. Repeat the level in the override whenever you want to keep it. The chapter on choosing an AI model explains the settings themselves.
 
-One thing to keep in mind when you override: SCCH, the school's Austrian LLM hosting partner, doesn't bill per use, but Azure Foundry and OpenRouter are both paid per use, and a high thinking effort multiplies what a lesson costs on them. Pointing a code at either one is a spending decision as well as a quality one.
+One thing to keep in mind when you override: every model is paid per use, a larger model costs more per message, and a high thinking effort multiplies what a lesson costs. Pointing a code at a bigger model or a higher effort is a spending decision as well as a quality one.
 
 ## What you get
 

@@ -45,7 +45,7 @@ See [`docs/azure-runtime-env.md`](docs/azure-runtime-env.md).
 | **Quiz audio** (`lib/speech/**`, `app/files/preview/**`) | A quiz question can start with a passage or dialogue to listen to or read. A teacher generates the recordings with Azure Speech, from the Preview Quiz Questions page or the CLI; they are cached as MP3 files under `IMAGE_STORAGE_ROOT` and shared by every quiz that speaks the same words. Students only ever play stored files. Off unless `NOVEDU_TTS_MODEL` is set. See [`docs/codes.md`](docs/codes.md) ("Quizzes") and [`docs/files.md`](docs/files.md) ("Quiz audio"). |
 | **Student podcasts** (`lib/media-*.ts`, `app/media/**`) | A tutor that is granted the `create_media` tool can turn a short script into a podcast with Azure Speech. The recording lands in the student's own **My Media** library, which only its owner can open and which names no code or chat. Works only in the new chat, and only while `NOVEDU_MEDIA_STAGE_MONTHLY_CHARACTER_LIMIT` is set. See [`docs/student-media.md`](docs/student-media.md). |
 | **Usage metering** (`lib/usage-store.ts`, `app/mastra/usage-exporter.ts`) | Per-hour token / tool-call / activity counts written off the response path into two anonymity-preserving tables (`novedu_usage_by_code`, `novedu_usage_by_user`), surfaced on the teacher `/usage` dashboard. See [`docs/usage-metering.md`](docs/usage-metering.md) and [`docs/dashboard.md`](docs/dashboard.md). |
-| **LLM providers** (`lib/llm/`, `app/mastra/scch.ts`, `lib/scch-endpoint.ts`) | Three OpenAI-compatible upstreams behind one server-only seam: a self-hosted vLLM GPU server ("SCCH", the default) plus two optional ones — **Azure Foundry** when `AZURE_FOUNDRY_ENDPOINT` is set (Entra auth via managed identity / `az login` or a Foundry service principal, no API key) and **OpenRouter** when `OPENROUTER_API_KEY` is set. The activity YAML's `llm:` block picks provider + model + an optional reasoning level, and a code can override the whole block; endpoints, keys, and tokens stay server-side. See [`docs/ai-models.md`](docs/ai-models.md). |
+| **LLM providers** (`lib/llm/`, `app/mastra/scch.ts`, `lib/scch-endpoint.ts`) | Three OpenAI-compatible upstreams behind one server-only seam, each one usable when its settings are present: **OpenRouter**, the default, when `OPENROUTER_API_KEY` is set (the hosted stages reach Azure-backed GPT models through its EU endpoint); **Azure Foundry** when `AZURE_FOUNDRY_ENDPOINT` is set (Entra auth via managed identity / `az login` or a Foundry service principal, no API key); and **SCCH**, the vLLM server of a former hosting partner, when `SCCH_BASE_URL` + `SCCH_API_KEY` are set, kept for older activities that name it. The activity YAML's `llm:` block picks provider + model + an optional reasoning level, and a code can override the whole block; endpoints, keys, and tokens stay server-side. See [`docs/ai-models.md`](docs/ai-models.md). |
 | **Auth** (`auth.ts`, `proxy.ts`, `lib/api-auth.ts`) | **better-auth** with Microsoft Entra ID as the sign-in provider (the gate is `proxy.ts`, Next 16's name for middleware, which checks only for a session cookie). Any signed-in user passes the gate; teacher-only operations are gated by `TEACHER_GROUP_ID` membership (`session.user.isTeacher`), enforced server-side via `requireEffectiveTeacher()` (which honors "view as student" mode). Sessions are database-backed (`novedu_session`, no cookie cache). See [`docs/auth.md`](docs/auth.md). A second, cookie-free channel serves CLI/API clients: the same **session token as a bearer**, obtained by the CLI's own OAuth device flow, validated on every request by `lib/api-auth.ts` (`requireBearerUser` / `requireBearerTeacher`; no student mode on this channel). See [`docs/api.md`](docs/api.md). |
 | **Moodle hand-in** (`lib/moodle-*.ts`, `app/lti/**`, `app/api/lti/**`) | Optional LTI 1.3 tool with the grade service: a quiz code switched on for Moodle can be added as a Moodle activity through Novedu's code picker; a student links their Moodle account once and hands a quiz result in to the gradebook with one click, counted on the server from signed receipts. See [`docs/moodle.md`](docs/moodle.md). |
 | **Teacher docs** (`teacher-docs/`) | The teacher-facing guide as a **hand-maintained Markdown corpus** (`teacher-docs/src/content/docs/` — human-owned chapters, kept current from code changes by hand or via the `novedu-teacher-docs` skill) and an **Astro Starlight site** that renders it (the rest of `teacher-docs/`, an npm workspace) — as HTML pages plus an [llms.txt](https://llmstxt.org) surface for AI agents (`/llms.txt`, `/llms-full.txt`, and a `.md` twin of every chapter). Served **publicly at `https://docs.novedu.at`** from an Azure Static Web App, released by `promote.yml` from the promoted image's commit; the app 308-redirects `/docs/*` there. `npm run docs:dev` for local authoring; the corpus-contract test + site build are the consistency checks. See [`docs/teacher-docs.md`](docs/teacher-docs.md). |
@@ -89,13 +89,13 @@ work but the answers are not real.
   the passwords in the file are public. All ports are published on `127.0.0.1` only;
   never expose the stack to a network, and use sample data only.
 - **The CLI** works against it: `npx @novedu/cli@latest login --server http://localhost:3000`.
-- **A real model:** set `OPENROUTER_API_KEY` before `docker compose up` (or put it in a
-  `.env` file next to `compose.yaml`) and put `provider: OpenRouter` and an OpenRouter
-  model id in an activity's `llm:` block, or in a code's LLM override
-  ([`docs/ai-models.md`](docs/ai-models.md)). Activities without a provider stay on the
-  fake.
+- **A real model:** the fake stands in for OpenRouter, the default provider. Set
+  `OPENROUTER_API_KEY` and `OPENROUTER_BASE_URL=https://openrouter.ai/api/v1` before
+  `docker compose up` (or put both in a `.env` file next to `compose.yaml`), and give
+  activities or a code's LLM override an OpenRouter model id
+  ([`docs/ai-models.md`](docs/ai-models.md)). Every chat then runs on a real model.
 - **Run from a clone,** Compose reads the repo's own `.env` for the `${…}` values in
-  `compose.yaml`: a personal `OPENROUTER_API_KEY` or `AUTH_SECRET` there reaches the
+  `compose.yaml`: a personal `OPENROUTER_API_KEY`, `OPENROUTER_BASE_URL` or `AUTH_SECRET` there reaches the
   demo app too. Entra settings in `.env` never do — `compose.yaml` does not reference
   them.
 - **Ports and images:** `NOVEDU_PORT` (app, 3000), `NOVEDU_PG_PORT` (Postgres, 5432) and
@@ -110,9 +110,9 @@ work but the answers are not real.
 ## Prerequisites
 
 - **Node.js 26+** (developed against v26.14).
-- A reachable **OpenAI-compatible model endpoint** (the SCCH vLLM server) for activity chats.
-  **Optional:** an **Azure Foundry** resource (passwordless Entra) and/or an
-  **OpenRouter** API key as additional providers — see
+- An **OpenRouter** API key for activity chats (OpenRouter is the default provider).
+  **Optional:** an **Azure Foundry** resource (passwordless Entra) and the SCCH
+  settings for older activities that name SCCH — see
   [`docs/ai-models.md`](docs/ai-models.md).
 - A **Microsoft Entra ID app registration** for sign-in.
 - An **Azure Database for PostgreSQL** server for persistent agent memory/storage,
@@ -132,11 +132,16 @@ Create a `.env` file in the project root with the following keys. **None of thes
 exposed to the browser** — they are read only in server-side modules.
 
 ```bash
-# --- Self-hosted vLLM (OpenAI-compatible) endpoint that serves activity chat models ---
-SCCH_BASE_URL=https://your-vllm-host/v1
-SCCH_API_KEY=your-vllm-api-key
+# --- OpenRouter — the default LLM provider ---
+# The key alone makes the provider configured. Unset => the app runs without it
+# (activities on OpenRouter, which includes every activity naming no provider, are
+# rejected at authoring time and guarded at runtime).
+OPENROUTER_API_KEY=your-openrouter-api-key
+# Optional override of the OpenAI-compatible base URL (OpenRouter's EU endpoint, a
+# proxy, the fake LLM). It already includes /v1. Default: https://openrouter.ai/api/v1
+# OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
 
-# --- Azure Foundry (optional) — second LLM provider ---
+# --- Azure Foundry (optional) — another LLM provider ---
 # Bare resource endpoint of an Azure OpenAI / Foundry resource. Unset => the app
 # runs without it (Foundry activities are rejected at authoring time and guarded at
 # runtime). Auth is Entra — your `az login` identity locally, the Managed Identity
@@ -152,13 +157,10 @@ AZURE_FOUNDRY_ENDPOINT=https://your-foundry-resource.cognitiveservices.azure.com
 # ...
 # -----END PRIVATE KEY-----"
 
-# --- OpenRouter (optional) — third LLM provider ---
-# The key alone makes the provider configured. Unset => the app runs without it
-# (OpenRouter activities are rejected at authoring time and guarded at runtime).
-OPENROUTER_API_KEY=your-openrouter-api-key
-# Optional override of the OpenAI-compatible base URL (a proxy, a self-hosted
-# gateway). It already includes /v1. Default: https://openrouter.ai/api/v1
-# OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
+# --- SCCH (optional) — the vLLM server of a former hosting partner ---
+# Kept for older activities that name `provider: SCCH`. Both or neither.
+# SCCH_BASE_URL=https://your-vllm-host/v1
+# SCCH_API_KEY=your-vllm-api-key
 
 # --- Moodle hand-in (optional) — LTI 1.3, docs/moodle.md ---
 # Off unless all four are set. The key is Novedu's RSA private key (PKCS#8 PEM;
@@ -267,10 +269,8 @@ Notes:
 - The app **does not serve without its sign-in variables** — the `AZURE_*` Entra
   credentials, `TEACHER_GROUP_ID`, and `AUTH_SECRET`. The server boots, but the first
   page or API request that loads `auth.ts` fails and names the missing variable.
-- If `SCCH_BASE_URL` / `SCCH_API_KEY` are unset, the app still starts but no SCCH chat
-  models are available (a warning is logged).
-- `AZURE_FOUNDRY_ENDPOINT` and `OPENROUTER_API_KEY` are **optional**: the app boots
-  without either. The Foundry service-principal variables are optional too; a
+- Every LLM provider is **optional**: the app boots without `OPENROUTER_API_KEY`,
+  `AZURE_FOUNDRY_ENDPOINT` or the SCCH settings. The Foundry service-principal variables are optional too; a
   partial set (or a secret AND a certificate) fails on first Foundry use. Activities naming an unconfigured provider are rejected at
   authoring time and gated at runtime with a readable reason, never a raw
   missing-env error (`docs/ai-models.md`). `/health` shows a provider's rows only
@@ -388,15 +388,14 @@ TEACHER_GROUP_ID=
 AUTH_SECRET=your-random-secret
 # Port 5432 unless NOVEDU_PG_PORT moves it.
 DATABASE_URL=postgresql://novedu:novedu-demo-not-a-secret@localhost:5432/novedu
-SCCH_BASE_URL=http://127.0.0.1:4010/v1
-SCCH_API_KEY=fake-llm
+OPENROUTER_BASE_URL=http://127.0.0.1:4010/v1
+OPENROUTER_API_KEY=fake-llm
 # Provision it once with `npm run images:init-root -- <the same path>`.
 IMAGE_STORAGE_ROOT=/absolute/path/outside/the/repo
 ```
 
 That database is a demo database (an Entra build refuses it), and it is the same one the
-full stack's app uses. Start the infrastructure before `npm run dev` — the app lists the
-fake's models once at boot.
+full stack's app uses. Start the infrastructure before `npm run dev`.
 
 ## Scripts
 

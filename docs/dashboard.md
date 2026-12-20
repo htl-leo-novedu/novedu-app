@@ -70,7 +70,7 @@ panel as "unavailable" instead of crashing the page.
 
 ## Cost estimate
 
-Two cards, both ballparks at OpenRouter's list prices, both fed by
+Up to two cards, both ballparks at OpenRouter's list prices, both fed by
 `getModelTokensForProvider` (tokens per model for one provider). The pure matching
 rules are `lib/usage-cost.ts`, the fetches `lib/usage-cost-lookup.ts`.
 
@@ -97,7 +97,8 @@ stage, while the workspace budget is shared.
 
 ### SCCH market value
 
-SCCH gives Novedu its tokens for free. The card answers "what are these tokens worth
+Shown only where the optional SCCH provider is configured (`docs/ai-models.md`).
+SCCH tokens cost Novedu nothing. The card answers "what are these tokens worth
 on the open market?": the SCCH tokens of the range at OpenRouter's list prices for
 **the same models**, matched in two steps (SCCH's Hugging Face id → its
 `base_model` → the OpenRouter entry with that `hugging_face_id`). It is never a

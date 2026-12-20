@@ -38,8 +38,10 @@ names, but the app's configuration (`AUTH_URL`, `CODE_ORIGIN`) names the custom
 domain, so sign-in works only there. The teacher guide has one version for both
 stages, at `docs.novedu.at` (`swa-novedu-docs` below).
 
-Both stages run on SCCH and on OpenRouter's allowlisted, Azure-backed GPT models
-(*OpenRouter* below). Azure Foundry is not set up in this tenant.
+Both stages run on OpenRouter's allowlisted, Azure-backed GPT models through its
+EU endpoint (*OpenRouter* below). They also keep the SCCH settings, so that older
+activities naming that provider still run. Azure Foundry is not set up in this
+tenant.
 
 Everything is in **Austria East** (except the Static Web App, which the Free
 plan does not offer there), and every resource carries the tags
@@ -675,12 +677,12 @@ local `tts/` after every switch: fake clips are stored like real recordings and 
 ### Deliberately not set
 
 - **`AZURE_FOUNDRY_ENDPOINT` (and the `AZURE_FOUNDRY_*` service-principal
-  variables)**: these stages run on **SCCH and OpenRouter**, never on Foundry
+  variables)**: these stages run on **OpenRouter** (and SCCH), never on Foundry
   directly. A provider's variables are its switch: without them the app boots
   normally, `/health` reports Foundry as `Not configured (<variable> is
   missing)`, and `providerUnavailableReason` rejects an activity, code or eval
   request that names Azure Foundry as unavailable on these stages
-  (`docs/ai-models.md`). Every default provider is SCCH.
+  (`docs/ai-models.md`).
 - **`STORAGE_TENANT_ID`**: it only pins the tenant of a local `az` credential
   and means nothing to a managed identity.
 - **`OTEL_EXPORTER_OTLP_ENDPOINT`**: it would win over the Application

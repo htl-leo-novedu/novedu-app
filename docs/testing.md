@@ -44,9 +44,9 @@ The e2e tiers:
   production.
 - **`@live-llm`**: needs a real model or a specific provider (the provider smoke
   tests, vision, a real thinking model's reasoning stream, the health probe, the
-  coding-agent override legs, the eval judge probes). **Local only**: SCCH is
-  geo-blocked to Austria, Foundry needs an Entra identity, and CI has no OpenRouter
-  key and will not get one (`docs/ci-security.md`). Each optional provider's legs
+  coding-agent override legs, the eval judge probes). **Local only**: CI has no
+  OpenRouter key and will not get one (`docs/ci-security.md`), Foundry needs an
+  Entra identity, and SCCH is geo-blocked to Austria. Each optional provider's legs
   self-skip on its own env var (the spec headers say which).
 - **`@live-storage`**: needs a real mounted share (`e2e/image-mount-smoke.live.spec.ts`,
   gated on `IMAGE_SMOKE_ROOT`). **Local only.** The rest of the image coverage
@@ -64,7 +64,7 @@ Tagging:
 - Every other LLM-backed spec runs against the fake LLM and is tagged by what it
   needs beyond it: `@live-db` when it touches app tables, otherwise untagged.
 - CI runs `npm run test:e2e:ci`, which inverts `@live-llm|@live-storage|@live-telemetry`.
-  Real credentials (Azure Postgres, SCCH, a mounted share, App Insights) never run on
+  Real credentials (Azure Postgres, an LLM provider, a mounted share, App Insights) never run on
   a fork `pull_request`.
 
 ## Layers & tools
@@ -177,8 +177,8 @@ Fixtures are deliberately **synthetic** (ids like `test-tutor`, content built fr
 
 The fixture models: hermetic fixtures pin a fake `model: test-model` (nothing calls an
 LLM). The LLM-backed fixtures (listed in `test-fixtures/README.md`, "Models") carry a
-**real** model id, so the same file works against live SCCH in real mode; the fake LLM
-answers any model id.
+**real** model id and name `provider: SCCH`, so the same file works against live SCCH
+in real mode; the fake LLM answers any model id.
 
 ## Fake LLM
 
@@ -194,8 +194,9 @@ not test a specific provider or real model behaviour run in CI.
 | fake (default) | `test:e2e`, `test:e2e:ci`, `test:e2e:db`, … | `playwright.config.ts` | everything except `@live-llm` and `@demo` |
 | real | `test:e2e:live-llm` | `playwright.live-llm.config.ts` | only `@live-llm`, against `.env`'s providers |
 
-In fake mode SCCH is the only LLM provider redirected (the app server gets
-`SCCH_BASE_URL` / `SCCH_API_KEY` pointing at the fake), and `YOUTH_PROTECTION_ENDPOINT`
+In fake mode OpenRouter, the default provider, and SCCH are redirected (the app
+server gets `OPENROUTER_BASE_URL` / `OPENROUTER_API_KEY` and `SCCH_BASE_URL` /
+`SCCH_API_KEY` pointing at the fake), and `YOUTH_PROTECTION_ENDPOINT`
 points at the fake's Decisions endpoint (`docs/youth-protection.md`); no app code knows
 about the fake. Fake mode never reuses a running dev server, so stop `npm run dev` first.
 

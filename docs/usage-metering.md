@@ -152,7 +152,7 @@ writes both tables, exactly like the Mastra-backed modules. A response without a
 
 `input_tokens_cached` counts prefix-cache hits: the model reused a cached prompt
 prefix (a large system prompt plus prior turns), so a busy code often has far more
-cached than new input. SCCH's vLLM reports them as
+cached than new input. The providers report them as
 `usage.prompt_tokens_details.cached_tokens`; `input_tokens_new` is the remainder. All
 input tokens still bill; the split is for cost visibility. `output_tokens` already
 includes reasoning tokens.

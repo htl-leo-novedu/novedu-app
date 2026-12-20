@@ -140,7 +140,7 @@ Read `docs/api.md` for the grant boundary and `pi-extension/` for the client.
 ## The coding YAML
 
 Authored in `/files` (kind **Coding**). The essentials are `llm.model` and
-`instructions`; `provider` defaults to SCCH.
+`instructions`; `provider` defaults to OpenRouter.
 `lib/coding-schema.ts` is the strict authoring schema (a `strictObject`,
 so it also rejects `anonymous`, which the validator seam freezes to `true` anyway);
 `activities/coding/coding-yaml.schema.json` is generated from it by
