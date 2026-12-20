@@ -4,7 +4,7 @@ description: Make your activity file reachable for Novedu, either through a publ
 sidebar:
   order: 1
 audience: teacher
-keywords: [publish, YAML file, GitHub, raw URL, upload, Files page, file URL, edit file, owner]
+keywords: [publish, YAML file, GitHub, raw URL, upload, Files page, file URL, edit file, owner, preview quiz questions]
 related:
   - 10-yaml-for-teachers/04-cli-validation
   - 40-ai-llms/01-novedu-cli
@@ -68,6 +68,18 @@ A published file is not frozen. Novedu reads the current published version each 
 - **Files page**: open the file, edit, and select **Validate & save** (or press Ctrl+S, ⌘+S on a Mac). The saved version is live immediately, and the address stays the same.
 
 Deleting an uploaded file makes its address stop working, so any code that points at it stops working too.
+
+## Preview the questions of a quiz
+
+**Preview Quiz Questions** shows every question of a quiz the way your students will see it, with pictures, formulas, and listening or reading material. You don't need a code for it, and nothing counts as an attempt. There are three ways to open it:
+
+- **From a file in the list:** open the menu of a quiz on the Files page and select **Preview Quiz Questions**.
+- **From the editor:** select **Preview Quiz Questions** while you edit a quiz. The preview opens in a new tab, so your unsaved edits stay where they are. It shows the last saved copy, so save first if you want to see your changes.
+- **From any address:** select **Preview Quiz Questions** above the file list, paste the address of a quiz, for example its raw GitHub URL, and select **Load quiz**. You don't have to upload a copy.
+
+The preview lists the questions in the order you wrote them. If the quiz takes questions from other quiz files, those are in the list too. Select a question to see it. A picture that can't be found is marked **Image missing**.
+
+The preview is also where you create the audio for listening questions; the chapter on building a quiz explains how. It stops where an answer would begin, and it never shows your grading guides. To try answering and to see the feedback, create a code and open the quiz as a student would.
 
 ## Files that reference other files
 

@@ -1,7 +1,8 @@
 # CLI / API bearer authentication & management API
 
 The CLI calls management routes with a **session token as a bearer**. Coding
-agents use a separate coding-only bearer. Cookie sessions, teacher roles and
+agents use a separate coding-only bearer, and the TypeScript playground an Entra access
+token; both open only `/api/coding/activities`. Cookie sessions, teacher roles and
 student mode are in `docs/auth.md`.
 
 Read it before touching `lib/api-auth.ts`, `app/api/me/**`, `app/api/codes/**`,
@@ -10,7 +11,7 @@ Read it before touching `lib/api-auth.ts`, `app/api/me/**`, `app/api/codes/**`,
 shared services (`lib/code-service.ts`, `lib/file-service.ts`,
 `lib/image-service.ts`), the CLI (`cli/src/auth.ts`, `cli/src/api.ts`,
 `cli/src/commands/{login,logout,whoami,codes,files,images,reports,eval}.ts`,
-`cli/src/conversation-export.ts`), `app/device/page.tsx`, `lib/device-actions.ts`,
+`cli/src/conversation-export.ts`, `cli/src/generate-audio.ts`), `app/device/page.tsx`, `lib/device-actions.ts`,
 or when adding a bearer-protected endpoint.
 
 These must hold; each is explained below:
@@ -22,8 +23,8 @@ These must hold; each is explained below:
   model).
 - Each bearer route has its own path-bounded `proxy.ts` exclusion, never a blanket
   `/api` prefix, and a row in this doc (Auth channels and routes).
-- The cookie-session API routes are exactly three; there is no fourth (Auth
-  channels and routes).
+- The cookie-session API routes are exactly three, plus `POST /api/chat` for as long as
+  `/api/copilotkit` exists; never add another (Auth channels and routes).
 - The conversation export is creator-only and carries no student identity (Auth
   channels and routes).
 
@@ -113,7 +114,8 @@ Every **bearer** handler is `force-dynamic`, answers `Cache-Control: no-store`, 
 maps a store failure (an `undefined` return) to `503`. Every failure body on this
 channel, the generic 401/403 and the 500 fallback included, is `{ message }` or
 `{ errors: ValidationError[] }` (the same structured detail the web forms render);
-there is no third key for scripts to probe. Timestamps are ISO 8601 UTC or `null`.
+there is no third key for scripts to probe. The one exception is the raw
+`GET /api/files/<name>`, whose `404` and `503` are plain text. Timestamps are ISO 8601 UTC or `null`.
 Every `url` field is built from the request-time app origin (`lib/app-origin.ts`),
 never the stored `origin` column, which is operator-only.
 
@@ -160,12 +162,31 @@ and `GET /api/coding/v1/models` take neither a session token nor a cookie. A per
 coding API key authenticates them, under one gate that re-verifies the key row and
 the code row on every request (`docs/coding.md`).
 
-**Coding bearer.** `GET /api/coding/activities` lists the caller's own open
-coding activities and personal keys. `POST /api/coding/activities` takes
+**Coding bearer and school login.** `GET /api/coding/activities` lists the caller's
+own open coding activities and personal keys. `POST /api/coding/activities` takes
 `{ code }` and returns one such entry, issuing a key on first use. Both opt into
-`requireBearerUser(request, "coding")`, which accepts only the coding bearer and
-checks the method and path. They share the bounded coding proxy exclusion.
-The CLI, web and coding proxy credentials cannot substitute for this bearer.
+`requireBearerUser(request, "coding")`, which accepts only the two credentials below,
+checks the method and path, and returns no role. They share the bounded coding proxy
+exclusion. The CLI, web and coding proxy credentials cannot substitute for them.
+
+- **Coding bearer:** Pi's credential (The device flow).
+- **School login:** an Entra access token that the TypeScript playground's server gets
+  for its logged-in student (`lib/coding-entra.ts`). The student has already signed in
+  with the same school account, so the device flow would only ask for the password and
+  an approval again. This is the one place that accepts an Entra token, for this one
+  client. Everything else stays on sessions, which Novedu can end and which carry the
+  server-owned role.
+  - **Checks.** Signature, expiry, issuer, `aud` (Novedu's own client ID), `azp` (the
+    playground's client ID, a constant) and `scp` (`coding.access`). The issuer is
+    always the tenant in `AZURE_TENANT_ID`: an app registration can admit accounts
+    from outside the school.
+  - **User.** Only `novedu_account` with provider `microsoft` and `account_id` = the
+    token's `oid`. Never match by name or e-mail, and never create a user here.
+  - **Answers the playground relies on.** `401`: the token is not accepted. `403`: the
+    token is valid, but the person has never signed in to Novedu. `503`: Entra's keys
+    or the database cannot be reached. An outage must never become a `401` or `403`.
+  - A demo build never accepts an Entra token. The token and its claims never reach
+    the log or telemetry.
 
 **Moodle LTI routes.** `GET /api/lti/jwks`, `GET`/`POST /api/lti/login`,
 `POST /api/lti/launch` and `POST /api/lti/pick` are public (proxy exclusion
@@ -207,6 +228,21 @@ API surface. Every other route below is a session-token bearer route.
     joins `novedu_user_chats` or `novedu_user`. Photos are replaced by placeholders
     inside Postgres, so the base64 never leaves the database.
   - Coding codes store no conversations and answer an empty page.
+- **`/api/codes/<code>/generate-audio`**
+  (`app/api/codes/[code]/generate-audio/route.ts`, teacher-only): the recordings of one
+  quiz code (`docs/files.md`, "Quiz audio"); backs `novedu-cli codes generate-audio`.
+  - **`GET`** → `{ results: [{ question, status }] }`: every question that offers audio,
+    in the quiz's order, as `cached` or `missing`. It generates nothing and works with
+    generation switched off.
+  - **`POST`** `{ question }` → `{ question, status, characters }` with `cached` (0
+    characters) or `generated` and the estimated billable ones. One question per
+    request, so one failure costs one question and the caller knows which.
+  - **Any teacher, not only the creator**: recordings are shared, and the preview lets
+    any teacher generate them too. The quiz always comes from the stored code's URL,
+    also before its window opens, so no request can name text, voices or a URL.
+  - Failures: `400` for a code of another activity, an unknown question or one without
+    audio; `404` unknown code; `422` the quiz does not load; `502` Speech refused or
+    failed; `503` generation is off, or the storage or database does not answer.
 - **`GET /api/files?q=&mine=`** (`app/api/files/route.ts`, teacher-only): active
   versions **without content**.
 - **`GET /api/files/<name>`** (`app/api/files/[name]/route.ts`, teacher-only): the
@@ -235,7 +271,7 @@ API surface. Every other route below is a session-token bearer route.
   report. A chat report embeds its transcript as `messages`; a quiz report has no
   `messages` key (its snapshot is on the row). A malformed or unknown id is `404`.
 - **`POST /api/reports/resolve`** (`app/api/reports/resolve/route.ts`, teacher-only):
-  bulk resolve by id. **Resolve is the only mutation on this channel; reopen and
+  bulk resolve by id. **Resolve is the only change to a report on this channel; reopen and
   delete stay web-only**, because an agent should never destroy a student's report
   (`docs/reports.md`).
 - **The three eval routes** (`app/api/eval/**`, teacher-only, `docs/cli-eval.md`).
@@ -306,6 +342,11 @@ API surface. Every other route below is a session-token bearer route.
   listing, and one entry's rejection is reported in the run's report, not fatal.
 - **`codes export`** (`cli/src/conversation-export.ts`) walks the export route to its
   `null` cursor and writes JSON Lines.
+- **`codes generate-audio`** (`cli/src/generate-audio.ts`) is one `GET` for what is
+  missing and then one `POST` per question, one after the other. A failed question does
+  not stop the rest; a rejected sign-in does. The one report lists every question, on
+  stdout when all worked, otherwise on stderr with exit 1. `--question` skips the `GET`,
+  since the server reuses an existing recording anyway.
 - **`images upload`** never sets `content-type` itself, so `fetch` adds the multipart
   boundary.
 - **`reports`** drives the triage loop (`reports list` → `reports show <id>` → fix the

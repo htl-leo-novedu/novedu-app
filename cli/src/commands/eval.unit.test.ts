@@ -738,10 +738,11 @@ describe("expandSources", () => {
     const result = expandSources([join(evalsDir, "*.yaml")]);
 
     assert(result.ok);
-    expect(result.sources).toHaveLength(9);
+    expect(result.sources).toHaveLength(10);
     expect(result.sources.map((s) => s.split("/").pop())).toEqual([
       "broken-eval.yaml",
       "broken-tutor-eval.yaml",
+      "comprehension-eval.yaml",
       "judge-eval.yaml",
       "mismatch-eval.yaml",
       "test-eval.yaml",

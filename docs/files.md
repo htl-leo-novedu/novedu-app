@@ -15,6 +15,8 @@ These must hold; each is explained below:
 - `lib/file-store.ts` is the **only** module that touches `novedu_files`
   (Versions).
 - An invalid file is **never** stored (Saving and validation).
+- Quiz audio reaches Azure Speech only on a teacher's explicit generation request (Quiz
+  audio). Student podcasts follow their own rules (`docs/student-media.md`).
 
 ## Raw GET and the access gate
 
@@ -67,6 +69,54 @@ Validate button run the same validation and never store anything.
 
 On `/files`, every row whose kind is a code module (every kind except `fragment`)
 links to `/codes/new?module=<kind>&file=<url>`.
+
+## Preview Quiz Questions
+
+`/files/preview?url=<quiz URL>` shows every question of a quiz as students see it,
+without a code and without an attempt. It stops before the answer. It takes any quiz URL,
+because most course material lives on GitHub: a saved file is just the URL the row action
+and the editor link pass in. The page and its actions (`lib/quiz-preview-actions.ts`)
+check the teacher first, then the URL (`parseActivityUrl`, `lib/code-store.ts`), and only
+then fetch.
+
+- **The saved copy counts.** The editor opens the preview in a new tab, so unsaved edits
+  stay where they are and are not previewed. Recordings would otherwise be made for text
+  nobody publishes.
+- **Questions keep the file's order**, whatever `shuffle` and `question_count` say, and
+  the included questions of a compound quiz are in the list.
+- Opening the page only looks recordings up. It never generates one.
+
+## Quiz audio
+
+The recordings of listening questions (`docs/codes.md`, "Quizzes") are plain files:
+`<IMAGE_STORAGE_ROOT>/tts/<sha256>.mp3`, beside the images (`docs/images.md`,
+"Provisioning"). `lib/speech/audio-cache.ts` is the only code that touches them, and
+`lib/speech/quiz-audio.ts` holds the one set of rules behind the student's player, the
+preview and the teacher API.
+
+- **The name is the content.** The hash covers the language, the words, the voices in order,
+  the model and the output format (`lib/speech/input.ts`). Two quizzes with the same
+  speech share one file, wherever they are hosted. New words mean a new file, while a new
+  question or rubric does not. There is no database row to keep in step.
+- **Recordings belong to all teachers.** Any effective teacher may generate or delete any
+  of them. Deleting one takes it from every quiz that speaks the same words, which the
+  dialog says.
+- **Quiz audio generation is always a teacher's choice**, per question: the preview and
+  `POST /api/codes/<code>/generate-audio` (`docs/api.md`). Saving, validating, minting a
+  code and a student's Play never generate. "Generate all audio" is the browser or the
+  CLI going through the questions one by one, so there is no server-side job to lose.
+- **A storage problem is not a missing recording.** Only a missing file in a healthy
+  `tts/` directory counts as missing. A lost mount must never lead to paying for
+  everything again.
+- **Two teachers at once** may both pay for the same recording. Both write the same
+  content under the same name, so the loser's copy does no harm. A lock over Azure Files
+  would cost more than it saves.
+- **Nothing is cleaned up automatically.** Old recordings stay until a teacher deletes
+  them in the preview or an operator empties `tts/`. Deleting files there is safe: the
+  question then reads as missing and can be generated again.
+
+Whether a stage can generate, and as whom, is in `docs/azure-runtime-env.md`
+("Quiz audio"). Stored recordings play on every stage.
 
 ## Versions
 

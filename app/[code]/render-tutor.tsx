@@ -3,6 +3,7 @@ import { Main } from "@/components/page-main";
 import { ErrorList, WarningList } from "@/components/validation-result";
 import { serverYamlFetcher } from "@/lib/app-hosted-fetcher";
 import type { CodeEntry } from "@/lib/code-store";
+import { mediaEnabled } from "@/lib/media-generation";
 import { buildRuntimeHeaders } from "@/lib/runtime-headers";
 import { historyEnabled } from "@/lib/tutor-history-gate";
 import { loadAndBuildTutorPrompt, sampleExampleQuestions } from "@/lib/tutors";
@@ -73,6 +74,7 @@ export async function RenderTutor({
           description={result.description}
           exampleQuestions={exampleQuestions}
           historyEnabled={history}
+          media={result.tools.includes("create_media") && mediaEnabled()}
           board={board}
         />
       </Main>

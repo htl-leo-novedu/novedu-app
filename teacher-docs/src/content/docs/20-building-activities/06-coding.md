@@ -26,7 +26,9 @@ id: sorting-visualizer
 name: "Sorting Visualizer — TypeScript + p5.js"
 title: "Sortieren sichtbar machen (TypeScript + p5.js)"
 llm:
-  model: RedHatAI/gemma-4-31B-it-FP8-Dynamic
+  model: openai/gpt-6-luna
+  provider: OpenRouter
+  reasoning: medium
 instructions: |
   You are a friendly coding buddy for 16-year-old vocational-college students.
   ...

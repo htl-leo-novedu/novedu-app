@@ -1,0 +1,25 @@
+# Included by comprehension-quiz.yaml. Both questions speak the same dialogue, so they
+# share one recording.
+id: comprehension-chapter
+name: "Comprehension Test Chapter"
+llm:
+  model: test-model
+questions:
+  - id: dialogue
+    question: DIALOGUE-QUESTION
+    evaluation: DIALOGUE-RUBRIC
+    comprehension: &dialogue
+      modes: [both, listen, read]
+      language: de-DE
+      speakers:
+        Mia: de-DE-Mia
+        Klaus: de-DE-Klaus
+      dialogue:
+        - speaker: Mia
+          text: DIALOGUE-TURN-1
+        - speaker: Klaus
+          text: DIALOGUE-TURN-2
+  - id: again
+    question: AGAIN-QUESTION
+    evaluation: AGAIN-RUBRIC
+    comprehension: *dialogue

@@ -20,6 +20,7 @@ import {
   assembleFragmentPrompts,
   error,
   type Fetcher,
+  formatZodIssues,
   type LoadOptions,
   loadAndValidate,
   resolveFragmentUrl,
@@ -172,7 +173,10 @@ function includeUnreadable(
   url: string | undefined,
   nested: ValidationError[],
 ): ValidationError {
-  const detail = nested.map((e) => e.message).join("; ");
+  // A schema error's own message is generic; its field paths say what is wrong.
+  const detail = nested
+    .flatMap((e) => (e.zodIssues ? formatZodIssues(e.zodIssues) : [e.message]))
+    .join("; ");
   return error(
     "QUIZ_INCLUDE_UNREADABLE",
     `Included quiz "${alias}" is not usable: ${detail}`,

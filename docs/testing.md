@@ -15,7 +15,7 @@ These must hold; each is explained in its section below:
 - Security-critical pure modules (`lib/thread-token.ts`, `lib/moodle-receipt.ts`,
   `lib/moodle-launch.ts`) stay real in tests; mock the I/O seams around them
   (Testing the chat gate and server components WITHOUT infra).
-- Nothing under test reads `activities/` (Test fixtures).
+- No test reads the sample activities under `activities/` (Test fixtures).
 - A store test runs its real SQL on the in-memory database; races and lock
   contention are proven only by `@live-db` e2e on real Postgres (Store tests).
 
@@ -39,10 +39,11 @@ The e2e tiers:
 - **Hermetic** (untagged): only the dev server, the fixtures server and the fake LLM.
   **Runs in CI.**
 - **`@live-db`**: reads or writes app tables. **Runs in CI** against an ephemeral
-  `postgres:18` container ("DB-backed `@live-db` in CI" below), locally against the
-  same throwaway container by default. `.env`'s Azure database holds real student
-  data: aim a local run there only on purpose. Query plans are never asserted: on test-sized tables the planner's choice
-  says nothing about production.
+  `postgres:18` container ("DB-backed `@live-db` in CI" below). **A local run uses the
+  database `DATABASE_URL` names, and Playwright loads `.env`**, whose Azure database
+  holds real student data. Start the throwaway container and export its URL first; an
+  exported variable wins over `.env`. Query plans are never asserted: on test-sized
+  tables the planner's choice says nothing about production.
 - **`@live-llm`**: needs a real model or a specific provider (the provider smoke
   tests, vision, a real thinking model's reasoning stream, the health probe, the
   coding-agent override legs, the eval judge probes). **Local only**: SCCH is
@@ -95,9 +96,10 @@ stylesheet plus inline styles, which is enough for behaviour. A test that **meas
 layout** (sizes, positions, wrapping, overflow) imports `@/app/globals.css` itself;
 without it the UA's own rules (e.g. `dialog { height: fit-content }`) can satisfy a
 geometry assertion vacuously. It stays a per-file opt-in: Tailwind only generates
-utilities used in `app`/`components`, so a class that appears only in a test compiles
-to nothing, and harness geometry uses inline styles (`docs/styling.md`). Prove a new
-layout assertion is non-vacuous: reintroduce the fault it guards and watch it fail.
+utilities used in `app`, `components` and `lib`, so a class that appears only under
+`tests/`, `e2e/` or `test-fixtures/` compiles to nothing, and harness geometry uses
+inline styles (`docs/styling.md`). Prove a new layout assertion is non-vacuous:
+reintroduce the fault it guards and watch it fail.
 
 ## House conventions
 
@@ -176,9 +178,9 @@ Fixtures are deliberately **synthetic** (ids like `test-tutor`, content built fr
   `test-fixtures/serve.mjs` so e2e runs offline. See `test-fixtures/README.md`.
 
 The fixture models: hermetic fixtures pin a fake `model: test-model` (nothing calls an
-LLM). The LLM-backed fixtures (`tutors/live-tutor.yaml`, `tutors/vision-tutor.yaml`,
-`writings/test-writing.yaml`, `coding/live-coding.yaml`) carry a **real** model id, so
-the same file works against live SCCH in real mode; the fake LLM answers any model id.
+LLM). The LLM-backed fixtures (listed in `test-fixtures/README.md`, "Models") carry a
+**real** model id, so the same file works against live SCCH in real mode; the fake LLM
+answers any model id.
 
 ## Fake LLM
 
@@ -209,10 +211,18 @@ A **grader request** is recognised by its schema (a top-level `result`, as in
 needs its own rule in `fake-llm/markers.mjs`**; until then the fake fails it loudly
 with a 400.
 
-**Container image.** `fake-llm/Dockerfile` packages the same server and markers at the
-root `package.json`'s aimock pin. `docker-publish.yml`'s `build-and-push-demo` job
-publishes it as `:fake-llm` for `compose.yaml`, which runs it beside the `:demo` image
-(README, "Try Novedu locally").
+**Fake Speech.** Quiz audio has its own stand-in (`lib/speech/fake.ts`), chosen by the
+app itself: `NOVEDU_TTS_MODEL` without any other `NOVEDU_TTS_*` setting means fake
+Speech, outside production only. Every text gets the same short, playable MP3, and the
+markers `FAKE-SPEECH-FAIL` and `FAKE-SPEECH-FAIL-ONCE` in the spoken text make it fail.
+`playwright.config.ts` pins exactly that, so no test ever pays Azure. A fake recording
+lies in the cache under the real name: empty `tts/` before you switch a local setup to
+real Speech (`docs/azure-runtime-env.md`, "Quiz audio").
+
+**Container image.** `fake-llm/Dockerfile` packages the same server, its markers and the
+fake Decisions endpoint (`fake-llm/decisions.mjs`) at the root `package.json`'s aimock
+pin. `docker-publish.yml`'s `build-and-push-demo` job publishes it as `:fake-llm` for
+`compose.yaml`, which runs it beside the `:demo` image (README, "Try Novedu locally").
 
 **Compose smoke test.** The `demo` leg of `qa.yml`'s `prod-build` boots `compose.yaml`
 on the images it just built and runs `scripts/ci/compose-smoke.mjs`. Run it locally the
@@ -227,10 +237,10 @@ Moodle in CI.
   set. The unit tests of the launch, the LTI routes and the receipts use it with
   **real crypto**: `lib/moodle-launch.ts`, `lib/moodle-receipt.ts` and the tool key
   stay real; only the database, the session and Moodle's HTTP endpoints are stand-ins.
-- `playwright.config.ts` gives every e2e run a throwaway tool key and points the
-  connection at `e2e/moodle.constants.ts`, so the feature is on in every run.
-  `e2e/moodle.spec.ts` is hermetic; `e2e/moodle-roundtrip.live.spec.ts` (`@live-db`)
-  drives the full browser flow against the fake served over HTTP.
+- `playwright.config.ts` gives every e2e run except the demo build's a throwaway tool
+  key and points the connection at `e2e/moodle.constants.ts`, so the feature is on in
+  those runs. `e2e/moodle.spec.ts` is hermetic; `e2e/moodle-roundtrip.live.spec.ts`
+  (`@live-db`) drives the full browser flow against the fake served over HTTP.
 - A **real** local Moodle is checked only by hand, when asked, through the
   `novedu-moodle-test` skill (`.agents/skills/novedu-moodle-test/`). It is the only
   check of a real Moodle's forms, cookies and grade service.
@@ -273,8 +283,9 @@ starting with `demo-` belong to the demo personas; e2e principals use `e2e-`.
 | `npm run test:e2e:db` / `:storage` / `:telemetry` | one live tier; the last two skip cleanly without their env var |
 | `npm run qa` | `check`, `typecheck`, `test`, `test:cli`, `build`, `docs:build` (`qa:e2e` adds e2e) |
 
-The full local smoke needs `az login` and a populated `.env`:
-`npm run test:e2e -- --grep @live`, then `npm run test:e2e:live-llm`.
+The full local smoke needs `az login`, a populated `.env` and the throwaway container's
+`DATABASE_URL` exported (it includes `@live-db`): `npm run test:e2e -- --grep @live`,
+then `npm run test:e2e:live-llm`.
 
 ## DB-backed `@live-db` in CI (Postgres container)
 
@@ -378,3 +389,4 @@ container.
 - **Telemetry**: `docs/telemetry.md`.
 - **LLM diagnostics**: `docs/diagnostics.md` ("Testing").
 - **Moodle hand-in**: "Moodle" above and `docs/moodle.md`.
+- **Quiz audio**: "Fake Speech" above.

@@ -5,10 +5,11 @@ import { useState, useTransition } from "react";
 import { BackLink } from "@/components/back-link";
 import { CopyIconButton } from "@/components/copy-icon-button";
 import { PageBody } from "@/components/page-main";
-import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel, FieldSuccess } from "@/components/ui/field";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Field, FieldError, FieldHint, FieldLabel, FieldSuccess } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { ErrorList, WarningList } from "@/components/validation-result";
+import { quizPreviewPath } from "@/lib/file-url";
 import { updateFileAction, validateExistingFileAction } from "@/lib/files-actions";
 import { SAVE_KEYSHORTCUTS, useSaveShortcut, useShortcutHint } from "@/lib/keyboard-shortcuts";
 import type { ValidationError, ValidationWarning } from "@/lib/prompt-fragments/errors";
@@ -139,6 +140,20 @@ export function EditFileForm({
         >
           {saving ? "Saving…" : "Validate & save"}
         </Button>
+        {kind === "quiz" ? (
+          <>
+            {/* A new tab keeps the unsaved edits here. */}
+            <a
+              href={quizPreviewPath(publicUrl)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+            >
+              Preview Quiz Questions
+            </a>
+            <FieldHint>Opens in a new tab and shows the last saved copy.</FieldHint>
+          </>
+        ) : null}
         {message ? <FieldError>{message}</FieldError> : null}
         {saved && !message && !errors ? <FieldSuccess>Saved</FieldSuccess> : null}
         {passed && !saved && !message && !errors ? (

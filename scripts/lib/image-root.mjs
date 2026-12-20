@@ -1,6 +1,7 @@
-// Provisioning helper for the app-hosted image storage root — the one place
-// that CREATES `<root>`, `<root>/images` and the `<root>/.novedu-files-root`
-// sentinel. `lib/image-fs.ts` (the runtime adapter) deliberately never creates
+// Provisioning helper for the file storage root (`IMAGE_STORAGE_ROOT`) — the one place
+// that CREATES `<root>`, `<root>/images` (app-hosted images), `<root>/tts` (the cache of
+// generated quiz audio), `<root>/media` (private podcasts) and the `<root>/.novedu-files-root` sentinel. The runtime
+// adapters (`lib/image-fs.ts`, `lib/speech/audio-cache.ts`) deliberately never create
 // any of this; only an operator (or this script, or the e2e harness) does.
 //
 // Plain ESM under `scripts/`, loaded both by `scripts/init-image-root.mjs`
@@ -22,10 +23,10 @@ export const SENTINEL_CONTENT = "novedu-files-v1\n";
 const REFUSED_ROOTS = new Set(["/", "/home"]);
 
 /**
- * Creates (idempotently) `<root>`, `<root>/images` and the sentinel file.
+ * Creates (idempotently) `<root>`, `<root>/images`, `<root>/tts`, `<root>/media` and the sentinel file.
  * Refuses a relative path or one of the deliberately dangerous roots above.
  * Safe to call repeatedly: re-running against an already-provisioned root
- * changes nothing (the sentinel content is rewritten with the same bytes).
+ * keeps every image and recording (the sentinel content is rewritten with the same bytes).
  */
 export async function initImageRoot(root) {
   if (typeof root !== "string" || root.trim() === "") {
@@ -41,6 +42,8 @@ export async function initImageRoot(root) {
 
   await mkdir(normalized, { recursive: true });
   await mkdir(path.join(normalized, "images"), { recursive: true });
+  await mkdir(path.join(normalized, "media"), { recursive: true });
+  await mkdir(path.join(normalized, "tts"), { recursive: true });
   await writeFile(path.join(normalized, SENTINEL_FILE), SENTINEL_CONTENT);
 
   return normalized;

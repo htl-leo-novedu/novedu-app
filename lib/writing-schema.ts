@@ -26,13 +26,13 @@ export const WritingYamlSchema = z.strictObject({
     .string()
     .optional()
     .meta({ description: "Optional human-readable title (used as a label)." }),
-  // Student-facing welcome screen (both optional).
+  // Student-facing heading and text above the editor (both optional).
   title: z.string().optional().meta({
-    description:
-      "Optional greeting shown to students on the welcome screen instead of the default message.",
+    description: "Optional heading shown to students above the editor.",
   }),
   description: z.string().optional().meta({
-    description: "Optional description shown to students below the welcome greeting (Markdown).",
+    description:
+      "Optional text shown to students below the heading (Markdown). States the writing task.",
   }),
   // Privacy: writing DIVERGES — it defaults `anonymous: false` (attributed), since
   // review and the Save feature need to know whose text it is. `anonymous: true`

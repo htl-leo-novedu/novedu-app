@@ -101,13 +101,15 @@ A writing file has these fields. All of them are required unless marked optional
 ```yaml
 id: my-writing # short machine name, e.g. my-essay
 name: "My Writing Activity" # optional: human-readable label
-title: "Welcome!" # optional: greeting students see on the welcome screen
-description: "What to write." # optional: shown below the greeting (Markdown)
+title: "Review a restaurant" # optional: heading above the student's editor
+description: "What to write." # optional: the task, shown below the heading (Markdown)
 anonymous: false # optional: omit for default FALSE (attributed); true disables saving
 llm:
   model: RedHatAI/gemma-4-31B-it-FP8-Dynamic # which model drives the coach
 instructions: | # the coach's system prompt (server-only)
   ...
+fragment_files: [...] # optional: the libraries you pull {{fragment ...}} markers from
+text_files: [...] # optional: plain-text files you embed with {{file ...}}
 placeholder: "" # optional: starter text prefilled into the editor
 ```
 
@@ -117,10 +119,10 @@ Required. A short machine-readable identifier for the activity.
 
 ### `title` and `description`
 
-Both optional. Students see them on the welcome screen before they start writing:
-`title` replaces the default greeting (omit it to keep the default), and
-`description` appears below it as Markdown. Write the `description` for your
-students — this is where you set the actual writing task.
+Both optional. Students see them above the editor the whole time they write: `title`
+as the heading, `description` below it as Markdown. A long `description` is cut short
+there, and the student opens the full text in a window. Write the `description` for
+your students — this is where you set the actual writing task.
 
 ### `anonymous`
 
@@ -265,8 +267,8 @@ In the app, open **YAML Files** (`/files`), create or edit your activity (kind
 **Writing**), and press:
 
 - **Validate** — checks the YAML **without** saving, or
-- **Validate & save** — checks again and stores a new version; an invalid save is
-  rejected with the specific errors.
+- **Validate & save** (**Validate & create** for a new file) — checks again and stores
+  the file; an invalid one is rejected with the specific errors.
 
 From the terminal or CI, use the CLI:
 
@@ -279,6 +281,8 @@ The validator checks, in order:
 1. The file is valid YAML.
 2. The activity has the correct structure — no missing or misspelled fields, an
    `llm.model`, and a non-empty `instructions` block.
+3. Every `{{fragment …}}` and `{{file …}}` marker resolves, every referenced fragment
+   library loads, and every fragment in it renders, also the ones you don't use.
 
 ### See the exact prompt
 
@@ -293,9 +297,10 @@ novedu-cli prompts ./writings/my-writing.yaml --kind writing --json   # the full
 You get the **complete system prompt the coach receives**: your `instructions`
 with every `{{fragment …}}` and `{{file …}}` marker replaced by the text it stands
 for. That is what the coach is told before it ever sees the student's draft, so it
-is the place to look when a rule of yours seems to be ignored. Nothing is uploaded
-and no sign-in is needed; the command only reads your file. Like the file itself,
-the output is written for teachers, not students.
+is the place to look when a rule of yours seems to be ignored. Like the file itself,
+the output is written for teachers, not students. Nothing is uploaded, and a file on
+your computer or at a public address needs no sign-in (a file uploaded to Novedu needs
+`novedu-cli login` as a teacher).
 
 ### Common problems and how to fix them
 
@@ -303,7 +308,7 @@ the output is written for teachers, not students.
 | ---------------------- | -------------------------------------------------------------- | --------------------------------------------- |
 | `YAML_PARSE_ERROR`     | The file isn't valid YAML.                                     | Check indentation and quotes.                 |
 | `WRITING_SCHEMA_ERROR` | A field is missing, has the wrong type, or is misspelled (the detail lines name the field). | Compare against this guide; fix the named field. A missing `instructions` or `llm.model` is the usual cause. |
-| `FETCH_FAILED`         | The URL couldn't be loaded.                                    | Check the URL is public and pushed.           |
+| `FETCH_FAILED`         | The URL couldn't be loaded.                                    | Check the URL is public and pushed. For a file uploaded to Novedu, run `novedu-cli login` as a teacher. |
 
 ---
 

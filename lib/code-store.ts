@@ -140,6 +140,27 @@ export const DISTANT_PAST = new Date(-8_640_000_000_000_000);
 export const DISTANT_FUTURE = new Date(8_640_000_000_000_000);
 
 /**
+ * A teacher's typed activity URL, checked and normalized the same way wherever one is
+ * accepted: a new code and the question preview (app/files/preview). Pure.
+ */
+export function parseActivityUrl(
+  value: unknown,
+): { ok: true; url: string } | { ok: false; message: string } {
+  const text = typeof value === "string" ? value.trim() : "";
+  const url = URL.canParse(text) ? new URL(text) : null;
+  if (url?.protocol !== "http:" && url?.protocol !== "https:") {
+    return { ok: false, message: "Provide a public http(s) URL to the activity YAML file." };
+  }
+  if (url.href.length > MAX_FILE_URL_LENGTH) {
+    return {
+      ok: false,
+      message: `The file URL must be at most ${MAX_FILE_URL_LENGTH} characters long.`,
+    };
+  }
+  return { ok: true, url: url.href };
+}
+
+/**
  * Validates a teacher's raw "create code" form input (file URL string,
  * start/end as unix-second strings, free-text note). Pure so the server action
  * stays a thin, auth-handling shell around it.
@@ -165,21 +186,8 @@ export function validateCodeRequest(input: {
   /** The code's module — only a quiz may switch Moodle hand-in on. */
   module?: string;
 }): CodeRequestValidation {
-  let url: URL;
-  try {
-    url = new URL(typeof input.file === "string" ? input.file.trim() : "");
-  } catch {
-    return { ok: false, message: "Provide a public http(s) URL to the activity YAML file." };
-  }
-  if (url.protocol !== "http:" && url.protocol !== "https:") {
-    return { ok: false, message: "Provide a public http(s) URL to the activity YAML file." };
-  }
-  if (url.href.length > MAX_FILE_URL_LENGTH) {
-    return {
-      ok: false,
-      message: `The file URL must be at most ${MAX_FILE_URL_LENGTH} characters long.`,
-    };
-  }
+  const file = parseActivityUrl(input.file);
+  if (!file.ok) return file;
 
   // Either bound may be blank — a blank start means the code opens immediately, a
   // blank end means it never expires (open-ended codes). A bound that IS supplied
@@ -263,7 +271,7 @@ export function validateCodeRequest(input: {
     };
   }
 
-  return { ok: true, payload: { fileUrl: url.href, validFrom, validUntil, note, llm, moodle } };
+  return { ok: true, payload: { fileUrl: file.url, validFrom, validUntil, note, llm, moodle } };
 }
 
 // Booleans from the JSON API, "on" from a ticked checkbox; absent or blank is

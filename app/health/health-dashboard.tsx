@@ -59,9 +59,13 @@ function StatusValue({ state, testId }: { state: Pending<HealthIndicator>; testI
         <Badge className={PILL}>Checking…</Badge>
       ) : (
         <>
-          <Badge tone={state.value.ok ? "green" : "red"} className={PILL}>
-            {state.value.ok ? "OK" : "Failed"}
-          </Badge>
+          {state.value.disabled ? (
+            <Badge className={PILL}>Disabled</Badge>
+          ) : (
+            <Badge tone={state.value.ok ? "green" : "red"} className={PILL}>
+              {state.value.ok ? "OK" : "Failed"}
+            </Badge>
+          )}
           {state.value.detail}
         </>
       )}
@@ -149,6 +153,7 @@ export function HealthDashboard({
 }) {
   const db = useProbe("db", indicatorError);
   const images = useProbe("images", indicatorError);
+  const speech = useProbe("speech", indicatorError);
   const scch = useProbe("scch", indicatorError);
   const dbHost = useProbe("db-host", hostError);
   const scchHost = useProbe("scch-host", hostError);
@@ -173,6 +178,10 @@ export function HealthDashboard({
           <div className={ROW}>
             <dt className={TERM}>Image storage root</dt>
             <StatusValue state={images} testId="health-images" />
+          </div>
+          <div className={ROW}>
+            <dt className={TERM}>Quiz audio</dt>
+            <StatusValue state={speech} testId="health-speech" />
           </div>
           <div className={ROW}>
             <dt className={TERM}>SCCH models</dt>

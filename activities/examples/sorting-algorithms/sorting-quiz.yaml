@@ -18,7 +18,9 @@ description: |
 shuffle: false
 
 llm:
-  model: RedHatAI/gemma-4-31B-it-FP8-Dynamic
+  model: openai/gpt-6-luna
+  provider: OpenRouter
+  reasoning: medium
 
 # Shared rules from ../shared/general-fragments.yaml — the SAME library the companion
 # tutor (./sorting-tutor.yaml) pulls in, so the quiz stays internally consistent. The
@@ -72,6 +74,50 @@ questions:
 
       Gib das Feedback auf Deutsch. Zeige bei Bedarf einen Mini-Durchlauf mit
       [5, 2, 4, 1] als Beispiel.
+
+  - id: bubble-dialogue
+    title: "Bubble Sort im Gespräch"
+    # Students listen to this conversation or read it before they see the question.
+    # Mia's stopping rule in the last turn is wrong on purpose. Generate the audio once
+    # with Preview Quiz Questions (or `novedu-cli codes generate-audio`).
+    comprehension:
+      modes: [listen, read, both]
+      language: de-DE
+      speakers:
+        Mia: de-DE-Mia
+        Klaus: de-DE-Klaus
+      dialogue:
+        - speaker: Mia
+          text: Klaus, ich zeig dir mal, wie Bubble Sort funktioniert. Nehmen wir die Zahlen drei, zwei, eins. Wir wollen sie von klein nach groß sortieren.
+        - speaker: Klaus
+          text: Mit welchen Zahlen fängst du an?
+        - speaker: Mia
+          text: Ich gehe von links nach rechts und vergleiche immer zwei Nachbarn. Ist die linke Zahl größer, tausche ich die beiden. Also tausche ich zuerst die Drei mit der Zwei.
+        - speaker: Klaus
+          text: Und jetzt vergleichst du die Drei gleich noch mal?
+        - speaker: Mia
+          text: Genau, diesmal mit der Eins. Die beiden tausche ich auch. Damit ist der erste Durchlauf fertig und die größte Zahl steht ganz rechts.
+        - speaker: Klaus
+          text: Woher weißt du, ob du noch einen Durchlauf brauchst?
+        - speaker: Mia
+          text: Sobald in einem Durchlauf alle Zahlen ihren Platz gewechselt haben, kann ich aufhören. Das ist bei uns schon nach dem ersten Durchlauf der Fall.
+    question: |
+      Welchen Fehler macht Mia? Zeige anhand der drei Zahlen, warum
+      ihre Regel nicht funktioniert. Woran könnte sie nach einem
+      vollständigen Durchlauf erkennen, dass sie vorzeitig aufhören darf?
+    evaluation: |
+      Nach dem ersten Durchlauf wird aus [3, 2, 1] das Array [2, 1, 3].
+      Alle drei Zahlen haben ihren Platz gewechselt, aber die Zwei steht
+      noch vor der Eins. Ein vollständiger Durchlauf ohne einen einzigen
+      Tausch zeigt, dass das Array sortiert ist.
+
+      - correct: Widerlegt die Regel am Beispiel und nennt den vollständigen
+        Durchlauf ohne Tausch als Bedingung für den vorzeitigen Abbruch.
+      - partial: Erklärt nur das Gegenbeispiel oder nur die richtige Regel.
+      - incorrect: Stimmt Mias Abbruchregel zu oder liefert weder ein zutreffendes
+        Gegenbeispiel noch die richtige Regel.
+
+      Gib das Feedback auf Deutsch. Eine Erklärung in eigenen Worten genügt.
 
   - id: selection-idea
     title: "Idee von Selection Sort"

@@ -371,6 +371,23 @@ questions:
     expect(result.message).toContain("nested");
   });
 
+  it("names the question whose material is broken in an included quiz", async () => {
+    state.bodies = {
+      [QUIZ_URL]: compoundYaml(),
+      [INTRO_URL]: `${INTRO_QUIZ.trimEnd()}
+    comprehension:
+      modes: [sing]
+      language: de-DE
+      text: SECRET-TEXT
+`,
+      [LOOPS_URL]: LOOPS_QUIZ,
+    };
+    const result = await loadQuiz(QUIZ_URL);
+    assert(!result.ok);
+    expect(result.message).toMatch(/included quiz "intro".*question "q\d"/);
+    expect(result.message).not.toContain("SECRET-TEXT");
+  });
+
   it("fails closed on a duplicate include alias", async () => {
     const duplicated = `
 id: final

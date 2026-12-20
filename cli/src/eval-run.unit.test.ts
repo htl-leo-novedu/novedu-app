@@ -59,7 +59,7 @@ function checked(
       },
       discussion: {
         system: "",
-        seedMessages: { question: "", answer: "", verdict: "" },
+        seedMessages: { question: "", comprehension: "", answer: "", verdict: "" },
         verdictLabels: { correct: "correct", partial: "partly correct", incorrect: "wrong" },
       },
     },

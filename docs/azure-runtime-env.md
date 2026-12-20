@@ -400,16 +400,18 @@ so it is unsuitable on both counts.
 RBAC mode, soft delete 90 days, no purge protection. The `novedu-dev` group is
 Key Vault Secrets Officer, the stage's app identity is Key Vault Secrets User.
 It holds the five secrets of *Configuration* below, the stage's Moodle key
-(*Moodle hand-in*) and its youth protection secret (*Youth protection*). Secret values go in as *Access*, "What stays with a human"
-says.
+(*Moodle hand-in*), its youth protection secret (*Youth protection*) and its Speech
+secret (*Quiz audio*). Secret values go in as *Access*, "What stays with a human" says.
 
 ### Storage account `stnovedudev` / `stnoveduprod`
 
 StorageV2, `Standard_LRS`, TLS 1.2 minimum, no public blob access, shared-key
 access enabled (the Azure Files mount needs it). One file share `novedu-files`
-with a 100 GiB quota, already provisioned as an image root (`images/` plus the
-sentinel, from `scripts/lib/image-root.mjs`; `docs/images.md`). It is what the
-app's `IMAGE_STORAGE_ROOT` names.
+with a 100 GiB quota, provisioned as a storage root (the sentinel, `images/`, `tts/`
+and `media/`, from `scripts/lib/image-root.mjs`; `docs/images.md`). It is what the
+app's `IMAGE_STORAGE_ROOT` names. `media/` holds the students' podcasts
+(`docs/student-media.md`). `tts/` holds the quiz recordings (*Quiz audio*)
+and exists on every stage, because stored recordings play with generation off too.
 
 ### Application Insights `appi-novedu-<stage>`
 
@@ -495,8 +497,8 @@ new secret version needs no change to the app.
 | `OPENROUTER-API-KEY` | `openrouter-api-key` | `OPENROUTER_API_KEY` | each stage its own key in the OpenRouter workspace `rs-htl-leonding`: dev `novedu-dev`, prod `novedu-prod` (*OpenRouter* below) |
 | `APPLICATIONINSIGHTS-CONNECTION-STRING` | `appinsights-connection-string` | `APPLICATIONINSIGHTS_CONNECTION_STRING` | the stage's own `appi-novedu-<stage>` |
 
-Each vault also holds its stage's own Moodle key (*Moodle hand-in*) and youth
-protection secret (*Youth protection*).
+Each vault also holds its stage's own Moodle key (*Moodle hand-in*), youth protection
+secret (*Youth protection*) and Speech secret (*Quiz audio*).
 
 Apart from the SCCH key no secret is shared between the stages, so
 compromising dev's vault tells nobody anything about prod.
@@ -512,7 +514,7 @@ app reads. The stages configure none (*Deliberately not set*).
 
 Plain values on the container app, beside the five secret references (the
 Moodle settings: *Moodle hand-in*; the youth protection settings: *Youth
-protection*):
+protection*; the Speech settings: *Quiz audio*):
 
 | Variable | Value |
 |---|---|
@@ -609,6 +611,68 @@ the check, and every teacher's start page says so. An expired or rejected secret
 wrong tenant or a wrong endpoint or deployment shows the same warning until the next
 successful check.
 
+### Quiz audio
+
+Teachers can have the listening questions of a quiz spoken by Azure Speech
+(`docs/files.md`, "Quiz audio"). Each stage decides for itself:
+
+| Variable | Value |
+|---|---|
+| `NOVEDU_TTS_MODEL` | `MAI-Voice-2.1` switches generation on. Empty or unset switches it off: stored recordings play on, nothing else here is read, and `/health` shows **Disabled**. Any other value is an error. |
+| `NOVEDU_TTS_ENDPOINT` | `https://<resource>.cognitiveservices.azure.com`, the resource's own host name |
+| `NOVEDU_TTS_CREDENTIAL` | `managed-identity`, or `service-principal` for a Speech resource in another tenant |
+| `NOVEDU_TTS_TENANT_ID`, `NOVEDU_TTS_CLIENT_ID`, `NOVEDU_TTS_CLIENT_SECRET` | only with `service-principal`, the secret as a Key Vault reference |
+
+Both stages use `https://foundry-rstropek-sweden.cognitiveservices.azure.com`, which sits
+next to `oai-rstropek-sweden` in the developer's *Microsoft Azure Sponsorship* subscription
+(*OpenRouter* below) and so in another tenant than the stages. Each stage signs in as its
+own app registration of that tenant (`022e4faf-c745-475a-be06-06b1e1c9e39d`):
+
+| | dev | prod |
+|---|---|---|
+| App registration | *Novedu Speech (dev)* | *Novedu Speech (prod)* |
+| `NOVEDU_TTS_CLIENT_ID` | `3c6e35ff-5f44-44e2-a039-05ca92d9a843` | `1aa2d075-c1b8-46c0-8f19-1880ba3c39f0` |
+| Client secret | `novedu-dev`, expires 2028-12-06 | `novedu-prod`, expires 2028-12-06 |
+
+The client secret is `NOVEDU-TTS-CLIENT-SECRET` in the stage's own vault, wired as
+`novedu-tts-client-secret` → `NOVEDU_TTS_CLIENT_SECRET` and rotated like the youth
+protection secret above.
+
+- **The resource** needs a custom subdomain, because Entra tokens are only accepted on
+  the resource's own host name. The identity needs *Cognitive Services Speech User* on
+  it, and nothing more.
+- **A wrong setting never stops the boot.** Quizzes and stored recordings do not need
+  Speech. The startup log and the "Quiz audio" row on `/health` name the variable, and
+  generation is refused. The health check asks for the voice list, which is free.
+- **What leaves the school.** Azure Speech receives teacher-authored quiz text or
+  student-derived podcast scripts, language and voices. Scripts can contain personal
+  details. The school has approved global processing of these scripts by the public
+  preview model, which has no SLA.
+- **The cache** is `/novedu-files/tts` on the stage's share. Novedu never empties it.
+  An operator may delete any file there, the question then reads as missing and can be
+  generated again at the usual cost. Provisioning an older root again
+  (`npm run images:init-root -- <mount>`) adds the directory and keeps every file.
+- **Cost.** Azure bills characters. The estimate is under code `tts` in
+  `novedu_usage_by_code` (`docs/usage-metering.md`), the exact figure is the resource's
+  `SynthesizedCharacters` metric.
+
+**Student podcasts** (`docs/student-media.md`) also require a positive integer
+`NOVEDU_MEDIA_STAGE_MONTHLY_CHARACTER_LIMIT`. Unset or zero disables creation and
+retry while keeping playback available. The shared monthly target is about $100
+at $22 per million characters (4,400,000 PROD and 100,000 DEV). Before enabling,
+check the Speech identity, test near-limit narration and dialogue with synthetic
+text for complete audio within 120 seconds and 3,500,000 bytes, and provision
+`media/` on the private share with `npm run images:init-root -- <mount>`. Lower
+the recording limit if needed. Monitor share usage. When removing an account,
+also remove `media/<owner id>/`. The database cascade only removes the rows.
+
+**On a developer machine** set only `NOVEDU_TTS_MODEL`: that selects fake Speech, free
+and offline (`docs/testing.md`, "Fake LLM"). To hear real voices, add an endpoint and a
+credential: the Foundry local-dev service principal (`docs/ai-models.md`), which holds
+*Cognitive Services Speech User* on `foundry-rstropek-sweden`, as `service-principal`, or
+`azure-cli`, the `az` profile in `AZURE_CONFIG_DIR` (refused in production). Empty your
+local `tts/` after every switch: fake clips are stored like real recordings and play on.
+
 ### Deliberately not set
 
 - **`AZURE_FOUNDRY_ENDPOINT` (and the `AZURE_FOUNDRY_*` service-principal
@@ -692,6 +756,10 @@ Both are single-tenant, carry `groupMembershipClaims: All` with the optional
 is matched against), plus the optional `given_name` and `family_name` claims on
 the id token (the start page greets with `given_name`, `docs/auth.md`), request
 Graph `User.Read` and `profile` with per-user consent, and grant no implicit flow.
+Both expose the delegated scope `coding.access` under `api://<client id>`, issue
+version 2 access tokens, and pre-authorize the TypeScript playground
+(`35291812-866e-4a08-8f6f-bba2d8bf8f57`) for it, so its students see no consent prompt
+(`docs/api.md`, "Coding bearer and school login").
 
 Accounts are keyed by the Entra `oid`, which is tenant-wide, so the same person
 is the same user under both registrations; the two stages nevertheless share no

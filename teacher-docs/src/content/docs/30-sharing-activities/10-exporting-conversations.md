@@ -24,6 +24,8 @@ The export holds every conversation in which a student wrote at least one messag
 
 For each conversation you get every message from the student and from the AI, in order, with the time it was sent. When a tutor used one of its tools (for example to draw a random number), the export shows which tool it used and what came back.
 
+If a student asked for a podcast, the conversation viewer leaves out the tool details. As the code creator, you can export the podcast title and script even for an anonymous activity. The export gives you no access to the student's library or MP3.
+
 A very long conversation keeps only its last 500 messages and is marked as shortened. School conversations are almost never that long.
 
 ## What the export never contains

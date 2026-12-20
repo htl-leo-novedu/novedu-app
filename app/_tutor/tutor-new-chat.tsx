@@ -4,6 +4,7 @@ import type { UIMessage } from "ai";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import type { ChatToolPart } from "@/components/chat/chat-message";
 import { NoveduChat } from "@/components/chat/novedu-chat";
+import { MediaNotice } from "@/components/media-notice";
 import { ReportButton } from "@/components/report-button";
 import { LoadingPanel } from "@/components/spinner";
 import { BOARD_TOOL_NAME } from "@/lib/board";
@@ -74,6 +75,7 @@ export function TutorNewChat({
   exampleQuestions = [],
   historyEnabled = false,
   board = false,
+  media = false,
 }: {
   /** The code the chat was opened with. */
   code: string;
@@ -93,6 +95,7 @@ export function TutorNewChat({
   historyEnabled?: boolean;
   /** The tutor has the `board` tool: the chat gets the board pane. */
   board?: boolean;
+  media?: boolean;
 }) {
   const [phase, setPhase] = useState<ThreadPhase>({ kind: "deciding" });
   const thread = phase.kind === "ready" ? phase.thread : null;
@@ -182,6 +185,8 @@ export function TutorNewChat({
         initialMessages={thread.messages}
         origin="tutor chat"
         photos={imageInput}
+        composerNote={media ? <MediaNotice compact /> : undefined}
+        toolProgress={media ? { create_media: "Writing your podcast…" } : undefined}
         toolRenderers={board ? BOARD_RENDERERS : undefined}
         frame={board ? renderBoardFrame : undefined}
         welcome={(fill) => (

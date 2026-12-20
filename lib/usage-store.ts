@@ -35,6 +35,7 @@ interface UsageDeltas {
   boardDrawings?: number;
   ypChecks?: number;
   ypInputTokens?: number;
+  ttsCharacters?: number;
 }
 
 /**
@@ -98,6 +99,7 @@ async function bumpByCode(
       boardDrawings: d.boardDrawings ?? 0,
       ypChecks: d.ypChecks ?? 0,
       ypInputTokens: d.ypInputTokens ?? 0,
+      ttsCharacters: d.ttsCharacters ?? 0,
     })
     .onConflictDoUpdate({
       target: [usageByCode.code, usageByCode.hour],
@@ -113,6 +115,7 @@ async function bumpByCode(
         boardDrawings: sql`${usageByCode.boardDrawings} + excluded.board_drawings`,
         ypChecks: sql`${usageByCode.ypChecks} + excluded.yp_checks`,
         ypInputTokens: sql`${usageByCode.ypInputTokens} + excluded.yp_input_tokens`,
+        ttsCharacters: sql`${usageByCode.ttsCharacters} + excluded.tts_characters`,
         provider: sql`COALESCE(${usageByCode.provider}, excluded.provider)`,
         model: sql`COALESCE(${usageByCode.model}, excluded.model)`,
       },
@@ -137,6 +140,7 @@ async function bumpByUser(userId: string, hour: Date, d: UsageDeltas): Promise<v
       writingSaves: d.writingSaves ?? 0,
       codingRequests: d.codingRequests ?? 0,
       boardDrawings: d.boardDrawings ?? 0,
+      ttsCharacters: d.ttsCharacters ?? 0,
     })
     .onConflictDoUpdate({
       target: [usageByUser.userId, usageByUser.hour],
@@ -150,6 +154,7 @@ async function bumpByUser(userId: string, hour: Date, d: UsageDeltas): Promise<v
         writingSaves: sql`${usageByUser.writingSaves} + excluded.writing_saves`,
         codingRequests: sql`${usageByUser.codingRequests} + excluded.coding_requests`,
         boardDrawings: sql`${usageByUser.boardDrawings} + excluded.board_drawings`,
+        ttsCharacters: sql`${usageByUser.ttsCharacters} + excluded.tts_characters`,
       },
     });
 }
@@ -297,5 +302,34 @@ export function recordYouthProtectionCheck(input: {
     input.at ?? new Date(),
     { ypChecks: 1, ypInputTokens: input.inputTokens },
     "recordYouthProtectionCheck",
+  );
+}
+
+/**
+ * The estimated billable characters of one successful speech synthesis, under the
+ * synthetic code `tts`: no activity code, no user, no question (docs/usage-metering.md).
+ * Never throws.
+ */
+export function recordSpeechSynthesis(input: { characters: number }): Promise<void> {
+  return record(
+    "tts",
+    "tts",
+    undefined,
+    new Date(),
+    { ttsCharacters: input.characters },
+    "recordSpeechSynthesis",
+  );
+}
+
+export const MEDIA_USAGE_CODE = "media-tts";
+
+export function recordMediaSynthesis(ownerId: string, characters: number) {
+  return record(
+    MEDIA_USAGE_CODE,
+    MEDIA_USAGE_CODE,
+    ownerId,
+    new Date(),
+    { ttsCharacters: characters },
+    "recordMediaSynthesis",
   );
 }

@@ -28,7 +28,9 @@ exampleQuestions:
     question: "My coding activity fails validation. Can I paste the error and the YAML so you can fix it?"
 
 llm:
-  model: RedHatAI/gemma-4-31B-it-FP8-Dynamic
+  model: openai/gpt-6-luna
+  provider: OpenRouter
+  reasoning: medium
 
 prompt:
   tutor_instructions: |
@@ -117,7 +119,8 @@ prompt:
       GitHub repo's raw URL works too. Coding files are self-contained.
     - The teacher then mints a CODE for the activity and shares the code or its
       `/<code>` link. Students sign in and follow the steps for Pi on that page.
-    - Validate via the app's Validate page (kind "Coding") or the CLI:
+    - In the app, validate with the **Validate** button when creating or editing the
+      file under "YAML Files" (kind "Coding"), or use the CLI:
       `npx @novedu/cli validate <file-or-url> --kind coding`. On an error,
       explain the reported code in plain language (a `CODING_SCHEMA_ERROR`
       about an unsupported field usually means a tutor/quiz field like

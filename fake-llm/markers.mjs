@@ -100,6 +100,23 @@ export function fakeReply(request) {
     return { content: `Fake LLM received the tool result: ${textOf(toolResult.content)}` };
   }
 
+  // Check the actual model-facing grant and put a phrase only in the tool arguments.
+  if (userText.includes("[podcast]")) {
+    if (!request.tools?.some((tool) => tool.function?.name === "create_media"))
+      return { content: "Podcast tool absent" };
+    return {
+      toolCalls: [
+        {
+          name: "create_media",
+          arguments: JSON.stringify({
+            title: "Sorting review",
+            language: "en-US",
+            turns: [{ speaker: "A", text: `A silent swap FAKE-SPEECH-FAIL-ONCE ${userText}` }],
+          }),
+        },
+      ],
+    };
+  }
   // 6. The first leg: call the named tool.
   const toolCall = toolCallFrom(userText);
   if (toolCall) return { toolCalls: [toolCall] };

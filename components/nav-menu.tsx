@@ -56,12 +56,15 @@ function dynamicHeading(pathname: string): string | undefined {
   }
   if (segments[0] === "files") {
     // /files/new            → create
+    // /files/preview        → a quiz's questions as students see them
     // /files/edit/<name…>   → edit (needs the name segment; bare /files/edit
     //                          is not a real page, so it gets no special heading)
     if (segments[1] === "new") return "New YAML File";
+    if (segments[1] === "preview") return "Preview Quiz Questions";
     if (segments[1] === "edit" && segments.length >= 3) return "Edit YAML File";
   }
   if (segments[0] === "images" && segments[1] === "new") return "New Image";
+  if (pathname === "/media") return "My Media";
   // Reached from the user menu, not from this one.
   if (pathname === "/settings") return "Settings";
   return undefined;

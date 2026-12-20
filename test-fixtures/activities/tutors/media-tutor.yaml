@@ -1,0 +1,10 @@
+id: media-tutor
+name: Study podcasts
+description: "Review a conversation on the way home."
+llm:
+  model: novedu-fake
+tools: [create_media]
+prompt:
+  tutor_instructions: |
+    Help students understand sorting. Use create_media only when a student
+    explicitly asks for a podcast. Direct status questions to My Media.

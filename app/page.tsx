@@ -8,6 +8,7 @@ import { AttentionSection, AttentionSkeleton } from "./_home/attention-section";
 import { BadgesSection, BadgesSkeleton } from "./_home/badges-section";
 import { CalendarSection, CalendarSkeleton } from "./_home/calendar-section";
 import { ContinueSection } from "./_home/continue-section";
+import { MediaSection } from "./_home/media-section";
 import { NewsStrip } from "./_home/news-strip";
 import { ProgressSection, ProgressSkeleton } from "./_home/progress-section";
 import { RecentList, RecentListSkeleton } from "./_home/recent-list";
@@ -93,6 +94,9 @@ export default async function Home() {
             </Suspense>
           }
         />
+        <Suspense fallback={null}>
+          <MediaSection userId={userId} />
+        </Suspense>
         <Suspense fallback={null}>
           <NewsStrip userId={userId} />
         </Suspense>

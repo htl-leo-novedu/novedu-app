@@ -1,7 +1,7 @@
 "use client";
 
 import { useChat } from "@ai-sdk/react";
-import type { ChatTransport, FileUIPart, UIMessage } from "ai";
+import { type ChatTransport, type FileUIPart, getToolName, isToolUIPart, type UIMessage } from "ai";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { bannerVariants } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
@@ -49,6 +49,8 @@ export interface NoveduChatProps {
   welcome?: (fill: (text: string) => void) => ReactNode;
   /** Per tool name, how its tool parts render; a tool without one shows nothing. */
   toolRenderers?: ToolRenderers;
+  composerNote?: ReactNode;
+  toolProgress?: Record<string, string>;
   /** The activity accepts photos (`llm.imageInput`). */
   photos?: boolean;
   /** Which surface this is, recorded in a photo failure's report. */
@@ -85,6 +87,8 @@ export function NoveduChat({
   transport,
   welcome,
   toolRenderers = {},
+  composerNote,
+  toolProgress,
   photos = false,
   origin,
   frame,
@@ -112,6 +116,13 @@ export function NoveduChat({
   // a closed code, a foreign thread or an oversized message cannot.
   const retryable = error !== undefined && (rejected === null || rejected.status >= 500);
 
+  const last = messages.at(-1);
+  const writing =
+    last?.role === "assistant"
+      ? last.parts
+          .filter(isToolUIPart)
+          .find((part) => part.state === "input-streaming" || part.state === "input-available")
+      : undefined;
   const chat = (
     <div data-testid="novedu-chat" className="flex min-h-0 flex-1 flex-col">
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-5 pt-2 pb-4">
@@ -122,7 +133,7 @@ export function NoveduChat({
           ))}
           {running ? (
             <p data-testid="chat-generating-note" className="text-sm text-foreground/65">
-              Generating…
+              {(writing && toolProgress?.[getToolName(writing)]) || "Generating…"}
             </p>
           ) : null}
           {error ? (
@@ -144,6 +155,7 @@ export function NoveduChat({
           ) : null}
         </div>
       </div>
+      {composerNote}
       <ChatInput
         value={draft}
         onChange={setDraft}

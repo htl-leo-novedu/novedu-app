@@ -134,7 +134,10 @@ async function resolveInclude(
 
   const parsed = parseQuiz(body);
   if (!parsed.ok) {
-    return { ok: false, message: `The included quiz "${alias}" is not a usable quiz file.` };
+    return {
+      ok: false,
+      message: `The included quiz "${alias}" is not a usable quiz file. ${parsed.message}`,
+    };
   }
   // One level deep only — no recursion, no cycles.
   if (parsed.quiz.quizFiles.length > 0) {

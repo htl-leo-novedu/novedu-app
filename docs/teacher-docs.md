@@ -106,8 +106,8 @@ it, and the Next.js app does not serve it.
 - **`teacher-docs/public/staticwebapp.config.json`** is the only host configuration
   (and `verify-dist.mjs` requires it in `dist/`). It sets the `.md` and `.txt` MIME
   types and serves `.md` with `Content-Disposition: inline`, because browsers would
-  otherwise download the twins instead of showing them. Everything else is the
-  host's default.
+  otherwise download the twins instead of showing them. An unknown path answers with
+  the guide's own `/404.html`. Everything else is the host's default.
 - **The app's `/docs` paths** permanently redirect to the same path on
   docs.novedu.at (`next.config.ts`, built from `TEACHER_GUIDE_URL` in
   `lib/teacher-guide.ts`, which the app's links use too).

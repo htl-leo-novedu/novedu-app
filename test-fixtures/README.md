@@ -26,6 +26,12 @@ its own tests:
 - `POST /api/eval/grade`, `/api/eval/respond`, `/api/eval/judge` — a deterministic
   grader, tutor and judge for `eval`, steered by markers in the fixtures and with
   injectable failures for the retry paths (`docs/cli-eval.md`).
+- `GET`/`POST /api/codes/<code>/generate-audio` — fixed quiz codes with cached, missing
+  and failing recordings for `codes generate-audio` (`docs/api.md`).
+- `GET /api/codes/<code>/conversations` — a fixed conversation export, one conversation per
+  page, for `codes export` (`docs/api.md`).
+- `/prices/…` — the Hugging Face and OpenRouter model lists behind the usage
+  dashboard's cost estimate (`docs/dashboard.md`).
 - `POST /api/images/<name>` — the one-shot multipart image upload for `images upload`.
 
 The `lib/tutors` unit tests need no files at all — their synthetic tutor/fragment
@@ -33,11 +39,12 @@ fixtures live in-code in `lib/tutors/test-fixtures.ts`.
 
 ## Models
 
-Hermetic fixtures use a fake `model: test-model` (nothing calls an LLM). The seven
+Hermetic fixtures use a fake model id, `test-model` almost everywhere (nothing calls
+an LLM). The seven
 LLM-backed fixtures carry a **real** model id: `tutors/live-tutor.yaml`,
 `tutors/live-tools-tutor.yaml`, `tutors/board-tutor.yaml`, `tutors/vision-tutor.yaml`,
 `quizzes/vision-quiz.yaml`, `writings/test-writing.yaml` and
-`coding/live-coding.yaml`. The vision pair serves only `@live-llm` specs (the live
+`coding/live-coding.yaml`. `quizzes/vision-quiz.yaml` serves only `@live-llm` specs (the live
 SCCH endpoint); the others also back CI specs that run against the fake LLM, which
 answers whatever model id it is asked for (`docs/testing.md`, "Fake LLM").
 
@@ -49,15 +56,19 @@ activities/
              broken-tutor.yaml (→ broken-fragments.yaml), broken-fragments.yaml,
              broken-template-fragments.yaml, tools-tutor.yaml,
              broken-tools-tutor.yaml, eval-tutor.yaml (the tutor evals' target),
+             media-tutor.yaml, per-user-tutor.yaml,
              live-tutor.yaml, live-tools-tutor.yaml, board-tutor.yaml,
              vision-tutor.yaml [real model id]
   quizzes/   test-quiz.yaml, broken-quiz.yaml, fragments-quiz.yaml,
-             vision-quiz.yaml [real model id]
+             comprehension-quiz.yaml (→ comprehension-chapter.yaml),
+             comprehension-chapter.yaml, broken-comprehension-quiz.yaml,
+             reading-quiz.yaml, vision-quiz.yaml [real model id]
   writings/  test-writing.yaml [real model id], broken-writing.yaml, fragments-writing.yaml
   coding/    test-coding.yaml, broken-coding.yaml, fragments-coding.yaml,
              live-coding.yaml [real model id]
   evals/     quiz evals (→ quizzes/test-quiz.yaml): test-eval.yaml, mismatch-eval.yaml,
-             judge-eval.yaml, broken-eval.yaml;
+             judge-eval.yaml, broken-eval.yaml; comprehension-eval.yaml
+             (→ quizzes/comprehension-quiz.yaml);
              tutor evals: tutor-eval.yaml, tutor-judge-eval.yaml, broken-tutor-eval.yaml
              (→ tutors/eval-tutor.yaml), tutor-tools-eval.yaml,
              tutor-old-server-eval.yaml (→ tutors/tools-tutor.yaml)

@@ -1,10 +1,10 @@
 ---
 title: Building a quiz
-description: Write a quiz file with open-ended questions and private grading guides, and set shuffling, photo answers, and the follow-up discussion.
+description: Write a quiz file with open-ended questions and private grading guides, add listening or reading material, and set shuffling, photo answers, and discussion.
 sidebar:
   order: 4
 audience: teacher
-keywords: [quiz, questions, grading, evaluation, rubric, shuffle, skip question, photo answer, imageInput, discussion, fragments, quiz_files, compound quiz, final quiz, question_count, attempt length, eval, golden answers, test the grader]
+keywords: [quiz, questions, grading, evaluation, rubric, shuffle, skip question, photo answer, imageInput, discussion, fragments, quiz_files, compound quiz, final quiz, question_count, attempt length, eval, golden answers, test the grader, listening comprehension, reading comprehension, audio, voice, dialogue, comprehension]
 related:
   - 20-building-activities/01-handling-yaml
   - 20-building-activities/02-available-llms
@@ -56,12 +56,12 @@ Field by field:
 
 - **`id`** (required): a short machine name for the quiz.
 - **`name`** (optional): a human-readable label.
-- **`title`** and **`description`** (optional): what students see on the welcome screen before the first question. Write the `description` for your students.
+- **`title`** and **`description`** (optional): the heading and the short text students see above every question. Write the `description` for your students.
 - **`anonymous`** (optional, default `true`): by default a quiz is anonymous, so answers feed the statistics but aren't linked to a student. Set `anonymous: false` to attribute each attempt to the signed-in student. The setting is frozen onto a code when you create one; editing the file later doesn't change a live code.
 - **`shuffle`** (optional, default `true`): questions appear in a random order per attempt. Set `shuffle: false` to keep your authored order.
 - **`llm.model`** (required): the model that grades the answers and drives the discussion chat. You can also set an optional `llm.provider` (the provider decides where the AI runs) and an optional `llm.reasoning` level (how hard the model thinks before it grades); the create-code form can override all three per code.
 - **`question_count`** (optional): how many questions one attempt asks. Leave it out to ask every question exactly once; see "How many questions one attempt asks" below.
-- **`questions`** (required, unless the quiz pulls its questions from other quiz files with `quiz_files`): each question needs an `id` (unique within the quiz), a `question`, and an `evaluation`; an optional `title` labels it in the statistics and progress display.
+- **`questions`** (required, unless the quiz pulls its questions from other quiz files with `quiz_files`): each question needs an `id` (unique within the quiz), a `question`, and an `evaluation`; an optional `title` labels it in the statistics and progress display. An optional `comprehension` block puts something to listen to or read in front of the question.
 
 ## Writing grading guidance that works
 
@@ -132,9 +132,90 @@ Photo answers are **off by default**. A few things to know:
 - If a photo still does not work, ask the student to open the photo check page at `/image-check` on the device that took it, and to send you the text shown there. The photo is examined on their own device and is never uploaded.
 - The quiz-level flag is the default for all questions; an `imageInput` on a single question overrides it in either direction.
 
+## Listening and reading material
+
+A question can start with a passage or a conversation. Students listen to it or read it first, then select **Show question** and answer as usual. The material stays available while they write.
+
+You add it with a `comprehension` block. The sample quiz **Österreichische Gesetzgebung** (`activities/examples/austrian-legislation/legislation-quiz.yaml`) explains how Austria makes a federal law, with one narrator and a short passage per question:
+
+```yaml
+  - id: bundesrat
+    title: Im Bundesrat
+    comprehension:
+      modes: [listen, read, both]
+      language: de-DE
+      voice: de-DE-Mia
+      text: >-
+        Hat der Nationalrat ein Gesetz beschlossen, geht es weiter an den
+        Bundesrat. ... Er kann aber innerhalb von acht Wochen Einspruch
+        erheben und muss ihn begründen. Dann berät der Nationalrat noch
+        einmal. Er kann seinen ursprünglichen Beschluss wiederholen. ...
+    question: >-
+      Was kann der Bundesrat tun, wenn er mit einem Gesetz nicht einverstanden
+      ist, und wie kann sich der Nationalrat in den meisten Fällen trotzdem
+      durchsetzen?
+    evaluation: |
+      - correct: Nennt beides. Der Bundesrat kann Einspruch erheben. ...
+```
+
+For listening comprehension, let the passage teach something and ask for what was said in it. A student who listened carefully can then answer without knowing the topic beforehand.
+
+For a conversation, write `dialogue` instead of `text` and give each speaker a voice. The sorting-algorithms sample quiz has one, in which Mia explains Bubble Sort to Klaus and makes a mistake that students have to find:
+
+```yaml
+    comprehension:
+      modes: [listen, read, both]
+      language: de-DE
+      speakers:
+        Mia: de-DE-Mia
+        Klaus: de-DE-Klaus
+      dialogue:
+        - speaker: Klaus
+          text: Woher weißt du, ob du noch einen Durchlauf brauchst?
+        - speaker: Mia
+          text: Sobald in einem Durchlauf alle Zahlen ihren Platz gewechselt haben, kann ich aufhören. ...
+```
+
+**Modes.** `modes` lists what students may do: `listen`, `read`, or `both` (the text next to the player). Students start in the first one and can switch between the ones you list. With a single mode there is nothing to choose.
+
+**Language and voices.** `language` is the language of the text, for example `de-DE` or `en-GB`, and each voice name has to start with it. The names are in [Microsoft's list of MAI voices](https://learn.microsoft.com/azure/ai-services/speech-service/mai-voices); leave out the part after the colon. With `modes: [read]` nothing is spoken, so leave the voices out.
+
+**Text.** Write plain text. Formatting such as `**bold**` would be shown and read out as it stands. Speaker names appear in the text but aren't spoken. Spoken material can have up to 3,000 characters and 50 turns per question; text that students only read has no limit.
+
+**Grading.** The AI knows the whole text when it grades and when it discusses the question, so your `evaluation` doesn't have to repeat it.
+
+With `modes: [listen]`, the question page shows the recording only, never its words. Don't rely on that in an exam: students can play the recording as often as they like, and the AI may quote the text in its feedback or in the discussion. A picture that belongs to the question appears together with the question, not with the recording.
+
+If someone in your class can't follow a recording, for example because of a hearing impairment, offer `read` or `both` as well. A listen-only question has no text they could use instead.
+
+## Creating the audio for a quiz
+
+Audio for a quiz is made once, by a teacher, and then plays for every student. Saving a quiz or creating a code doesn't make any audio. Until you create it, students who select **Play** read that the audio is not available yet and that they should let their teacher know.
+
+1. On the Files page, open **Preview Quiz Questions** for the quiz. For a quiz on GitHub, paste its raw URL and select **Load quiz**.
+2. Check the list. Questions with spoken material are marked **Audio ready** or **Audio missing**.
+3. Select **Generate all audio** to create everything that is missing, or select one question and then **Generate audio**. Keep the page open until it has finished. If you leave earlier, the recordings made so far are kept.
+4. Select a question and play the recording. Listen to all of it before your students do, because a synthetic voice can stumble over names and abbreviations.
+
+You can try this with the Österreichische Gesetzgebung sample: paste its raw GitHub URL, and the preview lists its three passages. If a colleague has already created the audio, they're marked **Audio ready**.
+
+If a recording fails, the question shows the reason and the others carry on. Select **Generate all audio** again to make only the missing ones. If the same voice keeps failing, check its name.
+
+You can also create audio from the command line for a quiz that already has a code; the chapter on creating a shared code shows the command. Each recording is paid for once, by the length of its text. Playing it costs nothing.
+
+If the generate buttons don't appear although audio is missing, your Novedu isn't set up to create audio. Recordings that already exist still play.
+
+## Changing, sharing, and deleting recordings
+
+A recording belongs to its exact words and voices, not to one quiz. This has a few consequences:
+
+- **Two quizzes can share a recording.** If another quiz speaks the same text with the same voices, it uses the recording that is already there, at no extra cost. That includes a final quiz that takes its questions from chapter quizzes.
+- **A changed text needs a new recording.** The same goes for a changed voice or a different order of turns. Publish the change, then generate the audio again, because students can't play the new version until you do. Changing the question or the `evaluation` doesn't affect the audio.
+- **Deleting affects everyone.** If a recording sounds wrong, select the question in the preview, then **Delete generated audio**, and generate it again. Every quiz with the same text and voices loses the audio in the meantime, including quizzes of your colleagues.
+
 ## The follow-up discussion
 
-After seeing their feedback, a student can open a short discussion chat about that question. Novedu already gives the assistant full context (the question, the expected answer, the student's answer, and the verdict), so the optional `discussion.instructions` field is only extra steering: tone, language, and didactic style. Omit it to use a sensible default.
+After seeing their feedback, a student can open a short discussion chat about that question. Novedu already gives the assistant full context (the question, any listening or reading material, the expected answer, the student's answer, and the verdict), so the optional `discussion.instructions` field is only extra steering: tone, language, and didactic style. Omit it to use a sensible default.
 
 When the quiz declares fragment libraries (see "Reusing fragments in a quiz" below), you can place `{{fragment …}}` and `{{file …}}` markers inside `discussion.instructions` too, exactly as in the top-level `instructions` field.
 
@@ -185,7 +266,7 @@ If a referenced file is missing or broken, students see a friendly error instead
 
 ## A real example: the sorting-algorithms quiz
 
-The sample file `activities/examples/sorting-algorithms/sorting-quiz.yaml` is a seven-question quiz for a TypeScript class, and it shows most of the options above in action. Its header keeps the authored order and steers the discussion chat:
+The sample file `activities/examples/sorting-algorithms/sorting-quiz.yaml` is an eight-question quiz for a TypeScript class, and it shows most of the options above in action. Its header keeps the authored order and steers the discussion chat:
 
 ```yaml
 id: sorting-algorithms-quiz
@@ -195,7 +276,9 @@ name: "Quiz: Bubble Sort & Selection Sort"
 shuffle: false
 
 llm:
-  model: RedHatAI/gemma-4-31B-it-FP8-Dynamic
+  model: openai/gpt-6-luna
+  provider: OpenRouter
+  reasoning: medium
 
 discussion:
   instructions: |
@@ -219,7 +302,7 @@ One question turns photo answers on just for itself, because a handwritten trace
       Bubble Sort aus ...
 ```
 
-Its grading guide states the full solution and even anticipates a typical wrong answer, grading it `partial` rather than `incorrect`:
+The grading guide of this photo question states the full solution and even anticipates a typical wrong answer, grading it `partial` rather than `incorrect`:
 
 ```yaml
     evaluation: |
@@ -240,10 +323,12 @@ Notice the mix of languages: the questions and feedback instructions are in Germ
 
 ## Before you share a quiz
 
-Validate the file before you hand out a link: an invalid quiz cannot be saved in the app or turned into a code. The validator checks that the YAML parses, that the structure is right (an `llm.model` and at least one question, each with an `id`, a `question`, and an `evaluation`), and that every question `id` is unique. For a quiz with `quiz_files`, it also fetches and fully checks every referenced quiz file, so a broken chapter quiz blocks the final quiz from being saved. From the terminal:
+Validate the file before you hand out a link: an invalid quiz cannot be saved in the app or turned into a code. The validator checks that the YAML parses, that the structure is right (an `llm.model` and at least one question, each with an `id`, a `question`, and an `evaluation`), and that every question `id` is unique. Listening or reading material has to be complete too, with a voice for everything that is spoken. For a quiz with `quiz_files`, it also fetches and fully checks every referenced quiz file, so a broken chapter quiz blocks the final quiz from being saved. From the terminal:
 
 ```bash
 novedu-cli validate ./quizzes/my-quiz.yaml --kind quiz
 ```
+
+If the quiz has listening questions, open **Preview Quiz Questions** and check that each of them is marked **Audio ready**. Validation doesn't look at the audio.
 
 A valid quiz can still grade differently from how you meant it. You can test the grading itself before students meet it: write a few sample answers with the marks they should get, and the CLI's `eval` command grades them with the real grader and reports where it disagreed with you. The chapter on testing how a quiz grades walks through it.

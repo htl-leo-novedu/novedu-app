@@ -23,6 +23,7 @@ export type BulkAction = (ids: string[]) => Promise<BulkActionResult>;
 interface SelectionValue {
   selectedIds: string[];
   isSelected: (id: string) => boolean;
+  selectable: (id: string) => boolean;
   toggle: (id: string) => void;
   selectAll: () => void;
   clear: () => void;
@@ -77,6 +78,7 @@ export function ListSelection({ allIds, children }: { allIds: string[]; children
 
   const value: SelectionValue = {
     selectedIds,
+    selectable: (id) => allowed.has(id),
     isSelected: (id) => selected.has(id) && allowed.has(id),
     toggle: (id) =>
       setSelected((prev) => {
@@ -109,14 +111,14 @@ const CHECKBOX = "size-4 shrink-0 cursor-pointer accent-foreground disabled:curs
 
 /** One row's checkbox. `label` names the row for its accessible name. */
 export function RowCheckbox({ id, label }: { id: string; label: string }) {
-  const { isSelected, toggle, pending } = useListSelection();
+  const { isSelected, toggle, pending, selectable } = useListSelection();
   return (
     <input
       type="checkbox"
       className={CHECKBOX}
       checked={isSelected(id)}
       onChange={() => toggle(id)}
-      disabled={pending}
+      disabled={pending || !selectable(id)}
       aria-label={`Select ${label}`}
     />
   );

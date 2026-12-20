@@ -72,6 +72,8 @@ test.describe("as a teacher", () => {
     // project), so it resolves OK here too, same as the dedicated test above.
     await expect(page.getByTestId("health-db")).toContainText("OK");
     await expect(page.getByTestId("health-images")).toContainText("OK");
+    // Playwright starts the app with the fake Speech and nothing to probe.
+    await expect(page.getByTestId("health-speech")).toContainText("OK");
     await expect(page.getByTestId("health-scch")).toContainText("OK");
     await expect(page.getByTestId("health-scch")).toContainText("models available");
 

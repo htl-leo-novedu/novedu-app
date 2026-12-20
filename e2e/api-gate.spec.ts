@@ -52,6 +52,14 @@ const BEARER_ROUTES: {
   // The conversation export rides the same `api/codes(?:/|$)` exclusion; this
   // row keeps a sub-path from ever falling back to the session gate.
   { method: "get", path: "/api/codes/x/conversations", teacherOnly: true },
+  // Generating audio costs money, so the student's 403 matters here.
+  { method: "get", path: "/api/codes/x/generate-audio", teacherOnly: true },
+  {
+    method: "post",
+    path: "/api/codes/x/generate-audio",
+    teacherOnly: true,
+    options: { data: { question: "x" } },
+  },
   // Uploaded YAML is teacher-only, reads included (docs/files.md).
   { method: "get", path: "/api/files", teacherOnly: true },
   { method: "get", path: "/api/files/e2e-api-gate-probe", teacherOnly: true },

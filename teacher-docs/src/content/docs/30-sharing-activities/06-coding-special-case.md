@@ -29,7 +29,7 @@ Opening the link asks a student to sign in with their school account, the same a
 3. Sign in to Novedu from Pi.
 4. Open the activity with `/novedu` and its code.
 
-Each command has a copy button and already contains the right code and Novedu site. Pi collects the personal key, so students don't copy any connection details.
+Each command has a copy button, and the right code and Novedu site are already filled in wherever a command needs them. Pi collects the personal key, so students don't copy any connection details.
 
 Students who already have Pi set up don't need the page. They can type `/novedu` and the code from the board straight into Pi. If they haven't opened the activity before, Pi explains what you'll see and asks them to confirm before requesting a key.
 

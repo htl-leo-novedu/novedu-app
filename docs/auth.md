@@ -24,6 +24,8 @@ These must hold; each is explained in its section below:
   bearer routes use `requireBearerTeacher()` (Teacher role; Student mode).
 - Every server entry point uses exactly one auth channel, cookie or bearer, never both
   (Two auth channels).
+- An Entra token is never exchanged for a session; sign-in is the browser redirect only
+  (Entra access tokens).
 - A demo build exists only as a demo build, serves only an allowlist under
   `/api/auth`, refuses real Entra settings, and each database belongs to one mode
   (Demo mode).
@@ -57,8 +59,8 @@ These must hold; each is explained in its section below:
   - `novedu_verification`: better-auth's short-lived OAuth state during a sign-in
     round trip. It is why the session cookie is the only cookie better-auth sets.
   - `novedu_device_code`: CLI and Pi sign-in requests (`docs/api.md`).
-- The **only two foreign keys** in the `novedu_*` space are `novedu_session.user_id`
-  and `novedu_account.user_id`, both `→ novedu_user.id ON DELETE CASCADE`. There are
+- The foreign keys in the `novedu_*` space are `novedu_session.user_id`,
+  `novedu_account.user_id` and `novedu_student_media.owner_id`, all `→ novedu_user.id ON DELETE CASCADE`. There are
   none between `novedu_*` and `mastra_*` (`docs/database.md`).
 
 ## Sessions
@@ -182,6 +184,20 @@ must never accept both.
    browser cookie never authenticates this channel. Same identity and `is_teacher`
    column, but **no student mode** (it is a cookie): the bearer path always sees the
    caller's real role.
+
+## Entra access tokens
+
+An Entra token is not a session and opens neither channel. The one exception is
+`/api/coding/activities`, which accepts an access token from the TypeScript playground
+(`docs/api.md`, "Coding bearer and school login"): its students are already signed in
+with the school account, and that login should be enough to pick an activity.
+
+Such a token carries the same issuer and `aud` as a Novedu ID token, and for a teacher
+the same `groups` claim. better-auth can exchange an ID token for a session
+(`idToken` in the body of `/sign-in/social` and `/link-social`) and checks only
+signature, issuer, audience and age, so the playground's token would buy a full
+session, a teacher's included. `disableIdTokenSignIn` in `lib/auth-entra-options.ts`
+turns that exchange off. Never enable it while another app can get tokens for Novedu.
 
 ## User display names
 

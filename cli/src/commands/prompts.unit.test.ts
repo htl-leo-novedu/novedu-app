@@ -92,6 +92,8 @@ describe("runPrompts — quiz", () => {
     expect(discussion.system).toContain("You are helping a student understand");
     expect(discussion.seedMessages).toEqual({
       question: "Answer the following question: {question}",
+      comprehension:
+        "Listen to or read the following material:\n\n{material}\n\nThen answer the following question: {question}",
       answer: "{answer}",
       verdict: "Your answer is {verdictLabel}. {feedback}",
     });

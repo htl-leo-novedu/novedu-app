@@ -97,3 +97,31 @@ test("edit: Validate surfaces errors and does NOT save", async () => {
   await expect.element(screen.getByText("FRAGMENT_FILE_SCHEMA_ERROR")).toBeVisible();
   expect(actions.updateFileAction).not.toHaveBeenCalled();
 });
+
+const editForm = (kind: "quiz" | "tutor") =>
+  render(
+    <EditFileForm
+      name="my-file"
+      kind={kind}
+      initialContent="id: f"
+      publicUrl="https://app.example/api/files/my-file"
+    />,
+  );
+
+test("edit: a quiz links to its question preview in a new tab", async () => {
+  const screen = await editForm("quiz");
+  const link = screen.getByRole("link", { name: "Preview Quiz Questions" });
+  await expect.element(link).toHaveAttribute("target", "_blank");
+  await expect
+    .element(link)
+    .toHaveAttribute(
+      "href",
+      "/files/preview?url=https%3A%2F%2Fapp.example%2Fapi%2Ffiles%2Fmy-file",
+    );
+});
+
+test("edit: no other kind has a question preview", async () => {
+  const screen = await editForm("tutor");
+  await expect.element(screen.getByLabelText("YAML content")).toBeVisible();
+  expect(screen.getByRole("link", { name: "Preview Quiz Questions" }).query()).toBeNull();
+});

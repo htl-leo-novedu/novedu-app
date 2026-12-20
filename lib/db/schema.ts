@@ -13,6 +13,8 @@ import {
   uniqueIndex,
   varchar,
 } from "drizzle-orm/pg-core";
+import type { SpeechInput } from "@/lib/speech/input";
+import { authUsers } from "./auth-schema";
 
 // NOTE: unbounded free text is `text` (Postgres stores it exactly like a
 // `varchar`, with no length ceiling) — the YAML bodies, report snapshots and
@@ -505,6 +507,9 @@ export const usageByCode = pgTable(
     // bucket's provider/model describe the chat's LLM, not the check's.
     ypChecks: integer("yp_checks").notNull().default(0),
     ypInputTokens: bigint("yp_input_tokens", { mode: "number" }).notNull().default(0),
+    // Estimated billable characters of generated audio. Only the rows of the
+    // synthetic codes `tts` and `media-tts` carry them (docs/usage-metering.md).
+    ttsCharacters: bigint("tts_characters", { mode: "number" }).notNull().default(0),
   },
   (t) => [
     // Per-code cost-over-time is the PK's natural read; the extra index serves the
@@ -514,7 +519,7 @@ export const usageByCode = pgTable(
   ],
 );
 
-// Per-user hourly usage — the substrate a future per-student quota will `SUM` over a
+// Per-user hourly usage — student media quotas `SUM` over a
 // rolling window. NO `code` and NO `module`: this table must never reveal WHICH
 // activity a student did, only how much they used in an hour. `user_id` is the
 // student's session user id (`novedu_user.id`).
@@ -534,6 +539,7 @@ export const usageByUser = pgTable(
     codingRequests: integer("coding_requests").notNull().default(0),
     // Successful `board` calls of a tutor in a conversation (docs/tutor-board.md).
     boardDrawings: integer("board_drawings").notNull().default(0),
+    ttsCharacters: bigint("tts_characters", { mode: "number" }).notNull().default(0),
   },
   // The PK `(user_id, hour)` doubles as the per-user range-scan index: the quota
   // window and the start page's usage facts (docs/home.md).
@@ -643,4 +649,26 @@ export const youthProtectionHits = pgTable(
     index("ix_novedu_youth_protection_hits_created_at").on(t.createdAt),
     index("ix_novedu_youth_protection_hits_code").on(t.code),
   ],
+);
+
+// Private library. No code, thread or other reference back to an activity.
+export const studentMedia = pgTable(
+  "novedu_student_media",
+  {
+    id: text("id").primaryKey(),
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    script: jsonb("script").$type<SpeechInput>().notNull(),
+    characters: integer("characters").notNull(),
+    state: text("state", { enum: ["generating", "failed", "ready"] })
+      .notNull()
+      .default("generating"),
+    failure: text("failure", { enum: ["speech", "too-long", "storage"] }),
+    retries: integer("retries").notNull().default(0),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+    readyAt: timestamp("ready_at", { withTimezone: true }),
+  },
+  (t) => [index("ix_media_owner_ready").on(t.ownerId, t.readyAt, t.id)],
 );

@@ -107,12 +107,13 @@ view and the conversation export are unchanged.
 
 ### Client: derived, never stored
 
-`BoardFrame` (`app/_tutor/board/board-frame.tsx`) wraps the chat through
-`ModuleChat`'s `frame` slot, inside the CopilotKit provider, and only for a tutor
-granted `board`. It replays the successful `board` calls in the chat's messages
-through the same `lib/board` code the server runs and keeps no copy of its own:
-live runs and restored conversations go through one path, and "Start over" (a
-provider remount) empties it.
+The frame (`app/_tutor/board/board-frame.tsx`) wraps the chat, and only for a tutor
+granted `board`. It has one entry per chat: `BoardFrame` goes through `ModuleChat`'s
+`frame` slot, inside the CopilotKit provider; `BoardFrameFromUi` goes through
+`NoveduChat`'s `frame` and gets the new chat's messages directly. Both show the same
+pane, which replays the successful `board` calls in the chat's messages through the same
+`lib/board` code the server runs and keeps no copy of its own: live runs and restored
+conversations go through one path, and "Start over" remounts the chat and so empties it.
 
 Tool calls reach the browser whole, after they finished (the route's `MastraAgent`
 runs without `streamServerToolCalls`), so there is no partial drawing state: the

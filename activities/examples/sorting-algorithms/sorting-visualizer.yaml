@@ -14,7 +14,9 @@ name: "Sorting Visualizer — TypeScript + p5.js"
 title: "Sortieren sichtbar machen (TypeScript + p5.js)"
 
 llm:
-  model: RedHatAI/gemma-4-31B-it-FP8-Dynamic
+  model: openai/gpt-6-luna
+  provider: OpenRouter
+  reasoning: medium
 
 # Shared safety net from ../shared/general-fragments.yaml — the SAME library the companion
 # tutor (./sorting-tutor.yaml) pulls in, so the teenager-safety rule reaches the external

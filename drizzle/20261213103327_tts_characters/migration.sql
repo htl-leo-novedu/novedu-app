@@ -1,0 +1,1 @@
+ALTER TABLE "novedu_usage_by_code" ADD COLUMN "tts_characters" bigint DEFAULT 0 NOT NULL;

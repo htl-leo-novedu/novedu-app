@@ -11,6 +11,14 @@ prose carries everything an editor needs.
 
 ## Rules that span chapters
 
+- Podcasts require each student to switch on **New chat (preview)** and a
+  tutor with the grant. Publish the walkthrough only where the school has enabled
+  generation. A tutor cannot check progress. Evals simulate the call.
+- **My Media** belongs only to its owner. Code deletion leaves the library
+  alone. Recording deletion leaves the script in conversation data. The
+  transcript viewer omits the arguments. Even for anonymous codes the creator
+  alone can export the title and script. No export grants MP3 access.
+
 - **No version numbers and no release history**, for the app, the CLI, or the
   skills tool. The app is under heavy development, so a version is stale within
   weeks. Describe how things behave now.
@@ -82,7 +90,8 @@ prose carries everything an editor needs.
   activities.
 - A reload brings the current conversation back only in the SAME browser tab and
   only while its last message is less than one hour old. Closing the tab, another
-  tab or another device, and signing out all start fresh. Never call the
+  tab or another device, and signing out all start fresh. A per-user tutor is the
+  exception: its student can reopen an earlier conversation at any age. Never call the
   conversation "saved" for this: nothing new is stored, and a resumed conversation
   adds nothing to the statistics.
 - "New chat (preview)" is a per-user setting every signed-in user sees, students
@@ -144,7 +153,7 @@ prose carries everything an editor needs.
   prototype-era activities may continue there.
 - What moved from the prototype to DEV: everything except chat messages and
   sign-in credentials (sessions, CLI sessions, coding API keys). Quiz answers are
-  not stored anywhere, so never list them as moved or kept. Make no claim about
+  not stored, except in a report a student files, so never list them as moved or kept. Make no claim about
   what `novedu.at` itself shows: nothing serves it as Novedu any more, and a
   landing page is still open.
 - Codes, uploaded files, and images are per environment; only the school account
@@ -158,12 +167,13 @@ prose carries everything an editor needs.
 
 - Reader: a teacher asking what happens when a student writes something
   inappropriate, and one who sees the start-page warning.
-- The check is per message, before the AI; it never reads the AI's replies,
-  photos or the writing editor's text. Never suggest otherwise.
+- The check is per message, before the AI. It judges only the student's message and
+  reads the AI's previous answer as context; it never judges the AI's replies, and it
+  never reads photos or the writing editor's text. Never suggest otherwise.
 - Blocked messages are not stored with the conversation: no transcript, export or
   report shows them, and no teacher is told who was blocked. The text of each
-  message a rule fired on is kept 30 days with its code, without a user, for the
-  people running Novedu only; never suggest a teacher can see it.
+  message a rule fired on, and the AI's answer before it, are kept 30 days with the
+  code, without a user, for the people running Novedu only; never suggest a teacher can see it.
 - A blocked quiz answer is not graded and does not count as a try.
 - The rule groups follow the categories in `youth-protection/rules.yaml`; which
   rules only count (politics, role play, personal data in coding) can change
@@ -201,6 +211,8 @@ prose carries everything an editor needs.
 - Hosted images are the opposite: any signed-in user, students included, can open
   one. Do not let the chapter suggest an exam is private end to end if it shows
   hosted images.
+- The question preview shows the last SAVED copy and stops before the answer. Do not
+  say a teacher can try the grading there.
 
 ## 20-building-activities/02-available-llms
 
@@ -238,6 +250,13 @@ prose carries everything an editor needs.
   that just happens, never as a step anyone configures. HEIC is the one format
   worth naming: it is an iPhone default and the only common case that can fail
   outright.
+- Hiding the question until **Show question** is a matter of presentation, not exam
+  security. Only the words of a listen-only question stay off the student's device.
+  Do not promise a limited number of plays; there is none.
+- A recording is shared by every quiz with the same spoken words and voices, across
+  teachers. Deleting it is never local to one quiz.
+- No prices for audio, only what is charged (the text, once per recording) and what
+  is free (playing, reusing).
 
 ## 20-building-activities/07-fragments
 

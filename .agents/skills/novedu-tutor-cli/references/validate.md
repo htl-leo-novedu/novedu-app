@@ -29,19 +29,17 @@ for f in ./part-1/*.eval.yaml; do npm run cli --silent -- validate "$f" --kind e
 | `fragment` (library) | `fragments`, and none of the above |
 | `eval` | `target` plus `questions[].answers` |
 
-Careful: quiz, writing and coding documents may ALSO carry a top-level
-`fragments:` — that is their *document-level fragment block*, not a library. So
-`fragments` alone never means "fragment library"; check that none of the other
-tell-tales are present.
+A top-level `fragments:` list means a library, and nothing else: an activity declares
+the libraries it uses under `fragment_files:` and places their fragments with inline
+`{{fragment "alias.id" …}}` markers.
 
 `--kind eval` also strict-checks the quiz the eval targets, so a green eval
 validation certifies both files. See [eval.md](eval.md) for the eval format.
 
 ## What validation actually checks
 
-- It is **thorough by design**: any kind that declares a fragment block
-  (`fragment_files:` + `fragments:`) gets every fragment in every referenced
-  library strict-rendered. A latent template bug anywhere in a referenced
+- It is **thorough by design**: any activity that declares `fragment_files:` gets
+  every fragment in every referenced library strict-rendered. A latent template bug anywhere in a referenced
   library therefore fails the activity, even for fragments the activity never
   places. That is intentional — the app would hit the same bug the moment the
   library changed. `--kind fragment` checks one library standalone.
@@ -60,8 +58,13 @@ validation certifies both files. See [eval.md](eval.md) for the eval format.
 | `YAML_PARSE_ERROR` | Not valid YAML (indentation, syntax). |
 | `TUTOR_SCHEMA_ERROR` | Tutor fields wrong/missing — often a typo'd key (strict schema). |
 | `FRAGMENT_FILE_SCHEMA_ERROR` | A referenced fragment file has invalid structure. |
-| `QUIZ_SCHEMA_ERROR` | Quiz document wrong/missing a field, or has no questions. |
+| `QUIZ_SCHEMA_ERROR` | Quiz document wrong/missing a field. |
+| `QUIZ_NO_QUESTIONS` | The quiz has no own questions and no `quiz_files` includes. |
 | `DUPLICATE_QUIZ_QUESTION_ID` | Two questions share an `id` (the stats key must be unique). |
+| `QUIZ_QUESTION_ID_RESERVED_SLASH` | An own question's `id` contains `/`, which is reserved for imported questions. |
+| `DUPLICATE_QUIZ_INCLUDE_ALIAS` | Two `quiz_files` entries share an alias. |
+| `QUIZ_INCLUDE_UNREADABLE` | An included quiz couldn't be fetched or fails its own checks (the message names the alias, the URL and the nested problems). |
+| `QUIZ_INCLUDE_NESTED` | An included quiz declares `quiz_files` itself; includes don't nest. |
 | `WRITING_SCHEMA_ERROR` | Writing document wrong — usually missing `instructions` or `llm.model`. |
 | `CODING_SCHEMA_ERROR` | Coding document wrong — missing field, or an unsupported one like `anonymous`. |
 | `FRAGMENT_NOT_FOUND` | The activity references a fragment id the file doesn't define. |

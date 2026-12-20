@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import {
   boardTool,
   defaultTutorToolDeps,
@@ -191,5 +192,43 @@ describe("board", () => {
       true,
     );
     expect(boardTool.inputSchema.safeParse({}).success).toBe(false);
+  });
+});
+
+describe("create_media", () => {
+  const tool = tutorToolCatalog.create_media;
+  const input = {
+    title: "Sorting",
+    language: "en-US" as const,
+    turns: [{ speaker: "A" as const, text: "Hello" }],
+  };
+  it("fails closed outside a bound run and rejects owner, voice and mode arguments", async () => {
+    expect((await tool.execute(input, defaultTutorToolDeps, NO_PRIOR_CALLS)).ok).toBe(false);
+    for (const extra of [
+      { owner: "student" },
+      { mode: "live" },
+      { voice: "mine" },
+      { language: "made-up" },
+      { title: "  " },
+      { turns: [] },
+    ]) {
+      expect(tool.inputSchema.safeParse({ ...input, ...extra }).success).toBe(false);
+    }
+  });
+  it("checks XML characters locally without sending a pattern to the model", () => {
+    expect(JSON.stringify(z.toJSONSchema(tool.inputSchema))).not.toContain('"pattern"');
+    expect(tool.inputSchema.safeParse({ ...input, title: "Sort\u0000ing" }).success).toBe(false);
+  });
+  it("counts all turns and double-counts Han before either binding runs", () => {
+    const accept = (text: string) =>
+      tool.inputSchema.safeParse({
+        ...input,
+        turns: [
+          { speaker: "A", text: "漢".repeat(2499) },
+          { speaker: "B", text },
+        ],
+      }).success;
+    expect(accept("👍!")).toBe(true);
+    for (const bad of ["漢!", "\u0000", "\ud800", "\t"]) expect(accept(bad)).toBe(false);
   });
 });

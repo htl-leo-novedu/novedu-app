@@ -90,6 +90,9 @@ export default async function FilesPage({ searchParams }: { searchParams: Promis
                 <Link href="/files/new" className={buttonVariants()}>
                   New file
                 </Link>
+                <Link href="/files/preview" className={buttonVariants()}>
+                  Preview Quiz Questions
+                </Link>
                 <Link href="/images" className={buttonVariants()}>
                   Manage images
                 </Link>

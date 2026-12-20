@@ -69,6 +69,10 @@ export function entraAuthOptions(): AuthModeBlock {
         clientId: requiredEnv("AZURE_CLIENT_ID"),
         clientSecret: requiredEnv("AZURE_CLIENT_SECRET"),
         tenantId: requiredEnv("AZURE_TENANT_ID"),
+        // Sign-in is the browser redirect only. Without this, POST /api/auth/sign-in/social
+        // takes any token of this tenant with our client ID as `aud` for an ID token, and
+        // the playground's access token (lib/coding-entra.ts) would buy a full session.
+        disableIdTokenSignIn: true,
         // Require fresh Entra authentication when starting a session on a shared
         // computer, even if the previous user's Microsoft SSO session is still active.
         prompt: "login",

@@ -1,0 +1,37 @@
+# Every form of a question in one compound quiz: plain, with an image, a passage to
+# listen to, a text to read, and (through the include) a dialogue in all modes.
+# The spoken marker makes fake Speech fail on the first attempt (lib/speech/fake.ts).
+id: comprehension-quiz
+name: "Comprehension Test Quiz"
+shuffle: false
+llm:
+  model: test-model
+quiz_files:
+  - id: ch1
+    url: ./comprehension-chapter.yaml
+questions:
+  - id: plain
+    question: PLAIN-QUESTION
+    evaluation: PLAIN-RUBRIC
+  - id: picture
+    question: PICTURE-QUESTION
+    image:
+      hosted: true
+      src: no-such-image
+      alt: An image that does not exist
+    evaluation: PICTURE-RUBRIC
+  - id: passage
+    question: PASSAGE-QUESTION
+    evaluation: PASSAGE-RUBRIC
+    comprehension:
+      modes: [listen]
+      language: de-DE
+      voice: de-DE-Harper
+      text: FAKE-SPEECH-FAIL-ONCE PASSAGE-MATERIAL {{fragment not-a-fragment}}
+  - id: reading
+    question: READING-QUESTION
+    evaluation: READING-RUBRIC
+    comprehension:
+      modes: [read]
+      language: de-DE
+      text: READING-MATERIAL

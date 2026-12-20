@@ -29,7 +29,7 @@ npx @novedu/cli --help
 
 ## Working with PROD or DEV
 
-Novedu runs in two environments: PROD at `https://app.novedu.at` for your classes, and DEV at `https://dev.novedu.at` for trying new features and experimenting with activities. Every CLI command that talks to Novedu works with one of them. Checking a file and printing its prompt work offline and don't need either.
+Novedu runs in two environments: PROD at `https://app.novedu.at` for your classes, and DEV at `https://dev.novedu.at` for trying new features and experimenting with activities. Every CLI command that talks to Novedu works with one of them. Checking a file on your computer and printing its prompt work offline and don't need either. Only for a file you uploaded to Novedu do you sign in first, because uploaded files are for teachers only.
 
 ### PROD, the default
 

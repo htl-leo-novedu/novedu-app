@@ -22,7 +22,7 @@ const AT = new Date("2026-07-01T09:15:00.000Z");
 const HOUR = new Date("2026-07-01T09:00:00.000Z");
 
 const COUNTERS = `input_tokens_new, input_tokens_cached, output_tokens, tool_calls, user_messages,
-  quiz_answers, writing_saves, coding_requests, board_drawings`;
+  quiz_answers, writing_saves, coding_requests, board_drawings, tts_characters`;
 
 const byCode = () =>
   db.query(`SELECT code, hour, module, provider, model, ${COUNTERS} FROM novedu_usage_by_code`);
@@ -38,6 +38,7 @@ const zeros = {
   writing_saves: 0,
   coding_requests: 0,
   board_drawings: 0,
+  tts_characters: "0",
 };
 
 const llm = (overrides: Partial<Parameters<typeof recordLlmUsage>[0]> = {}) =>

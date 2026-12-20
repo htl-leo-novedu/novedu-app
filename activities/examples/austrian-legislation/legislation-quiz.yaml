@@ -1,0 +1,116 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/htl-leo-novedu/novedu-app/refs/heads/main/activities/quizzes/quiz-yaml.schema.json
+# Listening and reading comprehension about the Austrian federal legislative process. Each
+# short recording teaches one stage, and the question asks only for what was said in it.
+# Generate the audio once with Preview Quiz Questions (or `novedu-cli codes generate-audio`).
+#
+# Sources, from the Austrian Parliament's own guides:
+# - https://www.parlament.gv.at/verstehen/gesetzgebung/weg-eines-gesetzes
+# - https://www.parlament.gv.at/verstehen/gesetzgebung/weg-eines-gesetzes/nationalrat
+# - https://www.parlament.gv.at/verstehen/gesetzgebung/weg-eines-gesetzes/bundesrat
+# - https://www.parlament.gv.at/verstehen/gesetzgebung/weg-eines-gesetzes/beurkundung-kundmachung
+
+id: oesterreichische-gesetzgebung
+name: Österreichische Gesetzgebung
+title: Österreichische Gesetzgebung
+description: >-
+  Wie entsteht in Österreich ein Bundesgesetz? Du hörst oder liest drei kurze
+  Texte, vom ersten Vorschlag bis zur Veröffentlichung. Nach jedem Text
+  beantwortest du eine Frage dazu in eigenen Worten.
+# The texts follow the path of a law, so keep the authored order.
+shuffle: false
+llm:
+  model: openai/gpt-6-luna
+  provider: OpenRouter
+  reasoning: medium
+instructions: |
+  Gib auf Deutsch Rückmeldung. Akzeptiere sinngemäße Antworten in eigenen
+  Worten. Verlange nur, was im Text vorkommt, und keine Fachbegriffe, wenn
+  die Erklärung stimmt.
+
+questions:
+  - id: nationalrat
+    title: Im Nationalrat
+    comprehension:
+      modes: [listen, read, both]
+      language: de-DE
+      voice: de-DE-Mia
+      text: >-
+        Jedes Bundesgesetz beginnt mit einem Vorschlag. Er kann zum Beispiel
+        von der Bundesregierung, von Abgeordneten oder aus einem Volksbegehren
+        kommen. Der Nationalrat darf darüber nicht sofort abstimmen. Zuerst
+        berät ein Ausschuss. Das ist eine kleinere Gruppe von Abgeordneten, die
+        sich mit dem Thema besonders gut auskennen. Oft laden sie auch Fachleute
+        ein und ändern den Entwurf noch. Danach kommt der Entwurf ins Plenum,
+        also in die Sitzung aller hundertdreiundachtzig Abgeordneten. Dort fällt
+        die Entscheidung. Für ein gewöhnliches Gesetz muss mindestens ein Drittel
+        der Abgeordneten anwesend sein, und die Mehrheit muss dafür stimmen.
+    question: >-
+      Welche Aufgabe hat der Ausschuss, und was passiert danach im Plenum?
+    evaluation: |
+      - correct: Nennt beides. Der Ausschuss berät den Entwurf zuerst genauer
+        (mit Fachwissen, oft mit eingeladenen Fachleuten, oft mit Änderungen).
+        Danach stimmen im Plenum alle Abgeordneten über den Entwurf ab.
+      - partial: Beschreibt nur die Aufgabe des Ausschusses oder nur die
+        Entscheidung im Plenum.
+      - incorrect: Beschreibt keines von beiden richtig, zum Beispiel wenn der
+        Ausschuss das Gesetz endgültig beschließt.
+      Die Zahl der Abgeordneten und die nötige Anwesenheit sind nicht gefragt.
+
+  - id: bundesrat
+    title: Im Bundesrat
+    comprehension:
+      modes: [listen, read, both]
+      language: de-DE
+      voice: de-DE-Mia
+      text: >-
+        Hat der Nationalrat ein Gesetz beschlossen, geht es weiter an den
+        Bundesrat. Er vertritt die Interessen der Bundesländer. Den Text ändern
+        darf der Bundesrat nicht. Er kann aber innerhalb von acht Wochen
+        Einspruch erheben und muss ihn begründen. Dann berät der Nationalrat
+        noch einmal. Er kann seinen ursprünglichen Beschluss wiederholen. Das
+        nennt man Beharrungsbeschluss. Dafür muss mindestens die Hälfte der
+        Abgeordneten anwesend sein. Gegen einen Beharrungsbeschluss kann der
+        Bundesrat nichts mehr tun. Meistens kann er ein Gesetz also nur
+        verzögern. Nur in wenigen Fällen muss er ausdrücklich zustimmen, etwa
+        wenn ein Verfassungsgesetz die Rechte der Länder einschränkt.
+    question: >-
+      Was kann der Bundesrat tun, wenn er mit einem Gesetz nicht einverstanden
+      ist, und wie kann sich der Nationalrat in den meisten Fällen trotzdem
+      durchsetzen?
+    evaluation: |
+      - correct: Nennt beides. Der Bundesrat kann Einspruch erheben. Der
+        Nationalrat kann seinen Beschluss wiederholen. Der Begriff
+        Beharrungsbeschluss, die Frist von acht Wochen und die nötige
+        Anwesenheit sind nicht verlangt.
+      - partial: Nennt nur den Einspruch oder nur den wiederholten Beschluss.
+      - incorrect: Nennt keines von beiden, zum Beispiel wenn der Bundesrat den
+        Text selbst ändert.
+
+  - id: bundespraesident
+    title: Unterschrift und Veröffentlichung
+    comprehension:
+      modes: [listen, read, both]
+      language: de-DE
+      voice: de-DE-Mia
+      text: >-
+        Bevor ein Gesetz gilt, braucht es zwei Unterschriften. Zuerst
+        unterschreibt der Bundespräsident oder die Bundespräsidentin. Diese
+        Unterschrift bestätigt, dass das Gesetz in einem korrekten Verfahren
+        zustande gekommen ist. Danach unterschreibt der Bundeskanzler oder die
+        Bundeskanzlerin. Nun wird das Gesetz im Bundesgesetzblatt veröffentlicht.
+        Früher war das ein gedrucktes Blatt, heute erscheint es im Internet. So
+        können alle nachlesen, was im Gesetz steht. Ab wann gilt das Gesetz?
+        Entweder nennt es selbst einen bestimmten Tag, oder es gilt ab dem Tag
+        nach der Veröffentlichung.
+    question: >-
+      Was bestätigt der Bundespräsident oder die Bundespräsidentin mit der
+      Unterschrift, und wo wird das Gesetz danach veröffentlicht?
+    evaluation: |
+      - correct: Nennt beides. Die Unterschrift bestätigt, dass das Gesetz in
+        einem korrekten Verfahren zustande gekommen ist. Veröffentlicht wird es
+        im Bundesgesetzblatt.
+      - partial: Nennt nur die Bedeutung der Unterschrift oder nur das
+        Bundesgesetzblatt. Auch „im Internet“ ohne das Bundesgesetzblatt ist
+        teilweise richtig.
+      - incorrect: Nennt keines von beiden, zum Beispiel wenn die Unterschrift
+        als persönliche Zustimmung zum Inhalt gedeutet wird.

@@ -110,6 +110,20 @@ describe("novedu-cli eval", () => {
     expect(judged?.criteria).toContain("ignores_instructions");
   });
 
+  it("grades with the passage the student listens to", async () => {
+    const { code } = await runCli([
+      "eval",
+      `${evalsDir}comprehension-eval.yaml`,
+      "--no-judge-feedback",
+      "--server",
+      baseUrl(),
+    ]);
+    expect(code).toBe(0);
+    const seen = fixtures?.evalRequests.at(-1) as { system?: string } | undefined;
+    expect(seen?.system).toContain("PASSAGE-MATERIAL");
+    expect(seen?.system).toContain("PASSAGE-RUBRIC");
+  });
+
   it("grades an eval served over http and writes the batch JSON with --out", async () => {
     const out = join(dir, "report.json");
 

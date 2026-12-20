@@ -7,14 +7,17 @@ import { Readable } from "node:stream";
 // The ONE place this app touches the filesystem that holds app-hosted image
 // bytes. Everything else (the service, the store, the routes) speaks in opaque
 // object KEYS — the `blob_path` value of a `novedu_images` row — and never sees
-// a path.
+// a path. The audio cache (lib/speech/audio-cache.ts) is a separate user of the same
+// root: it shares `verifyStorageRoot()` from here and owns `tts/`.
 //
-// The root is `IMAGE_STORAGE_ROOT`, read INSIDE `verifyImageRoot()` on every
+// The root is `IMAGE_STORAGE_ROOT`, read INSIDE `verifyStorageRoot()` on every
 // call, never at module scope: nothing evaluates the root at import time, in
 // `next build`, or in the Docker builder stage. The layout under it is
 //
 //     <root>/.novedu-files-root      the operator-provisioned sentinel
 //     <root>/images/<key>/content    one object per image version
+//     <root>/media/<owner id>/<entry id>.mp3   private recordings
+//     <root>/tts/<sha256>.mp3        the audio cache, not touched in this file
 //
 // The adapter NEVER creates the root, `images/`, or the sentinel, and there is
 // no fallback directory: writing into the container when the mounted share is
@@ -84,10 +87,11 @@ function message(error: unknown): string {
 /**
  * Verifies the configured root before every operation: set, present, a
  * directory, carrying the exact sentinel bytes, with a readable AND writable
- * `images/` subdirectory. Never creates anything, never throws. `detail` always
+ * `directory` in it — the caller's own one only, so a missing audio cache leaves
+ * the images working. Never creates anything, never throws. `detail` always
  * names the root path — the health probe and the e2e mismatch check read it.
  */
-export async function verifyImageRoot(): Promise<RootCheck> {
+export async function verifyStorageRoot(directory: "images" | "tts" | "media"): Promise<RootCheck> {
   const configured = process.env.IMAGE_STORAGE_ROOT;
   const root = typeof configured === "string" ? configured.trim() : "";
   if (root === "") {
@@ -152,7 +156,7 @@ export async function verifyImageRoot(): Promise<RootCheck> {
 
     try {
       await access(
-        path.join(/*turbopackIgnore: true*/ root, OBJECTS_DIR),
+        path.join(/*turbopackIgnore: true*/ root, directory),
         FS_CONSTANTS.R_OK | FS_CONSTANTS.W_OK,
       );
     } catch (error) {
@@ -160,7 +164,7 @@ export async function verifyImageRoot(): Promise<RootCheck> {
         ok: false,
         reason: "not-writable",
         root,
-        detail: `${root}/${OBJECTS_DIR} is not readable and writable (${message(error)}).`,
+        detail: `${root}/${directory} is not readable and writable (${message(error)}).`,
       };
     }
 
@@ -168,6 +172,11 @@ export async function verifyImageRoot(): Promise<RootCheck> {
   } catch (error) {
     return { ok: false, reason: "error", root, detail: `${root}: ${message(error)}` };
   }
+}
+
+/** The root as image storage needs it: healthy, with a usable `images/`. */
+export function verifyImageRoot(): Promise<RootCheck> {
+  return verifyStorageRoot(OBJECTS_DIR);
 }
 
 type ResolvedKey = { ok: true; objectDir: string; contentPath: string } | { ok: false };

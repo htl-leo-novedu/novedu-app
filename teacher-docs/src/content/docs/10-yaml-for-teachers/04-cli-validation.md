@@ -48,10 +48,11 @@ npx @novedu/cli validate ./activities/examples/sorting-algorithms/sorting-visual
 
 The `eval` kind checks a golden-answer file, a small test file for a quiz's grading, together with the quiz it points at. The chapter on testing how a quiz grades explains what those files are and how to run them.
 
-Two more things worth knowing:
+Three more things worth knowing:
 
 - Validating a tutor also fully checks every fragment library it references, so one command covers the whole set.
 - A tutor's relative fragment file paths resolve next to the tutor itself, so validate the tutor where its fragment files actually sit.
+- For a quiz with listening or reading material, the command checks that the material is complete: everything spoken has a voice, every speaker is declared, and the text isn't too long. It doesn't create any audio, and it can't tell whether a voice exists. A misspelt voice name shows up when you generate the audio.
 
 ## Read the result
 

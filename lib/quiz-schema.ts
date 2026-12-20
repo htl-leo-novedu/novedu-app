@@ -17,6 +17,7 @@
 import { z } from "zod";
 import { providerSchema, reasoningLevelSchema } from "@/lib/llm/provider";
 import { FragmentFileRefSchema, TextFileRefSchema } from "@/lib/prompt-fragments";
+import { ComprehensionSchema } from "@/lib/quiz-comprehension";
 
 /**
  * A live quiz include: alias + URL, mirroring `FragmentFileRefSchema` (same URL
@@ -85,6 +86,8 @@ const QuizQuestionSchema = z
         "The grading prompt. SERVER-ONLY: never sent to the browser, so it may embed the expected answer and the grading rubric.",
     }),
     image: ImageRefSchema.optional(),
+    // Listening / reading material shown before the question (lib/quiz-comprehension.ts).
+    comprehension: ComprehensionSchema.optional(),
     // Overrides the quiz-level `llm.imageInput` for this question only.
     imageInput: z.boolean().optional().meta({
       description:
@@ -102,13 +105,13 @@ export const QuizYamlSchema = z.strictObject({
     .string()
     .optional()
     .meta({ description: "Optional human-readable quiz title (used as a label)." }),
-  // Student-facing welcome screen (both optional).
+  // Student-facing heading and text above every question (both optional).
   title: z.string().optional().meta({
-    description:
-      "Optional greeting shown to students on the welcome screen instead of the default message.",
+    description: "Optional heading shown to students above every question.",
   }),
   description: z.string().optional().meta({
-    description: "Optional description shown to students below the welcome greeting (Markdown).",
+    description:
+      "Optional text shown to students below the heading, above every question (Markdown).",
   }),
   // Privacy: quizzes default `anonymous: true` (answers recorded for aggregate
   // stats but not linked to a student). `anonymous: false` attributes each attempt.

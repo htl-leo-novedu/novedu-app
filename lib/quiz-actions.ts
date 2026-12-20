@@ -256,7 +256,10 @@ export async function startDiscussion(
   // the answer/verdict/feedback are the student's own graded turn — faking them
   // would only mislead the student's own chat, so they are accepted as-is.
   const seeds: QuizSeedMessage[] = [
-    { role: "assistant", text: buildQuestionSeed(ctx.question.question.trim()) },
+    {
+      role: "assistant",
+      text: buildQuestionSeed(ctx.question.question.trim(), ctx.question.comprehension),
+    },
     { role: "user", text: answer, images },
     { role: "assistant", text: buildVerdictSeed(safeVerdict(input.result), feedback) },
   ];

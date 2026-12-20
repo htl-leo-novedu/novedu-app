@@ -19,11 +19,11 @@ These must hold; each is explained in its section below:
   markup (Read route; Display).
 - Images are shared authenticated assets: the read route runs no `checkCode()`, checks
   no thread token and writes no user↔code link (Read route).
-- `/api/image-content` is one of exactly three cookie-session routes in the API
-  namespace, and there is never a fourth (Read route).
+- `/api/image-content` is one of the three lasting cookie-session routes in the API
+  namespace; never add another (Read route).
 - The app never creates the storage root, `images/` or the sentinel, and there is no
   fallback directory (Storage).
-- `lib/image-fs.ts` is the only code that touches the filesystem, and
+- `lib/image-fs.ts` is the only code that touches the image files, and
   `lib/image-store.ts` the only code that touches the table (Storage).
 
 ## Layers
@@ -82,6 +82,10 @@ symlink refusal. The rules behind it:
   share is away would lose data the moment it returns. A missing, wrong or unwritable
   root makes every image operation answer `unavailable`; the rest of the app keeps
   running.
+- **Shared root.** Private podcasts live in `media/` (`docs/student-media.md`). The quiz audio cache keeps its MP3s in `tts/`
+  (`docs/files.md`, "Quiz audio"). It shares the root check and the sentinel
+  (`verifyStorageRoot`) and nothing else, so a missing `tts/` leaves images working, and
+  the other way round.
 - **Keys are server-generated** and checked against their exact shape before any disk
   access. Client-supplied names never reach the adapter.
 - **No file locks**: the Azure Files SMB mount advises against them, which is why
@@ -153,7 +157,8 @@ route that serves image bytes; `<id>` is the immutable version row id.
 
 `/api/image-content` is one of exactly three cookie-session routes in an otherwise
 bearer-authenticated API namespace, beside `/api/copilotkit` and the teacher-only
-`/api/health` probe. It is a deliberate exception, not a precedent for a fourth
+`/api/health` probe (`POST /api/chat` is a temporary fourth, for as long as
+`/api/copilotkit` exists). It is a deliberate exception, not a precedent for another
 (`docs/api.md`, `docs/auth.md`).
 
 ## Resolution and display
@@ -180,8 +185,10 @@ authenticated byte route, not from a public URL the optimizer could transform.
 `IMAGE_STORAGE_ROOT` is the one setting; each Azure stage's value and its share are in
 `docs/azure-runtime-env.md`. `npm run images:init-root` (`scripts/init-image-root.mjs`,
 helper `scripts/lib/image-root.mjs`) provisions a root explicitly
-and idempotently, and refuses `/` and `/home`. Run it once per root before the app
-serves images from it. A broken root is logged at startup (`instrumentation.ts`, never
+and idempotently, and refuses `/` and `/home`. It creates the root, the sentinel,
+`images/`, `tts/` and `media/`, and leaves existing files alone, so running it again adds what an
+older root lacks. The running app expects all four and creates none of them. Run it once
+per root before the app serves images from it. A broken root is logged at startup (`instrumentation.ts`, never
 fatal) and shows on the teacher-only `images` health probe (`checkImageStorage`,
 `lib/health.ts`).
 

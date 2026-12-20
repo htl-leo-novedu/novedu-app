@@ -1,3 +1,4 @@
+import { type Comprehension, materialText } from "@/lib/quiz-comprehension";
 import { type QuizVerdict, verdictLabel } from "@/lib/quiz-types";
 import type { Quiz } from "@/lib/quiz-yaml";
 
@@ -48,6 +49,13 @@ export function buildDiscussionInstructions(quiz: Quiz): string {
 export const QUIZ_SEED_QUESTION_TEMPLATE = "Answer the following question: {question}";
 
 /**
+ * Seed message 1 for a comprehension question: the passage or labelled dialogue the
+ * student listened to or read (`{material}`), then the question.
+ */
+export const QUIZ_SEED_COMPREHENSION_TEMPLATE =
+  "Listen to or read the following material:\n\n{material}\n\nThen answer the following question: {question}";
+
+/**
  * Seed message 3 (assistant): the graded outcome. `{verdictLabel}` is the student-facing
  * wording from `verdictLabel()` (correct / partly correct / wrong), `{feedback}` the
  * grader's markdown feedback. (Seed message 2 is the student's own answer verbatim, so
@@ -55,10 +63,24 @@ export const QUIZ_SEED_QUESTION_TEMPLATE = "Answer the following question: {ques
  */
 export const QUIZ_SEED_VERDICT_TEMPLATE = "Your answer is {verdictLabel}. {feedback}";
 
-/** Renders seed message 1 for one question's (already trimmed) text. */
-export function buildQuestionSeed(question: string): string {
+/**
+ * Renders seed message 1 for one question's (already trimmed) text, with its
+ * comprehension material when it has any.
+ */
+export function buildQuestionSeed(question: string, comprehension?: Comprehension): string {
   // Function form of `replace` so `$&` / `$'` in the content is not treated as
-  // capture-group syntax.
+  // capture-group syntax. One pass over both placeholders, so a "{question}" inside the
+  // material stays as authored.
+  if (comprehension) {
+    const values: Record<string, string> = {
+      "{material}": materialText(comprehension),
+      "{question}": question,
+    };
+    return QUIZ_SEED_COMPREHENSION_TEMPLATE.replace(
+      /\{material\}|\{question\}/g,
+      (placeholder) => values[placeholder] ?? placeholder,
+    );
+  }
   return QUIZ_SEED_QUESTION_TEMPLATE.replace("{question}", () => question);
 }
 

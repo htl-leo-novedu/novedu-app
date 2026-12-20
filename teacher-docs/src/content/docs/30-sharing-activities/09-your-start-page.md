@@ -63,3 +63,11 @@ A badge stays earned even if you later delete the code or reopen a report. Badge
 ## Before your first code
 
 If you haven't shared an activity yet, the start page shows a short greeting, a link to this guide, and the badges you can earn, with **First Code** first. The counters and numbers appear once you have created a code.
+
+## My Media in student view
+
+Switch to student view to see your own **My Media** card beside your recent activities. Students see their own recordings only. The card lists the five most recently completed podcasts. Choose **Play** to listen or **Download** to save an MP3 for offline listening.
+
+Select **View all** even if your first recording isn't ready. Open **Script** to read the words. You can leave while a podcast is **Generating**. If it shows **Failed**, select **Retry** to try the same script again. An interrupted recording can take up to ten minutes to show as failed.
+
+To remove recordings, tick one or more ready or failed entries and select **Delete**. This removes the scripts and recordings from your library. The scripts stay in the conversations, and any copies you downloaded stay on your device.

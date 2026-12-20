@@ -60,8 +60,9 @@ core flow.
    `/files` editor.
 2. **The validator registry** (`lib/file-validators.ts`) is the **single source of
    truth** for "is this YAML valid, and what metadata does it carry". `/files` save,
-   the Validate button, code create and `novedu-cli validate` all call it; only the
-   fetcher differs. The four activity kinds share one validator body
+   the Validate button and code create call it. `novedu-cli validate` runs the same
+   `loadAndCheck*` checks directly, with its own fetcher and without the check that the
+   server can reach the file's provider. The four activity kinds share one validator body
    (`activityValidator`); when a kind's check carries no metadata, `anonymous`
    defaults to the privacy-safe `true`. Each activity kind also has a separate,
    deliberately lenient runtime parser (`parseQuiz`, `parseCoding`, …) for the
@@ -261,8 +262,8 @@ exceptions, each behind an explicit notice to the student:
 
 The per-code rows of all four are deleted with their code; the Moodle account link
 itself goes only by the student's own unlink. The teacher dashboard counts identified
-students through `chattersOfTeacherStatement` (`lib/user-chat-store.ts`), which
-returns counts and dates only.
+students through `studentsStatement` (`lib/teacher-facts-store.ts`), which unions the
+stores' per-student rows inside the query and returns counts and dates only.
 
 **Two reads of `anonymous`.** Attribution (`recordUserChat`, called from the runtime
 route via `after()` once a token-verified run got a 2xx) reads the flag **live** from
@@ -340,6 +341,23 @@ hides *who* a student is, never *what* they wrote.
   enforcement.
 - **Question images** carry no secret, so they survive `toPublicQuiz` and are
   resolved server-side (`docs/images.md`).
+- **Listening and reading material** (`comprehension`, `lib/quiz-comprehension.ts`)
+  comes before the question, which is not rendered until the student selects
+  **Show question** (it is in the page's data: presentation, not protection).
+  - **The browser gets what the modes show.** `toPublicQuiz` sends the transcript only
+    when a mode shows text. For a listen-only question neither the page nor an error may
+    carry the words. That is a projection, not exam security: the recording itself still
+    says them, and feedback or discussion may quote them.
+  - **The grader and the discussion always get the text**, labelled as material so it is
+    not read as instructions. It stays literal: `{{…}}` markers in it are never rendered.
+  - **The lenient parser is strict here.** Half-read material would show students the
+    wrong thing, so a malformed block fails the load and names the question.
+  - **Students only ever play what is stored.** `loadQuizAudio`
+    (`lib/quiz-audio-actions.ts`) re-checks the code and the thread token, loads the quiz
+    from the code's own URL and returns the MP3 or "missing". The client sends a question
+    id, never a URL, a voice or a file name. A missing recording never blocks the
+    question. Student quiz actions never call Azure Speech. Teachers generate the
+    recordings (`docs/files.md`, "Quiz audio").
 - **Photo answers.** The effective `imageInput` (quiz default, per-question override)
   is re-derived on every server action; the client copy is never trusted. Two
   different size limits: `MAX_RAW_IMAGE_BYTES` (`lib/image-normalize.ts`, browser
@@ -359,7 +377,8 @@ hides *who* a student is, never *what* they wrote.
 - **Discussion.** `startDiscussion` verifies the code, mints a thread, stores three seed messages (question, answer, verdict and
   feedback) in it, and returns only `{ threadId, threadToken }`. The chat starts
   visually empty while the model recalls the seeds from memory; the seeds never reach
-  the client.
+  the client. For a question with listening or reading material the first seed holds the
+  material too.
 
 ## Lifecycle
 
