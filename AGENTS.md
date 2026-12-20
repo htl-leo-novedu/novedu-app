@@ -81,16 +81,16 @@ The docs are not auto-loaded: read the area's doc BEFORE working on these paths.
 - **App-hosted images** → `docs/images.md`: `app/images/**`, `app/api/images/**`, `app/api/image-content/**`, `lib/image-*.ts`, `components/content-image.tsx`.
 - **Styling, theme, shortcuts** → `docs/styling.md`: `app/globals.css`, `components/ui/**`, `lib/utils.ts`, `lib/keyboard-shortcuts.ts`, `lib/theme*.ts`, `app/layout.tsx`, `components/app-chrome.tsx` (which routes are bare, without the status bar).
 - **Filtered lists** → `docs/filtered-lists.md`: `components/list/**`, `components/list-*`, `components/remember-list-filter.tsx`, `app/codes/_list/**`, `app/{files,images,reports}/*.tsx`, `lib/db/{paging,count,sorting,sort-order,owner-filter,owners,text-filter}.ts`.
-- **Postgres, Drizzle, credentials** → `docs/database.md`: `lib/db/`, migrations, `instrumentation.ts`, `scripts/db/*`, Mastra storage in `app/mastra/index.ts`.
+- **Postgres, Drizzle, credentials** → `docs/database.md`: `lib/db/`, migrations, `instrumentation.ts`, `scripts/db/*`, Mastra storage in `app/mastra/index.ts`, querying a stage's data by hand.
 - **Telemetry** → `docs/telemetry.md`: `instrumentation.ts`, `lib/telemetry*.ts`, `compose.telemetry.yaml`, the OTel / Azure Monitor dependencies, `recordError`/`emitEvent` call sites.
 - **Usage metering** → `docs/usage-metering.md`: `lib/usage-store.ts`, `app/mastra/usage-exporter.ts`, `lib/usage-context-keys.ts`.
 - **Usage dashboard** → `docs/dashboard.md`: `app/usage/**`, `lib/usage-stats-store.ts`, `lib/usage-range.ts`, `lib/usage-cost*.ts`, `components/charts/**`.
 - **Start page, achievements, saved quiz results, Settings** → `docs/home.md`: `app/page.tsx`, `app/_home/**`, `app/settings/**`, `lib/achievements/**`, `lib/home-data.ts`, `lib/*-facts-store.ts`, `lib/achievement-*.ts`, `lib/quiz-result-store.ts`, `app/[code]/_quiz/save-result.tsx`, `lib/user-settings-*.ts`.
 - **Youth protection** → `docs/youth-protection.md`: `lib/youth-protection/**`, `app/mastra/youth-protection-processor.ts`, `youth-protection/**`, `app/_home/youth-protection-warning.tsx`, `fake-llm/decisions.mjs`, the screening in `lib/quiz-actions.ts` and the coding proxy route, any new student-facing agent or input path.
 - **LLM diagnostics** → `docs/diagnostics.md`: `app/diagnostics/**`, `lib/diagnostics-*.ts`, `lib/azure-credential.ts`.
-- **Azure runtime environment** → `docs/azure-runtime-env.md`: any `az` command, `scripts/db/provision-stage.*`, `.github/actions/deploy-stage/**`, `.github/workflows/promote.yml`, the deploy jobs.
+- **Azure runtime environment** → `docs/azure-runtime-env.md`: any `az` command, changing a stage's setting or secret, `scripts/db/provision-stage.*`, `.github/actions/deploy-stage/**`, `.github/workflows/promote.yml`, the deploy jobs.
 - **CI security** → `docs/ci-security.md`: `.github/workflows/`, any secret or real infrastructure in CI.
-- **Testing** → `docs/testing.md`: before adding a test or tagging one `@live`; `fake-llm/**`, `scripts/ci/compose-smoke.mjs`.
+- **Testing** → `docs/testing.md`: before adding a test or tagging one `@live`, or running e2e locally; `fake-llm/**`, `scripts/ci/compose-smoke.mjs`.
 - **CLI prompt dumps** → `docs/cli-prompts.md`: `lib/prompt-dump.ts`, `lib/activity-load.ts`, `lib/{quiz,writing,coding}-resolve.ts`, the prompt builders, `cli/src/commands/prompts.ts`.
 - **CLI evals** → `docs/cli-eval.md`: `lib/eval-*.ts`, `lib/quiz-feedback-judge.ts`, `lib/tutor-judge.ts`, `cli/src/eval-run.ts`, `cli/src/report-md.ts`, `cli/src/retry.ts`, `cli/src/commands/eval.ts`, `app/api/eval/**`, `app/mastra/eval-agents.ts`.
 - **CLI publishing** → `docs/cli-publish.md`: `cli/package.json`, `.github/workflows/publish-cli.yml`, cutting a CLI release.

@@ -399,9 +399,8 @@ so it is unsuitable on both counts.
 
 RBAC mode, soft delete 90 days, no purge protection. The `novedu-dev` group is
 Key Vault Secrets Officer, the stage's app identity is Key Vault Secrets User.
-It holds the five secrets of *Configuration* below, the stage's Moodle key
-(*Moodle hand-in*), its youth protection secret (*Youth protection*) and its Speech
-secret (*Quiz audio*). Secret values go in as *Access*, "What stays with a human" says.
+The secrets it holds are listed under *Configuration*, "Secrets". Their values go in as
+*Access*, "What stays with a human" says.
 
 ### Storage account `stnovedudev` / `stnoveduprod`
 
@@ -482,7 +481,7 @@ plain settings are on the app. Read `dev`/`prod` for `<stage>` throughout.
 
 ### Secrets
 
-Five secrets per stage, under **identical names in both vaults**. Each is wired
+Each stage has the same secrets, under **identical names in both vaults**. Each is wired
 into the container app as a Key Vault reference,
 `keyvaultref:<versionless secret URI>,identityref:system`, so the app resolves
 it when a revision starts, using its own system-assigned identity (Key Vault
@@ -496,9 +495,9 @@ new secret version needs no change to the app.
 | `SCCH-API-KEY` | `scch-api-key` | `SCCH_API_KEY` | the one SCCH key, the **only** secret that is identical in both stages |
 | `OPENROUTER-API-KEY` | `openrouter-api-key` | `OPENROUTER_API_KEY` | each stage its own key in the OpenRouter workspace `rs-htl-leonding`: dev `novedu-dev`, prod `novedu-prod` (*OpenRouter* below) |
 | `APPLICATIONINSIGHTS-CONNECTION-STRING` | `appinsights-connection-string` | `APPLICATIONINSIGHTS_CONNECTION_STRING` | the stage's own `appi-novedu-<stage>` |
-
-Each vault also holds its stage's own Moodle key (*Moodle hand-in*), youth protection
-secret (*Youth protection*) and Speech secret (*Quiz audio*).
+| `MOODLE-LTI-PRIVATE-KEY` | `moodle-lti-private-key` | `MOODLE_LTI_PRIVATE_KEY` | each stage its own RSA key (*Moodle hand-in* below) |
+| `YOUTH-PROTECTION-CLIENT-SECRET` | `youth-protection-client-secret` | `YOUTH_PROTECTION_CLIENT_SECRET` | each stage its own service principal's secret (*Youth protection* below) |
+| `NOVEDU-TTS-CLIENT-SECRET` | `novedu-tts-client-secret` | `NOVEDU_TTS_CLIENT_SECRET` | each stage its own service principal's secret (*Quiz audio* below) |
 
 Apart from the SCCH key no secret is shared between the stages, so
 compromising dev's vault tells nobody anything about prod.
@@ -512,9 +511,9 @@ app reads. The stages configure none (*Deliberately not set*).
 
 ### Environment variables
 
-Plain values on the container app, beside the five secret references (the
-Moodle settings: *Moodle hand-in*; the youth protection settings: *Youth
-protection*; the Speech settings: *Quiz audio*):
+Plain values on the container app, beside the secret references. The settings of a
+single feature are in that feature's section below; how to change one is in *Adding or
+changing a setting*.
 
 | Variable | Value |
 |---|---|
@@ -604,7 +603,7 @@ profile) straight into *Setting or rotating a secret* below. The plain settings:
 | `YOUTH_PROTECTION_ENDPOINT` | `https://oai-rstropek-sweden.openai.azure.com/openai/v1` |
 | `YOUTH_PROTECTION_TENANT_ID` | `022e4faf-c745-475a-be06-06b1e1c9e39d` (both stages) |
 | `YOUTH_PROTECTION_CLIENT_ID` | dev `43e12f84-431f-492e-a073-5fcd2aafe75e`, prod `067ef72c-00cb-4ac6-b94b-1a4caf21195d` |
-| `YOUTH_PROTECTION_MODE` | `observe` for a stage's first week, then removed (the rules file says `block`) |
+| `YOUTH_PROTECTION_MODE` | not set on either stage, so the rules file's `block` applies (`docs/youth-protection.md`, "Mode") |
 
 A partial configuration stops the boot. Without any of them the stage runs without
 the check, and every teacher's start page says so. An expired or rejected secret, a
@@ -764,6 +763,44 @@ version 2 access tokens, and pre-authorize the TypeScript playground
 Accounts are keyed by the Entra `oid`, which is tenant-wide, so the same person
 is the same user under both registrations; the two stages nevertheless share no
 data, because each has its own database (`docs/auth.md`).
+
+### Adding or changing a setting
+
+Configuration lives on the container app and not in the repository or the pipeline: a
+deploy only changes the image, so what is set here stays. Agree the change first
+(*Access*), do dev before prod, and write the new value into the tables above.
+
+**A plain value.** This starts a new revision with the new value:
+
+```bash
+export AZURE_CONFIG_DIR=~/.htl-azure-novedu
+
+az containerapp update -g rg-novedu-<stage> -n ca-novedu-<stage> \
+  --set-env-vars NAME=value OTHER_NAME=value -o none
+```
+
+Set all variables of a feature in **one** command. Every update restarts the app, and
+some features refuse to boot half configured (*Youth protection*). `--set-env-vars`
+leaves the other variables alone; never use `--replace-env-vars`, which drops them.
+
+**A new secret.** Put the value into the vault (next section), point an app secret at it,
+then point the variable at the app secret. Only the last step starts a revision:
+
+```bash
+az containerapp secret set -g rg-novedu-<stage> -n ca-novedu-<stage> -o none --secrets \
+  <app-secret>=keyvaultref:https://kv-novedu-<stage>.vault.azure.net/secrets/<NAME>,identityref:system
+
+az containerapp update -g rg-novedu-<stage> -n ca-novedu-<stage> \
+  --set-env-vars VARIABLE_NAME=secretref:<app-secret> -o none
+```
+
+**Removing one.** `az containerapp update … --remove-env-vars NAME`, then, for a secret,
+`az containerapp secret remove … --secret-names <app-secret>`.
+
+Afterwards check that the stage still answers `/api/version` and that `/health` shows the
+feature as expected. When the new revision does not boot, the previous one keeps serving
+(*Deploying and running*). *Reviewing the environment* has the commands that list a
+stage's variables and secret names.
 
 ### Setting or rotating a secret
 

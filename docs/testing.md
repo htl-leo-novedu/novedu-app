@@ -39,11 +39,9 @@ The e2e tiers:
 - **Hermetic** (untagged): only the dev server, the fixtures server and the fake LLM.
   **Runs in CI.**
 - **`@live-db`**: reads or writes app tables. **Runs in CI** against an ephemeral
-  `postgres:18` container ("DB-backed `@live-db` in CI" below). **A local run uses the
-  database `DATABASE_URL` names, and Playwright loads `.env`**, whose Azure database
-  holds real student data. Start the throwaway container and export its URL first; an
-  exported variable wins over `.env`. Query plans are never asserted: on test-sized
-  tables the planner's choice says nothing about production.
+  `postgres:18` container, locally against a throwaway one (Running e2e locally). Query
+  plans are never asserted: on test-sized tables the planner's choice says nothing about
+  production.
 - **`@live-llm`**: needs a real model or a specific provider (the provider smoke
   tests, vision, a real thinking model's reasoning stream, the health probe, the
   coding-agent override legs, the eval judge probes). **Local only**: SCCH is
@@ -271,6 +269,36 @@ The demo build overwrites `.next`. The specs are `e2e/demo-login.spec.ts` and
 asserts that `POST /api/auth/sign-in/email` answers `400 EMAIL_PASSWORD_DISABLED`. Ids
 starting with `demo-` belong to the demo personas; e2e principals use `e2e-`.
 
+## Running e2e locally
+
+**Which database.** Every e2e run writes to the database `DATABASE_URL` names, hermetic
+specs included, and Playwright loads `.env`, which names `novedu_dev` with real student
+data. So start a throwaway container and export its URL first; an exported variable wins
+over `.env`:
+
+```
+docker run --rm -d --name novedu-e2e-pg -p 55432:5432 \
+  -e POSTGRES_PASSWORD='Test-Passw0rd!' -e POSTGRES_DB=novedu postgres:18
+export DATABASE_URL='postgresql://postgres:Test-Passw0rd!@localhost:55432/novedu'
+
+npm run test:e2e:ci                        # what CI runs
+npx playwright test e2e/new-chat.spec.ts   # one spec
+
+docker stop novedu-e2e-pg                  # also removes it
+unset DATABASE_URL
+```
+
+- The app creates its schemas and tables when it boots, so an empty database is enough.
+- The port is 55432 because 5432 is often taken by another project's Postgres.
+- Stop `npm run dev` first: a fake-mode run starts its own server on port 3000 and never
+  reuses yours (Fake LLM).
+- The one test that needs `.env`'s database is the passwordless sign-in (Database
+  auth-matrix): `npx playwright test e2e/db-auth.live.spec.ts`.
+
+The full local smoke also needs `az login` and a populated `.env` for the real providers,
+with the container's `DATABASE_URL` still exported: `npm run test:e2e -- --grep @live`,
+then `npm run test:e2e:live-llm`.
+
 ## Scripts
 
 | Script | Runs |
@@ -283,10 +311,6 @@ starting with `demo-` belong to the demo personas; e2e principals use `e2e-`.
 | `npm run test:e2e:db` / `:storage` / `:telemetry` | one live tier; the last two skip cleanly without their env var |
 | `npm run qa` | `check`, `typecheck`, `test`, `test:cli`, `build`, `docs:build` (`qa:e2e` adds e2e) |
 
-The full local smoke needs `az login`, a populated `.env` and the throwaway container's
-`DATABASE_URL` exported (it includes `@live-db`): `npm run test:e2e -- --grep @live`,
-then `npm run test:e2e:live-llm`.
-
 ## DB-backed `@live-db` in CI (Postgres container)
 
 The `@live-db` specs run on every PR and on `main` with **no secret**. The `e2e` job in
@@ -294,16 +318,7 @@ The `@live-db` specs run on every PR and on `main` with **no secret**. The `e2e`
 `postgres:18` service container with password auth; its password is a non-secret dummy
 literal, which keeps the job fork-safe (`docs/ci-security.md`). The app creates its
 schemas and tables at boot, so `scripts/ci/wait-for-db.mjs` only waits for the
-container.
-
-Reproduce it locally against a throwaway container:
-
-```
-docker run -e POSTGRES_PASSWORD=Test-Passw0rd! -e POSTGRES_DB=novedu -p 5432:5432 \
-  -d postgres:18
-export DATABASE_URL=postgresql://postgres:Test-Passw0rd!@localhost:5432/novedu
-npm run test:e2e:db
-```
+container. The same setup on your machine: "Running e2e locally" above.
 
 ## Database auth-matrix `@live` test
 
