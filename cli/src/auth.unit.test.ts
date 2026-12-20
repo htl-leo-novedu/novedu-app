@@ -221,6 +221,26 @@ describe("pollDeviceToken", () => {
     expect(clock.sleep.mock.calls.map((c) => c[0])).toEqual([5000, 10_000, 15_000]);
   });
 
+  it("keeps waiting through a rate limit, a server error and a network error", async () => {
+    const clock = fakeClock();
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ message: "Too many requests." }), {
+          status: 429,
+          headers: { "x-retry-after": "12" },
+        }),
+      )
+      .mockResolvedValueOnce(new Response("Bad gateway", { status: 502 }))
+      .mockRejectedValueOnce(new Error("ECONNRESET"))
+      .mockResolvedValueOnce(jsonResponse({ access_token: "session-token" }));
+
+    expect(await pollDeviceToken(SERVER, CODE, { fetchImpl, ...clock })).toBe("session-token");
+
+    // The server's 12 s once, then the interval the 429 raised from 5 s to 10 s.
+    expect(clock.sleep.mock.calls.map((c) => c[0])).toEqual([5000, 12_000, 10_000, 10_000]);
+  });
+
   it.each([
     ["access_denied", /denied/i],
     ["expired_token", /expired/i],

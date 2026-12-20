@@ -7,6 +7,7 @@ import { bearer, deviceAuthorization } from "better-auth/plugins";
 import { demoAuthOptions } from "@/lib/auth-demo-options";
 import { entraAuthOptions } from "@/lib/auth-entra-options";
 import { mergeAuthOptions } from "@/lib/auth-options-merge";
+import { authRateLimit } from "@/lib/auth-rate-limits";
 import { getDb } from "@/lib/db";
 import { authSchema } from "@/lib/db/auth-schema";
 import { piDevicePlugin, piGrant } from "@/lib/pi-device";
@@ -84,6 +85,7 @@ const shared = {
   // `novedu_user.name`. Without this, any signed-in user could rewrite their own
   // name (and image) through `POST /api/auth/update-user`; the path 404s instead.
   disabledPaths: ["/update-user"],
+  rateLimit: authRateLimit,
   advanced: {
     // The app's own cookie name: `novedu.session_token`, and
     // `__Secure-novedu.session_token` under https. Cookies ignore ports, so a
