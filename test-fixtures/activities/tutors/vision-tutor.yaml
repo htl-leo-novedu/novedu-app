@@ -5,6 +5,7 @@ description: "Test tutor with image input enabled — drives the @live-llm image
 # endpoint, unlike the hermetic fixtures which use a fake `test-model`.
 llm:
   model: RedHatAI/gemma-4-31B-it-FP8-Dynamic
+  provider: SCCH
   imageInput: true
 prompt:
   fragment_files:

@@ -14,7 +14,7 @@ import { parseAuthMode } from "./lib/auth-mode";
 
 // Two run modes share this file (docs/testing.md, "Fake LLM"):
 //   - FAKE mode (this config, the default — `test:e2e`, CI's `test:e2e:ci`): the
-//     app's SCCH provider points at the fake LLM, and `@live-llm` specs are not
+//     app's OpenRouter and SCCH providers point at the fake LLM, and `@live-llm` specs are not
 //     selected.
 //   - REAL mode (playwright.live-llm.config.ts, `test:e2e:live-llm`): the app
 //     uses `.env`'s real providers, and ONLY `@live-llm` specs run.
@@ -138,11 +138,13 @@ const ENTRA_SERVERS = [
   },
   // Never reused in fake mode: a dev server already on :3000 normally talks
   // to a real model, so a fake-mode run fails with port-in-use instead of
-  // silently hitting it. Only SCCH is redirected; Foundry and OpenRouter keep
-  // whatever `.env` sets.
+  // silently hitting it. OpenRouter (the default provider) and SCCH (for the
+  // specs that name it) are redirected; Foundry keeps whatever `.env` sets.
   // The cost card's price lookups go to the fixtures server too (no outside network).
   appServer({
     env: {
+      OPENROUTER_BASE_URL: FAKE_LLM_BASE,
+      OPENROUTER_API_KEY: "fake-llm",
       SCCH_BASE_URL: FAKE_LLM_BASE,
       SCCH_API_KEY: "fake-llm",
       // The youth protection check against the fake's Decisions endpoint

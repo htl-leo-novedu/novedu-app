@@ -25,7 +25,7 @@ afterEach(() => {
 });
 
 describe("loadActivityLlm", () => {
-  it("reads the YAML's llm block, SCCH when it names no provider", async () => {
+  it("reads the YAML's llm block, OpenRouter when it names no provider", async () => {
     await expect(loadActivityLlm(TUTOR_URL)).resolves.toEqual({
       provider: "OpenRouter",
       model: "openai/gpt-6-luna",
@@ -33,7 +33,7 @@ describe("loadActivityLlm", () => {
     });
     fetcher.mockResolvedValue(yaml("llm:\n  model: qwen3-coder\n  reasoning: low\n"));
     await expect(loadActivityLlm(TUTOR_URL)).resolves.toEqual({
-      provider: "SCCH",
+      provider: "OpenRouter",
       model: "qwen3-coder",
       reasoning: "low",
     });

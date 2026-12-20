@@ -163,7 +163,7 @@ describe("eval — the request", () => {
     expect((init.headers as Record<string, string>).authorization).toBe("Bearer token-123");
 
     const body = JSON.parse(init.body as string);
-    expect(body.llm).toEqual({ provider: "SCCH", model: "test-model" });
+    expect(body.llm).toEqual({ provider: "OpenRouter", model: "test-model" });
     // The system prompt is the app's own grading prompt for q1, not a copy.
     expect(body.system).toContain("The answer is 4.");
     expect(body.answer).toContain("two plus two");
@@ -306,7 +306,7 @@ describe("eval — the LLM override", () => {
     expect(payload.files[0].result.llm).toMatchObject({
       provider: "Azure Foundry",
       model: "gpt-5-mini",
-      overrides: { provider: "SCCH", model: "test-model" },
+      overrides: { provider: "OpenRouter", model: "test-model" },
     });
   });
 
@@ -331,7 +331,7 @@ describe("eval — the LLM override", () => {
 
     for (const call of gradeCalls()) {
       expect(JSON.parse(call[1].body as string).llm).toEqual({
-        provider: "SCCH",
+        provider: "OpenRouter",
         model: "test-model",
         reasoning: "high",
       });
@@ -339,18 +339,18 @@ describe("eval — the LLM override", () => {
     // The judge follows the EFFECTIVE grading spec, level included.
     for (const call of judgeCalls()) {
       expect(JSON.parse(call[1].body as string).llm).toEqual({
-        provider: "SCCH",
+        provider: "OpenRouter",
         model: "test-model",
         reasoning: "high",
       });
     }
     const payload = JSON.parse(String(log.mock.calls[0]?.[0]));
     expect(payload.files[0].result.llm).toMatchObject({
-      provider: "SCCH",
+      provider: "OpenRouter",
       model: "test-model",
       reasoning: "high",
       // The run did NOT grade what the file asked for, so it is recorded as an override.
-      overrides: { provider: "SCCH", model: "test-model" },
+      overrides: { provider: "OpenRouter", model: "test-model" },
     });
   });
 
@@ -377,7 +377,7 @@ describe("eval — the feedback judge", () => {
 
     const body = JSON.parse(init.body as string);
     // No judge pair given ⇒ the effective GRADING pair, not a hardcoded model.
-    expect(body.llm).toEqual({ provider: "SCCH", model: "test-model" });
+    expect(body.llm).toEqual({ provider: "OpenRouter", model: "test-model" });
     expect(body.system).toContain("You are auditing the FEEDBACK");
     expect(body.criteria).toEqual([
       "contradicts_verdict",
@@ -424,7 +424,7 @@ describe("eval — the feedback judge", () => {
     // The grading half is untouched by the judge pair.
     for (const call of gradeCalls()) {
       expect(JSON.parse(call[1].body as string).llm).toEqual({
-        provider: "SCCH",
+        provider: "OpenRouter",
         model: "test-model",
       });
     }
@@ -489,7 +489,7 @@ describe("eval — the feedback judge", () => {
 
     for (const call of judgeCalls()) {
       expect(JSON.parse(call[1].body as string).llm).toEqual({
-        provider: "SCCH",
+        provider: "OpenRouter",
         model: "test-model",
         reasoning: "high",
       });
@@ -497,11 +497,11 @@ describe("eval — the feedback judge", () => {
     // Overriding the judge never changes who grades — nor at what effort.
     for (const call of gradeCalls()) {
       const body = JSON.parse(call[1].body as string);
-      expect(body.llm).toEqual({ provider: "SCCH", model: "test-model" });
+      expect(body.llm).toEqual({ provider: "OpenRouter", model: "test-model" });
     }
     const payload = JSON.parse(String(log.mock.calls[0]?.[0]));
     expect(payload.files[0].result.llm.judge).toEqual({
-      provider: "SCCH",
+      provider: "OpenRouter",
       model: "test-model",
       reasoning: "high",
       overridden: true,
@@ -780,7 +780,7 @@ describe("eval — the tutor kind", () => {
 
     const body = JSON.parse(calls[0]?.[1].body as string);
     // The tutor's own model, its real assembled system prompt and its `tools:` grant.
-    expect(body.llm).toEqual({ provider: "SCCH", model: "test-model" });
+    expect(body.llm).toEqual({ provider: "OpenRouter", model: "test-model" });
     expect(body.system).toContain("NEVER-SOLVE-MARKER");
     expect(body.tools).toEqual([]);
     // Teacher-facing roles mapped to the wire ones, ending on the student turn.

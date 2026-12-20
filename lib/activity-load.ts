@@ -154,7 +154,7 @@ export async function checkInstructions(
 /** The `llm` block every lenient activity carries. SERVER-ONLY. */
 export interface ActivityLlm {
   model: string;
-  /** `llm.provider`, default SCCH. */
+  /** `llm.provider`, default OpenRouter. */
   provider: LlmProvider;
   /** `llm.reasoning`; absent ⇒ no reasoning effort is pinned. */
   reasoning?: ReasoningLevel;
@@ -204,14 +204,14 @@ export function parseActivityYaml(
     return { ok: false, message: `This ${noun} does not specify a model (llm.model).` };
   }
 
-  // Missing ⇒ SCCH; present-but-invalid is rejected so a Foundry-intended activity
-  // never silently runs against SCCH.
+  // Missing ⇒ the default provider; present-but-invalid is rejected so a Foundry-intended activity
+  // never silently runs on the default provider.
   const provider =
     llm?.provider === undefined ? DEFAULT_PROVIDER : parseLenientProvider(llm.provider);
   if (!provider) {
     return {
       ok: false,
-      message: `This ${noun} uses an unsupported llm.provider (use "SCCH", "Azure Foundry" or "OpenRouter").`,
+      message: `This ${noun} uses an unsupported llm.provider (use "OpenRouter", "Azure Foundry" or "SCCH").`,
     };
   }
 

@@ -66,7 +66,7 @@ export const TutorSchema = z.strictObject({
   // Students may attach images in the chat by default; a tutor opts OUT with
   // `imageInput: false` (e.g. for models without vision support — the flag is
   // what gates the upload UI, nothing checks the model's actual modalities).
-  // `provider` selects which LLM endpoint serves `model` (default SCCH), and
+  // `provider` selects which LLM endpoint serves `model` (default OpenRouter), and
   // `reasoning` optionally pins a reasoning model's effort level (absent ⇒ the
   // parameter is not sent, so the model's own default applies).
   llm: z

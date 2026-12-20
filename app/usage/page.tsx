@@ -7,6 +7,7 @@ import {
 } from "@/components/dashboard-skeletons";
 import { Main, PageBody } from "@/components/page-main";
 import { requireTeacherPage } from "@/components/require-teacher-page";
+import { scchConfigured } from "@/lib/scch-endpoint";
 import { parseRange } from "@/lib/usage-range";
 import { BreakdownSection } from "./breakdown-section";
 import { COST_TITLE, CostSection, SPEND_TITLE, SpendSection } from "./cost-section";
@@ -57,15 +58,18 @@ export default async function UsagePage({
         <Suspense key={`models-${range}`} fallback={<ModelsSkeleton />}>
           <ModelsSection range={range} now={now} />
         </Suspense>
-        {/* The two cost cards share a row, each sized like one pie card: the real
-            OpenRouter spend first, the SCCH market value beside it. */}
+        {/* The cost cards share a row, each sized like one pie card: the real
+            OpenRouter spend first, beside it the SCCH market value, which shows
+            only where the optional SCCH provider is configured. */}
         <div className="grid gap-4 md:grid-cols-2">
           <Suspense key={`spend-${range}`} fallback={<ChartSkeleton title={SPEND_TITLE} />}>
             <SpendSection range={range} now={now} />
           </Suspense>
-          <Suspense key={`cost-${range}`} fallback={<ChartSkeleton title={COST_TITLE} />}>
-            <CostSection range={range} now={now} />
-          </Suspense>
+          {scchConfigured() && (
+            <Suspense key={`cost-${range}`} fallback={<ChartSkeleton title={COST_TITLE} />}>
+              <CostSection range={range} now={now} />
+            </Suspense>
+          )}
         </div>
         {/* Youth protection: its own row, apart from the chat panels above. */}
         <Suspense key={`yp-${range}`} fallback={<ChartSkeleton title={YP_TITLE} />}>

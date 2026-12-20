@@ -68,7 +68,7 @@ function timestampField(field: "start" | "end") {
 // fails at mint time. An enum (not the shared `providerSchema`, which carries a DEFAULT)
 // keeps the both-or-nothing llm rule intact and emits the literals for editors.
 const providerField = z.enum(LLM_PROVIDERS, {
-  error: 'must be "SCCH", "Azure Foundry" or "OpenRouter"',
+  error: 'must be "OpenRouter", "Azure Foundry" or "SCCH"',
 });
 
 // The override's optional third member. An enum (not the shared `reasoningLevelSchema`,

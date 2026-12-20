@@ -60,7 +60,7 @@
           "description": "The model that answers. SERVER-ONLY and PINNED: the proxy always uses this model and ignores whatever model the coding agent sends."
         },
         "provider": {
-          "default": "SCCH",
+          "default": "OpenRouter",
           "description": "The LLM provider serving the model. For Azure Foundry, model is the deployment name.",
           "type": "string",
           "enum": [

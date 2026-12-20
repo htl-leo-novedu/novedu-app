@@ -105,7 +105,7 @@ export async function POST(request: Request): Promise<Response> {
     const body = parsed.data;
 
     // An UNKNOWN provider string is rejected rather than silently defaulted — a
-    // Foundry-intended run must never quietly grade on SCCH. Absent means the YAML
+    // Foundry-intended run must never quietly grade on the default provider. Absent means the YAML
     // default, exactly like every activity loader.
     const provider =
       body.llm.provider === undefined ? DEFAULT_PROVIDER : parseLenientProvider(body.llm.provider);

@@ -241,7 +241,7 @@ export function validateCodeRequest(input: {
     if (!provider) {
       return {
         ok: false,
-        message: 'The LLM override provider must be "SCCH", "Azure Foundry" or "OpenRouter".',
+        message: 'The LLM override provider must be "OpenRouter", "Azure Foundry" or "SCCH".',
       };
     }
     if (modelText.length > MAX_LLM_MODEL_LENGTH) {

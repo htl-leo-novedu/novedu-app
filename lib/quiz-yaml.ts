@@ -75,7 +75,7 @@ export interface Quiz {
   shuffle: boolean;
   /** The model id that grades answers AND drives the discussion chat. */
   model: string;
-  /** The LLM provider serving `model` (`llm.provider`, default SCCH). */
+  /** The LLM provider serving `model` (`llm.provider`, default OpenRouter). */
   provider: LlmProvider;
   /**
    * Optional reasoning effort for `model` (`llm.reasoning`). Absent ⇒ no

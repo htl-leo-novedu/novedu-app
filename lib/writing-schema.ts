@@ -42,7 +42,7 @@ export const WritingYamlSchema = z.strictObject({
     description:
       "Writing DIVERGES: it defaults to false (attributed), because review and the Save feature need to know whose text it is. Set to true for ephemeral, unattributed writing — which also disables saving.",
   }),
-  // `provider` selects which LLM endpoint serves `model` (default SCCH), and
+  // `provider` selects which LLM endpoint serves `model` (default OpenRouter), and
   // `reasoning` optionally pins a reasoning model's effort level (absent ⇒ the
   // parameter is not sent).
   llm: z

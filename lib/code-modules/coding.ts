@@ -2,7 +2,7 @@ import { CodingDetail } from "@/app/[code]/_coding/coding-detail";
 import type { CodeModuleDef } from "./registry";
 
 // The coding module: an OpenAI-compatible coding endpoint backed by a model on
-// SCCH, with a teacher-authored system prompt. Unlike the chat-based modules it has
+// the activity's LLM provider, with a teacher-authored system prompt. Unlike the chat-based modules it has
 // NO CopilotKit runtime — students reach it only through the public /api/coding/v1
 // route, authenticated by a personal per-user key from `novedu_coding_keys` (see
 // app/api/coding/v1/chat/completions/route.ts, lib/coding-key-store.ts). It is

@@ -35,7 +35,7 @@ export type CodingCheckResult =
       ok: true;
       codingId: string;
       model: string;
-      /** The LLM provider serving `model` (`llm.provider`, default SCCH). */
+      /** The LLM provider serving `model` (`llm.provider`, default OpenRouter). */
       provider: LlmProvider;
       title: string | null;
       warnings: ValidationWarning[];

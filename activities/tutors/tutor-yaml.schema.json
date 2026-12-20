@@ -87,7 +87,7 @@
           "description": "Model used for this tutor."
         },
         "provider": {
-          "default": "SCCH",
+          "default": "OpenRouter",
           "description": "The LLM provider serving the model. For Azure Foundry, model is the deployment name.",
           "type": "string",
           "enum": [

@@ -32,7 +32,7 @@ export interface Writing {
   anonymous: boolean;
   /** The model id that drives the feedback chat. SERVER-ONLY. */
   model: string;
-  /** The LLM provider serving `model` (`llm.provider`, default SCCH). SERVER-ONLY. */
+  /** The LLM provider serving `model` (`llm.provider`, default OpenRouter). SERVER-ONLY. */
   provider: LlmProvider;
   /**
    * Optional reasoning effort for `model` (`llm.reasoning`). Absent ⇒ no

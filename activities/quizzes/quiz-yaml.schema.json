@@ -119,7 +119,7 @@
           "description": "The model that grades answers and drives the per-question discussion chat."
         },
         "provider": {
-          "default": "SCCH",
+          "default": "OpenRouter",
           "description": "The LLM provider serving the model. For Azure Foundry, model is the deployment name.",
           "type": "string",
           "enum": [

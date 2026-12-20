@@ -41,7 +41,7 @@ export type QuizCheckResult =
       ok: true;
       quizId: string;
       model: string;
-      /** The LLM provider serving `model` (`llm.provider`, default SCCH). */
+      /** The LLM provider serving `model` (`llm.provider`, default OpenRouter). */
       provider: LlmProvider;
       /**
        * The RESOLVED question-pool size: own questions + every question of every

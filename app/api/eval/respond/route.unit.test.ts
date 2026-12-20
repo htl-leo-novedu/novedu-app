@@ -224,10 +224,10 @@ describe("POST /api/eval/respond generation", () => {
     expect(requestContext().get(EVAL_TUTOR_TOOLS)).toEqual(["random_number"]);
   });
 
-  it("defaults the provider to SCCH when the body omits it", async () => {
+  it("defaults the provider to OpenRouter when the body omits it", async () => {
     await postRequest({ ...VALID_BODY, llm: { model: "test-model" } }, await mint());
 
-    expect(requestContext().get(EVAL_TUTOR_CONTEXT.provider)).toBe("SCCH");
+    expect(requestContext().get(EVAL_TUTOR_CONTEXT.provider)).toBe("OpenRouter");
   });
 
   it("reports the tool NAMES the generation made, in call order, duplicates kept", async () => {

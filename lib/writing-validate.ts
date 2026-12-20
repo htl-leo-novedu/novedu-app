@@ -31,7 +31,7 @@ export type WritingCheckResult =
       ok: true;
       writingId: string;
       model: string;
-      /** The LLM provider serving `model` (`llm.provider`, default SCCH). */
+      /** The LLM provider serving `model` (`llm.provider`, default OpenRouter). */
       provider: LlmProvider;
       /** Privacy flag, default `false` (attributed) — the writing divergence. */
       anonymous: boolean;

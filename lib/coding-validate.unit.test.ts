@@ -28,7 +28,7 @@ describe("loadAndCheckCoding — positive", () => {
     assert(result.ok);
     expect(result.codingId).toBe("buddy");
     expect(result.model).toBe("some-model");
-    expect(result.provider).toBe("SCCH"); // llm.provider defaults to SCCH
+    expect(result.provider).toBe("OpenRouter"); // llm.provider defaults to OpenRouter
     expect(result.title).toBe("Coding Buddy");
   });
 

@@ -13,22 +13,23 @@ const codingDir = `${activitiesDir}coding/`;
 
 describe("runPrompts — the common envelope", () => {
   it.each([
-    ["tutor", `${tutorsDir}test-tutor.yaml`, "test-tutor", "test-model"],
-    ["quiz", `${quizzesDir}test-quiz.yaml`, "test-quiz", "test-model"],
+    ["tutor", `${tutorsDir}test-tutor.yaml`, "test-tutor", "OpenRouter", "test-model"],
+    ["quiz", `${quizzesDir}test-quiz.yaml`, "test-quiz", "OpenRouter", "test-model"],
     [
       "writing",
       `${writingsDir}test-writing.yaml`,
       "test-writing",
+      "SCCH",
       "RedHatAI/gemma-4-31B-it-FP8-Dynamic",
     ],
-    ["coding", `${codingDir}test-coding.yaml`, "test-coding", "test-model"],
-  ] as const)("reports kind/id/llm for a %s", async (kind, path, id, model) => {
+    ["coding", `${codingDir}test-coding.yaml`, "test-coding", "OpenRouter", "test-model"],
+  ] as const)("reports kind/id/llm for a %s", async (kind, path, id, provider, model) => {
     const result = await runPrompts(path, kind);
 
     assert(result.ok);
     expect(result.dump.kind).toBe(kind);
     expect(result.dump.id).toBe(id);
-    expect(result.dump.llm.provider).toBe("SCCH");
+    expect(result.dump.llm.provider).toBe(provider);
     expect(result.dump.llm.model).toBe(model);
   });
 

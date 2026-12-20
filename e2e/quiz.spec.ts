@@ -24,6 +24,7 @@ anonymous: true
 shuffle: false
 llm:
   model: RedHatAI/gemma-4-31B-it-FP8-Dynamic
+  provider: SCCH
 discussion:
   instructions: |
     Be a friendly tutor. Keep it short.

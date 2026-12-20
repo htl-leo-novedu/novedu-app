@@ -9,6 +9,12 @@ beforeEach(() => {
   // No unit test talks to a database: an unmocked store fails loudly in getPool()
   // instead of reaching whatever DATABASE_URL the shell or .env points at.
   vi.stubEnv("DATABASE_URL", "");
+  // The LLM providers the stages configure (docs/ai-models.md): OpenRouter, the
+  // default, and the optional SCCH. Placeholder values only — no unit test reaches
+  // a provider; a test of an unconfigured provider stubs its setting empty.
+  vi.stubEnv("OPENROUTER_API_KEY", "sk-or-unit-test");
+  vi.stubEnv("SCCH_BASE_URL", "https://scch.unit.test/v1");
+  vi.stubEnv("SCCH_API_KEY", "sk-unit-test");
 });
 
 afterEach(() => {

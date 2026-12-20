@@ -4,7 +4,7 @@
 // only starts the server.
 //
 // Run directly: `node fake-llm/server.mjs`. Playwright starts it as the first
-// `webServer` in fake mode and points the app's SCCH provider at it
+// `webServer` in fake mode and points the app's OpenRouter and SCCH providers at it
 // (playwright.config.ts, docs/testing.md "Fake LLM"). The port comes from
 // FAKE_LLM_PORT, which the Playwright config sets from e2e/fake-llm.constants.ts.
 // It listens on loopback unless FAKE_LLM_HOST names another address; the
@@ -44,6 +44,16 @@ mock.on({ model: "novedu-fake" }, fakeReply);
 mock.on({ predicate: () => true }, fakeReply);
 // The youth protection check's Decisions endpoint (fake-llm/decisions.mjs).
 mock.mount("/v1/decisions", decisionsMount);
+// OpenRouter's key-info endpoint, which the app's OpenRouter health probe reads
+// (lib/health.ts): any key is accepted, and the answer says it is fake.
+mock.mount("/v1/key", {
+  async handleRequest(req, res, subPath) {
+    if (subPath !== "/" || req.method !== "GET") return false;
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ data: { label: "novedu-fake", limit: null, usage: 0 } }));
+    return true;
+  },
+});
 
 await mock.start();
 console.log(`fake-llm: listening on http://${host}:${port}/v1`);

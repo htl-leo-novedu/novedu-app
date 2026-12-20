@@ -43,13 +43,13 @@ describe("validate — tutor", () => {
     expect(result.ok).toBe(false);
   });
 
-  it("defaults llm.provider to SCCH, accepts Azure Foundry, rejects junk", () => {
+  it("defaults llm.provider to OpenRouter, accepts Azure Foundry, rejects junk", () => {
     const parsed = parseYaml(TUTOR_YAML);
     assert(parsed.ok, "precondition");
     const tutor = structuredClone(parsed.value) as { llm: Record<string, unknown> };
 
     const defaulted = validate(tutor, TutorSchema, "TUTOR_SCHEMA_ERROR");
-    expect(defaulted.ok && defaulted.data.llm.provider).toBe("SCCH");
+    expect(defaulted.ok && defaulted.data.llm.provider).toBe("OpenRouter");
 
     tutor.llm.provider = "Azure Foundry";
     const foundry = validate(tutor, TutorSchema, "TUTOR_SCHEMA_ERROR");

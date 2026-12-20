@@ -74,7 +74,7 @@ describe("novedu-cli prompts — local files", () => {
     const dump = JSON.parse(stdout);
     expect(dump.kind).toBe("quiz");
     expect(dump.id).toBe("test-quiz");
-    expect(dump.llm).toEqual({ provider: "SCCH", model: "test-model" });
+    expect(dump.llm).toEqual({ provider: "OpenRouter", model: "test-model" });
     expect(dump.grading.questions).toHaveLength(1);
     expect(dump.grading.questions[0].system).toContain("You are grading");
     expect(dump.discussion.system).toContain("You are helping a student understand");
