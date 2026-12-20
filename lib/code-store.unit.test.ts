@@ -201,7 +201,7 @@ describe("validateCodeRequest", () => {
     const result = validateCodeRequest({ ...valid, llmProvider: "OpenAI", llmModel: "gpt-4o" });
     expect(result).toMatchObject({
       ok: false,
-      message: expect.stringMatching(/SCCH.*Azure Foundry.*OpenRouter/),
+      message: expect.stringMatching(/OpenRouter.*Azure Foundry.*SCCH/),
     });
   });
 

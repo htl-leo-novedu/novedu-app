@@ -94,18 +94,19 @@ To write your own activity, select **YAML Files** in the menu and create a file 
 
 ## Try real AI models with an OpenRouter key
 
-OpenRouter is a paid service that gives you access to AI models from many vendors with one account. With an OpenRouter key, your local Novedu can run activities on real models, while everything else keeps using the fake model. You pay OpenRouter per use, so set a small budget first.
+OpenRouter is a paid service that gives you access to AI models from many vendors with one account. OpenRouter is also the provider Novedu uses by default, and on your local Novedu the fake model stands in for it. With an OpenRouter key, every chat on your local Novedu runs on a real model instead. You pay OpenRouter per use, so set a small budget first.
 
 1. Create an account at [openrouter.ai](https://openrouter.ai).
 2. Buy a small amount of credit, for example 5 or 10 US dollars. A short trial of a few chats with an inexpensive model costs a few cents.
 3. Create an API key. Give the key a **credit limit**, for example 2 US dollars, so the key stops working once it has spent that much.
-4. In your `novedu-local` folder, create a text file named `.env` with one line, your key in place of the placeholder. If the file already exists, for example because you changed the ports, add the line to it:
+4. In your `novedu-local` folder, create a text file named `.env` with these two lines, your key in place of the placeholder. The second line sends requests to OpenRouter instead of the fake model. If the file already exists, for example because you changed the ports, add the lines to it:
 
    ```text
    OPENROUTER_API_KEY=sk-or-your-key
+   OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
    ```
 
-5. Restart Novedu so that it picks up the key:
+5. Restart Novedu so that it picks up the settings:
 
    ```bash
    docker compose up -d --wait
@@ -113,7 +114,9 @@ OpenRouter is a paid service that gives you access to AI models from many vendor
 
 6. Sign in as a teacher and open **Health** in the menu. The **OpenRouter key** line shows **OK** when OpenRouter accepts the key.
 
-Now choose a real model for a code: on the create-code form, choose **OpenRouter · GPT-6 Luna (medium)** in the quick picks and select **Apply**, or type `OpenRouter` as the provider and an OpenRouter model id as the model. In an activity file, the same choice is `provider: OpenRouter` and the model id in the `llm:` block. OpenRouter lists every model with its id and its price on its website.
+Now every activity needs an OpenRouter model id in its `llm:` block, for example `model: openai/gpt-6-luna`; a model name OpenRouter doesn't know fails when you chat. To pick a model for one code instead, choose **OpenRouter · GPT-6 Luna (medium)** in the quick picks on the create-code form and select **Apply**, or type `OpenRouter` as the provider and an OpenRouter model id as the model. OpenRouter lists every model with its id and its price on its website.
+
+To go back to the fake model, remove the two lines from `.env` and restart Novedu.
 
 Some OpenRouter models also come as a free version, marked by `:free` at the end of the model id. Free versions need no credit but allow only a limited number of requests per day, and which models have one changes over time.
 
@@ -178,7 +181,7 @@ Grading tests (the CLI's `eval` command) run against your local Novedu as well. 
 
 - The fake model grades every answer as correct, so a test that expects an incorrect answer fails.
 - The fake model can't act as the judge that reviews the results, so every judge review ends as an error. Add `--no-judge-feedback` to skip the judge on fake-model runs.
-- The report names the model from the activity, for example an SCCH model, even though the fake model answered in its place.
+- The report names the model from the activity, for example `openai/gpt-6-luna`, even though the fake model answered in its place.
 
 To test how a quiz really grades, add an OpenRouter key (see "Try real AI models with an OpenRouter key") and run the test on a real model:
 

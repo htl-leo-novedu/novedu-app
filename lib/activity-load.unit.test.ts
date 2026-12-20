@@ -193,10 +193,10 @@ describe("parseActivityYaml", () => {
     return result;
   };
 
-  it("returns the root mapping and the llm block, defaulting the provider to SCCH", () => {
+  it("returns the root mapping and the llm block, defaulting the provider to OpenRouter", () => {
     const result = parseOk("id: g\nllm:\n  model: m\n  imageInput: true\n");
     expect(result.root.id).toBe("g");
-    expect(result.llm).toEqual({ model: "m", provider: "SCCH", reasoning: undefined });
+    expect(result.llm).toEqual({ model: "m", provider: "OpenRouter", reasoning: undefined });
   });
 
   it("carries an explicit provider and reasoning level", () => {
@@ -218,7 +218,7 @@ describe("parseActivityYaml", () => {
     [
       "an unsupported provider",
       "llm:\n  model: m\n  provider: OpenAI\n",
-      'This gizmo uses an unsupported llm.provider (use "SCCH", "Azure Foundry" or "OpenRouter").',
+      'This gizmo uses an unsupported llm.provider (use "OpenRouter", "Azure Foundry" or "SCCH").',
     ],
     [
       "an unsupported reasoning level",

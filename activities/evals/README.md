@@ -172,7 +172,7 @@ If your tutor has built-in **tools** (`tools:` in the tutor file — for example
   id: loops-tutor-eval
   kind: tutor
   target: file:///…/loops-tutor.yaml
-  llm: SCCH / gemma-4
+  llm: OpenRouter / openai/gpt-6-luna
   conversations: 4 × 1 repeat(s) = 4 generation call(s) + 4 judge call(s)
 
   ok: 4   errored: 0   flagged responses: 1   missing tool calls: 1
@@ -207,7 +207,7 @@ are not the same thing.
 ✔ Eval passed — ./0010-welcome-quiz.eval.yaml
   id: welcome-quiz-eval
   target: file:///…/0010-welcome-quiz.yaml
-  llm: SCCH / gemma-4
+  llm: OpenRouter / openai/gpt-6-luna
   cases: 27 × 1 repeat(s) = 27 grading call(s) + 27 judge call(s)
 
   passed: 27   failed: 0   errored: 0   flagged feedback: 2

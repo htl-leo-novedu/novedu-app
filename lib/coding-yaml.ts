@@ -30,7 +30,7 @@ export interface Coding {
   title?: string;
   /** The model id that answers. SERVER-ONLY — the proxy pins it. */
   model: string;
-  /** The LLM provider serving `model` (`llm.provider`, default SCCH). SERVER-ONLY. */
+  /** The LLM provider serving `model` (`llm.provider`, default OpenRouter). SERVER-ONLY. */
   provider: LlmProvider;
   /**
    * Optional reasoning effort for `model` (`llm.reasoning`). Absent ⇒ no

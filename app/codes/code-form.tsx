@@ -356,7 +356,7 @@ export function CodeForm({
                   className="font-mono"
                   value={llmProvider}
                   onChange={(event) => setLlmProvider(event.target.value)}
-                  placeholder="SCCH, Azure Foundry or OpenRouter"
+                  placeholder="OpenRouter, Azure Foundry or SCCH"
                   disabled={pending}
                 />
               </Field>

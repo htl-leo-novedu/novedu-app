@@ -13,10 +13,11 @@ export const LLM_PROVIDERS = ["SCCH", "Azure Foundry", "OpenRouter"] as const;
 
 export type LlmProvider = (typeof LLM_PROVIDERS)[number];
 
-export const DEFAULT_PROVIDER: LlmProvider = "SCCH";
+export const DEFAULT_PROVIDER: LlmProvider = "OpenRouter";
 
-// The `llm.provider` field of every activity YAML: optional, defaulting to SCCH,
-// so all existing YAML keeps its meaning without migration. The `.meta()` teacher
+// The `llm.provider` field of every activity YAML: optional, defaulting to
+// OpenRouter. SCCH stays a valid literal so older activities naming it keep
+// validating; it runs only where it is configured (lib/llm/availability.ts). The `.meta()` teacher
 // prose is emitted into every generated activity JSON Schema (all four `llm` blocks).
 export const providerSchema = z.enum(LLM_PROVIDERS).default(DEFAULT_PROVIDER).meta({
   description:
@@ -76,7 +77,7 @@ export function providerFromModelProviderId(id: string | undefined): LlmProvider
 // For the lenient runtime parsers: a valid literal passes through, anything else —
 // including a non-string — is `undefined`. The CALLER decides how to treat a
 // missing value (`?? DEFAULT_PROVIDER`) vs. a present-but-invalid one (reject, so
-// a Foundry-intended activity never silently runs against SCCH).
+// a Foundry-intended activity never silently runs on the default provider).
 //
 // The comparisons are spelled out rather than derived from `LLM_PROVIDERS`: a
 // `.includes()` over the tuple does NOT narrow `unknown` to `LlmProvider`, so every

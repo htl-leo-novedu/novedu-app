@@ -102,12 +102,12 @@ test("the Models view shows each code's YAML model, its override and the reasoni
     new RegExp(`${tag} override`),
   ]);
   const overrideRow = codeRows(page, `${tag} override`);
-  await expect(overrideRow).toContainText("SCCH · test-model");
+  await expect(overrideRow).toContainText("OpenRouter · test-model");
   await expect(overrideRow).toContainText("OpenRouter · e2e/openrouter-model");
   await expect(overrideRow.getByTitle("Replaced by this code's override")).toBeVisible();
   const yamlRow = codeRows(page, `${tag} yaml`);
-  await expect(yamlRow).toContainText("SCCH · test-model");
-  await expect(yamlRow).not.toContainText("OpenRouter");
+  await expect(yamlRow).toContainText("OpenRouter · test-model");
+  await expect(yamlRow).not.toContainText("e2e/openrouter-model");
   // Reasoning: the override's level; the fixture YAMLs pin none.
   await expect(page.getByRole("columnheader", { name: "Reasoning" })).toBeVisible();
   await expect(overrideRow.getByRole("cell", { name: "high", exact: true })).toBeVisible();

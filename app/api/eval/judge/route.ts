@@ -112,7 +112,7 @@ export async function POST(request: Request): Promise<Response> {
     const body = parsed.data;
 
     // An UNKNOWN provider string is rejected rather than silently defaulted — a
-    // Foundry-intended judge must never quietly run on SCCH.
+    // Foundry-intended judge must never quietly run on the default provider.
     const provider =
       body.llm.provider === undefined ? DEFAULT_PROVIDER : parseLenientProvider(body.llm.provider);
     if (provider === undefined) {

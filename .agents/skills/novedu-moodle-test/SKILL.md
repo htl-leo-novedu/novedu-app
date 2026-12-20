@@ -89,7 +89,7 @@ Externes Tool → Tools verwalten.
 ```bash
 FAKE_LLM_PORT=34568 node fake-llm/server.mjs &
 E2E_FIXTURES_PORT=34567 node test-fixtures/serve.mjs &
-SCCH_BASE_URL=http://127.0.0.1:34568/v1 SCCH_API_KEY=fake-llm \
+OPENROUTER_BASE_URL=http://127.0.0.1:34568/v1 OPENROUTER_API_KEY=fake-llm \
 MOODLE_LTI_PRIVATE_KEY="$(cat tool-private.pem)" MOODLE_LTI_ISSUER=http://127.0.0.1:8091 \
 MOODLE_LTI_CLIENT_ID=<Client-ID> MOODLE_LTI_DEPLOYMENT_ID=<Deployment-ID> npm run dev
 ```

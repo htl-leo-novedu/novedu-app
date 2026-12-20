@@ -91,14 +91,16 @@ test("CRUD on a hosted file and a tutor link, with DB-side filtering", {
   await page.getByLabel("Activity YAML URL").fill(VALID_TUTOR_URL);
   await page.getByLabel(/Note/).fill(note);
   // Leaving the URL field read the activity's own LLM (display only; the fixture
-  // names just a model, so SCCH and no pinned reasoning).
-  await expect(page.getByText("SCCH · test-model · provider default")).toBeVisible();
+  // names just a model, so the default provider and no pinned reasoning).
+  await expect(page.getByText("OpenRouter · test-model · provider default")).toBeVisible();
   await page.getByLabel(/Available from/).fill(unixSecondsToDatetimeLocal(now - 3600));
   await page.getByLabel(/Available until/).fill(unixSecondsToDatetimeLocal(now + 3600));
   // The LLM override: a quick pick + Apply fills both free-text fields at once.
-  await page.getByLabel("LLM quick pick", { exact: true }).selectOption("SCCH · Gemma 4");
+  await page
+    .getByLabel("LLM quick pick", { exact: true })
+    .selectOption("OpenRouter · GPT-6 Luna (medium)");
   await page.getByRole("button", { name: "Apply LLM quick pick" }).click();
-  await expect(page.getByLabel(/LLM provider override/)).toHaveValue("SCCH");
+  await expect(page.getByLabel(/LLM provider override/)).toHaveValue("OpenRouter");
   await page.getByRole("button", { name: "Create code" }).click();
 
   // Lands on the new code's edit page, which shows the shareable chat URL.
@@ -109,10 +111,8 @@ test("CRUD on a hosted file and a tutor link, with DB-side filtering", {
   expect(linkValue).toMatch(/^http:\/\/localhost:3000\/[a-z0-9]{10}$/);
 
   // The stored override pair round-trips into the edit form.
-  await expect(page.getByLabel(/LLM provider override/)).toHaveValue("SCCH");
-  await expect(page.getByLabel(/LLM model override/)).toHaveValue(
-    "RedHatAI/gemma-4-31B-it-FP8-Dynamic",
-  );
+  await expect(page.getByLabel(/LLM provider override/)).toHaveValue("OpenRouter");
+  await expect(page.getByLabel(/LLM model override/)).toHaveValue("openai/gpt-6-luna");
 
   // TUTOR LINK — stats detail: opening /codes/<code> renders ConversationStats,
   // which runs getCodeStats' RAW SQL (the `LEFT JOIN novedu_user` + `GROUP BY
@@ -134,7 +134,7 @@ test("CRUD on a hosted file and a tutor link, with DB-side filtering", {
   await page.goto(`/codes/edit/${codeId}`);
   await expect(page.getByLabel(/Activity YAML URL/)).toHaveAttribute("readonly", "");
   // The edit form reads the frozen URL's LLM on open.
-  await expect(page.getByText("SCCH · test-model · provider default")).toBeVisible();
+  await expect(page.getByText("OpenRouter · test-model · provider default")).toBeVisible();
   const editedNote = `${note} edited`;
   await page.getByLabel(/Note/).fill(editedNote);
   await page.getByRole("button", { name: "Clear LLM override" }).click();

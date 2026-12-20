@@ -37,7 +37,7 @@ services:
   fake-llm:
     image: ${NOVEDU_FAKE_LLM_IMAGE:-ghcr.io/htl-leo-novedu/novedu-app:fake-llm}
     ports:
-      - "127.0.0.1:${NOVEDU_FAKE_LLM_PORT:-4010}:4010" # SCCH_BASE_URL=http://127.0.0.1:4010/v1
+      - "127.0.0.1:${NOVEDU_FAKE_LLM_PORT:-4010}:4010" # the fake model, for a CLI on the host
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4010/v1/models"]
       interval: 2s
@@ -78,11 +78,11 @@ services:
       AUTH_URL: http://localhost:${NOVEDU_PORT:-3000}
       CODE_ORIGIN: http://localhost:${NOVEDU_PORT:-3000}
       IMAGE_STORAGE_ROOT: /var/lib/novedu
-      # The fake LLM stands in for the SCCH provider.
-      SCCH_BASE_URL: http://fake-llm:4010/v1
-      SCCH_API_KEY: fake-llm
-      # Optional: a real model through OpenRouter (docs/ai-models.md).
-      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      # The fake LLM stands in for OpenRouter, the default provider. For real
+      # models set both OPENROUTER_API_KEY and
+      # OPENROUTER_BASE_URL=https://openrouter.ai/api/v1 in .env (docs/ai-models.md).
+      OPENROUTER_BASE_URL: ${OPENROUTER_BASE_URL:-http://fake-llm:4010/v1}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-fake-llm}
       # Optional: Moodle hand-in (docs/moodle.md). Off unless all four are set.
       MOODLE_LTI_PRIVATE_KEY: ${MOODLE_LTI_PRIVATE_KEY:-}
       MOODLE_LTI_ISSUER: ${MOODLE_LTI_ISSUER:-}

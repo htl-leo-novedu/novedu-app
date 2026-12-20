@@ -105,7 +105,7 @@ title: "Review a restaurant" # optional: heading above the student's editor
 description: "What to write." # optional: the task, shown below the heading (Markdown)
 anonymous: false # optional: omit for default FALSE (attributed); true disables saving
 llm:
-  model: RedHatAI/gemma-4-31B-it-FP8-Dynamic # which model drives the coach
+  model: openai/gpt-6-luna # which model drives the coach
 instructions: | # the coach's system prompt (server-only)
   ...
 fragment_files: [...] # optional: the libraries you pull {{fragment ...}} markers from
@@ -141,13 +141,14 @@ or quiz's `llm.model`. SERVER-ONLY.
 
 ### `llm.provider`
 
-Optional, one of `SCCH` (the default — the school's Austrian LLM hosting
-partner), `Azure Foundry` or `OpenRouter`. With `provider: Azure Foundry` the
-feedback chat runs on an Azure OpenAI deployment and `llm.model` is the
-**deployment name** (e.g. `gpt-6-luna`); with `provider: OpenRouter` it runs
-through OpenRouter and `llm.model` is its namespaced routing key (e.g.
-`openai/gpt-6-luna`). Both are only usable if the server is configured for them
-— otherwise the activity is rejected with a readable reason.
+Optional, one of `OpenRouter` (the default), `Azure Foundry` or `SCCH`. On
+OpenRouter `llm.model` is its namespaced routing key (e.g. `openai/gpt-6-luna`).
+With `provider: Azure Foundry` the feedback chat runs on an Azure OpenAI deployment and
+`llm.model` is the **deployment name** (e.g. `gpt-6-luna`). Each provider is
+only usable if the server is configured for it — otherwise the activity is
+rejected with a readable reason. `SCCH`, the server of a former hosting partner,
+is still accepted so that older activities naming it keep working where a server
+offers it.
 A server may also accept only some OpenRouter models: any other one fails when a
 student uses the activity, just like a wrong model name.
 
@@ -162,12 +163,10 @@ Optional, no default. How much **thinking effort** the model spends before it
 answers — `none`, `minimal`, `low`, `medium`, `high` or `xhigh`. Omitted, the
 model decides for
 itself. Not every level works on every model, and the models disagree in
-both directions. SCCH's Qwen 3.8 takes `none`, `low`, `medium` and `xhigh` (its
-default) and answers `minimal` or `high` with an error; the levels really do
-change how long it thinks. SCCH's Gemma 4 accepts every level but acts on `none`
-alone — `low` and `xhigh` give it the identical answer, so the choice buys
-nothing there. Azure Foundry's gpt-5.x deployments have a real ladder too, but
-which names they take varies per deployment. A model that does not know the
+both directions: some models answer a level they do not know (for example
+`minimal` or `high`) with an error, others accept every level but act on `none`
+alone, so the other levels buy nothing there. Azure's gpt-5.x deployments have a real
+ladder, but which names they take varies per deployment. A model that does not know the
 level you picked fails when a student uses the activity, just like a wrong model
 name does. `none` turns thinking OFF, which is not the same as leaving the field
 out: left out, the model keeps its own default.

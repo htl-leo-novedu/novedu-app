@@ -123,7 +123,7 @@ anonymous: false # optional: omit for default true; false attributes each attemp
 shuffle: true # optional: omit for default true; false keeps the authored order
 question_count: 30 # optional: questions per attempt (omit: every question once)
 llm:
-  model: RedHatAI/gemma-4-31B-it-FP8-Dynamic # which model grades + discusses
+  model: openai/gpt-6-luna # which model grades + discusses
   imageInput: true # optional: omit for default false; students may attach photos
 instructions: | # optional TOP-LEVEL shared prompt (may hold {{fragment ...}} / {{file ...}} markers);
   ...           # rendered once and prepended to BOTH grading and discussion
@@ -194,13 +194,14 @@ discussion chat. Same id space as a tutor's `llm.model`.
 
 ### `llm.provider`
 
-Optional, one of `SCCH` (the default — the school's Austrian LLM hosting
-partner), `Azure Foundry` or `OpenRouter`. With `provider: Azure Foundry` the
-quiz grades and discusses on an Azure OpenAI deployment and `llm.model` is the
-**deployment name** (e.g. `gpt-6-luna`); with `provider: OpenRouter` it runs
-through OpenRouter and `llm.model` is its namespaced routing key (e.g.
-`openai/gpt-6-luna`). Both are only usable if the server is configured for them
-— otherwise the activity is rejected with a readable reason.
+Optional, one of `OpenRouter` (the default), `Azure Foundry` or `SCCH`. On
+OpenRouter `llm.model` is its namespaced routing key (e.g. `openai/gpt-6-luna`).
+With `provider: Azure Foundry` the quiz grades and discusses on an Azure OpenAI deployment and
+`llm.model` is the **deployment name** (e.g. `gpt-6-luna`). Each provider is
+only usable if the server is configured for it — otherwise the activity is
+rejected with a readable reason. `SCCH`, the server of a former hosting partner,
+is still accepted so that older activities naming it keep working where a server
+offers it.
 A server may also accept only some OpenRouter models: any other one fails when a
 student uses the activity, just like a wrong model name.
 
@@ -214,12 +215,10 @@ YAML file itself stays unchanged.
 Optional, no default. How much **thinking effort** the model spends before it
 grades or answers — `none`, `minimal`, `low`, `medium`, `high` or `xhigh`.
 Omitted, the model decides for itself. Not every level works on every model, and the models disagree in
-both directions. SCCH's Qwen 3.8 takes `none`, `low`, `medium` and `xhigh` (its
-default) and answers `minimal` or `high` with an error; the levels really do
-change how long it thinks. SCCH's Gemma 4 accepts every level but acts on `none`
-alone — `low` and `xhigh` give it the identical answer, so the choice buys
-nothing there. Azure Foundry's gpt-5.x deployments have a real ladder too, but
-which names they take varies per deployment. A model that does not know the
+both directions: some models answer a level they do not know (for example
+`minimal` or `high`) with an error, others accept every level but act on `none`
+alone, so the other levels buy nothing there. Azure's gpt-5.x deployments have a real
+ladder, but which names they take varies per deployment. A model that does not know the
 level you picked fails when a student uses the activity, just like a wrong model
 name does. `none` turns thinking OFF, which is not the same as leaving the field
 out: left out, the model keeps its own default.
@@ -492,7 +491,7 @@ copying a single question. Declare the chapter quizzes under a top-level
 id: ddp-final
 name: "Final quiz: all chapters"
 llm:
-  model: RedHatAI/gemma-4-31B-it-FP8-Dynamic
+  model: openai/gpt-6-luna
 question_count: 30 # keep a big final quiz to a sensible length per attempt
 quiz_files:
   - id: intro # alias: no dots, no slashes, unique within this file

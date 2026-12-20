@@ -18,9 +18,9 @@ const PILL = "mr-2 rounded-full px-2 py-0.5 font-bold";
 // rows, which the server already knows) renders immediately; the connectivity
 // probes are fetched from /api/health in parallel and each row flips from
 // "Checking…" to its result the moment its own response lands — a timing-out
-// dependency never delays the others. The Azure Foundry and OpenRouter rows
-// exist only when the server says that provider is configured (an SCCH-only
-// deployment shows no red indicator for either); mounting them starts their probes.
+// dependency never delays the others. Each LLM provider's rows exist only when
+// the server says that provider is configured (a deployment shows no red
+// indicator for a provider it does not use); mounting them starts their probes.
 
 type Pending<T> = { status: "pending" } | { status: "done"; value: T };
 
@@ -98,6 +98,26 @@ function HostValue({ state, testId }: { state: Pending<HostInfo>; testId: string
 
 // Rendered only when the optional provider is configured; each is its own
 // component so the probe hooks run only in that case.
+function ScchStatusRow() {
+  const scch = useProbe("scch", indicatorError);
+  return (
+    <div className={ROW}>
+      <dt className={TERM}>SCCH models</dt>
+      <StatusValue state={scch} testId="health-scch" />
+    </div>
+  );
+}
+
+function ScchHostRow() {
+  const scchHost = useProbe("scch-host", hostError);
+  return (
+    <div className={ROW}>
+      <dt className={TERM}>SCCH host</dt>
+      <HostValue state={scchHost} testId="health-scch-host" />
+    </div>
+  );
+}
+
 function FoundryStatusRow() {
   const foundry = useProbe("foundry", indicatorError);
   return (
@@ -142,21 +162,21 @@ export function HealthDashboard({
   userLabel,
   isTeacher,
   build,
+  scchConfigured,
   foundryConfigured,
   openrouterConfigured,
 }: {
   userLabel: string;
   isTeacher: boolean;
   build: BuildInfo;
+  scchConfigured: boolean;
   foundryConfigured: boolean;
   openrouterConfigured: boolean;
 }) {
   const db = useProbe("db", indicatorError);
   const images = useProbe("images", indicatorError);
   const speech = useProbe("speech", indicatorError);
-  const scch = useProbe("scch", indicatorError);
   const dbHost = useProbe("db-host", hostError);
-  const scchHost = useProbe("scch-host", hostError);
 
   return (
     <section className={cn(CENTERED_CARD_WRAPPER, "pt-6 pb-12")}>
@@ -183,12 +203,9 @@ export function HealthDashboard({
             <dt className={TERM}>Quiz audio</dt>
             <StatusValue state={speech} testId="health-speech" />
           </div>
-          <div className={ROW}>
-            <dt className={TERM}>SCCH models</dt>
-            <StatusValue state={scch} testId="health-scch" />
-          </div>
-          {foundryConfigured && <FoundryStatusRow />}
           {openrouterConfigured && <OpenRouterStatusRow />}
+          {foundryConfigured && <FoundryStatusRow />}
+          {scchConfigured && <ScchStatusRow />}
           <div className={ROW}>
             <dt className={TERM}>Signed-in user</dt>
             <dd className={VALUE} data-testid="health-user">
@@ -205,12 +222,9 @@ export function HealthDashboard({
             <dt className={TERM}>Database host</dt>
             <HostValue state={dbHost} testId="health-db-host" />
           </div>
-          <div className={ROW}>
-            <dt className={TERM}>SCCH host</dt>
-            <HostValue state={scchHost} testId="health-scch-host" />
-          </div>
-          {foundryConfigured && <FoundryHostRow />}
           {openrouterConfigured && <OpenRouterHostRow />}
+          {foundryConfigured && <FoundryHostRow />}
+          {scchConfigured && <ScchHostRow />}
         </dl>
       </div>
     </section>

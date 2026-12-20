@@ -179,7 +179,7 @@ export type BuildResult =
       prompt: string;
       model: string;
       /**
-       * The LLM provider serving `model` (tutor `llm.provider`, default "SCCH").
+       * The LLM provider serving `model` (tutor `llm.provider`, default "OpenRouter").
        * Mirrors `LlmProvider` in `lib/llm/provider.ts` (kept inline so this module
        * stays import-free) — update both together.
        */

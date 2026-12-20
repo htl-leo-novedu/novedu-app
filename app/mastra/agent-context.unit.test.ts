@@ -47,9 +47,9 @@ describe("contextModel", () => {
     });
   });
 
-  it("defaults an absent provider to SCCH and pins no reasoning when absent", () => {
+  it("defaults an absent provider to OpenRouter and pins no reasoning when absent", () => {
     expect(contextModel(KEYS)(contextWith({ [KEYS.model]: "m" }))).toEqual({
-      provider: "SCCH",
+      provider: "OpenRouter",
       model: "m",
       reasoning: undefined,
     });

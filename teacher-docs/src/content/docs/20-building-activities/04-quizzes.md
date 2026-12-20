@@ -37,7 +37,7 @@ description: "A short quiz on capital cities. Answer in your own words."
 anonymous: false # record which student each attempt belongs to
 shuffle: true # random question order per attempt
 llm:
-  model: RedHatAI/gemma-4-31B-it-FP8-Dynamic
+  model: openai/gpt-6-luna
 questions:
   - id: capital-australia
     title: "Capital of Australia"
@@ -119,7 +119,7 @@ Students can attach photos of their work, for example a handwritten calculation,
 
 ```yaml
 llm:
-  model: RedHatAI/gemma-4-31B-it-FP8-Dynamic
+  model: openai/gpt-6-luna
   imageInput: true
 ```
 
@@ -242,7 +242,7 @@ When a course is split into chapters, each with its own quiz, you can build an o
 id: ddp-final
 name: "Final quiz: all chapters"
 llm:
-  model: RedHatAI/gemma-4-31B-it-FP8-Dynamic
+  model: openai/gpt-6-luna
 question_count: 30
 quiz_files:
   - id: intro

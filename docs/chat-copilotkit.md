@@ -239,7 +239,7 @@ answer.
 ### The path
 
 The model streams `reasoning_content` (or `reasoning`); `@ai-sdk/openai-compatible`
-maps it to reasoning parts (SCCH and OpenRouter, `docs/ai-models.md`); Mastra emits
+maps it to reasoning parts (OpenRouter and SCCH, `docs/ai-models.md`); Mastra emits
 reasoning chunks; `@ag-ui/mastra` maps them to `REASONING_*` events; the runtime
 passes them through; `@ag-ui/client` assembles a message with `role: "reasoning"`;
 CopilotKit paints it with its default `CopilotChatReasoningMessage`, a collapsible

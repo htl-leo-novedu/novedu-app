@@ -6,6 +6,7 @@ description: "Tutor with a real model id AND the board tool — drives the board
 # The same real model the plain live-tutor uses; the fake LLM answers in CI.
 llm:
   model: RedHatAI/gemma-4-31B-it-FP8-Dynamic
+  provider: SCCH
 tools:
   - board
 prompt:

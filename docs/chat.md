@@ -131,8 +131,8 @@ stream.
   stream is untouched and no reload, transcript, export or SQL read can surface a
   scratchpad. The current turn's reasoning is scrubbed from the outgoing request
   separately (`stripAssistantReasoning`, `docs/ai-models.md`).
-- **Whether there is a block is the provider's and model's answer.** SCCH's vLLM
-  models and OpenRouter models that return reasoning text show one; Foundry's gpt-5.x
+- **Whether there is a block is the provider's and model's answer.** OpenRouter
+  models that return reasoning text and SCCH's vLLM models show one; Foundry's gpt-5.x
   returns none on Chat Completions; `reasoning: none` shows none.
 
 ## Student photos (`lib/image-normalize.ts`)

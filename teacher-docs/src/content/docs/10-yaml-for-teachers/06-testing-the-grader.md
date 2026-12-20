@@ -77,7 +77,7 @@ Then comes the report. Here is a real run over the sample file above:
 ✔ Eval passed — sorting-quiz.eval.yaml
   id: sorting-quiz-eval
   target: file:///…/sorting-quiz.yaml
-  llm: SCCH / RedHatAI/gemma-4-31B-it-FP8-Dynamic
+  llm: OpenRouter / openai/gpt-6-luna
   cases: 3 × 1 repeat(s) = 3 grading call(s) + 3 judge call(s)
 
   passed: 3   failed: 0   errored: 0   flagged feedback: 1

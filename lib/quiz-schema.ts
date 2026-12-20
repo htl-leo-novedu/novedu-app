@@ -145,7 +145,7 @@ export const QuizYamlSchema = z.strictObject({
     description:
       "Other quiz files whose questions are ALL included live into this quiz (a compound/final quiz). One level deep — an included quiz may not itself declare quiz_files.",
   }),
-  // `provider` selects which LLM endpoint serves `model` (default SCCH), and
+  // `provider` selects which LLM endpoint serves `model` (default OpenRouter), and
   // `reasoning` optionally pins a reasoning model's effort level (absent ⇒ the
   // parameter is not sent); the one model grades answers AND drives the discussion chat. `imageInput` (default
   // false) lets students attach photos to their answers — the model must be

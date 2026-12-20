@@ -22,10 +22,12 @@ prose carries everything an editor needs.
 - **No version numbers and no release history**, for the app, the CLI, or the
   skills tool. The app is under heavy development, so a version is stale within
   weeks. Describe how things behave now.
-- **SCCH is a PARTNER the school buys hosting from**, not hardware the school
-  owns: never "the school's own server", "self-hosted", or "in-house". Expand it
-  once as "the school's Austrian LLM hosting partner"; later mentions are "SCCH"
-  or "the school's hosting partner".
+- **OpenRouter is the default provider.** On app.novedu.at and dev.novedu.at it
+  reaches GPT models on Azure through its EU endpoint, and every model is billed
+  per use; there is no free provider to steer teachers to. SCCH, an Austrian LLM
+  hosting service Novedu used in the past, is still an accepted provider name for
+  older activities: mention it briefly, never as a partner, a default, or a
+  recommendation.
 - The **`00-introduction/**` chapters are concept level**: no YAML field names
   and no configuration steps, those belong to the later chapters.
 
@@ -45,9 +47,10 @@ prose carries everything an editor needs.
   Entra-mode e2e suite needs a second database (placeholders for the Entra
   settings, sessions minted in the database, no real Entra).
 - The fake model answers every model id, lists itself as `novedu-fake`, and
-  grades every quiz answer as correct. OpenRouter is the only real-model path
-  offered here (an env passthrough); SCCH is geo-blocked and Foundry needs an
-  Azure identity.
+  grades every quiz answer as correct. The fake stands in for OpenRouter, the
+  default provider; a real OpenRouter key plus OpenRouter's base URL in `.env`
+  replaces it for every chat. Foundry needs an Azure identity, so it is not
+  offered here.
 - No OpenRouter prices or minimums as facts: OpenRouter changes them. Name
   concepts (credit, a per-key credit limit, `:free` variants with a daily cap).
 - The fake model has no judge fixture: every eval judge call fails, so

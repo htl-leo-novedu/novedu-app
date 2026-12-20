@@ -28,6 +28,7 @@ description: "Uploaded tutor placing a fragment from an uploaded sibling library
 anonymous: true
 llm:
   model: RedHatAI/gemma-4-31B-it-FP8-Dynamic
+  provider: SCCH
 prompt:
   fragment_files:
     - id: lib

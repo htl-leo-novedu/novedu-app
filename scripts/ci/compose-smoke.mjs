@@ -68,7 +68,7 @@ await check("GET /api/auth/get-session", async () => {
   return { ok: userId === TEACHER.id, detail: `HTTP ${res.status}, user ${userId ?? "none"}` };
 });
 
-for (const probe of ["db", "scch", "images"]) {
+for (const probe of ["db", "openrouter", "images"]) {
   await check(`GET /api/health?probe=${probe}`, async () => {
     const res = await fetch(`${appOrigin}/api/health?probe=${probe}`, { headers: { cookie } });
     const body = res.ok ? await res.json() : undefined;

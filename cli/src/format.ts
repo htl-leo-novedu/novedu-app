@@ -230,7 +230,7 @@ function mismatchLines(result: EvalRunResult): string[] {
 }
 
 /**
- * One llm spec as the reports name it: `SCCH / gemma-4`, with ` (reasoning: high)`
+ * One llm spec as the reports name it: `OpenRouter / openai/gpt-6-luna`, with ` (reasoning: high)`
  * appended whenever an effort level applies — two runs of one model at different efforts
  * behave differently, so the level belongs in the header.
  */

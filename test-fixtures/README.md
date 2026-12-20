@@ -41,7 +41,7 @@ fixtures live in-code in `lib/tutors/test-fixtures.ts`.
 
 Hermetic fixtures use a fake model id, `test-model` almost everywhere (nothing calls
 an LLM). The seven
-LLM-backed fixtures carry a **real** model id: `tutors/live-tutor.yaml`,
+LLM-backed fixtures carry a **real** SCCH model id with `provider: SCCH`: `tutors/live-tutor.yaml`,
 `tutors/live-tools-tutor.yaml`, `tutors/board-tutor.yaml`, `tutors/vision-tutor.yaml`,
 `quizzes/vision-quiz.yaml`, `writings/test-writing.yaml` and
 `coding/live-coding.yaml`. `quizzes/vision-quiz.yaml` serves only `@live-llm` specs (the live

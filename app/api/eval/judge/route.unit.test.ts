@@ -247,10 +247,10 @@ describe("POST /api/eval/judge judging", () => {
     expect(await res.json()).toEqual({ issues: [] });
   });
 
-  it("defaults the provider to SCCH when the body omits it", async () => {
+  it("defaults the provider to OpenRouter when the body omits it", async () => {
     await postRequest({ ...VALID_BODY, llm: { model: "test-model" } }, await mint());
 
-    expect(generateOptions().requestContext.get(EVAL_JUDGE_CONTEXT.provider)).toBe("SCCH");
+    expect(generateOptions().requestContext.get(EVAL_JUDGE_CONTEXT.provider)).toBe("OpenRouter");
   });
 
   it("reports the judge call's tokens when the model reported usage", async () => {

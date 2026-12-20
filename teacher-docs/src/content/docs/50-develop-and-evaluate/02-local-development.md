@@ -82,8 +82,8 @@ The app reads its settings from a file named `.env.local` in the repository fold
    TEACHER_GROUP_ID=
    AUTH_SECRET=your-secret
    DATABASE_URL=postgresql://novedu:novedu-demo-not-a-secret@localhost:5432/novedu
-   SCCH_BASE_URL=http://127.0.0.1:4010/v1
-   SCCH_API_KEY=fake-llm
+   OPENROUTER_BASE_URL=http://127.0.0.1:4010/v1
+   OPENROUTER_API_KEY=fake-llm
    IMAGE_STORAGE_ROOT=/home/you/novedu-images
    ```
 
@@ -91,7 +91,7 @@ What the settings do:
 
 - `NOVEDU_AUTH_MODE=demo` turns on the demo login. The four empty Microsoft sign-in settings must stay empty: a demo Novedu refuses to start if any of them has a value.
 - `DATABASE_URL` points at the database from Docker. Its password is public on purpose; it protects nothing but sample data.
-- `SCCH_BASE_URL` and `SCCH_API_KEY` send every request for the school's hosting partner SCCH to the fake model instead.
+- `OPENROUTER_BASE_URL` and `OPENROUTER_API_KEY` send every request for OpenRouter, the provider Novedu uses by default, to the fake model instead.
 - `IMAGE_STORAGE_ROOT` is where uploaded images go.
 
 ## Run the app

@@ -8,6 +8,7 @@ anonymous: false
 # fixtures which use a fake `test-model`.
 llm:
   model: RedHatAI/gemma-4-31B-it-FP8-Dynamic
+  provider: SCCH
 instructions: |
   You are a writing coach. Use the getCurrentText tool to read the student's
   current draft, then state the EXACT first line of it back, verbatim.

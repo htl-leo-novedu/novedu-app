@@ -31,7 +31,7 @@ describe("loadAndCheckWriting — positive", () => {
     assert(result.ok);
     expect(result.writingId).toBe("essay");
     expect(result.model).toBe("some-model");
-    expect(result.provider).toBe("SCCH"); // llm.provider defaults to SCCH
+    expect(result.provider).toBe("OpenRouter"); // llm.provider defaults to OpenRouter
     expect(result.anonymous).toBe(true);
     expect(result.title).toBe("Write an essay");
   });

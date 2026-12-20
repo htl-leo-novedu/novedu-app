@@ -85,7 +85,7 @@ function quote(text: string): string {
 }
 
 /**
- * One spec: `SCCH / gemma-4`, and `Azure Foundry / gpt-5.6-terra (reasoning: high)` when
+ * One spec: `OpenRouter / openai/gpt-6-luna`, and `Azure Foundry / gpt-5.6-terra (reasoning: high)` when
  * an effort level applies. The level is part of a run's identity — two runs of one model
  * at different efforts produce different behavior — so it must be readable off the report.
  */
@@ -93,7 +93,7 @@ function specText(spec: EvalLlmSpec): string {
   return `${spec.provider} / ${spec.model}${spec.reasoning ? ` (reasoning: ${spec.reasoning})` : ""}`;
 }
 
-/** `SCCH / gemma-4`, or `SCCH / gemma-4 → Azure Foundry / gpt-5-mini (override)`. */
+/** `OpenRouter / openai/gpt-6-luna`, or `OpenRouter / openai/gpt-6-luna → Azure Foundry / gpt-5-mini (override)`. */
 function llmText(llm: EvalRunLlm): string {
   const effective = specText(llm);
   return llm.overrides ? `${specText(llm.overrides)} → ${effective} (override)` : effective;

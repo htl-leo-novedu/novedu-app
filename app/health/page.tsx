@@ -2,6 +2,7 @@ import { AccessDenied } from "@/components/notice";
 import { Main } from "@/components/page-main";
 import { foundryConfigured } from "@/lib/llm/foundry-endpoint";
 import { openrouterConfigured } from "@/lib/llm/openrouter-endpoint";
+import { scchConfigured } from "@/lib/scch-endpoint";
 import { getSession } from "@/lib/session";
 import { getTeacherView } from "@/lib/student-mode";
 import { getBuildInfo } from "@/lib/version";
@@ -35,6 +36,7 @@ export default async function HealthPage() {
         userLabel={userLabel}
         isTeacher={realTeacher}
         build={getBuildInfo()}
+        scchConfigured={scchConfigured()}
         foundryConfigured={foundryConfigured()}
         openrouterConfigured={openrouterConfigured()}
       />

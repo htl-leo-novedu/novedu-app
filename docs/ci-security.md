@@ -2,7 +2,7 @@
 
 How CI keeps secrets away from untrusted pull requests. Read it before touching
 `.github/workflows/`, adding a secret to a workflow, or wiring real infrastructure
-(Azure Postgres, SCCH, Azure Files) into CI.
+(Azure Postgres, an LLM provider, Azure Files) into CI.
 
 These must hold:
 
@@ -10,7 +10,7 @@ These must hold:
   `secrets.*`, no real credential, `env:` holds dummies only (The threat; The
   workflows).
 - **No `pull_request_target`**, ever (GitHub's protections).
-- Tests against real Azure Postgres, SCCH, Azure Files or a real model run only on a
+- Tests against real Azure Postgres, Azure Files or a real model run only on a
   trusted trigger, never on fork PR code (Real infrastructure).
 - **No stored Azure credential.** Deploys authenticate by OIDC; never widen a
   federated subject or loosen the `production` environment's `main`-only branches
@@ -113,7 +113,7 @@ are local and non-secret. `npm run test:e2e:ci` excludes `@live-llm`,
 `@live-storage` and `@live-telemetry`, which need real infrastructure and run
 locally (`docs/testing.md`).
 
-A test against real Azure Postgres, SCCH, Azure Files or Application Insights may
+A test against real Azure Postgres, an LLM provider, Azure Files or Application Insights may
 run in CI only on a trusted trigger: a `push` to `main`, a `schedule`, or a
 reviewer-gated GitHub Environment. Never on a fork `pull_request`.
 

@@ -2,7 +2,7 @@
 
 How the app talks to language models: three OpenAI-compatible providers behind one
 isolated seam. Every activity YAML picks `llm.model`, `llm.provider` (default
-`"SCCH"`) and an optional `llm.reasoning` level. Those values are the **default**: a
+`"OpenRouter"`) and an optional `llm.reasoning` level. Those values are the **default**: a
 code may carry an override (`novedu_codes.llm_provider` / `llm_model` /
 `llm_reasoning`) whose provider and model are both-or-nothing. It replaces the whole
 `llm:` block **wholesale**, so an override without a level also drops the YAML's
@@ -17,7 +17,7 @@ These must hold; each is explained in its section below:
 - Foundry auth is Entra only: no API key, never `DefaultAzureCredential`, never a
   silent fallback (Foundry auth).
 - The ai-sdk provider names are the metering contract (Metering contract).
-- SCCH and OpenRouter stay on an exact-pinned `@ai-sdk/openai-compatible` 2.x with
+- OpenRouter and SCCH stay on an exact-pinned `@ai-sdk/openai-compatible` 2.x with
   three mandatory flags (Two ai-sdk packages).
 
 Read before touching: `lib/llm/**`, `app/mastra/scch.ts`, `lib/scch-endpoint.ts`,
@@ -26,20 +26,25 @@ of any activity schema, and the optional-provider probes in `lib/health.ts`.
 
 ## The three providers
 
-| | SCCH | Azure Foundry | OpenRouter |
+| | OpenRouter | Azure Foundry | SCCH |
 |---|---|---|---|
-| What | Self-hosted vLLM GPU server (free for us, Austria-only network) | Azure OpenAI resource, OpenAI-compatible **v1** surface (no `api-version`) | Hosted multi-vendor router |
-| Configured by | `SCCH_BASE_URL` + `SCCH_API_KEY` (always) | `AZURE_FOUNDRY_ENDPOINT` (optional) | `OPENROUTER_API_KEY` (optional); `OPENROUTER_BASE_URL` overrides the endpoint |
+| What | Hosted multi-vendor router; the stages reach Azure-backed GPT models through its EU endpoint | Azure OpenAI resource, OpenAI-compatible **v1** surface (no `api-version`) | vLLM GPU server of a former hosting partner (Austria-only network) |
+| Configured by | `OPENROUTER_API_KEY`; `OPENROUTER_BASE_URL` overrides the endpoint | `AZURE_FOUNDRY_ENDPOINT` | `SCCH_BASE_URL` + `SCCH_API_KEY` |
 | Auth | Static bearer key | **Entra** bearer; no API key exists (Foundry auth) | Static bearer key |
-| `llm.model` | Raw model id (e.g. `RedHatAI/gemma-4-31B-it-FP8-Dynamic`) | Deployment name (e.g. `gpt-6-luna`) | `<vendor>/<model>` routing key (e.g. `openai/gpt-6-luna`) |
+| `llm.model` | `<vendor>/<model>` routing key (e.g. `openai/gpt-6-luna`) | Deployment name (e.g. `gpt-6-luna`) | Raw model id (e.g. `RedHatAI/gemma-4-31B-it-FP8-Dynamic`) |
 
 `model` is free text for all three; a wrong name fails at runtime. Only SCCH has
 live model discovery (`app/mastra/scch.ts`).
 
-Foundry and OpenRouter are **optional**: without their setting the app boots and
-runs without them, because everything provider-specific is built lazily on first
-use. The optionality is enforced through `providerUnavailableReason`
-(`lib/llm/availability.ts`): the authoring gate rejects a file naming an
+OpenRouter is the default provider. SCCH stays a valid provider name so that older
+activities naming it keep working wherever it is configured; nothing new defaults
+to it.
+
+All three are **optional**: without a provider's settings the app boots and runs
+without it, because everything provider-specific is built lazily on first use
+(SCCH's startup model listing just comes back empty). The optionality is enforced
+through `providerUnavailableReason` (`lib/llm/availability.ts`): the authoring
+gate rejects a file naming an
 unconfigured provider with `PROVIDER_UNAVAILABLE`, and the runtime guards catch one
 that arrives anyway (externally hosted YAML, an env change), so no chat dies on a
 raw "… is not set" error. The CLI never runs this gate; its bundled validation core
@@ -100,20 +105,20 @@ Adding a provider touches:
 The agent path builds its three providers from **two** packages, and the split is
 load-bearing:
 
-| | SCCH | OpenRouter | Azure Foundry |
+| | OpenRouter | SCCH | Azure Foundry |
 |---|---|---|---|
-| Package | `@ai-sdk/openai-compatible` (`app/mastra/scch.ts`) | `@ai-sdk/openai-compatible` (`lib/llm/model.ts`) | `@ai-sdk/openai` (`lib/llm/model.ts`) |
+| Package | `@ai-sdk/openai-compatible` (`lib/llm/model.ts`) | `@ai-sdk/openai-compatible` (`app/mastra/scch.ts`) | `@ai-sdk/openai` (`lib/llm/model.ts`) |
 | Chat model | `.chatModel(id)` | `.chatModel(id)` | `.chat(id)` (the bare `provider(id)` targets the Responses API) |
-| `providerOptions` key | the **instance name**, `"scch"` | the **instance name**, `"openrouter"` | the fixed `"openai"` |
-| Reasoning text | `reasoning_content` → ai-sdk reasoning parts | `reasoning_content ?? reasoning` → ai-sdk reasoning parts | dropped (gpt-5.x emits none on Chat Completions anyway) |
+| `providerOptions` key | the **instance name**, `"openrouter"` | the **instance name**, `"scch"` | the fixed `"openai"` |
+| Reasoning text | `reasoning_content ?? reasoning` → ai-sdk reasoning parts | `reasoning_content` → ai-sdk reasoning parts | dropped (gpt-5.x emits none on Chat Completions anyway) |
 | Structured output | opt-in `supportsStructuredOutputs: true` | opt-in `supportsStructuredOutputs: true` | always on |
 
-**Why SCCH is not on `@ai-sdk/openai`.** SCCH's vLLM models send their thinking as
-`reasoning_content`. The `@ai-sdk/openai` chat parser silently drops that field;
-`@ai-sdk/openai-compatible` maps it onto ai-sdk reasoning parts, which Mastra,
-`@ag-ui/mastra` and CopilotKit consume (`docs/chat-copilotkit.md`). OpenRouter's reasoning
-models emit `reasoning`, the other half of the same mapping, so their thinking
-takes the identical path (still teacher-only, `docs/chat.md`).
+**Why OpenRouter and SCCH are not on `@ai-sdk/openai`.** OpenRouter's reasoning
+models send their thinking as `reasoning`, SCCH's vLLM models as
+`reasoning_content`. The `@ai-sdk/openai` chat parser silently drops both;
+`@ai-sdk/openai-compatible` maps them onto ai-sdk reasoning parts, which Mastra,
+`@ag-ui/mastra` and CopilotKit consume (`docs/chat-copilotkit.md`), so the thinking
+takes one path for both (still teacher-only, `docs/chat.md`).
 
 The two `@ai-sdk/openai-compatible` instances share the same version pin and the
 same three flags, for the same reasons, and `stripAssistantReasoning` is one exported implementation
@@ -243,7 +248,7 @@ the service principal.
 
 ## Server-only invariant
 
-Endpoints, the SCCH and OpenRouter keys, the Foundry service principal's secret or
+Endpoints, the OpenRouter and SCCH keys, the Foundry service principal's secret or
 certificate, and Entra tokens live in server modules only and never reach the
 browser, for every module including the coding proxy (`docs/coding.md`).
 `provider` is part of the activity YAML like `model`: server-read, live, never

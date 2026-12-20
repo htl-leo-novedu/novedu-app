@@ -11,9 +11,9 @@ describe("providerSchema", () => {
   // Embedded the way every activity schema uses it: `llm: z.strictObject({ ..., provider })`.
   const llm = z.strictObject({ model: z.string(), provider: providerSchema });
 
-  it("defaults a missing provider to SCCH", () => {
-    expect(llm.parse({ model: "m" }).provider).toBe("SCCH");
-    expect(DEFAULT_PROVIDER).toBe("SCCH");
+  it("defaults a missing provider to OpenRouter", () => {
+    expect(llm.parse({ model: "m" }).provider).toBe("OpenRouter");
+    expect(DEFAULT_PROVIDER).toBe("OpenRouter");
   });
 
   it("accepts every supported literal", () => {

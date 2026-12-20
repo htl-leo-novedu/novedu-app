@@ -6,5 +6,6 @@ title: "Live Test Coding Buddy"
 # fixtures which use a fake `test-model`.
 llm:
   model: RedHatAI/gemma-4-31B-it-FP8-Dynamic
+  provider: SCCH
 instructions: |
   You are a coding buddy used only by automated tests. Answer briefly.

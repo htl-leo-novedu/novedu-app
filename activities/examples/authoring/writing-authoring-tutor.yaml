@@ -58,8 +58,8 @@ prompt:
     anonymous: false            # optional; writing DEFAULTS TO FALSE (attributed)!
     llm:
       model: openai/gpt-6-luna  # required; drives the feedback chat
-      provider: OpenRouter      # optional; one of "SCCH" (default), "Azure Foundry",
-                                # "OpenRouter". Azure Foundry serves an Azure OpenAI
+      provider: OpenRouter      # optional; one of "OpenRouter" (default), "Azure Foundry",
+                                # "SCCH". Azure Foundry serves an Azure OpenAI
                                 # deployment (model = the deployment name); OpenRouter
                                 # takes a namespaced id like openai/gpt-6-luna
       reasoning: medium         # optional; none, minimal, low, medium, high or xhigh;

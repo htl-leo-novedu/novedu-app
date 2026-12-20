@@ -209,14 +209,14 @@ describe("POST /api/eval/grade grading", () => {
     expect(opts.requestContext.get(QUIZ_EVAL_CONTEXT.reasoning)).toBeUndefined();
   });
 
-  it("defaults the provider to SCCH when the body omits it", async () => {
+  it("defaults the provider to OpenRouter when the body omits it", async () => {
     await postRequest({ ...VALID_BODY, llm: { model: "test-model" } }, await mint());
 
     const [, opts] = mocks.generate.mock.calls[0] as [
       string,
       { requestContext: { get(key: string): unknown } },
     ];
-    expect(opts.requestContext.get(QUIZ_EVAL_CONTEXT.provider)).toBe("SCCH");
+    expect(opts.requestContext.get(QUIZ_EVAL_CONTEXT.provider)).toBe("OpenRouter");
   });
 
   it("reports the grading call's tokens when the model reported usage", async () => {

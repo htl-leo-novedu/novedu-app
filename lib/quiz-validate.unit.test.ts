@@ -41,7 +41,7 @@ describe("loadAndCheckQuiz — positive", () => {
     assert(result.ok);
     expect(result.quizId).toBe("capitals");
     expect(result.model).toBe("some-model");
-    expect(result.provider).toBe("SCCH"); // llm.provider defaults to SCCH
+    expect(result.provider).toBe("OpenRouter"); // llm.provider defaults to OpenRouter
     expect(result.questionCount).toBe(2);
     expect(result.anonymous).toBe(false);
     expect(result.title).toBe("Capitals Quiz");

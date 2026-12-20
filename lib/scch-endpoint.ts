@@ -9,6 +9,14 @@
 //
 // SERVER-ONLY.
 
+/**
+ * SCCH is an OPTIONAL provider (like Azure Foundry and OpenRouter): this is the ONE
+ * check surfaces use to decide whether it is usable on this server at all.
+ */
+export function scchConfigured(): boolean {
+  return !!process.env.SCCH_BASE_URL && !!process.env.SCCH_API_KEY;
+}
+
 function scchBase(): string {
   const base = process.env.SCCH_BASE_URL;
   if (!base) throw new Error("SCCH_BASE_URL is not set");

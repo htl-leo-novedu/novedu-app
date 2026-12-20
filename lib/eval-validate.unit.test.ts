@@ -275,7 +275,7 @@ describe("loadAndCheckEval — the tutor kind", () => {
     // along so the run binds exactly what production would.
     expect(result.tutorDump.system).toContain("NEVER-SOLVE-MARKER");
     expect(result.tutorDump.tools).toEqual(["random_number"]);
-    expect(result.llm).toEqual({ provider: "SCCH", model: "test-model" });
+    expect(result.llm).toEqual({ provider: "OpenRouter", model: "test-model" });
     expect(result.evalFile.conversations[0]?.title).toBe("refuses-full-solution");
   });
 

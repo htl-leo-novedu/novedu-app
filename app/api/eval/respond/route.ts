@@ -144,7 +144,7 @@ export async function POST(request: Request): Promise<Response> {
     }
 
     // An UNKNOWN provider string is rejected rather than silently defaulted — a
-    // Foundry-intended run must never quietly generate on SCCH.
+    // Foundry-intended run must never quietly generate on the default provider.
     const provider =
       body.llm.provider === undefined ? DEFAULT_PROVIDER : parseLenientProvider(body.llm.provider);
     if (provider === undefined) {

@@ -34,7 +34,7 @@ export const CodingYamlSchema = z.strictObject({
     .meta({ description: "Optional label shown to the student on the /<code> connection page." }),
   // The pinned model that answers. SERVER-ONLY — the proxy pins it and ignores
   // whatever model the coding agent sends; required. `provider` selects which LLM
-  // endpoint serves it (default SCCH), and `reasoning` optionally pins a reasoning
+  // endpoint serves it (default OpenRouter), and `reasoning` optionally pins a reasoning
   // model's effort level (absent ⇒ the parameter is not sent).
   llm: z
     .strictObject({

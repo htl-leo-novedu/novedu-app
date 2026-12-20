@@ -31,7 +31,8 @@ export function contextInstructions(keys: LlmContextKeys) {
 }
 
 /**
- * The agent's `model:` resolver. An absent provider key means SCCH (the YAML default);
+ * The agent's `model:` resolver. An absent provider key means the YAML default
+ * (`DEFAULT_PROVIDER`);
  * an invalid value was already rejected where the caller loaded it, so lenient reading
  * is safe — and the reasoning key likewise: absent (or unparseable) pins no effort.
  */

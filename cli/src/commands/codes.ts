@@ -212,7 +212,7 @@ export function registerCodes(program: Command): void {
     .option("--note <text>", "note shown in the codes list")
     .option(
       "--llm-provider <provider>",
-      'LLM override provider ("SCCH", "Azure Foundry" or "OpenRouter"; needs --llm-model)',
+      'LLM override provider ("OpenRouter", "Azure Foundry" or "SCCH"; needs --llm-model)',
     )
     .option("--llm-model <model>", "LLM override model id (needs --llm-provider)")
     .option(

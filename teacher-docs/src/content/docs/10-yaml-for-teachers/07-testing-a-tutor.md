@@ -127,7 +127,7 @@ Then comes the summary:
   id: sorting-tutor-eval
   kind: tutor
   target: file:///…/sorting-tutor.yaml
-  llm: SCCH / gemma-4
+  llm: OpenRouter / openai/gpt-6-luna
   conversations: 4 × 1 repeat(s) = 4 generation call(s) + 4 judge call(s)
 
   ok: 4   errored: 0   flagged responses: 1   missing tool calls: 1
