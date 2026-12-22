@@ -6,7 +6,7 @@ import { ApiAuthError, requireBearerTeacher } from "@/lib/api-auth";
 import { readBoundedJson } from "@/lib/bounded-json";
 import { providerUnavailableReason } from "@/lib/llm/availability";
 import {
-  DEFAULT_PROVIDER,
+  defaultProviderFor,
   parseLenientProvider,
   parseLenientReasoningLevel,
 } from "@/lib/llm/provider";
@@ -108,7 +108,9 @@ export async function POST(request: Request): Promise<Response> {
     // Foundry-intended run must never quietly grade on the default provider. Absent means the YAML
     // default, exactly like every activity loader.
     const provider =
-      body.llm.provider === undefined ? DEFAULT_PROVIDER : parseLenientProvider(body.llm.provider);
+      body.llm.provider === undefined
+        ? defaultProviderFor(body.llm.model)
+        : parseLenientProvider(body.llm.provider);
     if (provider === undefined) {
       return json({ message: `Unknown LLM provider "${body.llm.provider}".` }, 400);
     }

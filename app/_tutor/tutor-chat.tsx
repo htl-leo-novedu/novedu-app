@@ -2,6 +2,7 @@
 
 import type { UIMessage } from "ai";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { MarkdownRenderer } from "@/app/markdown-renderer";
 import type { ChatToolPart } from "@/components/chat/chat-message";
 import { NoveduChat } from "@/components/chat/novedu-chat";
 import { MediaNotice } from "@/components/media-notice";
@@ -84,7 +85,7 @@ export function TutorChat({
   imageInput: boolean;
   /** Tutor `title`: replaces the default greeting. */
   title?: string;
-  /** Tutor `description`, below the greeting. */
+  /** Tutor `description` (Markdown), below the greeting. */
   description: string;
   /** ≤5 questions, sampled server-side; a click fills the input. */
   exampleQuestions?: ExampleQuestion[];
@@ -213,7 +214,10 @@ function TutorWelcome({
     <div data-testid="tutor-welcome" className="flex flex-col items-center pt-10 text-center">
       <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
       {description ? (
-        <p className="mx-auto mt-3 max-w-xl text-foreground/65">{description}</p>
+        <MarkdownRenderer
+          content={description}
+          className="mx-auto mt-3 max-w-xl text-foreground/65 [&_:is(ul,ol)]:text-left"
+        />
       ) : null}
       <ExampleQuestions questions={exampleQuestions} onPick={onPick} />
     </div>

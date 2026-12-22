@@ -59,6 +59,15 @@ describe("validate — tutor", () => {
     expect(validate(tutor, TutorSchema, "TUTOR_SCHEMA_ERROR").ok).toBe(false);
   });
 
+  it("sends SCCH's Gemma 4 without a provider to SCCH", () => {
+    const parsed = parseYaml(TUTOR_YAML);
+    assert(parsed.ok, "precondition");
+    const tutor = structuredClone(parsed.value) as { llm: Record<string, unknown> };
+    tutor.llm.model = "RedHatAI/gemma-4-31B-it-FP8-Dynamic";
+    const result = validate(tutor, TutorSchema, "TUTOR_SCHEMA_ERROR");
+    expect(result.ok && result.data.llm.provider).toBe("SCCH");
+  });
+
   it("leaves llm.reasoning unset, accepts every level, rejects junk", () => {
     const parsed = parseYaml(TUTOR_YAML);
     assert(parsed.ok, "precondition");

@@ -59,6 +59,17 @@ test("a fresh tab adopts the minted thread and shows the welcome", async () => {
   await expect.element(screen.getByTestId("chat-input")).toHaveValue("What is a half?");
 });
 
+test("the welcome renders the tutor's description as Markdown", async () => {
+  const screen = await renderShell({
+    description: "I help you write a good **review**.\n\n- structure\n- polite tone",
+  });
+  const welcome = screen.getByTestId("tutor-welcome");
+  await expect.element(welcome.getByText("review", { exact: true })).toBeVisible();
+  expect(welcome.element().querySelector("strong")?.textContent).toBe("review");
+  expect(welcome.element().querySelectorAll(".prose li")).toHaveLength(2);
+  expect(welcome.element().textContent).not.toContain("**");
+});
+
 test("a reload resumes this tab's thread with its messages", async () => {
   writeTutorThread(CODE, STORED);
   resumeTutorThread.mockResolvedValue({

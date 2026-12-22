@@ -4,12 +4,14 @@ import ReactMarkdown from "react-markdown";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
+import { normalizeTexDelimiters } from "@/lib/tex-delimiters";
 import { cn } from "@/lib/utils";
 import { CodeBlock } from "./code-block";
 
 // The app's one Markdown renderer: chats, transcripts, quiz questions, texts.
 //
-// Inline and block math (`$...$`, `$$...$$`) through rehype-katex, fenced code through
+// Inline and block math (`$...$`, `$$...$$`, and the `\(...\)` and `\[...\]` models
+// write, lib/tex-delimiters.ts) through rehype-katex, fenced code through
 // ./code-block. There is no sanitize step, which would strip KaTeX's class names, and
 // none is needed: react-markdown does not parse raw HTML and allowlists URL schemes.
 // Never add `rehype-raw`: it would make raw HTML live, and this renderer also shows
@@ -37,7 +39,7 @@ export function MarkdownRenderer({ content, className }: { content: string; clas
           pre: ({ children }) => <>{children}</>,
         }}
       >
-        {content}
+        {normalizeTexDelimiters(content)}
       </ReactMarkdown>
     </div>
   );

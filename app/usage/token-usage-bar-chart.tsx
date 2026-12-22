@@ -15,7 +15,8 @@ import { useChartColors } from "@/components/charts/chart-colors";
 import { ChartFrame } from "@/components/charts/chart-frame";
 import { formatCompact, formatCount } from "@/components/charts/format";
 import type { Grain, TokenBucket } from "@/lib/usage-range";
-import { localHourLabel, useLocalTime } from "./local-hour";
+import { useLocalTime } from "../local-time";
+import { localHourLabel } from "./local-hour";
 
 // Reusable stacked token-usage bar chart (docs/dashboard.md). Presentation-only —
 // the data (already bucketed + zero-filled by lib/usage-stats-store, UTC labels) is
