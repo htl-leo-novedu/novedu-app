@@ -566,7 +566,7 @@ describe("startDiscussion photo seeds", () => {
     expect(messages).toHaveLength(3);
     expect(messages[1]?.role).toBe("user");
     // The v2 UIMessage shape the transcript viewer parses: text part + `file`
-    // part whose `data` is the data URL (see lib/conversation-collapse.ts).
+    // part whose `data` is the data URL (see lib/chat-history.ts).
     expect(messages[1]?.content.parts).toEqual([
       { type: "text", text: "4" },
       { type: "file", mimeType: "image/png", data: PHOTO },

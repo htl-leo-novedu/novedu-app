@@ -147,8 +147,8 @@ an agent.
   for that module.
 - Each of its tools has a renderer, or shows nothing.
 - What a tool needs from the page travels with the message, not through a client tool:
-  the writing chat sends the editor's text as `draft`, `lib/chat-request.ts` bounds
-  it, and the route puts it on the request context for `getCurrentText`
+  the writing chat sends the editor's text as `draft` (bounded only by the body cap),
+  and the route puts it on the request context for `getCurrentText`
   (`docs/writing.md`). A client tool would need a second request per call and a rule
   that lets a tool result in as an assistant message.
 

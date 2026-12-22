@@ -44,11 +44,9 @@ context. The conversation before that is not sent.
 | `coding` | the proxy route, between building the upstream body and forwarding | the previous assistant message |
 
 - A chat run screens every user message with text that did not come from memory,
-  normally the one new message. A tool round trip (the writing chat's
-  `getCurrentText`) brings no new user message, and a photo-only message has no text;
-  both pass unchecked. Taking every new user message keeps a hand-crafted run that
-  ends with an assistant message, or carries two user messages, from getting a text
-  past the check.
+  normally the one new message. A photo-only message has no text and passes
+  unchecked. The chat route accepts one user message per request; taking every new
+  one keeps a run that carries two from getting a text past the check.
 - The coding proxy screens the last user message unless a `tool` message follows it:
   an agent loop sends many requests per human turn, and all but the first carry tool
   results after the student's message. Any other trailing message (a client's

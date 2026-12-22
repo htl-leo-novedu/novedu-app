@@ -2,6 +2,7 @@ import type { ChatTransport, UIMessage, UIMessageChunk } from "ai";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import "@/app/globals.css";
 import { ChatRejectedError } from "./chat-transport";
 import { NoveduChat } from "./novedu-chat";
 
@@ -129,6 +130,27 @@ describe("sending and streaming", () => {
     const transport = scriptedTransport();
     const screen = await renderChat(transport);
     await expect.element(screen.getByTestId("chat-send")).toBeDisabled();
+  });
+});
+
+describe("scrolling", () => {
+  test("a reader who scrolled up sees their own new message", async () => {
+    const long = Array.from({ length: 60 }, (_, i) => `Line ${i}`).join("\n\n");
+    const screen = await renderChat(scriptedTransport(textReply("Short reply", "a2")), {
+      initialMessages: [
+        { id: "u1", role: "user", parts: [{ type: "text", text: "Earlier question" }] },
+        { id: "a1", role: "assistant", parts: [{ type: "text", text: long }] },
+      ],
+    });
+    const list = screen.getByTestId("chat-messages").element();
+    expect(list.scrollTop).toBeGreaterThan(0);
+    list.scrollTop = 0;
+    await expect.element(screen.getByText("Earlier question")).toBeInViewport();
+
+    await screen.getByTestId("chat-input").fill("One more thing");
+    await screen.getByTestId("chat-send").click();
+    await expect.element(screen.getByText("One more thing")).toBeInViewport();
+    await expect.element(screen.getByText("Short reply")).toBeInViewport();
   });
 });
 

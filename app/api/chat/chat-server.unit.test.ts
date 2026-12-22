@@ -340,7 +340,7 @@ describe("a conversation", () => {
   });
 
   it("stores the question only with its reply, when the run ends", async () => {
-    // Why the new chat resumes a thread with nothing stored yet (resumeTutorThread):
+    // Why the tutor chat resumes a thread with nothing stored yet (resumeTutorThread):
     // a reload during the first reply finds the thread empty.
     slow.gate = new Promise((resolve) => {
       slow.open = resolve;

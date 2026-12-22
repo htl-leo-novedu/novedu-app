@@ -1,6 +1,6 @@
 // The tutor chat's per-TAB memory of its current conversation, so an accidental
-// reload resumes it instead of starting over (docs/chat.md → Resuming a
-// conversation). Client-safe; no server imports.
+// reload resumes it instead of starting over (docs/chat.md, "Threads",
+// "Resume on reload"). Client-safe; no server imports.
 //
 // `sessionStorage`, deliberately: it survives a reload of the same tab and is
 // gone when the tab or the browser closes, so two tabs are two conversations.

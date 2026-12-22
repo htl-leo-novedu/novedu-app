@@ -59,7 +59,10 @@ export interface NoveduChatProps {
   frame?: (chat: ReactNode, messages: UIMessage[]) => ReactNode;
 }
 
-/** Keeps the message list pinned to the bottom while the reader is already there. */
+/**
+ * Keeps the message list at the bottom while the reader is there. `pin` brings a
+ * reader who scrolled up back down with the next message: their own, on sending.
+ */
 function useStickToBottom(dependency: unknown) {
   const ref = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
@@ -77,7 +80,12 @@ function useStickToBottom(dependency: unknown) {
     const el = ref.current;
     if (el && pinned.current) el.scrollTop = el.scrollHeight;
   }, [dependency]);
-  return ref;
+  return {
+    ref,
+    pin: () => {
+      pinned.current = true;
+    },
+  };
 }
 
 export function NoveduChat({
@@ -104,10 +112,11 @@ export function NoveduChat({
   });
   const [draft, setDraft] = useState("");
   const running = status === "submitted" || status === "streaming";
-  const scrollRef = useStickToBottom(messages);
+  const { ref: scrollRef, pin } = useStickToBottom(messages);
 
   function send(text: string, files: FileUIPart[]) {
     setDraft("");
+    pin();
     void sendMessage(text.trim() ? { text, files } : { files });
   }
 
@@ -125,7 +134,11 @@ export function NoveduChat({
       : undefined;
   const chat = (
     <div data-testid="novedu-chat" className="flex min-h-0 flex-1 flex-col">
-      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-5 pt-2 pb-4">
+      <div
+        ref={scrollRef}
+        data-testid="chat-messages"
+        className="min-h-0 flex-1 overflow-y-auto px-5 pt-2 pb-4"
+      >
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
           {messages.length === 0 && welcome ? welcome(setDraft) : null}
           {messages.map((message) => (
