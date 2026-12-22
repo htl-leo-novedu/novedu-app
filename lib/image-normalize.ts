@@ -44,18 +44,16 @@ export const NORMALIZED_JPEG_QUALITY = 0.85;
  * The ceiling on the file a student may PICK, as opposed to {@link MAX_IMAGE_BYTES},
  * which bounds what we SEND. The two are different numbers because normalization
  * sits between them: a 20 MP phone photo is a perfectly good input that happens to
- * arrive at 8 MB and leaves at 300 KB. CopilotKit checks its `maxSize` against the
- * original `File` BEFORE `onUpload` runs, so this is the value the chat hands it.
+ * arrive at 8 MB and leaves at 300 KB.
  */
 export const MAX_RAW_IMAGE_BYTES = 30 * 1024 * 1024;
 
 /**
  * The file-picker accept string. `image/*` alone is not enough: files handed over
  * by the iOS Files app and some third-party document providers carry an EMPTY
- * `File.type`, and CopilotKit's `matchesAcceptFilter` (a prefix test on that
- * field) drops them as "invalid-type" BEFORE any upload hook runs — where the
- * magic-byte sniffing below could never see them. The dot-filters match on the
- * FILENAME instead, so those files reach the normalizer, which decides by content.
+ * `File.type`, so a type filter leaves them out and the magic-byte sniffing below
+ * never sees them. The dot-filters match on the FILENAME instead, so those files
+ * reach the normalizer, which decides by content.
  */
 export const IMAGE_ACCEPT_WITH_EXTENSIONS =
   "image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp,.heic,.heif,.avif";

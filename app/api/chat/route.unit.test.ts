@@ -11,8 +11,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // attribution, telemetry and `handleChatStream` (captured, so a test reads
 // exactly what the route handed Mastra).
 
-const getUserSettings = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/user-settings-store", () => ({ getUserSettings }));
 const getSession = vi.hoisted(() => vi.fn());
 const checkCode = vi.hoisted(() => vi.fn());
 const recordUserChat = vi.hoisted(() => vi.fn());
@@ -34,6 +32,7 @@ vi.mock("@/lib/code-modules/registry", () => ({
   codeModules: {
     tutor: { fileKind: "tutor", runtime: { agentId: "tutor", buildRequestContext } },
     quiz: { fileKind: "quiz", runtime: { agentId: "quizDiscussion", buildRequestContext } },
+    writing: { fileKind: "writing", runtime: { agentId: "writing", buildRequestContext } },
     coding: { fileKind: "coding" },
   },
 }));
@@ -42,6 +41,7 @@ vi.mock("next/server", () => ({ after: (callback: () => unknown) => void callbac
 vi.mock("@mastra/ai-sdk", () => ({ handleChatStream }));
 vi.mock("@/lib/chat-history", () => ({ storedMessagePlace }));
 
+import { WRITING_DRAFT } from "@/lib/llm-context";
 import {
   getThreadTokenSecret,
   resetThreadTokenSecretForTests,
@@ -136,22 +136,21 @@ describe("gate", () => {
     expect(handleChatStream).not.toHaveBeenCalled();
   });
 
-  it("only binds media to an authenticated new-chat tutor run, including a stored retry", async () => {
+  it("binds media to a tutor run past the gate, a stored retry included", async () => {
     vi.stubEnv("NOVEDU_MEDIA_STAGE_MONTHLY_CHARACTER_LIMIT", "10000");
     vi.stubEnv("NOVEDU_TTS_MODEL", "MAI-Voice-2.1");
     for (const key of ["ENDPOINT", "CREDENTIAL", "TENANT_ID", "CLIENT_ID", "CLIENT_SECRET"])
       vi.stubEnv(`NOVEDU_TTS_${key}`, "");
-    getUserSettings
-      .mockResolvedValueOnce({ newChat: false })
-      .mockResolvedValueOnce({ newChat: true });
     await POST(chatRequest({ token: token(crypto.randomUUID()) }));
-    expect(getUserSettings).not.toHaveBeenCalled();
-    await POST(chatRequest());
     expect(contextSet).not.toHaveBeenCalledWith(MEDIA_BINDING, expect.anything());
     storedMessagePlace.mockResolvedValue("retry");
     await POST(chatRequest());
-    expect(getUserSettings).toHaveBeenLastCalledWith(USER_ID);
     expect(contextSet).toHaveBeenCalledWith(MEDIA_BINDING, expect.any(Function));
+  });
+
+  it("binds no media while generation is off", async () => {
+    await POST(chatRequest());
+    expect(contextSet).not.toHaveBeenCalledWith(MEDIA_BINDING, expect.anything());
   });
 
   it("413s a declared body over the cap before checking the code", async () => {
@@ -257,6 +256,23 @@ describe("past the gate", () => {
     });
     await POST(chatRequest());
     expect(lastStreamOptions().agentId).toBe("quizDiscussion");
+  });
+
+  it("hands the draft to a writing run only", async () => {
+    const send = () => {
+      const threadId = crypto.randomUUID();
+      const body = { threadId, trigger: "submit-message", messages: [message()], draft: "My text" };
+      return POST(chatRequest({ threadId, body }));
+    };
+    await send();
+    expect(contextSet).not.toHaveBeenCalledWith(WRITING_DRAFT, expect.anything());
+    checkCode.mockResolvedValue({
+      ok: true,
+      entry: { module: "writing", fileUrl: "https://example.com/w.yaml", anonymous: true },
+    });
+    await send();
+    expect(lastStreamOptions().agentId).toBe("writing");
+    expect(contextSet).toHaveBeenCalledWith(WRITING_DRAFT, "My text");
   });
 
   it("sets the usage attribution keys on the request context", async () => {

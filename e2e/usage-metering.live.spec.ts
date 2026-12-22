@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { sendAndExpectReply } from "./chat.utils";
 import { LIVE_TUTOR_URL, mintTutorCode } from "./code.utils";
 import { query } from "./db";
 
@@ -25,15 +26,7 @@ test("a tutor chat meters tokens + the user message into usage_by_code", {
 
   // One round-trip so a MODEL_GENERATION span fires and the run completes.
   await page.goto(`/${code}`);
-  const composer = page.getByTestId("copilot-chat-textarea");
-  await expect(composer).toBeVisible();
-  await composer.fill("Hi!");
-  await page.getByTestId("copilot-send-button").click();
-  const assistant = page.getByTestId("copilot-assistant-message");
-  await expect(assistant).toBeVisible({ timeout: 60_000 });
-  await expect
-    .poll(async () => (await assistant.innerText()).trim().length, { timeout: 60_000 })
-    .toBeGreaterThan(0);
+  await sendAndExpectReply(page);
 
   // The code's row summed over hours (a run could straddle an hour boundary).
   const readRow = async () =>

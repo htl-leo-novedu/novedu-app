@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   listOwnTutorThreads,
-  loadThreadForChat,
   ownsTutorThread,
   TUTOR_HISTORY_LIMIT,
   threadLastMessageAt,
@@ -67,49 +66,6 @@ describe("threadLastMessageAt", () => {
   it("yields undefined on a database error, never throws", async () => {
     db.breakConnection();
     expect(await threadLastMessageAt(CODE, THREAD)).toBeUndefined();
-  });
-});
-
-describe("loadThreadForChat", () => {
-  it("maps the messages to AG-UI messages with their stored ids, oldest first", async () => {
-    await seedThread({ id: THREAD, resourceId: CODE });
-    await seedMessage({
-      id: "a1",
-      threadId: THREAD,
-      role: "assistant",
-      content: text("Hello"),
-      createdAt: "2026-10-09T11:00:05Z",
-    });
-    await seedMessage({
-      id: "u1",
-      threadId: THREAD,
-      role: "user",
-      content: text("Hi"),
-      createdAt: "2026-10-09T11:00:00Z",
-    });
-    expect(await loadThreadForChat(CODE, THREAD)).toEqual({
-      messages: [
-        { id: "u1", role: "user", content: "Hi" },
-        { id: "a1", role: "assistant", content: "Hello" },
-      ],
-      lastMessageAt: new Date("2026-10-09T11:00:05Z"),
-    });
-  });
-
-  it("is empty with a null timestamp for an unknown thread or another code's thread", async () => {
-    await seedThread({ id: THREAD, resourceId: "other00001" });
-    await seedMessage({ id: "u1", threadId: THREAD, role: "user" });
-    expect(await loadThreadForChat(CODE, THREAD)).toEqual({ messages: [], lastMessageAt: null });
-  });
-
-  it("short-circuits a malformed thread id without a query", async () => {
-    db.breakConnection();
-    expect(await loadThreadForChat(CODE, "x".repeat(65))).toBeUndefined();
-  });
-
-  it("yields undefined on a database error, never throws", async () => {
-    db.breakConnection();
-    expect(await loadThreadForChat(CODE, THREAD)).toBeUndefined();
   });
 });
 

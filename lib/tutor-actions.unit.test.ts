@@ -52,6 +52,7 @@ beforeEach(() => {
     entry: { code: CODE, module: "tutor", anonymous: true, fileUrl: "https://e/t.yaml" },
   });
   threadLastMessageAt.mockResolvedValue(new Date(Date.now() - 5 * MINUTE));
+  loadChatHistory.mockResolvedValue([]);
 });
 
 it("mints a thread whose token verifies for (code, session user, thread)", async () => {
@@ -136,7 +137,7 @@ describe("resumeTutorThread", () => {
 
   it("accepts the owner's token on a thread last written 59 minutes ago", async () => {
     threadLastMessageAt.mockResolvedValue(new Date(Date.now() - 59 * MINUTE));
-    expect(await resume()).toEqual({ ok: true });
+    expect(await resume()).toEqual({ ok: true, messages: [] });
     expect(threadLastMessageAt).toHaveBeenCalledWith(CODE, THREAD);
   });
 
@@ -160,7 +161,6 @@ describe("resumeTutorThread", () => {
   });
 
   it.each([
-    ["no messages", null],
     ["exactly 60 minutes idle", new Date(Date.now() - 60 * MINUTE)],
     ["61 minutes idle", new Date(Date.now() - 61 * MINUTE)],
     ["a store failure", undefined],
@@ -195,7 +195,7 @@ describe("resumeTutorThread", () => {
     });
     readAnonymousFlag.mockResolvedValue({ anonymous: false, definitive: true });
     ownsTutorThread.mockResolvedValue(true);
-    expect(await resume()).toEqual({ ok: true });
+    expect(await resume()).toEqual({ ok: true, messages: [] });
     expect(ownsTutorThread).toHaveBeenCalledWith(USER, CODE, THREAD);
 
     ownsTutorThread.mockResolvedValue(false);
@@ -218,37 +218,28 @@ describe("resumeTutorThread", () => {
     expect(await resume(token)).toEqual({ ok: false });
   });
 
-  describe("with messages (the new chat)", () => {
-    const resumeWithMessages = (threadToken = ownToken()) =>
-      resumeTutorThread({ code: CODE, threadId: THREAD, threadToken, withMessages: true });
-
-    it("returns the loaded conversation", async () => {
-      const messages = [{ id: "u1", role: "user", parts: [{ type: "text", text: "Hi" }] }];
-      loadChatHistory.mockResolvedValue(messages);
-      expect(await resumeWithMessages()).toEqual({ ok: true, messages });
-      expect(loadChatHistory).toHaveBeenCalledWith({
-        agentId: "tutor",
-        code: CODE,
-        threadId: THREAD,
-      });
+  it("returns the loaded conversation", async () => {
+    const messages = [{ id: "u1", role: "user", parts: [{ type: "text", text: "Hi" }] }];
+    loadChatHistory.mockResolvedValue(messages);
+    expect(await resume()).toEqual({ ok: true, messages });
+    expect(loadChatHistory).toHaveBeenCalledWith({
+      agentId: "tutor",
+      code: CODE,
+      threadId: THREAD,
     });
+  });
 
-    it("refuses when the conversation cannot be loaded", async () => {
-      loadChatHistory.mockResolvedValue(undefined);
-      expect(await resumeWithMessages()).toEqual({ ok: false });
-    });
+  it("refuses when the conversation cannot be loaded", async () => {
+    loadChatHistory.mockResolvedValue(undefined);
+    expect(await resume()).toEqual({ ok: false });
+  });
 
-    it("resumes its own thread with nothing stored yet as an empty conversation", async () => {
-      threadLastMessageAt.mockResolvedValue(null);
-      expect(await resumeWithMessages()).toEqual({ ok: true, messages: [] });
-      expect(loadChatHistory).not.toHaveBeenCalled();
-      // Still only with the owner's token, and not on a store failure.
-      expect(await resumeWithMessages(ownToken({ userId: "someone-else" }))).toEqual({
-        ok: false,
-      });
-      threadLastMessageAt.mockResolvedValue(undefined);
-      expect(await resumeWithMessages()).toEqual({ ok: false });
-    });
+  it("resumes its own thread with nothing stored yet as an empty conversation", async () => {
+    threadLastMessageAt.mockResolvedValue(null);
+    expect(await resume()).toEqual({ ok: true, messages: [] });
+    expect(loadChatHistory).not.toHaveBeenCalled();
+    // Still only with the owner's token.
+    expect(await resume(ownToken({ userId: "someone-else" }))).toEqual({ ok: false });
   });
 });
 
@@ -321,8 +312,11 @@ describe("listTutorThreads / openTutorThread", () => {
   });
 
   it("opens an owned thread with a token that verifies for exactly (code, session user, thread)", async () => {
+    const messages = [{ id: "u1", role: "user", parts: [{ type: "text", text: "Hi" }] }];
+    loadChatHistory.mockResolvedValue(messages);
     const result = await openTutorThread({ code: CODE, threadId: THREAD });
     assert(result.ok);
+    expect(result.messages).toEqual(messages);
     expect(ownsTutorThread).toHaveBeenCalledWith(USER, CODE, THREAD);
     const secret = getThreadTokenSecret();
     expect(
@@ -345,6 +339,7 @@ describe("listTutorThreads / openTutorThread", () => {
     ["an ownership lookup failure", () => ownsTutorThread.mockResolvedValue(undefined)],
     ["an empty thread", () => threadLastMessageAt.mockResolvedValue(null)],
     ["a message lookup failure", () => threadLastMessageAt.mockResolvedValue(undefined)],
+    ["a history that cannot be loaded", () => loadChatHistory.mockResolvedValue(undefined)],
     ["no session", () => getSession.mockResolvedValue(null)],
   ])("open is refused with %s, always the same message", async (_label, arrange) => {
     arrange();

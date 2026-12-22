@@ -11,9 +11,9 @@ prose carries everything an editor needs.
 
 ## Rules that span chapters
 
-- Podcasts require each student to switch on **New chat (preview)** and a
-  tutor with the grant. Publish the walkthrough only where the school has enabled
-  generation. A tutor cannot check progress. Evals simulate the call.
+- Podcasts require a tutor with the grant; students switch nothing on. Publish the
+  walkthrough only where the school has enabled generation. A tutor cannot check
+  progress. Evals simulate the call.
 - **My Media** belongs only to its owner. Code deletion leaves the library
   alone. Recording deletion leaves the script in conversation data. The
   transcript viewer omits the arguments. Even for anonymous codes the creator
@@ -97,10 +97,6 @@ prose carries everything an editor needs.
   exception: its student can reopen an earlier conversation at any age. Never call the
   conversation "saved" for this: nothing new is stored, and a resumed conversation
   adds nothing to the statistics.
-- "New chat (preview)" is a per-user setting every signed-in user sees, students
-  included. It moves only the tutor; quizzes and writing stay on their chat until
-  later steps. A conversation never carries over between the two chats, so the
-  chapter must not promise that switching keeps the current one.
 - Reopening earlier conversations exists ONLY in per-user tutors, and only within
   the same tutor (code): a student never sees another code's conversations or
   anyone else's. Reopening adds no conversation to the statistics.

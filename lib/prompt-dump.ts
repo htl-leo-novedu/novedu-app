@@ -253,7 +253,7 @@ const quizDumper: PromptDumper = {
 
 // writing: ONE host text (`instructions`) — the feedback agent's whole system prompt.
 // (`placeholder` is starter text for the editor, not a prompt; the agent's only tool,
-// the browser-side read-only `getCurrentText`, carries no teacher-authored text.)
+// the read-only `getCurrentText`, carries no teacher-authored text.)
 const writingDumper: PromptDumper = {
   async dump(url, fetcher, opts = {}) {
     const loaded = await loadWritingFrom(url, fetcher, { allowedSchemes: opts.allowedSchemes });

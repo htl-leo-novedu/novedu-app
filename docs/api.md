@@ -23,8 +23,8 @@ These must hold; each is explained below:
   model).
 - Each bearer route has its own path-bounded `proxy.ts` exclusion, never a blanket
   `/api` prefix, and a row in this doc (Auth channels and routes).
-- The cookie-session API routes are exactly three, plus `POST /api/chat` for as long as
-  `/api/copilotkit` exists; never add another (Auth channels and routes).
+- The cookie-session API routes are exactly three; never add another (Auth channels
+  and routes).
 - The conversation export is creator-only and carries no student identity (Auth
   channels and routes).
 
@@ -146,16 +146,13 @@ one response.
 ### Auth channels and routes
 
 **Cookie-session routes.** Exactly three `/api` routes use the session cookie, and
-there is never a fourth: `/api/copilotkit` (the chat runtime,
-`docs/chat-copilotkit.md`), the teacher-only `/api/health` probe behind the `/health`
-page (`lib/health.ts`), and `GET /api/image-content/<id>` (image bytes,
-`docs/images.md`). The one exception is temporary: `POST /api/chat`, Novedu's own
-chat (`docs/chat.md`), sits beside `/api/copilotkit` until the CopilotKit chat is
-removed, under the same gate (`checkCode()` and the thread token on every request).
-It has no proxy exclusion and re-validates the session itself. A browser's
-`<img src>` and `fetch` carry a cookie, not a bearer, so these stay on the cookie
-channel. `/api/image-content` has **no** proxy exclusion: it sits behind the cookie
-gate like a page and re-validates the session itself.
+there is never a fourth: `POST /api/chat` (`docs/chat.md`, with `checkCode()` and the
+thread token on every request), the teacher-only `/api/health` probe behind the
+`/health` page (`lib/health.ts`), and `GET /api/image-content/<id>` (image bytes,
+`docs/images.md`). A browser's `<img src>` and `fetch` carry a cookie, not a bearer,
+so these stay on the cookie channel. `/api/chat` and `/api/image-content` have **no**
+proxy exclusion: they sit behind the cookie gate like a page and re-validate the
+session themselves.
 
 **API-key routes.** The public coding routes `POST /api/coding/v1/chat/completions`
 and `GET /api/coding/v1/models` take neither a session token nor a cookie. A per-user

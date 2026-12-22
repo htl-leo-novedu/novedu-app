@@ -14,7 +14,7 @@ import { WritingSurface } from "./_writing/writing-surface";
 // `model`) to the client surface. The `anonymous` flag is read LIVE from the
 // loaded writing; when the activity is NOT anonymous, the student's previously
 // saved text is prefilled from `novedu_writing_submissions`. The saveWriting
-// action and the runtime route re-verify the code on every touch. Invoked by the
+// action and the chat route re-verify the code on every touch. Invoked by the
 // thin module switch in app/[code]/page.tsx.
 export async function RenderWriting({
   entry,

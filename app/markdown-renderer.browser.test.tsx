@@ -1,16 +1,13 @@
 import { expect, test } from "vitest";
 import { render } from "vitest-browser-react";
-// The stylesheets in the app's order: the root layout loads KaTeX and globals,
-// the chat loads CopilotKit's after them (app/module-chat.tsx).
+// The stylesheets in the root layout's order.
 import "katex/dist/katex.min.css";
 import "@/app/globals.css";
-import "@copilotkit/react-core/v2/styles.css";
 import { MarkdownRenderer } from "@/app/markdown-renderer";
 
-// A chat reply as the student sees it: CopilotKit wraps every message in its own
-// `cpk:prose`, whose rule puts backticks around inline code and loads after ours.
-// Pins that inline code shows no backticks there, and that math and fenced code
-// still render as KaTeX and as the code block.
+// A chat reply as the student sees it. The typography plugin puts backticks around
+// inline code: pins that they stay away, and that math and fenced code render as KaTeX
+// and as the code block.
 
 const REPLY = [
   "Schauen wir auf `[5, 2, 4, 1]`.",
@@ -27,11 +24,7 @@ const REPLY = [
 ].join("\n");
 
 test("a chat reply shows inline code without backticks, math and a code block", async () => {
-  const screen = await render(
-    <div className="cpk:prose">
-      <MarkdownRenderer content={REPLY} />
-    </div>,
-  );
+  const screen = await render(<MarkdownRenderer content={REPLY} />);
 
   const inline = screen.container.querySelector("p code");
   if (!inline) throw new Error("no inline code rendered");

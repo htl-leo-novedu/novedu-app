@@ -18,7 +18,7 @@ import "@/app/globals.css";
 // lib/quiz-sequence.unit.test.ts and the walk/skip rules in
 // lib/quiz-attempt.unit.test.ts (used for real here) — the builder is stubbed
 // (pass-through by default). The grading /
-// discussion server actions are mocked; the in-page discussion chat (CopilotKit)
+// discussion server actions are mocked; the in-page discussion chat (its own suite)
 // is stubbed out. The server-side re-validation lives in
 // lib/quiz-actions.unit.test.ts.
 
@@ -38,6 +38,7 @@ const buildQuestionSequence = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/quiz-sequence", () => ({ buildQuestionSequence }));
 
 vi.mock("@/app/[code]/_quiz/quiz-discussion", () => ({
+  openingMessages: () => [],
   QuizDiscussion: () => <div data-testid="quiz-discussion">chat</div>,
 }));
 

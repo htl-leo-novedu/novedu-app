@@ -5,7 +5,7 @@ import type { DiagnosticsDto, ImpactBin, LlmBin } from "@/lib/diagnostics-shape"
 // 2026-09-25 on the old production environment (docs/diagnostics.md). Between
 // 07:21 and 07:48 UTC the header wait of SCCH calls rose from ~2 s to 15–20 s and
 // ten calls failed with a 503 after almost exactly 15.1 s — an upstream timeout —
-// each one a broken tutor turn (CopilotKit's INCOMPLETE_STREAM). Hand-built from
+// each one a broken tutor turn (INCOMPLETE_STREAM). Hand-built from
 // the live query results, trimmed to 05:00–09:00 UTC. Test-only.
 
 const FROM = "2026-09-25T05:00:00.000Z";

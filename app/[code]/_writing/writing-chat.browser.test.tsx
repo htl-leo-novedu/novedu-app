@@ -1,91 +1,44 @@
-import type { ReactNode, RefObject } from "react";
-import { expect, test, vi } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { render } from "vitest-browser-react";
 
-// The writing module's keystone: the read-only `getCurrentText` frontend tool.
-// WritingChat is just the shared ModuleChat plus that one child, so this suite
-// mocks ModuleChat away (asserting only the module-boundary props it hands over)
-// and mocks `useFrontendTool` to capture the tool config — the provider/threadId/
-// markdown wiring is owned by the module-chat test. The ModuleChat stub renders
-// its `children`, which is what lets the tool registrar mount and call the hook.
-const moduleChatSpy = vi.hoisted(() => vi.fn());
-const frontendToolSpy = vi.hoisted(() => vi.fn());
+// The writing module's chat: the student's current draft travels with every message
+// (the agent's `getCurrentText` tool returns it). The chat itself has its own suite
+// (components/chat/novedu-chat.browser.test.tsx).
 
-vi.mock("@/app/module-chat", () => ({
-  ModuleChat: ({ children, ...props }: { children?: ReactNode }) => {
-    moduleChatSpy(props);
-    return <div data-testid="module-chat">{children}</div>;
-  },
-}));
-
-vi.mock("@copilotkit/react-core/v2", () => ({
-  useFrontendTool: (config: unknown, deps: unknown) => {
-    frontendToolSpy(config, deps);
-  },
-}));
-
-// WritingChat mounts the shared ReportButton, which statically imports the report
-// server actions; mock them so the browser bundle doesn't pull next/cache.
 vi.mock("@/lib/report-actions", () => ({ submitChatReport: vi.fn(), submitQuizReport: vi.fn() }));
 
 import { WritingChat } from "@/app/[code]/_writing/writing-chat";
 
-const CODE = "a1b2c3d4e5";
 const THREAD_ID = "0f8fad5b-d9cb-469f-a165-70867728950e";
-const RUNTIME_HEADERS = {
-  "x-code": CODE,
-  "x-thread-token": "deadbeef".repeat(8),
-};
+const HEADERS = { "x-code": "a1b2c3d4e5", "x-thread-token": "deadbeef" };
 
-function renderChat(currentTextRef: RefObject<string>) {
-  return render(
+afterEach(() => vi.unstubAllGlobals());
+
+test("sends the draft as it is at the moment of sending", async () => {
+  const fetchSpy = vi.fn(async (_url: string, _init: RequestInit) =>
+    Response.json({ error: "Closed for this test." }, { status: 403 }),
+  );
+  const currentTextRef = { current: "draft A" };
+  const screen = await render(
     <WritingChat
-      code={CODE}
+      code="a1b2c3d4e5"
       threadId={THREAD_ID}
-      runtimeHeaders={RUNTIME_HEADERS}
+      runtimeHeaders={HEADERS}
       currentTextRef={currentTextRef}
     />,
   );
-}
+  await expect.element(screen.getByText(/can read your current draft/)).toBeVisible();
 
-test("registers the read-only getCurrentText tool on the writing agent (no parameters)", async () => {
-  await renderChat({ current: "" });
-
-  const config = frontendToolSpy.mock.lastCall?.[0];
-  expect(config.name).toBe("getCurrentText");
-  expect(config.agentId).toBe("writing");
-  // Read-only by construction: the tool takes no arguments and there is no write
-  // tool anywhere, so the chat can never mutate the student's draft.
-  expect(config).not.toHaveProperty("parameters");
-});
-
-test("the handler returns the LIVE draft with length stats, not a stale closure", async () => {
-  // The parent surface keeps this ref in sync with the editor buffer; the handler
-  // must read through it on every call, never capture the value at mount time.
-  const currentTextRef: RefObject<string> = { current: "draft A" };
-  await renderChat(currentTextRef);
-
-  const config = frontendToolSpy.mock.lastCall?.[0];
-  // The result carries the live text plus computed length stats (for checking a
-  // prompt's word/character requirements).
-  await expect(config.handler()).resolves.toMatchObject({
-    text: "draft A",
-    words: 2,
-    paragraphs: 1,
-  });
-
-  // Mutating the same ref (as the editor would) changes both the text AND the stats.
-  currentTextRef.current = "draft B now";
-  await expect(config.handler()).resolves.toMatchObject({ text: "draft B now", words: 3 });
-});
-
-test("hands ModuleChat the writing module-boundary props", async () => {
-  await renderChat({ current: "" });
-
-  expect(moduleChatSpy.mock.lastCall?.[0]).toMatchObject({
-    agentId: "writing",
-    providerKey: CODE,
-    threadId: THREAD_ID,
-    headers: RUNTIME_HEADERS,
-  });
+  vi.stubGlobal("fetch", fetchSpy);
+  for (const draft of ["draft B", "draft C"]) {
+    currentTextRef.current = draft;
+    await screen.getByTestId("chat-input").fill("How is it?");
+    await screen.getByTestId("chat-send").click();
+    await vi.waitFor(() => {
+      const body = JSON.parse(String(fetchSpy.mock.lastCall?.[1].body));
+      expect(body).toMatchObject({ threadId: THREAD_ID, draft });
+      expect(body.messages).toHaveLength(1);
+    });
+    await expect.element(screen.getByText("Closed for this test.")).toBeVisible();
+  }
 });

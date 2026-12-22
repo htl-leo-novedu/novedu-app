@@ -12,28 +12,25 @@ import { buildRuntimeHeaders } from "@/lib/runtime-headers";
 import { resumeTutorThread } from "@/lib/tutor-actions";
 import { readTutorThread, removeTutorThread, writeTutorThread } from "@/lib/tutor-thread-storage";
 import type { ExampleQuestion } from "@/lib/tutors";
-import { BoardFrameFromUi, BoardPill } from "./board/board-frame";
+import { BoardFrame, BoardPill } from "./board/board-frame";
 import { ExampleQuestions } from "./example-questions";
 import { PreviousConversationsButton } from "./previous-conversations-button";
 import { StartOverButton } from "./start-over-button";
 
-// The tutor on the new chat (docs/chat.md), for a user who switched on "New chat
-// (preview)" in Settings; `app/[code]/render-tutor.tsx` picks this shell or the
-// CopilotKit one (app/tutor-chat.tsx). Everything the tutor has, without the
-// CopilotKit workarounds:
+// The tutor's chat: the shared `NoveduChat` (docs/chat.md) plus what only the tutor
+// has. `app/[code]/render-tutor.tsx` renders it.
 //
 // - THE THREAD is the one piece of server state this shell owns after mount. The
 //   props only seed it; Start over, a resume and a reopened conversation swap in
 //   another (threadId, threadToken) pair, and the headers, the report target and
 //   the chat (keyed by thread) all follow it.
-// - RESUME ON RELOAD: this tab's thread pair in `sessionStorage` under the new
-//   chat's own key (lib/tutor-thread-storage.ts), so the two chats never resume
-//   each other's thread. Storage exists only in the browser, so an effect decides
-//   after mount: a stored pair goes to `resumeTutorThread` with `withMessages`,
-//   which applies the resume rules and returns the conversation; a refusal or a
-//   thrown action falls back to the server-minted thread from the props.
-// - PREVIOUS CONVERSATIONS (per-user tutors) and START OVER reuse the CopilotKit
-//   shell's buttons; a reopened conversation arrives with its messages.
+// - RESUME ON RELOAD: this tab's thread pair in `sessionStorage`
+//   (lib/tutor-thread-storage.ts). Storage exists only in the browser, so an effect
+//   decides after mount: a stored pair goes to `resumeTutorThread`, which applies
+//   the resume rules and returns the conversation; a refusal or a thrown action
+//   falls back to the server-minted thread from the props.
+// - PREVIOUS CONVERSATIONS (per-user tutors): a reopened conversation arrives with
+//   its messages. START OVER swaps in a fresh, empty thread.
 // - THE WELCOME SCREEN (title, description, example questions that fill the
 //   input) shows while the conversation is empty.
 // - THE BOARD, for a tutor granted the `board` tool: the pane derives its drawing
@@ -60,12 +57,12 @@ function BoardToolPart({ part }: { part: ChatToolPart }) {
 const BOARD_RENDERERS = { [BOARD_TOOL_NAME]: BoardToolPart };
 
 function renderBoardFrame(chat: ReactNode, messages: UIMessage[]) {
-  return <BoardFrameFromUi messages={messages}>{chat}</BoardFrameFromUi>;
+  return <BoardFrame messages={messages}>{chat}</BoardFrame>;
 }
 
 const DEFAULT_GREETING = "How can I help you today?";
 
-export function TutorNewChat({
+export function TutorChat({
   code,
   threadId,
   threadToken,
@@ -104,11 +101,11 @@ export function TutorNewChat({
     let cancelled = false;
     const minted: ChatThread = { threadId, threadToken, messages: [] };
     const adoptMinted = () => {
-      writeTutorThread(code, minted, "new");
+      writeTutorThread(code, minted);
       setPhase({ kind: "ready", thread: minted });
     };
 
-    const stored = readTutorThread(code, "new");
+    const stored = readTutorThread(code);
     if (!stored) {
       adoptMinted();
       return;
@@ -116,14 +113,14 @@ export function TutorNewChat({
     setPhase({ kind: "resuming" });
     // Any failure, a network error included, starts fresh.
     Promise.resolve()
-      .then(() => resumeTutorThread({ code, ...stored, withMessages: true }))
+      .then(() => resumeTutorThread({ code, ...stored }))
       .catch(() => ({ ok: false as const }))
       .then((result) => {
         if (cancelled) return;
         if (result.ok) {
-          setPhase({ kind: "ready", thread: { ...stored, messages: result.messages ?? [] } });
+          setPhase({ kind: "ready", thread: { ...stored, messages: result.messages } });
         } else {
-          removeTutorThread(code, "new");
+          removeTutorThread(code);
           adoptMinted();
         }
       });
@@ -134,7 +131,7 @@ export function TutorNewChat({
 
   /** Swaps the chat onto another thread and remembers it for this tab. */
   function switchThread(next: ChatThread) {
-    writeTutorThread(code, next, "new");
+    writeTutorThread(code, next);
     setPhase({ kind: "ready", thread: next });
   }
 
@@ -158,8 +155,7 @@ export function TutorNewChat({
           <PreviousConversationsButton
             code={code}
             currentThreadId={thread.threadId}
-            withMessages
-            onOpened={(next) => switchThread({ ...next, messages: next.messages ?? [] })}
+            onOpened={switchThread}
           />
         ) : null}
         <StartOverButton

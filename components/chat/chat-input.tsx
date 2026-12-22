@@ -14,7 +14,7 @@ import {
 import { onChatEnter } from "@/lib/keyboard-shortcuts";
 import { cn } from "@/lib/utils";
 
-// The new chat's input (docs/chat.md, "The component"): a textarea, the send and
+// The chat's input (docs/chat.md, "The component"): a textarea, the send and
 // stop buttons, and, when the activity accepts photos, the photo picker.
 //
 // PHOTOS. Every picked file goes through `normalizeStudentImage` (decoded,

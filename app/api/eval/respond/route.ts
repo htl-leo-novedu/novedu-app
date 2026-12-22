@@ -26,8 +26,8 @@ import { llmCallUsage } from "../shared";
 //
 // SECURITY (same trust argument as the grade and judge routes — AGENTS.md,
 // docs/codes.md): `evalTutor` is registered but NEVER web-reachable by students (the
-// CopilotKit runtime route only accepts the one agent id a code's module declares, so
-// every other id 404s); the gate here is `requireBearerTeacher`, which has no student
+// chat route only runs the one agent a code's module names and takes no agent id from
+// the client); the gate here is `requireBearerTeacher`, which has no student
 // mode; the `system` prompt comes from the CLIENT (the CLI assembled it offline from the
 // teacher's own YAML), so no server-held prompt is involved; and the agent is memory-less
 // while this route writes nothing. Eval tools execute with the simulated media binding.

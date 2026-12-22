@@ -24,7 +24,7 @@ import { writingModule } from "./writing";
 //
 // Adding a module: the full seam list is the "adding a module" checklist in
 // docs/codes.md. Create validation and the share-link result come for free from
-// `fileKind`/the shared default; the GENERIC flow (the code store, the runtime route,
+// `fileKind`/the shared default; the GENERIC flow (the code store, the chat route,
 // attribution) dispatches by `module`/`fileKind` and stays untouched. A pure library
 // kind (e.g. `fragment`) adds only a Layer-2 validator and no entry here.
 //
@@ -37,7 +37,7 @@ export interface CodeModuleRuntime {
   /**
    * Builds the per-request RequestContext (system prompt + model the agent reads)
    * from the code row, loading the activity YAML as needed. A load failure returns
-   * a status + message the runtime route forwards verbatim.
+   * a status + message the chat route forwards verbatim.
    */
   buildRequestContext(
     entry: CodeEntry,
@@ -53,9 +53,9 @@ export interface CodeModuleDef {
    */
   fileKind: FileKind;
   /**
-   * The CopilotKit runtime branch (agent + per-request context). OPTIONAL: a module
+   * The chat runtime branch (agent + per-request context). OPTIONAL: a module
    * served outside the in-app chat omits it. `coding` does — it is reached only
-   * through its own public OpenAI-compatible route, never the CopilotKit runtime,
+   * through its own public OpenAI-compatible route, never `POST /api/chat`,
    * which rejects any module without a `runtime`.
    */
   runtime?: CodeModuleRuntime;

@@ -21,8 +21,8 @@ import { ChatRejectedError, createChatTransport } from "./chat-transport";
 //   list `useChat` starts with is the conversation. The parent keys this component
 //   by thread, so another thread is a fresh mount.
 // - SENDING goes through the transport (components/chat/chat-transport.ts), which
-//   posts only the new message. The `transport` prop replaces it in the component
-//   tests, which stream scripted chunks without a server.
+//   posts only the new message. The `transport` prop replaces it: the writing chat
+//   adds the student's draft, the component tests stream scripted chunks.
 // - STOP only stops showing the reply: the route passes no abort signal, so the
 //   run finishes and is stored on the server (docs/chat.md, "The route").
 // - ERRORS: a rejection before the stream (closed code, wrong thread, message too
@@ -40,7 +40,7 @@ export interface NoveduChatProps {
   headers: RuntimeHeaders;
   /** The conversation so far (`loadChatHistory`); empty for a fresh thread. */
   initialMessages?: UIMessage[];
-  /** Replaces the HTTP transport (the component tests' seam). */
+  /** Replaces the default transport (writing's draft, the component tests' seam). */
   transport?: ChatTransport<UIMessage>;
   /**
    * Shown while there are no messages; `fill` writes a text into the input (an

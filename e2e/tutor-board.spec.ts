@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { sendAndExpectReply } from "./chat.utils";
 import { BOARD_TUTOR_URL, mintTutorCode } from "./code.utils";
 import { query } from "./db";
 import { watchErrors, withoutNetworkNoise } from "./page.utils";
@@ -30,22 +31,7 @@ const REJECTED = { steps: [{ op: "box", id: "laptop", text: "Again" }] };
 
 const say = (call: unknown, text: string) => `[tool:board ${JSON.stringify(call)}] ${text}`;
 
-/** Sends turn number `turn` (1-based) and waits until its reply has finished. */
-async function send(page: Page, text: string, turn: number) {
-  await page.getByTestId("copilot-chat-textarea").fill(text);
-  await page.getByTestId("copilot-send-button").click();
-  await expect
-    .poll(
-      async () =>
-        (await page.getByTestId("copilot-chat").getAttribute("data-copilot-running")) !== "true",
-      { timeout: 90_000 },
-    )
-    .toBe(true);
-  // This turn's own echo, not the previous turn's: every turn adds one.
-  await expect(page.getByText(/Fake LLM received the tool result/)).toHaveCount(turn, {
-    timeout: 90_000,
-  });
-}
+const send = (page: Page, message: string) => sendAndExpectReply(page, { message });
 
 test.describe("laptop", () => {
   test.use({ viewport: { width: 1400, height: 900 } });
@@ -56,11 +42,11 @@ test.describe("laptop", () => {
     const errors = watchErrors(page);
     const code = await mintTutorCode({ tutor: BOARD_TUTOR_URL });
     await page.goto(`/${code}`);
-    await expect(page.getByTestId("copilot-chat-textarea")).toBeVisible();
+    await expect(page.getByTestId("chat-input")).toBeVisible();
     // No board before the first drawing: the chat looks as always.
     await expect(page.getByTestId("board-pane")).toHaveCount(0);
 
-    await send(page, say(DRAW, "How does my laptop get its IP?"), 1);
+    await send(page, say(DRAW, "How does my laptop get its IP?"));
     const pane = page.getByTestId("board-pane");
     await expect(pane).toBeVisible();
     const image = pane.getByTestId("board-image");
@@ -69,7 +55,7 @@ test.describe("laptop", () => {
     await expect(page.getByTestId("board-status")).toHaveText("Drawn just now");
     await expect(page.getByTestId("board-pill")).toHaveText([/Drew on the board$/]);
 
-    await send(page, say(HIGHLIGHT, "Highlight the offer"), 2);
+    await send(page, say(HIGHLIGHT, "Highlight the offer"));
     await expect(page.getByTestId("board-status")).toHaveText("Highlighted 1 part");
     await expect(image).toHaveAttribute("alt", /Highlighted: 2 Offer\./);
     await expect(page.getByTestId("board-pill")).toHaveText([
@@ -80,7 +66,7 @@ test.describe("laptop", () => {
     await expect(page.getByTestId("board-pane")).toHaveCount(1);
 
     // A rejected call changes nothing and shows no marker.
-    await send(page, say(REJECTED, "Draw the laptop again"), 3);
+    await send(page, say(REJECTED, "Draw the laptop again"));
     await expect(page.getByTestId("board-pill")).toHaveCount(2);
     await expect(page.getByTestId("board-status")).toHaveText("Highlighted 1 part");
 
@@ -99,7 +85,7 @@ test.describe("laptop", () => {
     // Collapsed: the rail; a change while collapsed sets the dot; the pill reopens it.
     await page.getByTestId("board-collapse").click();
     await expect(page.getByTestId("board-rail")).toBeVisible();
-    await send(page, say(EXTEND, "And then?"), 4);
+    await send(page, say(EXTEND, "And then?"));
     await expect(page.getByTestId("board-unseen")).toBeVisible();
     await page.getByTestId("board-pill").last().click();
     await expect(page.getByTestId("board-pane")).toBeVisible();
@@ -135,18 +121,18 @@ test.describe("phone", () => {
   }, async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto(`/${await mintTutorCode({ tutor: BOARD_TUTOR_URL })}`);
-    await expect(page.getByTestId("copilot-chat-textarea")).toBeVisible();
+    await expect(page.getByTestId("chat-input")).toBeVisible();
 
-    await send(page, say(DRAW, "How does my laptop get its IP?"), 1);
+    await send(page, say(DRAW, "How does my laptop get its IP?"));
     const sheet = page.getByTestId("board-sheet");
     await expect(sheet).toHaveAttribute("data-state", "half");
     await expect(sheet.getByTestId("board-image")).toBeVisible({ timeout: 60_000 });
     await expect(page.getByTestId("board-zoom-toggle")).toHaveCount(0);
 
     // Tapping into the message field tucks the board; sending brings it back.
-    await page.getByTestId("copilot-chat-textarea").tap();
+    await page.getByTestId("chat-input").tap();
     await expect(sheet).toHaveAttribute("data-state", "peek");
-    await send(page, say(HIGHLIGHT, "Highlight the offer"), 2);
+    await send(page, say(HIGHLIGHT, "Highlight the offer"));
     await expect(sheet).toHaveAttribute("data-state", "half");
     const toggle = page.getByTestId("board-zoom-toggle");
     await expect(toggle).toHaveText("Whole board");
@@ -162,7 +148,7 @@ test.describe("phone", () => {
     // The student's collapse wins: a later change keeps it at peek, with the dot.
     await page.getByTestId("board-collapse").click();
     await expect(sheet).toHaveAttribute("data-state", "peek");
-    await send(page, say(EXTEND, "And then?"), 3);
+    await send(page, say(EXTEND, "And then?"));
     await expect(sheet).toHaveAttribute("data-state", "peek");
     await expect(page.getByTestId("board-unseen")).toBeVisible();
     await page.getByTestId("board-show").click();

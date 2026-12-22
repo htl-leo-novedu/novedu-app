@@ -6,7 +6,7 @@ import { parseQuiz, QUIZ_NOUN } from "@/lib/quiz-yaml";
 // `loadAppHostedYaml`, then hands the parsed document to the PURE `resolveQuiz`
 // (lib/quiz-resolve.ts), which renders the quiz's two host texts and resolves the
 // `quiz_files` live includes. The single definition shared by the `/q` page,
-// `submitAnswer`, `startDiscussion`, and the runtime route's quiz branch, so they all
+// `submitAnswer`, `startDiscussion`, and the chat route's quiz branch, so they all
 // read the same quiz the same way.
 //
 // This file owns ONLY the app-hosted/DB seam; the resolution itself is shared verbatim

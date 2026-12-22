@@ -54,14 +54,13 @@ const STORES: StoreRule[] = [
     tables: /\bmoodleLinks\b|\bmoodleTargets\b|novedu_moodle_links|novedu_moodle_targets/,
   },
   // Students' tutor conversations, read straight out of Mastra's tables and the
-  // student-side view of `novedu_user_chats` (docs/chat-copilotkit.md). Every caller runs
+  // student-side view of `novedu_user_chats` (docs/chat.md). Every caller runs
   // behind the session and, for messages, the thread-token proof over (code,
-  // session user, thread): the tutor actions, the runtime route's snapshot runner,
-  // and the shared history gate whose ownership branch they both use.
+  // session user, thread): the tutor actions and the history gate whose ownership
+  // branch they use.
   {
     store: "lib/tutor-history-store.ts",
     allowed: {
-      "app/api/copilotkit/history-snapshot-runner.ts": "any",
       "lib/tutor-actions.ts": "any",
       "lib/tutor-history-gate.ts": "any",
     },

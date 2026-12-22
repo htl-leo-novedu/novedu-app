@@ -36,7 +36,7 @@ test("file a chat report through the UI, then list → show → resolve it over 
   // the filing steps of reports.spec.ts.
   // ---------------------------------------------------------------------------
   await page.goto(`/${code}`);
-  await expect(page.getByPlaceholder("Type a message...")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("chat-input")).toBeVisible({ timeout: 60_000 });
 
   await page.getByRole("button", { name: "Report" }).click();
   // The MANDATORY attribution notice — reports waive anonymity — must be shown.

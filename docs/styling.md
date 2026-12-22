@@ -1,6 +1,6 @@
 # Styling
 
-Tailwind CSS v4 is the app's styling system. This doc is the contract for any `className` work: tokens, the reuse boundary, layer discipline, and the seams third-party CSS (CopilotKit, KaTeX, CodeMirror) plugs into.
+Tailwind CSS v4 is the app's styling system. This doc is the contract for any `className` work: tokens, the reuse boundary, layer discipline, and the seams third-party CSS (KaTeX, CodeMirror) plugs into.
 
 These must hold; each is explained below:
 
@@ -43,7 +43,6 @@ Light, Dark or "Same as device", chosen per device on the Settings page (`app/se
 - **Text on a fill.** A fill in a status token (`bg-destructive`, `bg-success`, `bg-warning`) takes `text-background`, not `text-white`: the dark status colours are light steps. A fill in a fixed stock step that is dark in both themes (the solid `Badge`'s coloured tones, the slate-900 status bar, the tooltip) keeps `text-white`.
 - Hosted images get a white backing in dark mode (`ContentImage`, `ImageLightbox`), because teacher diagrams are often black on transparent.
 - **JS-coloured widgets** (CodeMirror, the Prism theme in `CodeBlock`, the tutor board, the charts) cannot follow a CSS variant; they read `useIsDark()` (`lib/use-is-dark.ts`) so a switch repaints them.
-- **CopilotKit** needs no code of its own: its stylesheet switches its own palette and its `cpk:dark:` utilities under a `.dark` ancestor, and the app's dark neutrals use the same values. That is undocumented library behaviour, guarded by `e2e/settings.spec.ts` ("the CopilotKit chat follows the dark theme").
 
 ## Reuse boundary
 
@@ -52,7 +51,7 @@ The core rule: **formatting for a repeated construct is written once.**
 - Reusable primitives live in `components/ui/` as cva components. A primitive owns its full recipe; variants (`variant`, `size`) are cva options, not copy-pasted class strings.
 - A recipe with **behaviour** is a component, not a class string: `DialogShell` owns every modal, `ConfirmDialog` every "are you sure?", `PageBody` (`components/page-main.tsx`) owns the page gutter, scroller and grey page canvas, `HelpTip` owns the explanation tooltip.
 - Pure-look recipes shared by a few surfaces are exported class constants or cva functions in `components/ui/`, composed with `cn()` deltas.
-- **≥2 uses ⇒ promote.** If the same visual recipe appears in two places, it becomes a primitive, a cva variant, or a prop of the owning shared component (`components/list-table.tsx` owns table chrome, `ModuleChat` owns the chat container, `MarkdownRenderer` owns prose). Duplicated class soup across pages is a review-blocker.
+- **≥2 uses ⇒ promote.** If the same visual recipe appears in two places, it becomes a primitive, a cva variant, or a prop of the owning shared component (`components/list-table.tsx` owns table chrome, `NoveduChat` owns the chat, `MarkdownRenderer` owns prose). Duplicated class soup across pages is a review-blocker.
 - One-off chrome (the nav bar, the health grid, a page's unique layout) is styled inline with utilities in its single component. No indirection for things that exist once.
 - `@apply` is not used; reuse happens in components, not CSS.
 - **Page width**: every surface is bounded at `max-w-7xl`. The only exception is `PageBody`'s `wide` prop for the list pages (`docs/filtered-lists.md`). Content surfaces on the grey canvas (tables, cards, editors) carry `bg-card` or `bg-background`.
@@ -64,13 +63,12 @@ Every component with a `className` prop merges it with `cn(base, className)` (`l
 
 ## Layer discipline
 
-- **All app CSS lives inside the layers** declared at the top of `app/globals.css`. An unlayered rule beats every layered one and silently overrides utilities, including CopilotKit's: its precompiled stylesheet (`cpk:`-prefixed utilities) merges into the same-named layers. The one sanctioned unlayered rule is the `.copilotKitChat` scrollbar-gutter fix, documented inline in `globals.css`.
-- The CopilotKit stylesheet imports stay at the chat entry points (`app/module-chat.tsx`, the transcript `ConversationView`), never hoisted to the root layout.
+- **All app CSS lives inside the layers** declared at the top of `app/globals.css`. An unlayered rule beats every layered one and silently overrides utilities.
 - If a custom `@utility` is ever added, `cn()` needs `extendTailwindMerge` so tailwind-merge understands it; plain token-based utilities need nothing.
 
 ## Markdown and third-party surfaces
 
-- **Markdown always renders through `MarkdownRenderer`** (`app/markdown-renderer.tsx`), which owns the typography `prose` setup and its overrides of CopilotKit's own prose.
+- **Markdown always renders through `MarkdownRenderer`** (`app/markdown-renderer.tsx`), which owns the typography `prose` setup.
 - KaTeX ships its own unlayered CSS, imported in `app/layout.tsx` before `globals.css`; it beats layered rules by design. Never restyle `.katex*` internals.
 - CodeMirror is styled from the outside: wrapper utilities plus arbitrary-variant reaches like `[&_.cm-editor]:h-full`. `.cm-*` class internals are e2e-test hooks, so leave them alone.
 
@@ -89,7 +87,7 @@ Every shortcut goes through `lib/keyboard-shortcuts.ts`, never a hand-rolled `on
 - Ctrl/⌘+S is a page-level listener, so it works from inside CodeMirror or a chat box, and it suppresses the browser's "Save page" while enabled.
 - The callback applies the same guards as the button it mirrors (busy, empty, not dirty); the shortcut never does more than a click.
 - The control that owns a shortcut carries its `aria-keyshortcuts` constant and a `title` hint with the platform's key name. No inline hint, no overlay.
-- A chat input sends on Enter and keeps Shift+Enter as a newline (`onChatEnter`; the CopilotKit chats handle Enter themselves).
+- A chat input sends on Enter and keeps Shift+Enter as a newline (`onChatEnter`).
 - Enter stays native everywhere else: a single-line form submits on it.
 
 ## Festive theme

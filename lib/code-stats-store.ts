@@ -1,8 +1,8 @@
-import type { Message } from "@ag-ui/core";
+import type { UIMessage } from "ai";
 import { asc, eq, inArray, sql } from "drizzle-orm";
 import { mastra } from "@/app/mastra";
+import { storedRowsToMessages } from "@/lib/chat-history";
 import { deleteCodingKeysForCodes } from "@/lib/coding-key-store";
-import { collapseReplayedRuns, toAguiMessage } from "@/lib/conversation-collapse";
 import { type DbExecutor, getDb } from "@/lib/db";
 import {
   codes as codesTable,
@@ -241,28 +241,31 @@ export async function listStudentConversations(
 }
 
 /**
- * The messages of one conversation, oldest first, as AG-UI messages ready for
- * `CopilotChatMessageView`. The `code` is required and re-checked against the
- * thread's `resourceId` (defense in depth on top of the caller's ownership
- * check). Replayed history is collapsed (`collapseReplayedRuns`) so each turn
- * shows once. Returns `undefined` on a database error, `[]` for an
+ * The messages of one conversation, oldest first, as the chat's own messages
+ * (`storedRowsToMessages`: the chat's allowlist, each turn once). The `code` is
+ * required and re-checked against the thread's `resourceId` (defense in depth on
+ * top of the caller's ownership check). Returns `undefined` on a database error, `[]` for an
  * unknown/empty thread. Never throws.
  */
 export async function getConversationMessages(
   code: string,
   threadId: string,
-): Promise<Message[] | undefined> {
+): Promise<UIMessage[] | undefined> {
   if (!THREAD_ID_PATTERN.test(threadId)) return [];
   try {
-    const res = await getDb().execute<{ id: string; role: string; content: string }>(sql`
-      SELECT m.id, m.role, m.content
+    const res = await getDb().execute<{
+      id: string;
+      role: string;
+      content: string;
+      createdAt: string | Date;
+    }>(sql`
+      SELECT m.id, m.role, m.content, m."createdAtZ" AS "createdAt"
       FROM mastra.mastra_messages m
       JOIN mastra.mastra_threads t ON t.id = m.thread_id
       WHERE m.thread_id = ${threadId} AND t."resourceId" = ${code}
       ORDER BY m."createdAtZ" ASC, m.id ASC
     `);
-    const messages = res.rows.map(toAguiMessage).filter((m): m is Message => m !== null);
-    return collapseReplayedRuns(messages);
+    return storedRowsToMessages(res.rows);
   } catch (error) {
     reportStoreFailure("code-stats-store", "loading conversation messages", error);
     return undefined;

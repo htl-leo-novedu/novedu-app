@@ -14,6 +14,7 @@ import { storedMessagePlace } from "@/lib/chat-history";
 import { CHAT_FAILURE_TEXT, CHAT_UNREADABLE_MESSAGE, parseChatRequest } from "@/lib/chat-request";
 import { codeModules } from "@/lib/code-modules/registry";
 import { checkCode } from "@/lib/code-store";
+import { WRITING_DRAFT } from "@/lib/llm-context";
 import { liveMedia, mediaEnabled } from "@/lib/media-generation";
 import { RUNTIME_CODE_HEADER, RUNTIME_THREAD_TOKEN_HEADER } from "@/lib/runtime-headers";
 import { getSession } from "@/lib/session";
@@ -24,12 +25,10 @@ import { MEDIA_BINDING } from "@/lib/tutor-tools/media";
 import { setUsageContext } from "@/lib/usage-context-keys";
 import { recordUserMessage } from "@/lib/usage-store";
 import { recordUserChat } from "@/lib/user-chat-store";
-import { getUserSettings } from "@/lib/user-settings-store";
 
-// The new chat's backend (docs/chat.md): Mastra natively through the AI SDK's UI
-// message stream, for every module that has a chat agent. A cookie-session route
-// next to /api/copilotkit until the CopilotKit chat is removed. Per request, in
-// this order:
+// The chat's backend (docs/chat.md): Mastra natively through the AI SDK's UI
+// message stream, for every module that has a chat agent. A cookie-session route.
+// Per request, in this order:
 //
 //  1. AUTHENTICATION — a session is required (401).
 //  2. SIZE — a declared body over `MAX_RUN_BODY_BYTES` is a 413 before the body is
@@ -157,8 +156,13 @@ export async function POST(req: Request): Promise<Response> {
   // Usage attribution: app/mastra/usage-exporter.ts reads these keys off every span.
   setUsageContext(built.context, { code, userId, module: entry.module });
 
-  if (entry.module === "tutor" && mediaEnabled() && (await getUserSettings(userId))?.newChat) {
+  // What a module's tools read beside the messages: the podcast binding of a tutor
+  // and the student's current draft of a writing activity.
+  if (entry.module === "tutor" && mediaEnabled()) {
     built.context.set(MEDIA_BINDING, liveMedia(userId));
+  }
+  if (entry.module === "writing") {
+    built.context.set(WRITING_DRAFT, request.draft ?? "");
   }
 
   let response: Response;
@@ -168,7 +172,7 @@ export async function POST(req: Request): Promise<Response> {
       agentId: runtime.agentId,
       version: "v6",
       // Built here, never spread from the body (see the header and
-      // lib/chat-request.ts). The code is the memory resource, as on the old route.
+      // lib/chat-request.ts). The code is the memory resource.
       params: {
         messages: request.messages,
         trigger: request.trigger,

@@ -17,18 +17,7 @@ beforeEach(() => {
 
 describe("user settings", () => {
   it("a missing row reads as the defaults", async () => {
-    await expect(getUserSettings("u1")).resolves.toEqual({
-      saveQuizResults: false,
-      newChat: false,
-    });
-  });
-
-  it("each switch is its own column", async () => {
-    await expect(updateUserSettings("u1", { newChat: true })).resolves.toBe(true);
-    await expect(getUserSettings("u1")).resolves.toEqual({
-      saveQuizResults: false,
-      newChat: true,
-    });
+    await expect(getUserSettings("u1")).resolves.toEqual({ saveQuizResults: false });
   });
 
   it("upserts the given fields, for the user only", async () => {

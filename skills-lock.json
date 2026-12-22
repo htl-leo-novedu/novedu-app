@@ -7,12 +7,6 @@
       "skillPath": "skills/brainstorming/SKILL.md",
       "computedHash": "fc6339f0e5b48c63279bd4f6c6340db55301b69ccc37a13e1e52bd5b3062746c"
     },
-    "copilotkit": {
-      "source": "CopilotKit/CopilotKit",
-      "sourceType": "github",
-      "skillPath": "skills/copilotkit/SKILL.md",
-      "computedHash": "797dab664dc25520e5b38baf91fa50be23aa5888b168b9a05a9417ddf3a05b6a"
-    },
     "find-docs": {
       "source": "upstash/context7",
       "sourceType": "github",

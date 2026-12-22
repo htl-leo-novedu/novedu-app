@@ -1,8 +1,8 @@
 // Finding the thread's successful `board` calls in a message list — on the
 // server in Mastra's stored messages (the executor's prior calls), in the
-// browser in the chat's AG-UI messages (the board pane). Both shapes are read
+// browser in the chat's `UIMessage`s (the board pane). Both shapes are read
 // loosely: anything unexpected is skipped, never thrown. Pure, no imports of
-// Mastra or AG-UI types.
+// Mastra or AI SDK types.
 
 /** The tool's name, as in the tutor-tool catalog. */
 export const BOARD_TOOL_NAME = "board";
@@ -72,41 +72,7 @@ export function boardCallsFromStored(
 }
 
 /**
- * Successful board calls in an AG-UI message list (assistant `toolCalls` with
- * JSON-string arguments, answered by `tool` messages carrying the result), in
- * call order. A call without a result yet, or with a rejected one, is skipped.
- */
-export function boardCallsFromAgui(messages: readonly unknown[]): BoardCall[] {
-  const results = new Map<string, unknown>();
-  for (const m of messages) {
-    if (isObject(m) && m.role === "tool" && typeof m.toolCallId === "string") {
-      results.set(m.toolCallId, m.content);
-    }
-  }
-  const calls: BoardCall[] = [];
-  const seen = new Set<string>();
-  for (const m of messages) {
-    if (!isObject(m) || m.role !== "assistant" || !Array.isArray(m.toolCalls)) continue;
-    for (const call of m.toolCalls) {
-      if (!isObject(call) || typeof call.id !== "string" || seen.has(call.id)) continue;
-      const fn = call.function;
-      if (!isObject(fn) || fn.name !== BOARD_TOOL_NAME) continue;
-      if (!results.has(call.id) || !isAppliedResult(results.get(call.id))) continue;
-      let input: unknown;
-      try {
-        input = typeof fn.arguments === "string" ? JSON.parse(fn.arguments) : fn.arguments;
-      } catch {
-        continue;
-      }
-      seen.add(call.id);
-      calls.push({ id: call.id, input });
-    }
-  }
-  return calls;
-}
-
-/**
- * Successful board calls in an AI SDK `UIMessage` list (the new chat, components/chat/):
+ * Successful board calls in an AI SDK `UIMessage` list (components/chat/):
  * assistant tool parts for `board` (`tool-board`, or a `dynamic-tool` named
  * `board`) in the `output-available` state whose output says `ok: true`, in call
  * order. A call still running, or a rejected one, is skipped.
@@ -153,14 +119,15 @@ function uiBoardCallIds(messages: readonly unknown[]): string[][] {
 export type BoardPillLabel = "Drew on the board" | "Changed the board";
 
 /**
- * The marker rule over any message shape: per message (its applied call ids, in
- * order), only its last applied call shows one, labelled "Drew on the board" when
- * the message holds the thread's first applied call, "Changed the board" otherwise.
+ * Which tool calls show the chat marker: per assistant message, only its last
+ * applied board call (several calls in one reply show one marker), labelled
+ * "Drew on the board" when the message holds the thread's first applied call,
+ * "Changed the board" otherwise. Rejected calls never show one.
  */
-function pillLabels(applied: readonly BoardCall[], perMessage: readonly string[][]) {
-  const order = new Map(applied.map((c, i) => [c.id, i]));
+export function boardPillLabels(messages: readonly unknown[]): Map<string, BoardPillLabel> {
+  const order = new Map(boardCallsFromUi(messages).map((c, i) => [c.id, i]));
   const labels = new Map<string, BoardPillLabel>();
-  for (const candidates of perMessage) {
+  for (const candidates of uiBoardCallIds(messages)) {
     const ids = candidates.filter((id) => order.has(id));
     const last = ids.at(-1);
     if (last === undefined) continue;
@@ -168,25 +135,4 @@ function pillLabels(applied: readonly BoardCall[], perMessage: readonly string[]
     labels.set(last, first === 0 ? "Drew on the board" : "Changed the board");
   }
   return labels;
-}
-
-/**
- * Which tool calls show the chat marker: per assistant message, only its last
- * applied board call (several calls in one reply show one marker), labelled
- * "Drew on the board" when the message holds the thread's first applied call,
- * "Changed the board" otherwise. Rejected calls never show one.
- */
-export function boardPillLabels(messages: readonly unknown[]): Map<string, BoardPillLabel> {
-  const perMessage = messages.map((m) => {
-    if (!isObject(m) || m.role !== "assistant" || !Array.isArray(m.toolCalls)) return [];
-    return m.toolCalls.map((call) =>
-      isObject(call) && typeof call.id === "string" ? call.id : "",
-    );
-  });
-  return pillLabels(boardCallsFromAgui(messages), perMessage);
-}
-
-/** `boardPillLabels` for an AI SDK `UIMessage` list (the new chat). */
-export function boardPillLabelsFromUi(messages: readonly unknown[]): Map<string, BoardPillLabel> {
-  return pillLabels(boardCallsFromUi(messages), uiBoardCallIds(messages));
 }

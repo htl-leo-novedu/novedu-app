@@ -17,8 +17,8 @@ import { recordLlmUsage } from "@/lib/usage-store";
 // usageModule]`, so the three attribution keys the seams set
 // (lib/usage-context-keys.ts lists them) are snapshotted onto each span.
 //
-// This is the Mastra-native capture path: `@ag-ui/mastra` drops `usage` from the
-// AG-UI event stream, so tapping the outgoing SSE would miss tokens. The coding
+// This is the Mastra-native capture path, independent of what a route streams to the
+// browser. The coding
 // proxy (no Mastra) is metered separately (lib/coding-proxy.ts + its route).
 //
 // PRIVACY: reads ONLY ids + token counts off the span — never `input`/`output`

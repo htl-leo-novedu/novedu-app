@@ -1,6 +1,6 @@
 "use client";
 
-import type { Message } from "@ag-ui/core";
+import type { UIMessage } from "ai";
 import { useState } from "react";
 import { Notice } from "@/components/notice";
 import { Spinner } from "@/components/spinner";
@@ -22,7 +22,7 @@ type TranscriptState =
   | { status: "idle" }
   | { status: "loading" }
   | { status: "error" }
-  | { status: "ready"; messages: Message[] };
+  | { status: "ready"; messages: UIMessage[] };
 
 export function StudentConversations({
   code,
@@ -33,7 +33,7 @@ export function StudentConversations({
 }) {
   const [open, setOpen] = useState(false);
   // Cache fetched transcripts by threadId so reopening one does not refetch.
-  const [cache, setCache] = useState<Record<string, Message[]>>({});
+  const [cache, setCache] = useState<Record<string, UIMessage[]>>({});
   const [state, setState] = useState<TranscriptState>({ status: "idle" });
 
   async function openTranscript(threadId: string) {

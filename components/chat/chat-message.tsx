@@ -99,13 +99,13 @@ function UserPhoto({ url }: { url: string }) {
         {/* biome-ignore lint/performance/noImgElement: a data: URL the student sent, shown as sent. */}
         <img
           src={url}
-          alt="Attached by you"
+          alt="Sent with this message"
           data-testid="chat-user-photo"
           className="max-h-40 max-w-48 rounded-lg border border-foreground/15 object-cover"
         />
       </button>
       <ImageLightbox
-        image={{ url, alt: "Attached by you" }}
+        image={{ url, alt: "Sent with this message" }}
         open={open}
         onClose={() => setOpen(false)}
       />
@@ -152,7 +152,7 @@ export const ChatMessage = memo(function ChatMessage({
     <div
       data-testid={isUser ? "chat-user-message" : "chat-assistant-message"}
       data-message-id={message.id}
-      className={cn("flex flex-col gap-2", isUser ? "items-end" : "items-stretch")}
+      className={cn("flex flex-col gap-2", isUser ? "items-end" : "items-stretch wrap-break-word")}
     >
       {isUser ? (
         <UserParts message={message} />

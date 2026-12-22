@@ -18,7 +18,7 @@ vi.mock("@/lib/student-mode", () => ({ isEffectiveTeacher }));
 vi.mock("@/lib/code-store", () => ({ getCode }));
 vi.mock("@/lib/writing-store", () => ({ getSubmission, listSavers }));
 vi.mock("@/lib/code-stats-store", () => ({ listStudentConversations }));
-// Stub the client lightbox (it imports the server action + CopilotKit) and the
+// Stub the client lightbox (it imports the server action) and the
 // markdown renderer (asserting it RECEIVES the raw text proves the text is routed
 // through the sanitized renderer; sanitization itself is covered against the
 // renderer directly in writing-surface.browser.test).

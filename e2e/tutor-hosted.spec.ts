@@ -63,7 +63,7 @@ test("an uploaded tutor with an uploaded fragment library chats", {
   const errors = watchErrors(page);
   await page.goto(`/${code}`);
   await sendAndExpectReply(page, { message: "HOSTED please say hello" });
-  await expect(page.getByTestId("copilot-assistant-message").last()).toContainText(
+  await expect(page.getByTestId("chat-assistant-message").last()).toContainText(
     "You wrote: HOSTED please say hello",
   );
   expect(errors).toEqual([]);

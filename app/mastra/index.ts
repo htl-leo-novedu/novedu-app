@@ -11,7 +11,7 @@ import { quizDiscussionAgent, quizEvaluatorAgent } from "./quiz-agents";
 import { tutorAgent } from "./tutor-agent";
 import { mastraTutorTools } from "./tutor-tools";
 import { usageExporter } from "./usage-exporter";
-import { writingAgent } from "./writing-agents";
+import { getCurrentTextTool, writingAgent } from "./writing-agents";
 
 const logger = new PinoLogger({ name: "Mastra", level: "info" });
 
@@ -85,25 +85,24 @@ export async function initMastraStorage(): Promise<void> {
 export const mastra = new Mastra({
   // The `tutor` agent is configured per request from a tutor-definition YAML
   // (system prompt + model) and persists its conversation via the shared store.
-  // NOTE: the registry KEY (not the agent's `id`) is the AG-UI agentId the
-  // frontend references — so this must be `tutor` to match `agentId="tutor"`.
+  // NOTE: the registry KEY (not the agent's `id`) is the id `POST /api/chat` runs:
+  // each code module names its own in lib/code-modules (`runtime.agentId`).
   //
-  // The quiz agents share the same store. `quizDiscussion` is reached through the
-  // CopilotKit route (agentId="quizDiscussion") for the per-question discussion
-  // chat; the route's quiz branch allows ONLY that agent id. `quizEvaluator` is
-  // invoked server-side by the `submitAnswer` action (never through the route —
-  // the route never allows its id), so the grader is never web-exposed.
+  // The quiz agents share the same store. `quizDiscussion` is the quiz module's chat
+  // agent, for the per-question discussion. `quizEvaluator` is invoked server-side by
+  // the `submitAnswer` action, never through the route, so the grader is never
+  // web-exposed.
   //
-  // The `writing` agent backs the Writing feature's feedback chat (agentId="writing"
-  // through the runtime route); it is configured per request from the writing YAML
-  // and has no write/edit tool, so it can never mutate the student's text.
+  // The `writing` agent backs the Writing feature's feedback chat; it is configured
+  // per request from the writing YAML and has no write/edit tool, so it can never
+  // mutate the student's text.
   //
   // `evalJudge` and `evalTutor` are the other internal-only agents: the first audits a
   // model's output for the teacher-only `POST /api/eval/judge`, the second generates the
   // ONE tutor turn a tutor eval measures for `POST /api/eval/respond`
-  // (docs/cli-eval.md). Like `quizEvaluator`, the runtime route never allows their ids,
+  // (docs/cli-eval.md). Like `quizEvaluator`, no code module names their ids,
   // so neither is ever web-reachable by students.
-  tools: mastraTutorTools,
+  tools: { ...mastraTutorTools, getCurrentText: getCurrentTextTool },
   agents: {
     tutor: tutorAgent,
     quizDiscussion: quizDiscussionAgent,
@@ -121,7 +120,7 @@ export const mastra = new Mastra({
   // usage + tool calls into our `novedu_usage_*` tables (lib/usage-store.ts). `default:
   // { enabled: false }` keeps Mastra's built-in storage/platform exporters out — we
   // only want ours. `requestContextKeys` snapshots the three attribution keys the
-  // seams set (the CopilotKit route's `built.context`; the quiz grader's
+  // seams set (`POST /api/chat`'s `built.context`; the quiz grader's
   // RequestContext) onto every span for the exporter to read. The auto-applied
   // SensitiveDataFilter is left on (privacy-safe default); it uses EXACT field-name
   // matching and only touches attributes/metadata/input/output, so these three keys

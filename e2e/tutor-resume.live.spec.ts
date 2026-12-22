@@ -4,12 +4,11 @@ import { mintTutorCode, VALID_TUTOR_URL } from "./code.utils";
 import { query } from "./db";
 import { watchErrors } from "./page.utils";
 
-// Resume on reload (docs/chat-copilotkit.md → Resuming a conversation), over the REAL
+// Resume on reload (docs/chat.md, "Threads"), over the REAL
 // stack minus the LLM: the tab's `sessionStorage` entry, the resume action's
-// idle check against the real SQL, and the snapshot runner answering the chat's
-// `connect` with the stored messages. The conversation is seeded straight into
-// the Mastra tables under the thread id the page stored, so no model is needed
-// — hence @live-db, run in CI.
+// idle check against the real SQL, and the stored messages it returns. The
+// conversation is seeded straight into the Mastra tables under the thread id the
+// page stored, so no model is needed — hence @live-db, run in CI.
 
 const USER_TEXT = "RESUME-USER-MARKER what is a linked list?";
 const ASSISTANT_TEXT = "RESUME-ASSISTANT-MARKER a chain of nodes.";
@@ -28,7 +27,7 @@ async function storedThread(page: Page, code: string): Promise<{ threadId: strin
 /** Opens the tutor and waits until the chat mounted and the tab stored its thread. */
 async function openTutor(page: Page, code: string): Promise<string> {
   await page.goto(`/${code}`);
-  await expect(page.getByTestId("copilot-chat-textarea")).toBeVisible();
+  await expect(page.getByTestId("chat-input")).toBeVisible();
   await expect.poll(() => storedThread(page, code)).not.toBeNull();
   const stored = await storedThread(page, code);
   if (!stored) throw new Error("no stored tutor thread");
@@ -77,11 +76,9 @@ test("a reload brings back the tab's conversation, but not after an hour of sile
 
   // Within the hour: the same thread, its messages restored, no welcome screen.
   await page.reload();
-  await expect(page.getByTestId("copilot-user-message").getByText(USER_TEXT)).toBeVisible();
-  await expect(
-    page.getByTestId("copilot-assistant-message").getByText(ASSISTANT_TEXT),
-  ).toBeVisible();
-  await expect(page.getByTestId("copilot-user-message")).toHaveCount(1);
+  await expect(page.getByTestId("chat-user-message").getByText(USER_TEXT)).toBeVisible();
+  await expect(page.getByTestId("chat-assistant-message").getByText(ASSISTANT_TEXT)).toBeVisible();
+  await expect(page.getByTestId("chat-user-message")).toHaveCount(1);
   await expect(page.getByText(WELCOME_TEXT)).toHaveCount(0);
   expect((await storedThread(page, code))?.threadId).toBe(threadId);
 
@@ -94,7 +91,7 @@ test("a reload brings back the tab's conversation, but not after an hour of sile
     [threadId],
   );
   await page.reload();
-  await expect(page.getByTestId("copilot-chat-textarea")).toBeVisible();
+  await expect(page.getByTestId("chat-input")).toBeVisible();
   await expect(page.getByText(WELCOME_TEXT)).toBeVisible();
   await expect(page.getByText(USER_TEXT)).toHaveCount(0);
   await expect.poll(async () => (await storedThread(page, code))?.threadId).not.toBe(threadId);
@@ -111,11 +108,11 @@ test("smoke: an anonymous tutor loads and reloads without an error", {
   const errors = watchErrors(page);
 
   const threadId = await openTutor(page, code);
-  // An empty thread is never resumed: the reload gets a fresh one.
+  // An empty thread resumes as itself, with nothing to show.
   await page.reload();
-  await expect(page.getByTestId("copilot-chat-textarea")).toBeVisible();
+  await expect(page.getByTestId("chat-input")).toBeVisible();
   await expect(page.getByText(WELCOME_TEXT)).toBeVisible();
-  await expect.poll(async () => (await storedThread(page, code))?.threadId).not.toBe(threadId);
+  expect((await storedThread(page, code))?.threadId).toBe(threadId);
 
   // An anonymous tutor has no history, and Start over warns that it is final.
   await expect(page.getByRole("button", { name: "Previous conversations" })).toHaveCount(0);

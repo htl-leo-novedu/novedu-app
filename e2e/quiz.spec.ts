@@ -9,9 +9,6 @@ import { setEditorContent } from "./page.utils";
 // Both tests need the DB (@live-db, run in CI). The full author → code → answer →
 // discuss flow grades and discusses through the fake LLM (docs/testing.md, "Fake
 // LLM"): the grader answers `correct`, the discussion gets the fake's echo.
-//
-// CopilotKit v2 testids (shared with the tutor chat): copilot-chat-textarea,
-// copilot-send-button, copilot-user-message, copilot-assistant-message.
 
 test.use({ storageState: TEACHER_STORAGE_STATE });
 
@@ -109,15 +106,21 @@ test("author → code → answer → discuss", { tag: ["@live", "@live-db"] }, a
     timeout: 60_000,
   });
 
-  // 4. Open the discussion. It opens in a modal <dialog> that shows the graded
-  // feedback at the top (not the full seeded conversation), then accepts a
+  // 4. Open the discussion. It opens in a modal <dialog> with the question, the
+  // student's answer and the verdict as its first messages, then accepts a
   // follow-up that must get a reply.
   await page.getByRole("button", { name: "Chat about this" }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toBeVisible();
+  await expect(dialog.getByTestId("chat-assistant-message").first()).toContainText(
+    "What is the capital city of France?",
+  );
+  await expect(dialog.getByTestId("chat-user-message")).toContainText("Paris");
+  await expect(dialog.getByTestId("chat-assistant-message").last()).toContainText(
+    "Fake LLM verdict: correct.",
+  );
 
   await sendAndExpectReply(page, { message: "Why is that the capital?" });
-  await expect(dialog.getByTestId("copilot-assistant-message").last()).toContainText(
+  await expect(dialog.getByTestId("chat-assistant-message").last()).toContainText(
     "You wrote: Why is that the capital?",
   );
 });

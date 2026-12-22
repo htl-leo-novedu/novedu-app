@@ -145,7 +145,7 @@ an eval measures the exact production prompt.
 ### Who can reach the eval agents
 
 - `quizEvaluator`, `evalJudge` and `evalTutor` are **never web-reachable by students**:
-  the CopilotKit runtime route accepts only the one agent id a code's module declares.
+  the chat route runs only the one agent a code's module declares.
   Their only callers besides `submitAnswer` are these three routes.
 - The routes are gated by `requireBearerTeacher` (`lib/api-auth.ts`); the bearer channel
   has no student mode.

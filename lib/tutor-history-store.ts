@@ -1,11 +1,4 @@
-import type { Message } from "@ag-ui/core";
 import { and, eq, sql } from "drizzle-orm";
-import {
-  collapseReplayedRuns,
-  messageKey,
-  toAguiChatMessages,
-  toAguiMessage,
-} from "@/lib/conversation-collapse";
 import { getDb } from "@/lib/db";
 import { userChats } from "@/lib/db/schema";
 import { reportStoreFailure } from "@/lib/store-failure";
@@ -14,16 +7,15 @@ import { buildPreview } from "@/lib/tutor-history-preview";
 import type { TutorThreadSummary } from "@/lib/tutor-history-types";
 
 // The student-side reads behind a tutor's conversation history: when a thread's
-// last message was written, a thread's messages as AG-UI messages for the chat's
-// `connect` snapshot (app/api/copilotkit/history-snapshot-runner.ts), and — for
-// per-user tutors only — the session user's own conversations under one code
-// ("Previous conversations") and whether a thread is theirs.
+// last message was written and, for per-user tutors only, the session user's own
+// conversations under one code ("Previous conversations") and whether a thread is
+// theirs. The messages themselves come from lib/chat-history.ts.
 //
 // Reads Mastra's tables by value with raw SQL (never declared to Drizzle — the
 // pattern lib/code-stats-store.ts documents). Every read joins `mastra_threads`
 // on `"resourceId" = code`, so a thread of another code yields nothing. The
-// message reads run only after the caller proved ownership (the thread token over
-// `(code, session user, threadId)`). The two `novedu_user_chats` reads are the
+// last-message time is read only after the caller proved ownership (the thread
+// token over `(code, session user, threadId)`). The two `novedu_user_chats` reads are the
 // student-side reader of that table: their `userId` always comes from the
 // caller's SESSION, and no user id is ever returned.
 //
@@ -52,49 +44,6 @@ export async function threadLastMessageAt(
     return lastAt === null ? null : new Date(lastAt);
   } catch (error) {
     reportStoreFailure("tutor-history-store", "reading the thread's last message time", error);
-    return undefined;
-  }
-}
-
-/**
- * The thread's messages, oldest first, as AG-UI messages for the chat's
- * `connect` snapshot — ids unchanged (`mastra_messages.id`), which is what lets
- * the snapshot runner recognise the same messages in the in-process replay and
- * lets `@ag-ui/mastra` dedupe a re-sent user message. Replayed history is
- * collapsed so each turn shows once (judged on the text, as the transcript
- * viewer does); a reply that drew on the board then carries its board calls
- * (`toAguiChatMessages`). `lastMessageAt` is `null` with no messages.
- * Returns `undefined` on a database error or a malformed thread id. Never throws.
- */
-export async function loadThreadForChat(
-  code: string,
-  threadId: string,
-): Promise<{ messages: Message[]; lastMessageAt: Date | null } | undefined> {
-  if (!THREAD_ID_PATTERN.test(threadId)) return undefined;
-  try {
-    const res = await getDb().execute<{
-      id: string;
-      role: string;
-      content: string;
-      createdAt: string | Date;
-    }>(sql`
-      SELECT m.id, m.role, m.content, m."createdAtZ" AS "createdAt"
-      FROM mastra.mastra_messages m
-      JOIN mastra.mastra_threads t ON t.id = m.thread_id
-      WHERE m.thread_id = ${threadId} AND t."resourceId" = ${code}
-      ORDER BY m."createdAtZ" ASC, m.id ASC
-    `);
-    const last = res.rows.at(-1);
-    const rows = res.rows
-      .map((row) => ({ row, text: toAguiMessage(row) }))
-      .filter((r): r is { row: (typeof res.rows)[number]; text: Message } => r.text !== null);
-    const kept = collapseReplayedRuns(rows, (r) => messageKey(r.text));
-    return {
-      messages: kept.flatMap((r) => toAguiChatMessages(r.row)),
-      lastMessageAt: last ? new Date(last.createdAt) : null,
-    };
-  } catch (error) {
-    reportStoreFailure("tutor-history-store", "loading the thread's messages", error);
     return undefined;
   }
 }

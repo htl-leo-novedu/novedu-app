@@ -5,10 +5,10 @@ import { mintCode, PER_USER_TUTOR_URL } from "./code.utils";
 import { query } from "./db";
 import { watchErrors } from "./page.utils";
 
-// "Previous conversations" in a per-user tutor (docs/chat-copilotkit.md), over the REAL
+// "Previous conversations" in a per-user tutor (docs/chat.md), over the REAL
 // stack minus the LLM: the both-flags gate, the student-side list SQL scoped to
-// the session user and this code, the reopen action, and the snapshot runner's
-// ownership branch for a conversation older than the resume limit. Conversations
+// the session user and this code, and the reopen action with its
+// ownership check for a conversation older than the resume limit. Conversations
 // and their `novedu_user_chats` rows are seeded directly — hence @live-db, run in CI.
 
 const WELCOME_TEXT = "Synthetic per-user tutor used only by automated tests";
@@ -63,7 +63,7 @@ async function seedOwnConversation(
 
 async function openTutor(page: Page, code: string) {
   await page.goto(`/${code}`);
-  await expect(page.getByTestId("copilot-chat-textarea")).toBeVisible();
+  await expect(page.getByTestId("chat-input")).toBeVisible();
 }
 
 test("lists only this code's own conversations, reopens one, and a reload keeps it", {
@@ -93,18 +93,18 @@ test("lists only this code's own conversations, reopens one, and a reload keeps 
   await expect(dialog.getByText("HIST-OTHER-CODE")).toHaveCount(0);
   await expect(dialog.getByText("HIST-OTHER-USER")).toHaveCount(0);
 
-  // Reopen the five-day-old one: its messages arrive with the connect.
+  // Reopen the five-day-old one: its messages come back with the action.
   await rows.nth(1).click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByTestId("copilot-user-message").getByText("HIST-OLDER")).toBeVisible();
+  await expect(page.getByTestId("chat-user-message").getByText("HIST-OLDER")).toBeVisible();
   await expect(
-    page.getByTestId("copilot-assistant-message").getByText("ANSWER to HIST-OLDER"),
+    page.getByTestId("chat-assistant-message").getByText("ANSWER to HIST-OLDER"),
   ).toBeVisible();
   await expect(page.getByText(WELCOME_TEXT)).toHaveCount(0);
 
   // A reload keeps the reopened conversation, although it is older than an hour.
   await page.reload();
-  await expect(page.getByTestId("copilot-user-message").getByText("HIST-OLDER")).toBeVisible();
+  await expect(page.getByTestId("chat-user-message").getByText("HIST-OLDER")).toBeVisible();
   const stored = await page.evaluate(
     (key) => window.sessionStorage.getItem(key),
     `novedu.tutorThread.${code}`,
@@ -127,7 +127,7 @@ test("smoke: a per-user tutor loads, reloads, and shows an empty history", {
 
   await openTutor(page, code);
   await page.reload();
-  await expect(page.getByTestId("copilot-chat-textarea")).toBeVisible();
+  await expect(page.getByTestId("chat-input")).toBeVisible();
   await expect(page.getByText(WELCOME_TEXT)).toBeVisible();
 
   await page.getByRole("button", { name: "Previous conversations" }).click();

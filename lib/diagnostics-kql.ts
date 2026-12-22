@@ -24,7 +24,7 @@ import type { BinSize } from "@/lib/diagnostics-range";
 //     its attributes in `customDimensions` (`exceptions` holds none). It carries
 //     its own `operation_Id`, so a failed chat turn meets the LLM calls by time only.
 //   - Requests are nested; only top-level rows (`operation_ParentId ==
-//     operation_Id`) carry the concrete `POST /api/copilotkit/agent/<id>/run` name.
+//     operation_Id`) count one request once.
 //
 // Imports only a type, so it stays pure and client-safe.
 
@@ -143,7 +143,7 @@ export function buildChatTurnsQuery(w: KqlWindow): string {
     "let chatTurns = requests",
     timeFilter(w),
     "| where operation_ParentId == operation_Id",
-    '| where name startswith "POST /api/copilotkit/agent/" and name endswith "/run";',
+    '| where name == "POST /api/chat";',
     "chatTurns",
     `| summarize ${aggregates} by ${binBy(w)}`,
     `| union (chatTurns | summarize ${aggregates} | extend t = datetime(null))`,

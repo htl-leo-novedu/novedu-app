@@ -156,7 +156,7 @@ test("CRUD on a hosted file and a tutor link, with DB-side filtering", {
 
   // TUTOR LINK — open: the chat opens within the window.
   await page.goto(linkValue);
-  await expect(page.getByPlaceholder("Type a message...")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("chat-input")).toBeVisible({ timeout: 60_000 });
 
   // TUTOR LINK — delete, through the bulk bar: the codes list has no per-row delete.
   await page.goto("/codes");

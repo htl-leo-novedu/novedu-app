@@ -3,7 +3,7 @@ import { cache } from "react";
 import { auth } from "@/auth";
 
 // The session seam for every cookie-authenticated surface (pages, server
-// actions, the chat runtime route). Everything reads the session through here,
+// actions, the chat route). Everything reads the session through here,
 // so `auth.ts` — and with it the auth instance's configuration — has exactly one
 // consumer shape to satisfy.
 //

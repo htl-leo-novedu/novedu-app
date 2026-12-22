@@ -1,7 +1,6 @@
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 import { BRAND } from "../lib/brand";
 import { THEME_COOKIE } from "../lib/theme";
-import { mintTutorCode } from "./code.utils";
 import { deletePrincipal, signInFreshStudent } from "./principal.utils";
 
 // The Settings page (docs/home.md → Settings page): reachable from the user menu
@@ -90,33 +89,6 @@ test("the Appearance choice switches the theme at once and persists on this devi
     expect(await isDark(page)).toBe(false);
 
     expect(errors).toEqual([]);
-  } finally {
-    await deletePrincipal(principal.id);
-  }
-});
-
-test("the CopilotKit chat follows the dark theme", {
-  tag: ["@live", "@live-db"],
-}, async ({ page, context }) => {
-  // Guards an undocumented CopilotKit behaviour (docs/styling.md, "Theme"): its
-  // stylesheet switches its own palette under a `.dark` ancestor. A CopilotKit
-  // bump that drops it leaves a white chat on a dark page.
-  const principal = await signInFreshStudent(context, "Chen Chat");
-  try {
-    await context.addCookies([{ name: THEME_COOKIE, value: "dark", url: "http://localhost:3000" }]);
-    const code = await mintTutorCode();
-    await page.goto(`/${code}`);
-    await expect(page.getByTestId("copilot-chat-textarea")).toBeVisible();
-    const lightness = await page
-      .locator("[data-copilotkit]")
-      .first()
-      .evaluate((el) => {
-        const [r = 255, g = 255, b = 255] = (
-          getComputedStyle(el).backgroundColor.match(/[\d.]+/g) ?? []
-        ).map(Number);
-        return (r + g + b) / 3;
-      });
-    expect(lightness).toBeLessThan(60);
   } finally {
     await deletePrincipal(principal.id);
   }

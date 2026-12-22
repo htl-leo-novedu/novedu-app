@@ -30,7 +30,7 @@ These must hold; each is explained below:
   fetches it after `/login` and `/novedu <code>`, the TypeScript playground with the
   student's school login (Attribution). Any other tool is configured by hand
   with the key and the base URL (`<origin>/api/coding/v1`) from the `/<code>` page.
-- **No in-app chat.** There is no CopilotKit runtime agent and no Mastra memory; the
+- **No in-app chat.** There is no Mastra agent and no Mastra memory; the
   `/<code>` page only shows how to connect: the Pi steps first, the settings for
   other tools folded below them (`_coding/coding-connection.tsx`). Coding conversations are never stored.
 - **A thin pass-through proxy, not an agent.** The route gatekeeps, appends the

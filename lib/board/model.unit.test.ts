@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  boardCallsFromAgui,
-  boardCallsFromStored,
-  boardCallsFromUi,
-  boardPillLabels,
-  boardPillLabelsFromUi,
-  isAppliedResult,
-} from "./calls";
+import { boardCallsFromStored, boardCallsFromUi, boardPillLabels, isAppliedResult } from "./calls";
 import { changeStatus, describeBoard } from "./describe";
 import {
   type BoardElementSkeleton,
@@ -758,38 +751,6 @@ describe("calls in message lists", () => {
     expect(boardCallsFromStored(stored)).toEqual([]);
   });
 
-  it("finds applied board calls in AG-UI messages", () => {
-    const messages = [
-      { id: "u", role: "user", content: "draw" },
-      {
-        id: "a",
-        role: "assistant",
-        toolCalls: [
-          {
-            id: "t1",
-            type: "function",
-            function: { name: "board", arguments: JSON.stringify(input) },
-          },
-          { id: "t2", type: "function", function: { name: "board", arguments: "{}" } },
-          { id: "t3", type: "function", function: { name: "board", arguments: "{}" } },
-        ],
-      },
-      {
-        id: "r1",
-        role: "tool",
-        toolCallId: "t1",
-        content: JSON.stringify({ ok: true, board: "…" }),
-      },
-      {
-        id: "r2",
-        role: "tool",
-        toolCallId: "t2",
-        content: JSON.stringify({ ok: false, errors: [] }),
-      },
-    ];
-    expect(boardCallsFromAgui(messages)).toEqual([{ id: "t1", input }]);
-  });
-
   it("finds applied board calls in AI SDK UI messages", () => {
     const part = (id: string, output: unknown, extra: Record<string, unknown> = {}) => ({
       type: "tool-board",
@@ -831,38 +792,7 @@ describe("calls in message lists", () => {
 });
 
 describe("chat markers", () => {
-  const call = (id: string) => ({
-    id,
-    type: "function",
-    function: { name: "board", arguments: JSON.stringify(CASES.flowchart) },
-  });
-  const result = (id: string, ok: boolean) => ({
-    id: `${id}-r`,
-    role: "tool",
-    toolCallId: id,
-    content: JSON.stringify(ok ? { ok: true, board: "" } : { ok: false, errors: [] }),
-  });
-
   it("shows one marker per reply: Drew for the first drawing, Changed later, none when rejected", () => {
-    const messages = [
-      { id: "a1", role: "assistant", toolCalls: [call("x1"), call("x2")] },
-      result("x1", true),
-      result("x2", true),
-      { id: "a2", role: "assistant", toolCalls: [call("x3")] },
-      result("x3", false),
-      { id: "a3", role: "assistant", toolCalls: [call("x4"), call("x5")] },
-      result("x4", true),
-      result("x5", false),
-    ];
-    expect(boardPillLabels(messages)).toEqual(
-      new Map([
-        ["x2", "Drew on the board"],
-        ["x4", "Changed the board"],
-      ]),
-    );
-  });
-
-  it("applies the same rule to AI SDK UI messages", () => {
     const part = (id: string, ok: boolean) => ({
       type: "tool-board",
       toolCallId: id,
@@ -876,7 +806,7 @@ describe("chat markers", () => {
       { id: "a2", role: "assistant", parts: [part("x3", false)] },
       { id: "a3", role: "assistant", parts: [part("x4", true), part("x5", false)] },
     ];
-    expect(boardPillLabelsFromUi(messages)).toEqual(
+    expect(boardPillLabels(messages)).toEqual(
       new Map([
         ["x2", "Drew on the board"],
         ["x4", "Changed the board"],

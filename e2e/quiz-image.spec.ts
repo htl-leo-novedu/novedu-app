@@ -11,8 +11,7 @@ import { mintCode, VISION_QUIZ_URL } from "./code.utils";
 // photo reached the model. Then open the discussion and require one reply,
 // proving the seeded `file` part didn't break the discussion agent.
 //
-// Modeled on the tutor's image-attachment.spec.ts (same red.png fixture, same
-// local fixtures server); the Add-photo GATING and the client-side validation
+// Same red.png fixture as the tutor's photo test (chat.spec.ts); the Add-photo GATING and the client-side validation
 // are our code's contribution and are covered without a browser/LLM in
 // app/[code]/_quiz/quiz-runner.browser.test.tsx and the quiz-actions unit tests.
 // @live-llm only (not @live-db): an LLM test implies the DB — excluded from CI.

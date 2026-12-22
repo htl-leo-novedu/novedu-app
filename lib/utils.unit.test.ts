@@ -19,7 +19,7 @@ describe("cn", () => {
   });
 
   it("passes through non-Tailwind classes untouched (CSS-module hashes, hooks)", () => {
-    expect(cn("copilotKitChat", "not-prose")).toBe("copilotKitChat not-prose");
+    expect(cn("custom-class", "not-prose")).toBe("custom-class not-prose");
   });
 
   it("returns an empty string for no inputs", () => {

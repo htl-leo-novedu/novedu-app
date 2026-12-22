@@ -1,7 +1,7 @@
 import type { UIMessage } from "ai";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// The new chat's load path: stored Mastra rows through the REAL `toAISdkMessages`
+// The chat's load path: stored Mastra rows through the REAL `toAISdkMessages`
 // and the allowlist, so a test sees exactly what reaches the browser. Only the
 // agent's memory is faked.
 
@@ -15,7 +15,7 @@ vi.mock("@/app/mastra", () => ({
 }));
 vi.mock("@/lib/store-failure", () => ({ reportStoreFailure }));
 
-import { allowlistChatMessages, loadChatHistory } from "@/lib/chat-history";
+import { allowlistChatMessages, loadChatHistory, storedRowsToMessages } from "@/lib/chat-history";
 
 const CODE = "a1b2c3d4e5";
 const THREAD = "11111111-2222-3333-4444-555555555555";
@@ -111,7 +111,7 @@ describe("loadChatHistory", () => {
       },
     ]);
     expect(recall).toHaveBeenCalledWith(
-      expect.objectContaining({ threadId: THREAD, resourceId: CODE, perPage: false }),
+      expect.objectContaining({ threadId: THREAD, perPage: false }),
     );
   });
 
@@ -142,6 +142,43 @@ describe("loadChatHistory", () => {
       await loadChatHistory({ agentId: "tutor", code: CODE, threadId: THREAD }),
     ).toBeUndefined();
     expect(reportStoreFailure).toHaveBeenCalledOnce();
+  });
+});
+
+describe("storedRowsToMessages (the teacher's transcript)", () => {
+  const stored = (id: string, role: string, content: unknown) => ({
+    id,
+    role,
+    content: typeof content === "string" ? content : JSON.stringify(content),
+    createdAt: "2026-12-10T10:00:00Z",
+  });
+
+  it("converts raw rows and skips non-chat roles and unreadable rows", () => {
+    expect(
+      storedRowsToMessages([
+        stored("s", "system", { format: 2, parts: [{ type: "text", text: "prompt" }] }),
+        stored("bad", "user", "not json{"),
+        stored("empty", "user", {}),
+        stored("u1", "user", {
+          format: 2,
+          parts: [
+            { type: "text", text: "Look" },
+            { type: "file", data: PNG, mimeType: "image/png" },
+          ],
+        }),
+        stored("a1", "assistant", { format: 2, parts: [{ type: "text", text: "Nice" }] }),
+      ]),
+    ).toEqual([
+      {
+        id: "u1",
+        role: "user",
+        parts: [
+          { type: "text", text: "Look" },
+          { type: "file", mediaType: "image/png", url: PNG },
+        ],
+      },
+      { id: "a1", role: "assistant", parts: [{ type: "text", text: "Nice" }] },
+    ]);
   });
 });
 
@@ -210,7 +247,7 @@ describe("allowlistChatMessages", () => {
     ]);
   });
 
-  it("collapses a telescoped replay the CopilotKit chat stored", () => {
+  it("collapses a telescoped replay from an old conversation", () => {
     const user = (id: string, text: string): UIMessage => ({
       id,
       role: "user",

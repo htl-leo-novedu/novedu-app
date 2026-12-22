@@ -10,8 +10,8 @@ import { ConversationView } from "./conversation-view";
 // Teacher-only, READ-ONLY view of one conversation held under a code. Any
 // effective teacher may open any code's conversations (`getCode`; RBAC planned);
 // `getConversationMessages` additionally re-checks the thread belongs to the
-// code. There is no chat input — the same CopilotKit component that paints the
-// live chat renders the transcript, nothing more.
+// code. There is no chat input — the same message component that paints
+// the live chat renders the transcript, nothing more.
 export default async function ConversationPage({
   params,
   searchParams,

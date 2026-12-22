@@ -75,7 +75,7 @@ describe("MarkdownRenderer — code", () => {
     expect(screen.queryByRole("button", { name: /copy code/i })).toBeNull();
   });
 
-  it("does not wrap the block in a <pre> (avoids CopilotKit's dark frame)", () => {
+  it("does not wrap the block in a <pre> (avoids the dark frame of `prose`)", () => {
     const { container } = render(<MarkdownRenderer content={PY} />);
     expect(container.querySelector("pre")).toBeNull();
   });

@@ -84,10 +84,10 @@ describe("student impact", () => {
     expect(q).toContain('customDimensions["novedu.chat.run_error_code"]');
   });
 
-  it("reads only top-level agent run requests", () => {
+  it("reads only top-level chat requests", () => {
     const q = buildChatTurnsQuery(W);
     expect(q).toContain("operation_ParentId == operation_Id");
-    expect(q).toContain('name startswith "POST /api/copilotkit/agent/" and name endswith "/run"');
+    expect(q).toContain('name == "POST /api/chat"');
   });
 });
 

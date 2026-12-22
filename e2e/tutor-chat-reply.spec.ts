@@ -86,28 +86,12 @@ test("a tutor with the random_number tool weaves a tool result into its reply", 
 }, async ({ page }) => {
   await page.goto(`/${await mintTutorCode({ tutor: LIVE_TOOLS_TUTOR_URL })}`);
 
-  const composer = page.getByTestId("copilot-chat-textarea");
-  await expect(composer).toBeVisible();
-  await composer.fill(
-    '[tool:random_number {"min":100000,"max":999999}] Give me a random number between 100000 and 999999.',
-  );
-  await page.getByTestId("copilot-send-button").click();
-
-  // After a tool round-trip the reply renders as TWO nodes with this testid (a
-  // hidden tool-call wrapper + the visible text message) — take the last one.
-  const assistant = page.getByTestId("copilot-assistant-message").last();
-  await expect(assistant).toBeVisible({ timeout: 60_000 });
-  await expect
-    .poll(
-      async () => {
-        const text = (await assistant.innerText()).trim();
-        const match = text.match(/\b(\d{6})\b/);
-        return match ? Number(match[1]) : 0;
-      },
-      { timeout: 60_000 },
-    )
-    .toBeGreaterThanOrEqual(100_000);
-  await expect(page.getByText(/not found after runtime sync/i)).toHaveCount(0);
+  await sendAndExpectReply(page, {
+    message:
+      '[tool:random_number {"min":100000,"max":999999}] Give me a random number in that range.',
+  });
+  // The fake echoes the tool result, not the question.
+  await expect(page.getByTestId("chat-assistant-message")).toHaveText(/\b[1-9]\d{5}\b/);
 });
 
 test.describe("via Azure Foundry", () => {

@@ -1,15 +1,14 @@
 import { normalizeBlockText } from "@/lib/youth-protection/rules";
 
-// A blocked message never reaches the model and nothing of it is stored, but the
-// client keeps it: CopilotKit re-sends its whole history (the `@ag-ui/mastra` bridge
-// passes on every message memory does not hold yet), and a coding agent re-sends its
-// conversation on every request. Without this filter the blocked text would reach the
-// model on the next turn, and the block notice would become the "previous assistant
-// answer". So every hook drops each assistant message whose text is a block notice,
-// together with the user message right before it (docs/youth-protection.md).
+// A blocked message never reaches the model, but a coding agent keeps it and re-sends
+// its whole conversation on every request. Without this filter the blocked text would
+// reach the model on the next turn, and the block notice would become the "previous
+// assistant answer". So the coding proxy drops each assistant message whose text is a
+// block notice, together with the user message right before it
+// (docs/youth-protection.md). The chat needs none of this: it sends only the new
+// message, and nothing of a blocked exchange is stored.
 //
-// Pure and shape-agnostic: the Mastra processor and the coding proxy pass their own
-// message type with two accessors.
+// Pure and shape-agnostic: the caller passes its message type with two accessors.
 
 export interface MessageView<T> {
   role(message: T): string;

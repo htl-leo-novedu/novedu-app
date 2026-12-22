@@ -36,7 +36,7 @@ import { blockMessageOf, screen } from "@/lib/youth-protection/screen";
 // here and NEVER returned to the client.
 //
 // Grading goes through the memory-less `quizEvaluator` agent; the discussion is a
-// Mastra thread seeded with three messages that the runtime route then continues
+// Mastra thread seeded with three messages that the chat route then continues
 // with the `quizDiscussion` agent. resourceId = the CODE throughout (see
 // docs/codes.md), exactly like every other module.
 
@@ -64,9 +64,9 @@ export type StartDiscussionResult =
   | { ok: false; message: string; blocked?: true };
 
 // The three messages that seed a discussion thread's MEMORY (question / answer /
-// verdict+feedback) so the agent recalls full context. Server-internal only —
-// the dialog shows just the graded feedback, never these as bubbles, so they are
-// no longer handed back to the client. The student-answer seed may carry the
+// verdict+feedback) so the agent recalls full context. Server-internal only: the
+// dialog builds its opening messages from what the runner already shows
+// (app/[code]/_quiz/quiz-discussion.tsx). The student-answer seed may carry the
 // answer's photos as `file` parts (data URLs), so the discussion agent sees them
 // via memory recall and the read-only transcript viewer renders them inline.
 interface QuizSeedMessage {

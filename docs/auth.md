@@ -234,7 +234,7 @@ restricts, never grants (`lib/student-mode.ts` explains the design).
   `teacherViewForSession`, so the rule ("real teacher AND not simulating") has exactly
   one definition.
 - Use a session-taking form (`teacherViewForSession`, `effectiveTeacherForSession`)
-  only on a hot path that already holds the session, such as the chat runtime route
+  only on a hot path that already holds the session, such as the chat route
   (`docs/chat.md`). Both treat `null` as a non-teacher.
 - **Entering** the mode needs `requireTeacher()`, the real role, since the effective
   check is false once the mode is on. **Exiting** is ungated: it only restores rights

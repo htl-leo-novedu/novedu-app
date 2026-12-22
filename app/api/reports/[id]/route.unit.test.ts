@@ -81,8 +81,8 @@ beforeEach(() => {
   getSession.mockResolvedValue(null);
   mocks.getReportById.mockResolvedValue(CHAT_ROW);
   mocks.getConversationMessages.mockResolvedValue([
-    { id: "m1", role: "user", content: "hello" },
-    { id: "m2", role: "assistant", content: "hi there" },
+    { id: "m1", role: "user", parts: [{ type: "text", text: "hello" }] },
+    { id: "m2", role: "assistant", parts: [{ type: "text", text: "hi there" }] },
   ]);
 });
 
@@ -154,18 +154,18 @@ describe("GET /api/reports/[id] wire shapes", () => {
       {
         id: "m1",
         role: "user",
-        content: [
+        parts: [
           { type: "text", text: "look at this" },
-          { type: "image", source: { type: "url", value: "data:image/png;base64,AAA" } },
+          { type: "file", mediaType: "image/png", url: "data:image/png;base64,AAA" },
         ],
       },
       // Image-only message → no text → omitted.
       {
         id: "m2",
         role: "user",
-        content: [{ type: "image", source: { type: "url", value: "data:image/png;base64,BBB" } }],
+        parts: [{ type: "file", mediaType: "image/png", url: "data:image/png;base64,BBB" }],
       },
-      { id: "m3", role: "assistant", content: "nice" },
+      { id: "m3", role: "assistant", parts: [{ type: "text", text: "nice" }] },
     ]);
     const body = await (await getRequest(REPORT_ID, await mint())).json();
     expect(body.messages).toEqual([

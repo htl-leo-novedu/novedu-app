@@ -3,7 +3,7 @@
 import type { ExampleQuestion } from "@/lib/tutors";
 
 /**
- * The tutor's example questions on its welcome screen (both chats): a click hands
+ * The tutor's example questions on its welcome screen: a click hands
  * the full question to `onPick`, which fills the chat input.
  */
 export function ExampleQuestions({

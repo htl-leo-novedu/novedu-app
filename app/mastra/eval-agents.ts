@@ -22,9 +22,9 @@ import { selectTutorTools } from "./tutor-tools";
 // SERVER-ONLY: resolves models through the `lib/llm` seam.
 //
 // SECURITY: like `quizEvaluator`, `evalJudge` and `evalTutor` are registered in
-// `app/mastra/index.ts` but are NEVER web-reachable by students — the CopilotKit runtime
-// route only ever accepts the ONE agent id its code's module declares, so every other id
-// 404s. Their only callers are the `requireBearerTeacher`-gated eval routes (AGENTS.md,
+// `app/mastra/index.ts` but are NEVER web-reachable by students — the chat route
+// only ever runs the ONE agent its code's module names and takes no agent id from the
+// client. Their only callers are the `requireBearerTeacher`-gated eval routes (AGENTS.md,
 // docs/codes.md).
 
 // The tutor-generation agent's tool grant: the catalog names the route validated. Its

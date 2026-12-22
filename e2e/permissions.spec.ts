@@ -34,15 +34,16 @@ test.describe("as a student", () => {
     await expect(page.getByRole("table")).toHaveCount(0);
   });
 
-  test("the chat backend rejects DATA requests without a valid code", async ({ page }) => {
-    // The code gate protects the DATA endpoints (run/connect/stop); GET /info is
-    // auth-only metadata and intentionally needs no code (the read-only
-    // conversation viewer relies on that). Probe a `run` with a malformed code —
-    // it must be rejected before any thread/runtime work (pattern-rejected, so
-    // this stays hermetic: no DB round-trip).
-    const res = await page.request.post("/api/copilotkit/agent/tutor/run", {
+  test("the chat backend rejects a message without a valid code", async ({ page }) => {
+    // A malformed code is rejected by its pattern, before any lookup or model
+    // call, so this stays hermetic (no DB round-trip).
+    const res = await page.request.post("/api/chat", {
       headers: { "x-code": "zzzzzzzzz!", "content-type": "application/json" },
-      data: { threadId: "t", runId: "r", messages: [], tools: [], context: [], state: {} },
+      data: {
+        threadId: "t",
+        trigger: "submit-message",
+        messages: [{ id: "m", role: "user", parts: [{ type: "text", text: "Hi!" }] }],
+      },
     });
 
     expect(res.status()).toBe(403);

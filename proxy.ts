@@ -24,7 +24,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Protect everything (pages + /api/copilotkit) EXCEPT the
+  // Protect everything (pages + /api/chat) EXCEPT the
   // better-auth endpoints (needed to sign in, and to run the device flow the CLI
   // polls), the /sign-in page itself (redirecting it to itself would loop), the
   // public /api/version build-identity probe (CD triage — see

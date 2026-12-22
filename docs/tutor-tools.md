@@ -48,7 +48,7 @@ tutor, `docs/cli-eval.md`) uses only its own calls.
   the tool selection. The code row knows nothing about tools.
 - **Paid effects require an explicit server binding.** Only verified Novedu tutor
   chat supplies the session owner's one-use `create_media` binding. The agent
-  selects it only with a grant. CopilotKit omits it. The eval tutor validates
+  selects it only with a grant. The eval tutor validates
   the same input and simulates success. Unbound execution returns unavailable.
   Usage attribution never authorizes a tool (`docs/student-media.md`).
 - **Metering is content-free.** Tool executions surface as `TOOL_CALL` spans that

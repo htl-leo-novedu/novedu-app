@@ -399,7 +399,7 @@ describe("action failure paths (grader/agent never invoked)", () => {
       threadId: result.threadId,
       resourceId: entry.code,
     });
-    // The REAL check the CopilotKit route runs on every discussion turn.
+    // The REAL check the chat route runs on every discussion turn.
     const owner = { code: entry.code, userId: "student-1", threadId: result.threadId };
     expect(verifyThreadToken(result.threadToken, owner, getThreadTokenSecret())).toBe(true);
     expect(storeQuizResult).not.toHaveBeenCalled();

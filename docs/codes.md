@@ -26,11 +26,11 @@ unguessable.
 **The stored row is the security boundary.** There is no signature and no stateless
 link form: an activity opens if, and only while, a row with that code exists and
 "now" is inside its window. `checkCode()` (`lib/code-store.ts`) is the single check,
-re-run on **every** server touch (the student entry route, the runtime route, the
+re-run on **every** server touch (the student entry route, the chat route, the
 public coding routes, the module server actions), so an open activity stops
 accepting input the moment its window closes. The module server actions open with
 `verifyStudentActivity(code, module)` (`lib/activity-gate.ts`), which refuses with
-one neutral message table shared with the runtime route. `lib/activity-gate.ts` and
+one neutral message table shared with the chat route. `lib/activity-gate.ts` and
 `lib/quiz-verify.ts` must never gain `"use server"`: it would mint endpoints leaking
 the `evaluation` prompts and code rows (`docs/reports.md`).
 
@@ -76,7 +76,7 @@ core flow.
      module cannot wire the wrong validator.
    - `runtime` (agent id + per-request context) is optional: `coding` has no in-app
      agent, is reached only through its own key-authenticated `/api/coding/v1`
-     routes (`docs/coding.md`), and the CopilotKit route 404s any module without a
+     routes (`docs/coding.md`), and the chat route 404s any module without a
      `runtime`. The code string alone opens nothing there.
    - `renderDetail` owns the whole teacher detail body on `/codes/[code]`; there is
      no shared "stats shell" a module overrides. Descriptors call server components
@@ -92,7 +92,7 @@ module; the `fragment` kind is the proof.
 
 ### Adding a module
 
-The generic flow (code store, runtime route, attribution) dispatches on
+The generic flow (code store, chat route, attribution) dispatches on
 `module`/`fileKind`, so it never changes; create validation and the share-link
 result come for free. Start with `FILE_KINDS` (`lib/file-name.ts`) and
 `CODE_MODULES` (`lib/code-modules/types.ts`). An in-app agent is registered in
@@ -135,21 +135,18 @@ The compiler names every seam that is an exhaustive `Record` or `switch`
 codes off the response path, mint a server-side `threadId` and sign its thread
 token, then hand over to the module's render component.
 
-The **runtime route** (`app/api/copilotkit/[[...slug]]/route.ts`) uses one header
-scheme, `x-code` + `x-thread-token`. They are headers, not a query string, because
-CopilotKit appends sub-paths such as `/info` to the runtime URL. The route
-`checkCode`s the header, picks the agent from `codeModules[module].runtime`, and runs
-only that agent: any other agent id 404s, and the per-request runtime **registers
-only that agent** (`MastraAgent.getLocalAgent`, never Mastra's whole registry), so
-the internal agents (`quizEvaluator`, `evalJudge`, `evalTutor`) are unknown to it.
+The **chat route** (`app/api/chat/route.ts`, `docs/chat.md`) takes the code and the
+thread token as headers, `x-code` + `x-thread-token`. It `checkCode`s the header and
+runs only the agent `codeModules[module].runtime` names. It never takes an agent id
+from the client, so the internal agents (`quizEvaluator`, `evalJudge`, `evalTutor`)
+are unreachable there.
 
-**Thread ownership.** Every thread-touching request (`run`, `connect`, `stop`) must
+**Thread ownership.** Every chat message and every action that touches a thread must
 carry an `x-thread-token`, an HMAC over `(code, userId, threadId)`
 (`lib/thread-token.ts`), that matches the session user. This is the ONLY thread
 isolation: Mastra fetches threads by id without checking the `resourceId`. It is
 stateless on purpose, because an ownership table would break the anonymity promise
-below. Runtime endpoints the app does not use 404, and `/info` advertises no thread
-endpoints.
+below.
 
 **LLM resolution.** Every use of an activity's `llm:` block goes through
 `effectiveLlm(entry, activityLlm)` (`lib/code-store.ts`, whose comment lists the call
@@ -157,14 +154,13 @@ sites): the code's override wins wholesale. Availability (`providerUnavailableRe
 is checked on the EFFECTIVE provider, at save time and per request. Metering needs no
 extra wiring: the exporter reads the resolved provider and model off the generation
 span, and the coding proxy meters the effective pair explicitly (`docs/ai-models.md`).
-Tutor tool grants (`tools:`) live only in the YAML; the code row, the runtime route
+Tutor tool grants (`tools:`) live only in the YAML; the code row, the chat route
 and the override know nothing about them (`docs/tutor-tools.md`).
 
-**The one role-dependent choice** is which `AgentRunner` feeds the stream. Everyone
-but a proven effective teacher gets `ReasoningStrippingRunner`, so a thinking model's
-reasoning never reaches a student. It fails closed and honours "view as student".
-This is a display gate only; the code and thread-token checks are identical for
-every caller (`docs/chat-copilotkit.md`).
+**The one role-dependent choice** is whether the stream carries a thinking model's
+reasoning: only for a proven effective teacher. It fails closed and honours "view as
+student". This is a display gate only; the code and thread-token checks are identical
+for every caller (`docs/chat.md`, "Reasoning").
 
 ## URLs & recent codes
 
@@ -224,9 +220,8 @@ places, each re-verifying the code first: `app/[code]/page.tsx` on every load,
 quiz discussion, and `startNewTutorThread` behind the tutor's "Start over". A minted
 thread is never replaced; an abandoned one stays readable by the teacher.
 
-Tutor resume after a reload and "Previous conversations" are in
-`docs/chat-copilotkit.md`; the new chat reuses both actions (`docs/chat.md`). Both
-create no new user↔thread link, so an anonymous tutor stays unlinkable. "Previous
+Tutor resume after a reload and "Previous conversations" are in `docs/chat.md`
+("Threads"). Both create no new user↔thread link, so an anonymous tutor stays unlinkable. "Previous
 conversations" exists only when BOTH copies of `anonymous` are `false`
 (`historyEnabled`, `lib/tutor-history-gate.ts`), which is exactly when conversations
 are recorded AND the teacher sees names:
@@ -265,8 +260,8 @@ itself goes only by the student's own unlink. The teacher dashboard counts ident
 students through `studentsStatement` (`lib/teacher-facts-store.ts`), which unions the
 stores' per-student rows inside the query and returns counts and dates only.
 
-**Two reads of `anonymous`.** Attribution (`recordUserChat`, called from the runtime
-route via `after()` once a token-verified run got a 2xx) reads the flag **live** from
+**Two reads of `anonymous`.** Attribution (`recordUserChat`, called from the chat
+route via `after()` once a token-verified run started) reads the flag **live** from
 the YAML, so switching an activity to `anonymous: false` starts attributing at once.
 A YAML load failure counts as anonymous and is retried, not cached. The stats pages
 read the copy **frozen** on the code instead, so whether per-student numbers show
@@ -277,15 +272,11 @@ stays stable for the code's lifetime.
 the per-thread `lastMessages` window is configured; keep it that way or rethink the
 scoping first.
 
-**Only the new turn is persisted per run.** CopilotKit re-sends the entire client
-history on every run. The `@ag-ui/mastra` bridge drops every incoming message whose
-id is already stored, so Mastra appends only the new user message and its reply. When
-every incoming message is already stored, or the recall throws, the bridge forwards
-the full history: the store upserts by id, so no duplicate rows, but the model sees
-the re-sent history on top of the recalled window for that turn. Otherwise the
-model's whole view is the `lastMessages` window (`chatMemory()`,
-`app/mastra/agent-context.ts`). Older conversations that stored the re-sent history
-as telescoped runs are collapsed on read (`collapseReplayedRuns`).
+**Only the new turn is persisted per run.** The browser sends one new message, never
+the history, and Mastra stores it with its reply. The model's whole view is the
+`lastMessages` window (`chatMemory()`, `app/mastra/agent-context.ts`). Stored
+conversations that hold the same history several times over are collapsed on read
+(`collapseReplayedRuns`).
 
 ## Stats, transcripts & export
 
@@ -300,12 +291,8 @@ stays the student-side isolation.
   `getCodeStats` nulls every user id and name and returns a student count of 0, even
   if `novedu_user_chats` holds rows from a later YAML toggle. The UI checks are
   belt and braces.
-- **`/codes/[code]/c/[threadId]`** is a read-only transcript; no agent ever runs or
-  connects there (`docs/chat-copilotkit.md`). Its provider still pings `/api/copilotkit/info`,
-  which the runtime route serves as **auth-only metadata** (the student-facing agent
-  list, no chat data) without an `x-code`. Every `ModuleChat` agent must be in that
-  list, because CopilotKit's client throws for an agent id it does not find; the
-  internal agents never are. The data endpoints stay gated by code AND thread token.
+- **`/codes/[code]/c/[threadId]`** is a read-only transcript, loaded on the server; no
+  agent ever runs there (`docs/chat.md`).
 - **Conversation export** (`GET /api/codes/<code>/conversations`, `novedu-cli codes
   export`, `docs/api.md`) is **creator-only** and carries **no identity for any
   code**: its store reads only the Mastra tables and never joins `novedu_user_chats`
@@ -369,7 +356,7 @@ hides *who* a student is, never *what* they wrote.
   as stored `file` parts, so the teacher's transcript shows them by design.
 - **Grading** runs the memory-less `quizEvaluator` from `submitAnswer`
   (`lib/quiz-actions.ts`), which re-verifies the code and re-loads the quiz. The
-  grader is never web-reachable by students (see the runtime route above); its only
+  grader is never web-reachable by students (see the chat route above); its only
   other caller is the teacher-only `POST /api/eval/grade`, which supplies its own
   prompt. `evalJudge` and `evalTutor` follow the same rule, called only by
   `POST /api/eval/judge` and `POST /api/eval/respond` with client-supplied prompts
@@ -395,8 +382,7 @@ persist until a teacher deletes it on `/codes`, the only delete path
   browser spec that mints or resolves a code needs the live database: tag it `@live`
   plus `@live-db` (or `@live-llm` when it needs a real model).
 - The security gates run in CI with **no** database, because they short-circuit
-  before any runtime is built (`app/api/copilotkit/[[...slug]]/route.unit.test.ts`
-  with the real thread-token HMAC, `lib/code-store.unit.test.ts`).
+  before any agent runs (`app/api/chat/route.unit.test.ts` with the real thread-token HMAC, `lib/code-store.unit.test.ts`).
 
 ## Not built yet
 
