@@ -23,6 +23,7 @@ export function ConfirmDialog({
   confirmLabel,
   pendingLabel,
   destructive = false,
+  confirmDisabled = false,
   onConfirm,
   children,
 }: {
@@ -33,8 +34,10 @@ export function ConfirmDialog({
   /** Shown while `onConfirm` runs, e.g. "Deleting". */
   pendingLabel: string;
   destructive?: boolean;
+  /** Holds the confirmation back while the caller still loads what it costs. */
+  confirmDisabled?: boolean;
   onConfirm: () => Promise<ConfirmResult>;
-  /** What the action costs, in a sentence or two. */
+  /** What the action costs, in a sentence or two, and what else it takes along. */
   children: ReactNode;
 }) {
   const [pending, setPending] = useState(false);
@@ -66,12 +69,12 @@ export function ConfirmDialog({
       className="w-[min(32rem,92vw)]"
     >
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
-        <p>{children}</p>
+        <div>{children}</div>
         <div className="flex flex-wrap items-center gap-3">
           <Button
             variant={destructive ? "destructiveOutline" : "outline"}
             onClick={confirm}
-            disabled={pending}
+            disabled={pending || confirmDisabled}
           >
             {pending ? (
               <>

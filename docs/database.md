@@ -296,8 +296,9 @@ Mastra's own tables live in schema `mastra`.
 ## Deletion
 
 There is no garbage collection (one exception below). Codes and their data live until a teacher deletes
-them on `/codes`, the only delete path (`deleteCodesAndData`
-in `lib/code-stats-store.ts`, whose comments give the order). The rules it follows:
+them on `/codes`, or deletes the uploaded file they use on `/files` (`docs/files.md`,
+"Versions"). Both run `deleteCodesAndData` (`lib/code-stats-store.ts`, whose comments give
+the order). The rules it follows:
 
 - Mastra threads and messages are deleted only through Mastra's own storage API
   (`deleteThread`), never by hand in `mastra.*`.

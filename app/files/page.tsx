@@ -21,7 +21,7 @@ import { carryParams, type ParamRecord, parsePaging } from "@/lib/db/paging";
 import { parseSort } from "@/lib/db/sorting";
 import { FILE_SORT_COLUMNS, listFileOwners, listFiles } from "@/lib/file-store";
 import { filePublicUrl } from "@/lib/file-url";
-import { deleteSelectedFilesAction } from "@/lib/files-actions";
+import { deleteSelectedFilesAction, filesDeleteImpactAction } from "@/lib/files-actions";
 import { getSession } from "@/lib/session";
 import { FILE_COLUMNS, FileRowActions, fileFolded, toFileRow } from "./columns";
 
@@ -129,7 +129,9 @@ export default async function FilesPage({ searchParams }: { searchParams: Promis
                 action: deleteSelectedFilesAction,
                 icon: <TrashIcon />,
                 destructive: true,
-                confirm: "Codes that use a deleted file stop working. This cannot be undone.",
+                impact: filesDeleteImpactAction,
+                confirm:
+                  "Files outside Novedu, for example on GitHub, are not checked. If they use a deleted file, they stop working. This cannot be undone.",
               },
             ]}
           />

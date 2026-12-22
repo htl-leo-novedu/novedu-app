@@ -18,7 +18,10 @@ vi.mock("@/lib/file-store", () => ({
   FILE_SORT_COLUMNS: { name: {}, owner: {} },
 }));
 vi.mock("@/lib/app-origin", () => ({ resolveAppOriginOr: async () => "https://app.test" }));
-vi.mock("@/lib/files-actions", () => ({ deleteSelectedFilesAction: vi.fn() }));
+vi.mock("@/lib/files-actions", () => ({
+  deleteSelectedFilesAction: vi.fn(),
+  filesDeleteImpactAction: vi.fn(),
+}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 vi.mock("next/link", () => import("@/tests/mocks/next-link"));
 

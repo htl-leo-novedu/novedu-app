@@ -129,6 +129,14 @@ transitions). Rules on top of that:
   unique index, which also closes the race between two concurrent creates. Names are
   reusable after a delete.
 - Delete is bulk-only (`softDeleteFiles`, one transaction; `docs/filtered-lists.md`).
+- **Deleting a file deletes the codes that use it**, any teacher's, with all their data
+  (`deleteCodesAndData`): a code without its file only shows students an error. The dialog
+  names those codes first, and `deleteSelectedFilesAction` refuses when a code it did not
+  name uses the file by then. Codes go before the files, so a failure is safe to repeat.
+- Only a code's own `file_url` counts for that. **Other uploaded files that build on a
+  deleted one** (a fragment library, an included quiz, an embedded text) are only named in
+  the dialog (`lib/file-references.ts`): they and their codes stay, and stop working. Files
+  outside Novedu, such as on GitHub, are not checked, which the dialog says.
 - Files are never garbage-collected. The history also feeds the teacher Iterator
   badge (`lib/achievements/catalog.ts`, read through `lib/teacher-facts-store.ts` and
   `loadWriterVersions`).

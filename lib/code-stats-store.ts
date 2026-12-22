@@ -325,7 +325,7 @@ async function deleteCodeRows(executor: DbExecutor, code: string): Promise<void>
 export type DeleteCodesResult = { ok: boolean; deleted: number };
 
 /**
- * Bulk delete (the codes list's, the only way to delete a code) — the
+ * Bulk delete (the codes list's, and the files list's for the codes of a deleted file) — the
  * teacher-initiated cleanup that replaced garbage collection. For each code, the
  * Mastra conversation deletes happen per code (through Mastra's storage API, which can't
  * join a Drizzle transaction); all the app-owned ROW deletes then run in ONE Drizzle

@@ -1,9 +1,13 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { ChevronDownIcon, XIcon } from "@/components/icons";
 import { ActionMenu } from "@/components/list/action-menu";
-import { type BulkAction, useListSelection } from "@/components/list/selection";
+import {
+  type BulkAction,
+  type BulkImpactResult,
+  useListSelection,
+} from "@/components/list/selection";
 import { Spinner } from "@/components/spinner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -17,7 +21,8 @@ import { cn } from "@/lib/utils";
 //
 // An action is a server action over the selected ids. One with a `confirm` text
 // asks first, in the shared ConfirmDialog, which then also shows a failure; one
-// without runs at once and shows it in the bar. Success clears the selection and
+// without runs at once and shows it in the bar. An `impact` is loaded into the open
+// dialog, which cannot be confirmed before it is there. Success clears the selection and
 // refreshes the page, a failure keeps the selection.
 
 export interface BulkActionSpec {
@@ -29,6 +34,8 @@ export interface BulkActionSpec {
   destructive?: boolean;
   /** Asks before it runs, saying what the action costs. */
   confirm?: string;
+  /** With `confirm`: a server action naming what else goes, which the dialog lists. */
+  impact?: (ids: string[]) => Promise<BulkImpactResult>;
 }
 
 export function BulkBar({ actions, itemNoun }: { actions: BulkActionSpec[]; itemNoun: string }) {
@@ -39,6 +46,9 @@ export function BulkBar({ actions, itemNoun }: { actions: BulkActionSpec[]; item
   // mounted and its close hands the focus back to the button.
   const [confirming, setConfirming] = useState<BulkActionSpec | null>(null);
   const [asking, setAsking] = useState(false);
+  // `null` while it loads (or the action has none).
+  const [impact, setImpact] = useState<BulkImpactResult | null>(null);
+  const impactRequest = useRef(0);
   const count = selectedIds.length;
 
   async function trigger(spec: BulkActionSpec) {
@@ -46,6 +56,15 @@ export function BulkBar({ actions, itemNoun }: { actions: BulkActionSpec[]; item
     if (spec.confirm) {
       setConfirming(spec);
       setAsking(true);
+      setImpact(null);
+      if (spec.impact) {
+        // A dialog closed and asked again must not get the older answer.
+        const request = ++impactRequest.current;
+        const result = await spec
+          .impact(selectedIds)
+          .catch((): BulkImpactResult => ({ ok: false }));
+        if (request === impactRequest.current) setImpact(result);
+      }
       return;
     }
     setRunning(spec.label);
@@ -124,11 +143,40 @@ export function BulkBar({ actions, itemNoun }: { actions: BulkActionSpec[]; item
           confirmLabel={confirming.label}
           pendingLabel={confirming.pendingLabel}
           destructive={confirming.destructive}
-          onConfirm={() => run(confirming.action)}
+          confirmDisabled={confirming.impact !== undefined && !impact?.ok}
+          onConfirm={() => run(confirming.action, impact?.ok ? impact.confirmIds : undefined)}
         >
-          {confirming.confirm}
+          {confirming.impact ? <Impact result={impact} /> : null}
+          <p>{confirming.confirm}</p>
         </ConfirmDialog>
       ) : null}
     </section>
   );
+}
+
+function Impact({ result }: { result: BulkImpactResult | null }) {
+  if (result === null) {
+    return (
+      <p className="mb-3">
+        <Spinner /> Checking what else is affected…
+      </p>
+    );
+  }
+  if (!result.ok) {
+    return (
+      <FieldError className="mb-3">
+        {result.message ?? "It could not be checked what else is affected. Try again."}
+      </FieldError>
+    );
+  }
+  return result.sections.map(({ warning, items }) => (
+    <div key={warning} className="mb-3">
+      <p className="font-semibold">{warning}</p>
+      <ul className="mt-2 max-h-48 list-disc overflow-y-auto pl-5 wrap-anywhere">
+        {items.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
+    </div>
+  ));
 }

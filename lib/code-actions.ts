@@ -101,8 +101,7 @@ export async function readActivityLlmAction(fileUrl: string): Promise<ActivityLl
 export type DeleteSelectedResult = { ok: true; deleted: number } | { ok: false; message: string };
 
 /**
- * Bulk delete behind the codes list — the only way to
- * delete a code. Permanently removes each selected code AND all of its conversation
+ * Bulk delete behind the codes list. Permanently removes each selected code AND all of its conversation
  * data (threads, messages, attribution) via `deleteCodesAndData`. Teacher-only but
  * NOT owner-only: any effective teacher may delete any code (finer-grained RBAC is
  * planned). Idempotent; revalidates the list on success.

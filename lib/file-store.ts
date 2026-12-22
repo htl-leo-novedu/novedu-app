@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, desc, eq, isNull, type SQL, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, notInArray, or, type SQL, sql } from "drizzle-orm";
 import { HOME_TIME_ZONE, type LocalDate } from "@/lib/achievements/time";
 import { type DbExecutor, getDb } from "@/lib/db";
 import { authUsers } from "@/lib/db/auth-schema";
@@ -198,6 +198,34 @@ export async function getActiveFile(name: string): Promise<ActiveFile | null | u
     };
   } catch (error) {
     reportStoreFailure("file-store", "active-file lookup", error);
+    return undefined;
+  }
+}
+
+/**
+ * The active files, except `names` themselves, whose text contains one of `names`
+ * anywhere: the candidates `lib/file-references.ts` parses for real references.
+ * `undefined` on a database error.
+ */
+export async function listActiveFilesMentioning(
+  names: string[],
+): Promise<{ name: string; kind: string; owner: string; content: string }[] | undefined> {
+  if (names.length === 0) return [];
+  try {
+    return await getDb()
+      .select({ name: files.name, kind: files.kind, owner: OWNER_LABEL, content: files.content })
+      .from(files)
+      .leftJoin(authUsers, JOIN_OWNER)
+      .where(
+        and(
+          isNull(files.validUntil),
+          notInArray(files.name, names),
+          or(...names.map((name) => sql`strpos(${files.content}, ${name}) > 0`)),
+        ),
+      )
+      .orderBy(asc(files.name));
+  } catch (error) {
+    reportStoreFailure("file-store", "listing files that mention others", error);
     return undefined;
   }
 }

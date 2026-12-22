@@ -103,7 +103,7 @@ There is **no autosave**. The client warns on leaving with unsaved changes.
 overwrites it or the code is deleted. `novedu_writing_submissions` has no foreign key to
 the code (relationships are by value, `docs/database.md`), so `deleteCodeRows` (`lib/code-stats-store.ts`) must drop a
 code's submissions explicitly. It does, inside the one code-delete transaction, so
-the list's bulk delete, the only delete path, cleans up.
+the delete of a code cleans up.
 
 **Teacher dashboard.** `writersOfTeacherStatement` (`lib/writing-store.ts`) feeds the
 teacher facts store's count of identified students (`docs/home.md`). The statement yields

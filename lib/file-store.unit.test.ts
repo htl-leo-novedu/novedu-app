@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createFile,
   getActiveFile,
+  listActiveFilesMentioning,
   listFileOwners,
   listFiles,
   loadWriterVersions,
@@ -35,6 +36,23 @@ const versions = (name: string) =>
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("listActiveFilesMentioning", () => {
+  it("finds the other active files whose text holds one of the names", async () => {
+    await seedUser("teacher-1", { name: "Ada Lovelace" });
+    await createFile(input("shared"), "teacher-1");
+    await createFile(input("uses", { content: "url: ./shared" }), "teacher-1");
+    await createFile(input("unrelated"), "teacher-1");
+    await createFile(input("deleted", { content: "url: ./shared" }), "teacher-1");
+    await softDeleteFiles(["deleted"], "teacher-1");
+    await expect(listActiveFilesMentioning(["shared", "nothing"])).resolves.toEqual([
+      { name: "uses", kind: "tutor", owner: "Ada Lovelace", content: "url: ./shared" },
+    ]);
+    // A file that is deleted along with the one it uses is not "another" file.
+    await expect(listActiveFilesMentioning(["shared", "uses"])).resolves.toEqual([]);
+    await expect(listActiveFilesMentioning([])).resolves.toEqual([]);
+  });
 });
 
 describe("createFile", () => {
