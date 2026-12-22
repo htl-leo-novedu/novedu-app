@@ -32,6 +32,12 @@ describe("loadAndCheckCoding — positive", () => {
     expect(result.title).toBe("Coding Buddy");
   });
 
+  it("reports SCCH for SCCH's Gemma 4 without a provider", async () => {
+    const gemma = VALID.replace("some-model", "RedHatAI/gemma-4-31B-it-FP8-Dynamic");
+    const result = await loadAndCheckCoding(URL_, fetcherFor(gemma));
+    expect(result).toMatchObject({ ok: true, provider: "SCCH" });
+  });
+
   it("accepts and reports an explicit llm.provider", async () => {
     const foundry = `
 id: c

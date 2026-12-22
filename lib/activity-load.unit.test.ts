@@ -199,6 +199,11 @@ describe("parseActivityYaml", () => {
     expect(result.llm).toEqual({ model: "m", provider: "OpenRouter", reasoning: undefined });
   });
 
+  it("sends SCCH's Gemma 4 without a provider to SCCH", () => {
+    const result = parseOk("llm:\n  model: RedHatAI/gemma-4-31B-it-FP8-Dynamic\n");
+    expect(result.llm.provider).toBe("SCCH");
+  });
+
   it("carries an explicit provider and reasoning level", () => {
     const result = parseOk("llm:\n  model: m\n  provider: Azure Foundry\n  reasoning: high\n");
     expect(result.llm).toEqual({ model: "m", provider: "Azure Foundry", reasoning: "high" });

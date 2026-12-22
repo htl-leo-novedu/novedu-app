@@ -15,7 +15,7 @@
 // default (applied in the module logic, NOT here) that does not change parsing.
 
 import { z } from "zod";
-import { providerSchema, reasoningLevelSchema } from "@/lib/llm/provider";
+import { providerSchema, reasoningLevelSchema, withDefaultProvider } from "@/lib/llm/provider";
 import { FragmentFileRefSchema, TextFileRefSchema } from "@/lib/prompt-fragments";
 import { tutorToolNameSchema } from "@/lib/tutor-tools/names";
 
@@ -80,7 +80,8 @@ export const TutorSchema = z.strictObject({
           "Image uploads are enabled by default. Set to false to hide the upload UI for text-only tutors or non-vision-capable models.",
       }),
     })
-    .meta({ id: "llm", description: "The model and provider that back this tutor." }),
+    .meta({ id: "llm", description: "The model and provider that back this tutor." })
+    .transform(withDefaultProvider),
   // Opt-in server-side tools (docs/tutor-tools.md). A flat list of well-known
   // names — the enum makes an unknown name a schema error and autocompletes in
   // editors. Deliberately a TOP-LEVEL field, not part of `llm:`: a code's LLM

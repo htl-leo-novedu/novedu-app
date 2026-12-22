@@ -1,6 +1,6 @@
 import { parse as parseYamlText } from "yaml";
 import {
-  DEFAULT_PROVIDER,
+  defaultProviderFor,
   type LlmProvider,
   parseLenientProvider,
   parseLenientReasoningLevel,
@@ -154,7 +154,7 @@ export async function checkInstructions(
 /** The `llm` block every lenient activity carries. SERVER-ONLY. */
 export interface ActivityLlm {
   model: string;
-  /** `llm.provider`, default OpenRouter. */
+  /** `llm.provider`, or its default (`defaultProviderFor`). */
   provider: LlmProvider;
   /** `llm.reasoning`; absent ⇒ no reasoning effort is pinned. */
   reasoning?: ReasoningLevel;
@@ -207,7 +207,7 @@ export function parseActivityYaml(
   // Missing ⇒ the default provider; present-but-invalid is rejected so a Foundry-intended activity
   // never silently runs on the default provider.
   const provider =
-    llm?.provider === undefined ? DEFAULT_PROVIDER : parseLenientProvider(llm.provider);
+    llm?.provider === undefined ? defaultProviderFor(model) : parseLenientProvider(llm.provider);
   if (!provider) {
     return {
       ok: false,
