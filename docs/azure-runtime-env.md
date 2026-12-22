@@ -17,7 +17,7 @@ state or its rights; everything stateless and expensive to duplicate is shared.
 
 | Per stage (isolated) | Shared between the stages |
 |---|---|
-| resource group, Key Vault, storage account + file share, Postgres database, App Insights, container app + its managed identity, GitHub deploy identity | Container Apps environment, Postgres *server*, container registry, Log Analytics workspace, the teacher guide's Static Web App |
+| resource group, Key Vault, storage account + file share, Postgres database, App Insights, container app + its managed identity, GitHub deploy identity | Container Apps environment, Postgres *server*, container registry, Log Analytics workspace, the teacher guide's Static Web App, the mail service |
 
 The isolation is what makes the shared parts safe: a stage's identity holds
 rights only on its own stage's resources and can only connect to its own
@@ -361,6 +361,32 @@ AZURE_CONFIG_DIR=~/.htl-azure-novedu az role assignment create \
   --assignee-object-id <principalId of id-novedu-gh-prod> --assignee-principal-type ServicePrincipal \
   --role Contributor --scope <resource id of swa-novedu-docs>
 ```
+
+### `acs-novedu` and `acs-novedu-comm`: outgoing mail
+
+Azure Communication Services Email. `acs-novedu` is the email service that holds
+the verified custom domain `novedu.at`; `acs-novedu-comm` is the Communication
+Services resource it is linked to, and the endpoint a sender calls (data
+location Europe). The sender addresses are `DoNotReply@novedu.at` and
+`info@novedu.at`. The app has no mail code, and no stage's identity has a role
+on `acs-novedu-comm`.
+
+**Decision: Novedu's mail goes through this service, although Microsoft retires
+it on 30 September 2028.** Existing resources and verified domains
+[work and are supported until then](https://learn.microsoft.com/en-us/azure/communication-services/acs-retirement-and-breaking-changes-guide#acs-email),
+and there is no direct successor. The main alternative, Exchange Online in the
+school's Microsoft 365, needs a mailbox and a permission set up by the school's
+admins, which is too much organizational effort for now. What follows from this:
+
+- **A replacement must be running before 30 September 2028.** Keep the code that
+  talks to the service in one place, so that only that place changes.
+- **Do not delete these resources.** Microsoft restricts onboarding to the
+  retiring services, so a new resource may not be available later.
+- **A mail can land in Junk**, also at school addresses. Never make a mail the
+  only place where someone can find a piece of information.
+- The default quota is
+  [30 mails a minute and 100 an hour](https://learn.microsoft.com/en-us/azure/communication-services/concepts/service-limits#email)
+  for the whole subscription, so both stages share it.
 
 ## Per-stage resources
 
