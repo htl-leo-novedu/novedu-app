@@ -1,5 +1,6 @@
 import { Notice } from "@/components/notice";
 import { Main } from "@/components/page-main";
+import { ProblemButton } from "@/components/problem-button";
 import type { CodeEntry } from "@/lib/code-store";
 import { buildRuntimeHeaders } from "@/lib/runtime-headers";
 import { getSession } from "@/lib/session";
@@ -33,6 +34,7 @@ export async function RenderWriting({
       <Main>
         <Notice heading="This writing activity cannot be opened">
           <p>{loaded.message}</p>
+          <ProblemButton code={code} className="self-start" />
         </Notice>
       </Main>
     );

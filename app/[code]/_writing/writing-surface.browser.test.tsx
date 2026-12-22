@@ -12,6 +12,7 @@ import { render } from "vitest-browser-react";
 
 const saveWriting = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/writing-actions", () => ({ saveWriting }));
+vi.mock("@/lib/report-actions", () => ({ submitProblemReport: vi.fn() }));
 
 // A plain textarea stands in for the CodeMirror editor so the test can drive the
 // buffer with a normal control.
@@ -67,6 +68,12 @@ function renderSurface(props: {
 
 beforeEach(() => {
   saveWriting.mockResolvedValue({ ok: true });
+});
+
+test("offers the technical problem button, also with the assistant hidden", async () => {
+  const screen = await renderSurface({ anonymous: true });
+  await screen.getByRole("button", { name: "Hide assistant" }).click();
+  await expect.element(screen.getByRole("button", { name: "Technical problem" })).toBeVisible();
 });
 
 test("prefills the editor with the student's saved text (attributed activity)", async () => {

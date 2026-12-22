@@ -9,6 +9,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const loadQuiz = vi.hoisted(() => vi.fn());
 const getUserSettings = vi.hoisted(() => vi.fn());
 
+// The button itself is tested in components/problem-button.browser.test.tsx.
+vi.mock("@/components/problem-button", () => ({
+  ProblemButton: ({ code }: { code: string }) => <div data-testid="problem">{code}</div>,
+}));
 vi.mock("@/lib/quiz-fetch", () => ({ loadQuiz }));
 vi.mock("@/lib/user-settings-store", () => ({ getUserSettings }));
 // toPublicQuiz strips the server-only `evaluation`; the stub passes the quiz
@@ -67,6 +71,7 @@ describe("RenderQuiz", () => {
     const html = await render();
     expect(html).toContain("This quiz cannot be opened");
     expect(html).toContain("Quiz file is unreachable.");
+    expect(html).toContain('data-testid="problem">a1b2c3d4e5<');
     expect(html).not.toContain('data-testid="runner"');
   });
 

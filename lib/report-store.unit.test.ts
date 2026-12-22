@@ -8,17 +8,21 @@ vi.mock("@/lib/telemetry", () => ({ recordError }));
 import {
   countChatReports,
   countQuizReports,
+  countRecentProblemReports,
   deleteReports,
   getReportById,
   insertChatReport,
+  insertProblemReport,
   insertQuizReport,
   listOwnResolvedReportDates,
   listReports,
+  loadTeacherReports,
+  PROBLEM_RETENTION_DAYS,
   setReportsResolved,
 } from "@/lib/report-store";
 
-// The teacher-facing reads (`loadTeacherReports`) run in the teacher facts
-// test (lib/teacher-facts-store.unit.test.ts).
+// The teacher-facing reads (`loadTeacherReports`) run, but for the retention, in the
+// teacher facts test (lib/teacher-facts-store.unit.test.ts).
 
 const db = setupTestDb();
 
@@ -213,6 +217,69 @@ describe("listReports", () => {
       expect(text).not.toContain("s-owner");
       expect(text).not.toContain("Owner Name");
     }
+  });
+});
+
+describe("technical problems", () => {
+  const problem = (overrides: Partial<Parameters<typeof insertProblemReport>[0]> = {}) =>
+    insertProblemReport({
+      code: "C1",
+      userId: "s1",
+      duration: "1h",
+      description: "No response",
+      ...overrides,
+    });
+  const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+  const seedProblem = (id: string, createdAt: Date, resolved = false) =>
+    db.query(
+      `INSERT INTO novedu_reports (id, kind, code, user_id, duration, created_at, resolved_at, resolved_by)
+       VALUES ($1, 'problem', 'C1', 's1', '1d', $2, $3, $4)`,
+      [id, createdAt, resolved ? createdAt : null, resolved ? "t1" : null],
+    );
+
+  it("stores the duration and no reaction, and lists it with the other reports", async () => {
+    await expect(problem()).resolves.toBe(true);
+    const listed = await listReports({ status: "open", codeCreatedBy: "t1" });
+    expect(listed?.rows).toEqual([
+      expect.objectContaining({
+        kind: "problem",
+        reaction: null,
+        duration: "1h",
+        description: "No response",
+        codeNote: "Linked lists",
+        threadId: null,
+      }),
+    ]);
+    // A reaction filter leaves technical problems out.
+    expect(ids(await listReports({ status: "all", reaction: "bad" }))).toEqual([]);
+  });
+
+  it("counts the reporter's problems on the code within 24 hours only", async () => {
+    await problem();
+    await problem({ userId: "s2" });
+    await problem({ code: "Q1" });
+    await seedProblem("yesterday", daysAgo(1.1));
+    await expect(countRecentProblemReports("C1", "s1")).resolves.toBe(1);
+  });
+
+  it("the next problem deletes the expired ones, resolved or not, and no other kind", async () => {
+    await seedProblem("old-open", daysAgo(PROBLEM_RETENTION_DAYS + 1));
+    await seedProblem("old-resolved", daysAgo(PROBLEM_RETENTION_DAYS + 1), true);
+    await seedProblem("kept", daysAgo(PROBLEM_RETENTION_DAYS - 1));
+    await seedReport("old-chat", { at: "2026-01-01T10:00:00Z" });
+    await problem();
+    const rows = await db.query(
+      "SELECT id FROM novedu_reports WHERE duration IS DISTINCT FROM '1h'",
+    );
+    expect(rows.map((r) => r.id).sort()).toEqual(["kept", "old-chat"]);
+  });
+
+  it("an expired problem is in no teacher read before it is deleted", async () => {
+    await seedProblem("old", daysAgo(PROBLEM_RETENTION_DAYS + 1));
+    await seedReport("old-chat", { at: "2026-01-01T10:00:00Z" });
+    expect(ids(await listReports({ status: "all" }))).toEqual(["old-chat"]);
+    await expect(getReportById("old")).resolves.toBeNull();
+    expect((await loadTeacherReports("t1", 10))?.open).toEqual([{ code: "C1", open: 1 }]);
   });
 });
 

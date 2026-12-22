@@ -1,4 +1,5 @@
 import { Main, PageBody } from "@/components/page-main";
+import { ProblemButton } from "@/components/problem-button";
 import { ATTRIBUTION_NOTICE } from "@/components/ui/attribution-notice";
 import { resolveAppOriginOr } from "@/lib/app-origin";
 import type { CodeEntry } from "@/lib/code-store";
@@ -37,7 +38,10 @@ export async function RenderCoding({
     <Main>
       <PageBody className="block pt-6 pb-8">
         <section className="mx-auto w-full max-w-3xl">
-          <h1 className="mb-3 text-2xl font-bold">{title ?? "Coding activity"}</h1>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h1 className="text-2xl font-bold">{title ?? "Coding activity"}</h1>
+            <ProblemButton code={code} />
+          </div>
           {key ? (
             <div className="flex flex-col gap-4">
               {/* MANDATORY, visually prominent: key issuance is attributed (one of

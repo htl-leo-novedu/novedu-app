@@ -17,6 +17,7 @@ export const toReportRow = (entry: ReportListRow): ReportRow => ({
   id: entry.id,
   kind: entry.kind,
   reaction: entry.reaction,
+  duration: entry.duration,
   resolved: entry.resolvedAt !== null,
   createdSeconds: Math.floor(entry.createdAt.getTime() / 1000),
   reporter: entry.displayName ?? entry.userId,
@@ -35,6 +36,7 @@ export const toReportRow = (entry: ReportListRow): ReportRow => ({
 const KIND_LABEL: Record<ReportRow["kind"], string> = {
   chat: "chat",
   "quiz-answer": "quiz answer",
+  problem: "technical problem",
 };
 
 /** Names the row in its checkbox and its menu. */
@@ -46,7 +48,7 @@ export const reportRowAccent = (row: ReportRow) =>
   row.reaction === "holysh" && !row.resolved ? "border-l-4 border-l-red-700" : undefined;
 
 const KindBadge = ({ row }: { row: ReportRow }) => (
-  <Badge tone="neutral">{KIND_LABEL[row.kind]}</Badge>
+  <Badge tone={row.kind === "problem" ? "blue" : "neutral"}>{KIND_LABEL[row.kind]}</Badge>
 );
 
 const CodeLink = ({ row }: { row: ReportRow }) => (
@@ -58,9 +60,9 @@ const CodeLink = ({ row }: { row: ReportRow }) => (
 export const REPORT_COLUMNS: GridColumn<ReportRow, keyof typeof REPORT_SORT_COLUMNS>[] = [
   {
     id: "reaction",
-    header: "Reaction",
+    header: "Reaction / duration",
     sortKey: "reaction",
-    render: (row) => <ReactionBadge reaction={row.reaction} />,
+    render: (row) => <ReactionBadge report={row} />,
   },
   {
     id: "kind",
@@ -104,7 +106,7 @@ export const reportFolded = {
   title: (row: ReportRow) => <CodeLink row={row} />,
   meta: (row: ReportRow) => (
     <>
-      <ReactionBadge reaction={row.reaction} />
+      <ReactionBadge report={row} />
       <KindBadge row={row} />
       <ReportStatusBadge resolved={row.resolved} />
     </>

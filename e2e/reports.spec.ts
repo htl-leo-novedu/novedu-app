@@ -1,6 +1,7 @@
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 import { TEACHER_STORAGE_STATE } from "./auth.constants";
 import { mintTutorCode } from "./code.utils";
+import { FIXTURES_BASE } from "./fixtures.constants";
 import { deleteTicked, openFilters } from "./list.utils";
 
 // @live-db end-to-end for the "report conversation" feature (GH issue #24): a
@@ -47,19 +48,20 @@ test("student reports a conversation and the teacher resolves, reopens, and dele
 
   // Open the report dialog.
   await page.getByRole("button", { name: "Report" }).click();
+  const form = page.getByRole("dialog");
 
   // The MANDATORY attribution notice — reports waive anonymity — must be shown.
-  await expect(page.getByText(/Reports are not anonymous/i)).toBeVisible();
+  await expect(form.getByText(/Reports are not anonymous/i)).toBeVisible();
 
   // Pick the urgent "Holy sh.." reaction, add a uniquely-markered description,
   // and submit.
-  await page.getByRole("button", { name: "Holy sh.." }).click();
-  await page.getByLabel(/What happened/i).fill(`${marker} the tutor said something wild`);
+  await form.getByRole("button", { name: "Holy sh.." }).click();
+  await form.getByLabel(/What happened/i).fill(`${marker} the tutor said something wild`);
   // Ctrl/⌘+Enter in the description sends, like "Send report" (lib/keyboard-shortcuts.ts).
-  await page.getByLabel(/What happened/i).press("ControlOrMeta+Enter");
+  await form.getByLabel(/What happened/i).press("ControlOrMeta+Enter");
 
   // Success / thank-you state.
-  await expect(page.getByText(/your teacher will take a look/i)).toBeVisible();
+  await expect(form.getByText(/your teacher will take a look/i)).toBeVisible();
 
   // ---------------------------------------------------------------------------
   // TEACHER — a separate context with the teacher session
@@ -126,6 +128,43 @@ test("student reports a conversation and the teacher resolves, reopens, and dele
 
     // Gone everywhere: the ALL view does not show it either.
     await gotoInbox(teacher, "all", marker);
+    await expect(reportRow).toHaveCount(0);
+  } finally {
+    await teacherContext.close();
+  }
+});
+
+test("student reports a technical problem on an activity that does not load; the teacher sees it", {
+  tag: ["@live", "@live-db"],
+}, async ({ page, browser }) => {
+  const marker = `e2e-problem-${Date.now()}`;
+  const code = await mintTutorCode({
+    note: `e2e problem code ${Date.now()}`,
+    // The fixtures server answers 404: the activity does not load, the code stays valid.
+    tutor: `${FIXTURES_BASE}/tutors/missing.yaml`,
+  });
+
+  await page.goto(`/${code}`);
+  await expect(page.getByText("This tutor cannot be loaded")).toBeVisible();
+  await page.getByRole("button", { name: "Technical problem" }).click();
+  const form = page.getByRole("dialog");
+  await expect(form.getByText(/Reports are not anonymous/i)).toBeVisible();
+  await form.getByRole("button", { name: "1 hour" }).click();
+  await form.getByLabel(/What happened/i).fill(marker);
+  await form.getByRole("button", { name: "Send report" }).click();
+  await expect(form.getByText(/your teacher will take a look/i)).toBeVisible();
+
+  const teacherContext = await browser.newContext({ storageState: TEACHER_STORAGE_STATE });
+  try {
+    const teacher = await teacherContext.newPage();
+    await gotoInbox(teacher, "open", marker);
+    const reportRow = teacher
+      .getByRole("row")
+      .filter({ has: teacher.locator(`a[href="/codes/${code}"]`) });
+    await expect(reportRow).toContainText("technical problem");
+    await expect(reportRow).toContainText("1 hour");
+    await teacher.getByRole("checkbox", { name: /^Select technical problem report/ }).check();
+    await deleteTicked(teacher, "Delete 1 report?");
     await expect(reportRow).toHaveCount(0);
   } finally {
     await teacherContext.close();

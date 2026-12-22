@@ -6,6 +6,7 @@ import { MarkdownRenderer } from "@/app/markdown-renderer";
 import type { ChatToolPart } from "@/components/chat/chat-message";
 import { NoveduChat } from "@/components/chat/novedu-chat";
 import { MediaNotice } from "@/components/media-notice";
+import { ProblemButton } from "@/components/problem-button";
 import { ReportButton } from "@/components/report-button";
 import { LoadingPanel } from "@/components/spinner";
 import { BOARD_TOOL_NAME } from "@/lib/board";
@@ -151,7 +152,8 @@ export function TutorChat({
     <>
       {/* The report always targets the CURRENT conversation; its server action
           re-verifies the token over (code, userId, threadId). */}
-      <div className="mx-5 mb-2 flex shrink-0 items-center justify-end gap-2">
+      <div className="mx-5 mb-2 flex shrink-0 flex-wrap items-center justify-end gap-2">
+        <ProblemButton code={code} />
         {historyEnabled ? (
           <PreviousConversationsButton
             code={code}

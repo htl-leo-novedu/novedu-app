@@ -9,12 +9,15 @@ import { verifyAndLoadQuestion } from "@/lib/quiz-verify";
 import {
   countChatReports,
   countQuizReports,
+  countRecentProblemReports,
   deleteReports,
   insertChatReport,
+  insertProblemReport,
   insertQuizReport,
   setReportsResolved,
 } from "@/lib/report-store";
 import {
+  isProblemDuration,
   isReportReaction,
   MAX_REPORTS_PER_TARGET,
   REPORT_DESCRIPTION_MAX,
@@ -24,8 +27,8 @@ import { requireTeacherUserId } from "@/lib/student-mode";
 import { emitEvent } from "@/lib/telemetry";
 import { getThreadTokenSecret, THREAD_ID_PATTERN, verifyThreadToken } from "@/lib/thread-token";
 
-// The report server actions (GH issue #24). Two student-facing submit actions —
-// one per reportable surface — and three teacher-only bulk actions for the
+// The report server actions (GH issues #24 and #297). Three student-facing submit
+// actions — one per report kind — and three teacher-only bulk actions for the
 // `/reports` inbox. The whole app sits behind the sign-in gate, so every caller is
 // authenticated; the reporting student's user id always comes from the SESSION, never
 // from input (it is stored on the row — the sanctioned waiver of anonymity, see
@@ -37,6 +40,9 @@ import { getThreadTokenSecret, THREAD_ID_PATTERN, verifyThreadToken } from "@/li
 // question text is the SERVER's authoritative copy, the answer/verdict/feedback
 // are the student's own graded turn (accepted as-is — the same trust trade as
 // `startDiscussion`; nothing server-side exists to check them against).
+//
+// A PROBLEM report is about an activity as a whole, so it touches no thread and
+// loads no YAML — it must work exactly when the YAML does not load.
 //
 // Telemetry is metadata-only — `emitEvent` NEVER carries the description or any
 // snapshot content (docs/telemetry.md).
@@ -50,6 +56,8 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 const QUIZ_SNAPSHOT_MAX = 32_000;
 
 const REACTION_REQUIRED = "Pick a reaction before reporting.";
+const DURATION_REQUIRED = "Pick how long the problem has lasted before reporting.";
+const DESCRIPTION_TOO_LONG = `The description must be at most ${REPORT_DESCRIPTION_MAX} characters.`;
 const COULD_NOT_SUBMIT = "The report could not be submitted right now. Please try again.";
 const SOFT_CAP_MESSAGE =
   "You've already reported this a few times — your teacher will take a look.";
@@ -87,12 +95,7 @@ export async function submitChatReport(input: {
 
   if (!isReportReaction(input.reaction)) return { ok: false, message: REACTION_REQUIRED };
   const desc = validateDescription(input.description);
-  if (!desc.ok) {
-    return {
-      ok: false,
-      message: `The description must be at most ${REPORT_DESCRIPTION_MAX} characters.`,
-    };
-  }
+  if (!desc.ok) return { ok: false, message: DESCRIPTION_TOO_LONG };
   const threadId = typeof input.threadId === "string" ? input.threadId : "";
   if (!THREAD_ID_PATTERN.test(threadId)) {
     return { ok: false, message: "This conversation cannot be reported." };
@@ -148,12 +151,7 @@ export async function submitQuizReport(input: {
 }): Promise<SubmitReportResult> {
   if (!isReportReaction(input.reaction)) return { ok: false, message: REACTION_REQUIRED };
   const desc = validateDescription(input.description);
-  if (!desc.ok) {
-    return {
-      ok: false,
-      message: `The description must be at most ${REPORT_DESCRIPTION_MAX} characters.`,
-    };
-  }
+  if (!desc.ok) return { ok: false, message: DESCRIPTION_TOO_LONG };
 
   // auth + checkCode + module check + loadQuiz + find the question, all server-side.
   const ctx = await verifyAndLoadQuestion({ code: input.code, questionId: input.questionId });
@@ -193,6 +191,48 @@ export async function submitQuizReport(input: {
 
   // METADATA ONLY — never the snapshot or description (docs/telemetry.md).
   emitEvent("report.submitted", { kind: "quiz-answer", reaction: input.reaction, code: ctx.code });
+  return { ok: true };
+}
+
+/**
+ * Files a report on a technical problem with an activity of any module. The valid,
+ * in-window code is the whole gate: there is no thread to own, and the activity's YAML
+ * is not loaded because a failing load is one of the problems to report. Soft-capped
+ * per `(code, user)` and day. On success emits a content-free telemetry event.
+ */
+export async function submitProblemReport(input: {
+  code: string;
+  duration: string;
+  description: string;
+}): Promise<SubmitReportResult> {
+  const session = await getSession();
+  const userId = session?.user?.id;
+  if (!userId) return { ok: false, message: "Please sign in to continue." };
+
+  if (!isProblemDuration(input.duration)) return { ok: false, message: DURATION_REQUIRED };
+  const desc = validateDescription(input.description);
+  if (!desc.ok) return { ok: false, message: DESCRIPTION_TOO_LONG };
+
+  const verification = await checkCode(input.code);
+  if (!verification.ok) {
+    return { ok: false, message: CODE_REJECTION_MESSAGES[verification.reason] };
+  }
+  const { code } = verification.entry;
+
+  const count = await countRecentProblemReports(code, userId);
+  if (count === undefined) return { ok: false, message: COULD_NOT_SUBMIT };
+  if (count >= MAX_REPORTS_PER_TARGET) return { ok: false, message: SOFT_CAP_MESSAGE };
+
+  const stored = await insertProblemReport({
+    code,
+    userId,
+    duration: input.duration,
+    description: desc.description,
+  });
+  if (!stored) return { ok: false, message: COULD_NOT_SUBMIT };
+
+  // METADATA ONLY — never the description (docs/telemetry.md).
+  emitEvent("report.submitted", { kind: "problem", duration: input.duration, code });
   return { ok: true };
 }
 

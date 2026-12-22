@@ -44,7 +44,11 @@ vi.mock("@/app/[code]/_quiz/quiz-discussion", () => ({
 
 // The verdict card mounts the shared ReportButton, which statically imports the
 // report server actions; mock them so the browser bundle doesn't pull next/cache.
-vi.mock("@/lib/report-actions", () => ({ submitChatReport: vi.fn(), submitQuizReport: vi.fn() }));
+vi.mock("@/lib/report-actions", () => ({
+  submitChatReport: vi.fn(),
+  submitQuizReport: vi.fn(),
+  submitProblemReport: vi.fn(),
+}));
 
 const loadQuizAudio = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/quiz-audio-actions", () => ({ loadQuizAudio }));
@@ -92,6 +96,11 @@ beforeEach(() => {
   // Pass-through by default: the runner walks the pool in order. Individual tests
   // override the return value to assert the wiring.
   buildQuestionSequence.mockImplementation((pool: unknown[]) => [...pool]);
+});
+
+test("offers the technical problem button on a question", async () => {
+  const screen = await render(<QuizRunner code={CODE} quiz={quizWith(false)} />);
+  await expect.element(screen.getByRole("button", { name: "Technical problem" })).toBeVisible();
 });
 
 test("offers Add photo only on imageInput questions", async () => {

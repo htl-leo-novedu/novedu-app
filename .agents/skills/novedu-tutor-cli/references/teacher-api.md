@@ -129,7 +129,10 @@ activity?".
 
 Students flag an AI interaction — a chat or a graded quiz answer — with a
 reaction and an optional note. Those flags usually point at something to fix in
-the activity YAML, which is exactly this CLI's job:
+the activity YAML, which is exactly this CLI's job. Students can also report a
+**technical problem** with Novedu itself (`kind: "problem"`, a `duration` and no
+`reaction`): usually an outage, but if the activity did not load, `validate` its YAML.
+The loop for the flags:
 
 1. `reports list` — see what students flagged (default: open reports on your own
    codes; `--reaction holysh` surfaces the urgent ones).

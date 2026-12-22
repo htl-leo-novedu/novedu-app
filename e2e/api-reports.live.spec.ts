@@ -39,12 +39,13 @@ test("file a chat report through the UI, then list → show → resolve it over 
   await expect(page.getByTestId("chat-input")).toBeVisible({ timeout: 60_000 });
 
   await page.getByRole("button", { name: "Report" }).click();
+  const form = page.getByRole("dialog");
   // The MANDATORY attribution notice — reports waive anonymity — must be shown.
-  await expect(page.getByText(/Reports are not anonymous/i)).toBeVisible();
-  await page.getByRole("button", { name: "Holy sh.." }).click();
-  await page.getByLabel(/What happened/i).fill(`${marker} the tutor said something wild`);
-  await page.getByRole("button", { name: "Send report" }).click();
-  await expect(page.getByText(/your teacher will take a look/i)).toBeVisible();
+  await expect(form.getByText(/Reports are not anonymous/i)).toBeVisible();
+  await form.getByRole("button", { name: "Holy sh.." }).click();
+  await form.getByLabel(/What happened/i).fill(`${marker} the tutor said something wild`);
+  await form.getByRole("button", { name: "Send report" }).click();
+  await expect(form.getByText(/your teacher will take a look/i)).toBeVisible();
 
   // ---------------------------------------------------------------------------
   // TEACHER — drive the bearer API over HTTP with a minted teacher token.

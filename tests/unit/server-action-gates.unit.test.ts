@@ -12,7 +12,8 @@ import { readModule, sourceFiles } from "@/tests/import-graph";
 // (lib/student-mode.ts, never `requireTeacher`: tests/unit/teacher-gate.unit.test.ts);
 // `verifyStudentActivity` / `verifyAndLoadQuestion` / `verifyAndLoadQuiz` /
 // `verifyThreadToken` for a student inside an activity (code row + thread token,
-// docs/codes.md); `getSession` for the caller's own data.
+// docs/codes.md), or `checkCode` alone where the action touches no thread and no
+// content (a technical problem report); `getSession` for the caller's own data.
 
 type Gate = string | { none: string };
 
@@ -50,6 +51,7 @@ const ACTIONS: Record<string, Gate> = {
   "lib/quiz-actions.ts#startDiscussion": "verifyAndLoadQuestion",
   "lib/quiz-actions.ts#saveQuizResult": "verifyAndLoadQuiz",
   "lib/report-actions.ts#submitChatReport": "verifyThreadToken",
+  "lib/report-actions.ts#submitProblemReport": "checkCode",
   "lib/report-actions.ts#submitQuizReport": "verifyAndLoadQuestion",
   "lib/report-actions.ts#markSelectedReportsResolvedAction": "requireTeacherUserId",
   "lib/report-actions.ts#reopenSelectedReportsAction": "requireTeacherUserId",

@@ -1,5 +1,6 @@
 import { Notice } from "@/components/notice";
 import { Main, PageBody } from "@/components/page-main";
+import { ProblemButton } from "@/components/problem-button";
 import type { CodeEntry } from "@/lib/code-store";
 import { moodleAvailable } from "@/lib/moodle-config";
 import { getOwnTarget } from "@/lib/moodle-store";
@@ -39,6 +40,7 @@ export async function RenderQuiz({
       <Main>
         <Notice heading="This quiz cannot be opened">
           <p>{loaded.message}</p>
+          <ProblemButton code={code} className="self-start" />
         </Notice>
       </Main>
     );

@@ -1,5 +1,6 @@
 import { Notice } from "@/components/notice";
 import { Main } from "@/components/page-main";
+import { ProblemButton } from "@/components/problem-button";
 import { ErrorList, WarningList } from "@/components/validation-result";
 import { serverYamlFetcher } from "@/lib/app-hosted-fetcher";
 import type { CodeEntry } from "@/lib/code-store";
@@ -33,6 +34,7 @@ export async function RenderTutor({
             The tutor behind this code failed validation. Ask your teacher to check the tutor
             definition.
           </p>
+          <ProblemButton code={code} className="self-start" />
         </Notice>
         <div className="shrink-0 overflow-y-auto px-5 pb-5">
           {result.warnings.length > 0 ? <WarningList warnings={result.warnings} /> : null}

@@ -1,0 +1,55 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "565c668d-74f7-472f-a74b-9b65e9d125b0",
+  "prevIds": ["c0eabe98-4ae9-41c4-8d00-76b7f5aa9b84"],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "novedu_reports", "duration"],
+      "writes": [
+        "s|col|public.novedu_reports.duration",
+        "n|col|public.novedu_reports.duration",
+        "e|col|public.novedu_reports.duration"
+      ],
+      "reads": ["n|tbl|public.novedu_reports", "n|sch|public"]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": ["column", "public", "novedu_reports", "reaction"],
+      "writes": ["s|colprop|public.novedu_reports.reaction.notNull"],
+      "reads": [
+        "n|tbl|public.novedu_reports",
+        "n|sch|public",
+        "n|col|public.novedu_reports.reaction"
+      ],
+      "sqlHash": "1c5e486a2218fd95"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "novedu_reports",
+        "name": "duration",
+        "type": "varchar(16)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"novedu_reports\",\"reaction\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

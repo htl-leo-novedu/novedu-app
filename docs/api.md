@@ -265,8 +265,9 @@ API surface. Every other route below is a session-token bearer route.
   `reaction` is `400`: scripts fail loudly where the web UI ignores it. Reports are
   explicitly non-anonymous toward teachers (`docs/reports.md`).
 - **`GET /api/reports/<id>`** (`app/api/reports/[id]/route.ts`, teacher-only): one
-  report. A chat report embeds its transcript as `messages`; a quiz report has no
-  `messages` key (its snapshot is on the row). A malformed or unknown id is `404`.
+  report. A chat report embeds its transcript as `messages`; the other kinds have no
+  `messages` key (everything is on the row). A technical problem has a `duration` and a
+  `null` `reaction`; for the other kinds it is the reverse. A malformed or unknown id is `404`.
 - **`POST /api/reports/resolve`** (`app/api/reports/resolve/route.ts`, teacher-only):
   bulk resolve by id. **Resolve is the only change to a report on this channel; reopen and
   delete stay web-only**, because an agent should never destroy a student's report

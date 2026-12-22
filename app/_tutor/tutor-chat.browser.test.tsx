@@ -15,7 +15,11 @@ const actions = vi.hoisted(() => ({
   openTutorThread: vi.fn(),
 }));
 vi.mock("@/lib/tutor-actions", () => actions);
-vi.mock("@/lib/report-actions", () => ({ submitChatReport: vi.fn(), submitQuizReport: vi.fn() }));
+vi.mock("@/lib/report-actions", () => ({
+  submitChatReport: vi.fn(),
+  submitQuizReport: vi.fn(),
+  submitProblemReport: vi.fn(),
+}));
 
 import type { ComponentProps } from "react";
 import { submitChatReport } from "@/lib/report-actions";
@@ -127,6 +131,7 @@ async function startOverFromResumed() {
   });
   const screen = await renderShell();
   await expect.element(screen.getByText("Earlier answer")).toBeVisible();
+  await expect.element(screen.getByRole("button", { name: "Technical problem" })).toBeVisible();
   await screen.getByRole("button", { name: "Start over" }).click();
   await screen.getByRole("dialog").getByRole("button", { name: "Start over" }).click();
   return screen;

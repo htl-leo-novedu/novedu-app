@@ -12,6 +12,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const loadCoding = vi.hoisted(() => vi.fn());
 const getOrCreateCodingKey = vi.hoisted(() => vi.fn());
 
+// The button itself is tested in components/problem-button.browser.test.tsx.
+vi.mock("@/components/problem-button", () => ({
+  ProblemButton: ({ code }: { code: string }) => <div data-testid="problem">{code}</div>,
+}));
 vi.mock("@/lib/coding-fetch", () => ({ loadCoding }));
 vi.mock("@/lib/coding-key-store", () => ({ getOrCreateCodingKey }));
 vi.mock("./_coding/coding-connection", () => ({
@@ -39,6 +43,16 @@ beforeEach(() => {
 });
 
 describe("RenderCoding", () => {
+  it.each([
+    ["a working page", { ok: true, coding: { title: "T" } }, { apiKey: "nvk-abc123" }],
+    ["an unloadable YAML", { ok: false, message: "unreachable" }, { apiKey: "nvk-abc123" }],
+    ["an unavailable key store", { ok: true, coding: { title: "T" } }, null],
+  ])("offers the technical problem button on %s", async (_name, coding, key) => {
+    loadCoding.mockResolvedValue(coding);
+    getOrCreateCodingKey.mockResolvedValue(key);
+    expect(await render()).toContain('data-testid="problem">a1b2c3d4e5<');
+  });
+
   it("key minted → renders the personal key + the attribution notice", async () => {
     getOrCreateCodingKey.mockResolvedValue({
       code: "a1b2c3d4e5",
