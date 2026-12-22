@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { environmentForHost } from "./environment-ribbon";
 
 // The host → environment mapping behind the environment ribbon. Exact hostnames
-// only: a look-alike host gets no ribbon rather than a wrong one.
+// only: PROD and look-alike hosts get no ribbon.
 
 describe("environmentForHost", () => {
   it.each([
@@ -10,14 +10,14 @@ describe("environmentForHost", () => {
     ["127.0.0.1", "local"],
     ["[::1]", "local"],
     ["dev.novedu.at", "dev"],
-    ["app.novedu.at", "prod"],
-    ["APP.Novedu.AT", "prod"],
+    ["DEV.Novedu.AT", "dev"],
   ])("maps %s to %s", (host, env) => {
     expect(environmentForHost(host)).toBe(env);
   });
 
   it.each([
     "",
+    "app.novedu.at",
     "novedu.at",
     "xdev.novedu.at",
     "app.novedu.at.evil.com",
