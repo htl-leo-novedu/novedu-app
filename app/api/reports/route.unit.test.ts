@@ -43,6 +43,7 @@ const ROW = {
   userId: "student-1",
   displayName: "Alice",
   reaction: "holysh" as const,
+  duration: null,
   description: "d",
   createdAt: new Date("2026-07-28T09:15:00Z"),
   threadId: null,
@@ -64,6 +65,7 @@ const WIRE_ROW = {
   userId: "student-1",
   displayName: "Alice",
   reaction: "holysh",
+  duration: null,
   description: "d",
   createdAt: "2026-07-28T09:15:00.000Z",
   threadId: null,
@@ -101,6 +103,16 @@ describe("GET /api/reports auth", () => {
 });
 
 describe("GET /api/reports filters + defaults", () => {
+  it("returns a technical problem with its duration and a null reaction", async () => {
+    mocks.listReports.mockResolvedValue(
+      unpagedResult([{ ...ROW, kind: "problem", reaction: null, duration: "6h" }]),
+    );
+    const res = await getRequest("", await mint());
+    expect(await res.json()).toEqual([
+      { ...WIRE_ROW, kind: "problem", reaction: null, duration: "6h" },
+    ]);
+  });
+
   it("defaults to open reports on the caller's codes and returns the wire shape", async () => {
     const res = await getRequest("", await mint());
     expect(res.status).toBe(200);

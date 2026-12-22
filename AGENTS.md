@@ -65,7 +65,7 @@ The docs are not auto-loaded: read the area's doc BEFORE working on these paths.
 - **Activity registry, `codes sync`** → `docs/registry.md`: `lib/registry-schema.ts`, `cli/src/registry.ts`, `cli/src/sync.ts`.
 - **Codes, modules, quiz** → `docs/codes.md`: `app/[code]/**`, `app/codes/**`, `lib/activity-gate.ts`, `lib/code-*.ts`, `lib/code-modules/**`, `lib/file-validators.ts`, `lib/quiz-*.ts`, `lib/thread-token.ts`.
 - **Moodle hand-in** → `docs/moodle.md`: `lib/moodle-*.ts`, `app/lti/**`, `app/api/lti/**`, `app/[code]/_quiz/hand-in.tsx`, the receipts `submitAnswer` signs in `lib/quiz-actions.ts`, the code's Moodle switch, the `api/lti` entries of `proxy.ts`; check against a real Moodle with the `novedu-moodle-test` skill.
-- **Reports** → `docs/reports.md`: `lib/report-*.ts`, `components/report-button.tsx`, `app/reports/**`, `app/api/reports/**`, `cli/src/commands/reports.ts`.
+- **Reports** → `docs/reports.md`: `lib/report-*.ts`, `components/{report-form,report-button,problem-button}.tsx`, `app/reports/**`, `app/api/reports/**`, `cli/src/commands/reports.ts`.
 - **Prompt fragments** → `docs/prompt-fragments.md`: `lib/prompt-fragments/**`, `lib/tutors/**`, `lib/{quiz,writing,coding}-fetch.ts`.
 - **Tutor tools** → `docs/tutor-tools.md`: `lib/tutor-tools/**`, `app/mastra/tutor-tools.ts`, the tutor schema's `tools:` field.
 - **Tutor board** → `docs/tutor-board.md`: `lib/board/**`, `app/_tutor/board/**`, `lib/tutor-board-store.ts`.

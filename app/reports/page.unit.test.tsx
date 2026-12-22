@@ -47,6 +47,7 @@ function row(overrides: Record<string, unknown> = {}) {
     userId: "student-oid-9",
     displayName: "Dana Student",
     reaction: "holysh" as const,
+    duration: null,
     description: "Something went wrong here",
     createdAt: new Date("2026-07-20T10:00:00Z"),
     threadId: "thread-1",
@@ -170,6 +171,15 @@ describe("teacher", () => {
       "Codes: all·Status: all·Reaction: Holy sh..·Search: “wild”·Clear all",
     );
     expect(html).toContain('href="/reports?sort=code"');
+  });
+
+  it("shows a technical problem with its duration", async () => {
+    listReports.mockResolvedValue(
+      unpagedResult([row({ kind: "problem", reaction: null, duration: "1d", threadId: null })]),
+    );
+    const plain = text(await renderPage());
+    expect(plain).toContain("technical problem");
+    expect(plain).toContain("1 day");
   });
 
   it("marks an open urgent report with the stripe, and no other", async () => {

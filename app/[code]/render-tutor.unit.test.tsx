@@ -11,6 +11,10 @@ const loadAndBuildTutorPrompt = vi.hoisted(() => vi.fn());
 // lib/app-hosted-fetcher.unit.test.ts); here only that the render loads through it.
 const serverFetcher = vi.hoisted(() => vi.fn());
 
+// The button itself is tested in components/problem-button.browser.test.tsx.
+vi.mock("@/components/problem-button", () => ({
+  ProblemButton: ({ code }: { code: string }) => <div data-testid="problem">{code}</div>,
+}));
 vi.mock("@/lib/tutors", () => ({
   loadAndBuildTutorPrompt,
   sampleExampleQuestions: (q: unknown) => q ?? [],
@@ -121,6 +125,7 @@ describe("RenderTutor", () => {
     const html = await render();
     expect(html).toContain("This tutor cannot be loaded");
     expect(html).toContain("MISSING_REQUIRED_VARIABLE");
+    expect(html).toContain('data-testid="problem">a1b2c3d4e5<');
     expect(html).not.toContain('data-testid="chat"');
   });
 });

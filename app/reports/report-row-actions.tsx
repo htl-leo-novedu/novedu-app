@@ -10,7 +10,13 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { DIALOG_BODY, DialogShell } from "@/components/ui/dialog-shell";
 import { type QuizVerdict, verdictLabel } from "@/lib/quiz-types";
-import { REPORT_REACTION_LABELS, type ReportReaction } from "@/lib/report-types";
+import {
+  PROBLEM_DURATION_LABELS,
+  type ProblemDuration,
+  REPORT_REACTION_LABELS,
+  type ReportKind,
+  type ReportReaction,
+} from "@/lib/report-types";
 
 // One inbox row's actions: "Open transcript" (a reported conversation) and "View
 // details", a dialog with the full report. The whole snapshot already rides on the row
@@ -35,8 +41,17 @@ const REACTION_BADGE: Record<ReportReaction, { tone: BadgeTone; solid: boolean }
   holysh: { tone: "red", solid: true },
 };
 
-/** The reaction pill used in both the inbox column and the detail dialog. */
-export function ReactionBadge({ reaction }: { reaction: ReportReaction }) {
+/**
+ * What the student picked, in both the inbox column and the detail dialog: the
+ * reaction, or how long a technical problem had lasted.
+ */
+export function ReactionBadge({
+  report: { reaction, duration },
+}: {
+  report: Pick<ReportDetail, "reaction" | "duration">;
+}) {
+  if (duration) return <Badge tone="neutral">{PROBLEM_DURATION_LABELS[duration]}</Badge>;
+  if (!reaction) return null;
   const { tone, solid } = REACTION_BADGE[reaction];
   return (
     <Badge tone={tone} solid={solid} caps>
@@ -47,8 +62,10 @@ export function ReactionBadge({ reaction }: { reaction: ReportReaction }) {
 
 /** The plain, serializable report shape the server page hands to the dialog. */
 export interface ReportDetail {
-  kind: "chat" | "quiz-answer";
-  reaction: ReportReaction;
+  kind: ReportKind;
+  /** `null` for a technical problem, which has a `duration` instead. */
+  reaction: ReportReaction | null;
+  duration: ProblemDuration | null;
   resolved: boolean;
   createdSeconds: number;
   /** The reporter's display name (falls back to the user id). */
@@ -139,12 +156,17 @@ function ReportDetailDialog({
   onClose: () => void;
 }) {
   return (
-    <DialogShell open={open} onClose={onClose} size="fit" title="Report details">
+    <DialogShell
+      open={open}
+      onClose={onClose}
+      size="fit"
+      title={report.kind === "problem" ? "Technical problem" : "Report details"}
+    >
       <div className={DIALOG_BODY}>
         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
-          <FieldLabel>Reaction</FieldLabel>
+          <FieldLabel>{report.kind === "problem" ? "Lasted so far" : "Reaction"}</FieldLabel>
           <dd>
-            <ReactionBadge reaction={report.reaction} />
+            <ReactionBadge report={report} />
           </dd>
           <FieldLabel>Status</FieldLabel>
           <dd>

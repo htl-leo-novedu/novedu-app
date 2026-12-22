@@ -1,5 +1,19 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, desc, eq, inArray, isNotNull, isNull, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  ne,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import { HOME_TIME_ZONE, type LocalDate } from "@/lib/achievements/time";
 import { getDb } from "@/lib/db";
 import { authUsers } from "@/lib/db/auth-schema";
@@ -10,12 +24,13 @@ import { type SortColumns, sortOrder } from "@/lib/db/sort-order";
 import type { Sort } from "@/lib/db/sorting";
 import { containsAny } from "@/lib/db/text-filter";
 import type { QuizVerdict } from "@/lib/quiz-types";
-import type { ReportKind, ReportReaction } from "@/lib/report-types";
+import type { ProblemDuration, ReportKind, ReportReaction } from "@/lib/report-types";
 import { reportStoreFailure } from "@/lib/store-failure";
 
 // Persistence for student-submitted reports in the `novedu_reports` SQL table
 // (GH issue #24) — a student flags exceptional behavior in a chat or a graded
-// quiz answer, with a reaction and an optional description. The submit actions
+// quiz answer, with a reaction and an optional description, or reports a technical
+// problem with its duration (GH issue #297). The submit actions
 // (lib/report-actions.ts) write here; the teacher inbox (`/reports`) reads +
 // bulk-resolves through here; the code-delete path drops a code's reports inline
 // in `deleteCodeRows` (lib/code-stats-store.ts) so the delete stays in the bulk
@@ -31,6 +46,17 @@ import { reportStoreFailure } from "@/lib/store-failure";
 //
 // SERVER-ONLY: uses node:crypto and the database. Never import from client
 // components. Reads never throw — `undefined` signals a database error.
+
+/** How long a technical problem report is kept, resolved or not. The other kinds stay. */
+export const PROBLEM_RETENTION_DAYS = 30;
+
+const HOUR_MS = 60 * 60 * 1000;
+
+const problemCutoff = () => new Date(Date.now() - PROBLEM_RETENTION_DAYS * 24 * HOUR_MS);
+
+// Expired problem reports are deleted by the next problem report's insert
+// (`insertProblemReport`), so until then every teacher-facing read leaves them out.
+const notExpired = () => or(ne(reports.kind, "problem"), gte(reports.createdAt, problemCutoff()));
 
 /** A chat report to persist — proves thread ownership via the HMAC token upstream. */
 export interface ChatReportInput {
@@ -58,6 +84,15 @@ export interface QuizReportInput {
   description: string;
 }
 
+/** A technical problem report to persist. */
+export interface ProblemReportInput {
+  code: string;
+  /** The reporting student's session user id (`novedu_user.id`). */
+  userId: string;
+  duration: ProblemDuration;
+  description: string;
+}
+
 /** One report as shown in the teacher inbox — the row plus its resolved joins. */
 export interface ReportListRow {
   id: string;
@@ -69,7 +104,9 @@ export interface ReportListRow {
   userId: string;
   /** The reporter's display name (LEFT JOIN `novedu_user`); the caller falls back to the user id. */
   displayName: string | null;
-  reaction: ReportReaction;
+  /** `null` exactly for a technical problem, which has a `duration` instead. */
+  reaction: ReportReaction | null;
+  duration: ProblemDuration | null;
   description: string;
   createdAt: Date;
   /** chat only. */
@@ -146,6 +183,33 @@ export async function insertQuizReport(input: QuizReportInput): Promise<boolean>
 }
 
 /**
+ * Inserts a technical problem report, after deleting the expired ones (so the
+ * retention needs no job of its own, like the youth protection hits). Returns
+ * `false` (never throws) on a database error.
+ */
+export async function insertProblemReport(input: ProblemReportInput): Promise<boolean> {
+  try {
+    const db = getDb();
+    await db
+      .delete(reports)
+      .where(and(eq(reports.kind, "problem"), lt(reports.createdAt, problemCutoff())));
+    await db.insert(reports).values({
+      id: randomUUID(),
+      kind: "problem" satisfies ReportKind,
+      code: input.code,
+      userId: input.userId,
+      duration: input.duration,
+      description: input.description,
+      createdAt: new Date(),
+    });
+    return true;
+  } catch (error) {
+    reportStoreFailure("report-store", "inserting a problem report", error);
+    return false;
+  }
+}
+
+/**
  * How many chat reports this student already filed for this thread — the soft-cap
  * check. Returns `undefined` on a database error (the action then declines rather
  * than filing an unbounded row). Never throws.
@@ -197,6 +261,32 @@ export async function countQuizReports(
 }
 
 /**
+ * How many technical problems this student reported for this code in the last 24
+ * hours — the soft-cap check. Time-bound, unlike the other two: the code is the only
+ * target, and next week's outage is a new problem. Returns `undefined` on a database
+ * error. Never throws.
+ */
+export async function countRecentProblemReports(
+  code: string,
+  userId: string,
+): Promise<number | undefined> {
+  try {
+    return await getDb().$count(
+      reports,
+      and(
+        eq(reports.kind, "problem"),
+        eq(reports.code, code),
+        eq(reports.userId, userId),
+        gte(reports.createdAt, new Date(Date.now() - 24 * HOUR_MS)),
+      ),
+    );
+  } catch (error) {
+    reportStoreFailure("report-store", "counting problem reports", error);
+    return undefined;
+  }
+}
+
+/**
  * The reports for the teacher inbox, filtered IN THE DATABASE (docs/filtered-lists.md)
  * by resolution status, reaction, a free-text search, and — for the "My codes"
  * filter — the code's creating teacher. The reporter's display name comes from a
@@ -229,6 +319,7 @@ const REPORT_ROW_SELECTION = {
   userId: reports.userId,
   displayName: authUsers.name,
   reaction: reports.reaction,
+  duration: reports.duration,
   description: reports.description,
   createdAt: reports.createdAt,
   threadId: reports.threadId,
@@ -244,9 +335,10 @@ const REPORT_ROW_SELECTION = {
 
 // The columns are stored as plain strings; narrow them to the union types the
 // callers rely on (an unknown value would already have failed validation on write).
-type RawReportRow = Omit<ReportListRow, "kind" | "reaction" | "verdict"> & {
+type RawReportRow = Omit<ReportListRow, "kind" | "reaction" | "duration" | "verdict"> & {
   kind: string;
-  reaction: string;
+  reaction: string | null;
+  duration: string | null;
   verdict: string | null;
 };
 
@@ -254,7 +346,8 @@ function toListRow(row: RawReportRow): ReportListRow {
   return {
     ...row,
     kind: row.kind as ReportKind,
-    reaction: row.reaction as ReportReaction,
+    reaction: row.reaction as ReportReaction | null,
+    duration: row.duration as ProblemDuration | null,
     verdict: (row.verdict as QuizVerdict | null) ?? null,
   };
 }
@@ -270,6 +363,8 @@ function listConditions(opts: {
   codeCreatedBy?: string;
 }): SQL[] {
   const conditions: SQL[] = [];
+  const kept = notExpired();
+  if (kept) conditions.push(kept);
   if (opts.status === "open") conditions.push(isNull(reports.resolvedAt));
   else if (opts.status === "resolved") conditions.push(isNotNull(reports.resolvedAt));
   if (opts.reaction) conditions.push(eq(reports.reaction, opts.reaction));
@@ -373,7 +468,7 @@ export async function getReportById(id: string): Promise<ReportListRow | null | 
       .from(reports)
       .leftJoin(authUsers, JOIN_REPORTER)
       .leftJoin(codes, JOIN_CODE)
-      .where(eq(reports.id, id));
+      .where(and(eq(reports.id, id), notExpired()));
     const row = rows[0];
     if (!row) return null;
     return toListRow(row);
@@ -468,6 +563,7 @@ function openReportsOfTeacherStatement(teacherId: string): SQL {
     FROM novedu_reports r
     JOIN novedu_codes c ON c.code = r.code
     WHERE c.created_by = ${teacherId} AND r.resolved_at IS NULL
+      AND (r.kind <> 'problem' OR r.created_at >= ${problemCutoff().toISOString()}::timestamptz)
     GROUP BY r.code
   `;
 }

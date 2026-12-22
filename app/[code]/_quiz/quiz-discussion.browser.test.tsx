@@ -4,7 +4,11 @@ import { render } from "vitest-browser-react";
 // The quiz's per-question discussion: what it opens with. The chat itself has its own
 // suite (components/chat/novedu-chat.browser.test.tsx).
 
-vi.mock("@/lib/report-actions", () => ({ submitChatReport: vi.fn(), submitQuizReport: vi.fn() }));
+vi.mock("@/lib/report-actions", () => ({
+  submitChatReport: vi.fn(),
+  submitQuizReport: vi.fn(),
+  submitProblemReport: vi.fn(),
+}));
 
 import { openingMessages, QuizDiscussion } from "@/app/[code]/_quiz/quiz-discussion";
 

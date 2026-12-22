@@ -4,6 +4,7 @@ import type { UIMessage } from "ai";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { QuestionPresentation } from "@/app/_quiz/question-presentation";
 import { ImageErrorNotice } from "@/components/image-error-notice";
+import { ProblemButton } from "@/components/problem-button";
 import { ReportButton } from "@/components/report-button";
 import { Button } from "@/components/ui/button";
 import { cardVariants } from "@/components/ui/card";
@@ -400,11 +401,14 @@ export function QuizRunner({
         </header>
       ) : null}
 
-      <p className={PROGRESS}>
-        Question {progressPosition(attempt, total)} of {total}
-        {attempt.skipped.has(slot) ? " · skipped earlier" : null}
-        {waiting > 0 ? ` · ${waiting} skipped for later` : null}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className={PROGRESS}>
+          Question {progressPosition(attempt, total)} of {total}
+          {attempt.skipped.has(slot) ? " · skipped earlier" : null}
+          {waiting > 0 ? ` · ${waiting} skipped for later` : null}
+        </p>
+        <ProblemButton code={code} />
+      </div>
 
       {/* Keyed by slot: leaving a question drops its recording and stops the player. */}
       <div

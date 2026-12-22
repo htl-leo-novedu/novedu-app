@@ -29,6 +29,7 @@ afterEach(async () => {
 const baseReport: ReportDetail = {
   kind: "quiz-answer",
   reaction: "bad",
+  duration: null,
   resolved: false,
   createdSeconds: 1_756_100_000,
   reporter: "Student Name",
@@ -96,6 +97,26 @@ test("a quiz report offers no transcript", async () => {
   await expect
     .element(screen.getByRole("link", { name: "Open transcript" }))
     .not.toBeInTheDocument();
+});
+
+test("a technical problem shows its duration and description, and no quiz fields", async () => {
+  const { screen, dialog } = await openDialog({
+    ...baseReport,
+    kind: "problem",
+    reaction: null,
+    duration: "6h",
+    description: "The tutor does not **respond**",
+    questionText: null,
+    answerText: null,
+    feedbackText: null,
+    verdict: null,
+  });
+  await expect.element(screen.getByText("Lasted so far")).toBeVisible();
+  await expect.element(screen.getByText("6 hours")).toBeVisible();
+  await expect.element(screen.getByText("The tutor does not **respond**")).toBeVisible();
+  expect(dialog.textContent).not.toContain("Reaction");
+  expect(dialog.textContent).not.toContain("Student answer");
+  expect(dialog.textContent).not.toContain("Open transcript");
 });
 
 test("on a phone the menu opens the details; closing returns the focus to the menu button", async () => {

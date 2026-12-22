@@ -52,6 +52,7 @@ export function toWire(row: ReportListRow) {
     userId: row.userId,
     displayName: row.displayName,
     reaction: row.reaction,
+    duration: row.duration,
     description: row.description,
     createdAt: row.createdAt.toISOString(),
     threadId: row.threadId,

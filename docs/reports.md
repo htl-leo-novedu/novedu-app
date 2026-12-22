@@ -4,13 +4,17 @@ A student who hits exceptional behaviour, good or bad, in an AI interaction flag
 to a teacher: they pick one of four **reactions** (`good`, `omg`, `bad`, `holysh`,
 the urgent tier; `REPORT_REACTIONS` in the client-safe `lib/report-types.ts`) and may
 add a description. Teachers triage the reports in the global `/reports` inbox, where
-they mark them resolved, reopen them or delete them. Two surfaces produce reports:
+they mark them resolved, reopen them or delete them. Two surfaces produce these reports:
 the three chat surfaces (tutor chat, quiz discussion, writing feedback chat) and each
-graded quiz answer. The coding module has no in-app UI and cannot be reported.
+graded quiz answer. The coding module has no in-app AI answer to flag.
+
+A student can also report a **technical problem**: Novedu itself is not working. It
+lands in the same inbox, with how long the problem has lasted (`PROBLEM_DURATIONS`)
+instead of a reaction (Technical problems).
 
 Read this before touching `lib/report-types.ts`, `lib/report-store.ts`,
-`lib/report-actions.ts`, `lib/quiz-verify.ts`, `components/report-button.tsx` and its
-four mounts (`app/_tutor/tutor-chat.tsx`,
+`lib/report-actions.ts`, `lib/quiz-verify.ts`, `components/report-form.tsx`,
+`components/problem-button.tsx`, `components/report-button.tsx` and its four mounts (`app/_tutor/tutor-chat.tsx`,
 `app/[code]/_quiz/quiz-discussion.tsx`, `app/[code]/_writing/writing-chat.tsx`,
 `app/[code]/_quiz/quiz-runner.tsx`), the inbox (`app/reports/**`), or the bearer routes (`app/api/reports/**`).
 
@@ -21,15 +25,18 @@ These must hold; each is explained below:
 - The reporter's user id comes from the session, never from input (Submitting).
 - `lib/quiz-verify.ts` never gains `"use server"` (Submitting).
 - Report telemetry is content-free (Submitting).
+- A technical problem can be reported whenever the code is valid, also when the
+  activity's YAML does not load (Technical problems).
 - The bearer channel can list, show and resolve, nothing else (Bearer channel).
 
 ## Always attributed
 
 A report is **always attributed to the reporting student**: the reporter's user id is
 stored on the row even under an anonymous code. This is a deliberate,
-student-initiated waiver of anonymity, not a leak. The report form carries a
-mandatory, prominent notice that the student's name and the conversation or answer
-go to the teacher (`components/report-button.tsx`), and a report is created only by
+student-initiated waiver of anonymity, not a leak. The report form
+(`components/report-form.tsx`, shared by both buttons) carries a
+mandatory, prominent notice that the student's name and what is reported
+go to the teacher, and a report is created only by
 that explicit action, never implicitly.
 
 `novedu_reports` is therefore one of the four sanctioned exceptions to "`novedu_user_chats`
@@ -42,20 +49,20 @@ behind a reported thread. The anonymity promise holds for everyone but the repor
 ## Data model
 
 `novedu_reports` (`lib/db/schema.ts`) is **one table with a `kind` discriminator**
-(`chat` | `quiz-answer`), not two. The inbox is one merged, filterable,
-bulk-resolvable list, so the discriminator costs only some nullable snapshot columns,
+(`chat` | `quiz-answer` | `problem`), not one per kind. The inbox is one merged, filterable,
+bulk-resolvable list, so the discriminator costs only some nullable columns,
 the same trade `novedu_codes.module` makes. `resolved_at` is the single source of
 truth for resolution (resolved ⇔ not null).
 
 Relationships are by value, with **no foreign keys** (`docs/database.md`). A report
 would outlive its deleted code, so `deleteCodeRows` (`lib/code-stats-store.ts`) drops
 the code's reports inside the same transaction that deletes the code. That explicit
-drop is the only cleanup: reports are never garbage-collected and otherwise persist
-until a teacher deletes them.
+drop is the only cleanup for reports on AI answers: they persist until a teacher
+deletes them. Technical problems also expire (below).
 
 ## Submitting
 
-Both submit actions live in `lib/report-actions.ts`. The reporter's user id comes
+The submit actions live in `lib/report-actions.ts`. The reporter's user id comes
 from the **session, never from input**, and the code is re-checked with `checkCode`,
 so an expired code blocks reporting mid-session. A per-student soft cap per target
 (`MAX_REPORTS_PER_TARGET`) keeps one student from flooding the inbox; if counting
@@ -80,6 +87,22 @@ against:
 - `had_images` only flags that the answer carried photos; the photos are **never**
   stored.
 
+### Technical problems
+
+`components/problem-button.tsx` is on every module's student page, coding included, and
+on the "cannot be opened" notices, where Novedu runs and the code is valid but the
+YAML does not load. `submitProblemReport` therefore needs only the session and
+`checkCode`: it touches no thread and must never load the activity. Nothing can be
+reported while Novedu or its database is down.
+
+- The button is named "Technical problem", not "Report", so that students do not
+  confuse it with the reactions to an AI answer.
+- The soft cap counts per code and student within 24 hours, because the code is the
+  only target and a later outage is a new problem.
+- **30 days** (`PROBLEM_RETENTION_DAYS`), resolved or not. Each new problem report
+  first deletes the expired ones of all codes, so no job is needed, and every read
+  that shows or counts open reports leaves expired rows out until then.
+
 ### Why `lib/quiz-verify.ts` exists (the `"use server"` hazard)
 
 `verifyAndLoadQuestion` is shared by grading (`lib/quiz-actions.ts`) and quiz reports,
@@ -90,8 +113,8 @@ server-only `evaluation` prompts (they may embed the expected answer). So it liv
 student gate `lib/activity-gate.ts` (likewise directive-free). **Neither file may ever
 gain `"use server"`**; `lib/quiz-actions.unit.test.ts` guards both.
 
-**Telemetry.** Both actions emit `report.submitted` with metadata only (kind,
-reaction, code). It never carries the description, the snapshot or any student
+**Telemetry.** All three actions emit `report.submitted` with metadata only (kind,
+reaction or duration, code). It never carries the description, the snapshot or any student
 content (`docs/telemetry.md`).
 
 ## Teacher inbox: `/reports`

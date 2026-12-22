@@ -134,7 +134,8 @@ export default async function ReportsPage({
                 "No reports match your filter."
               ) : (
                 <>
-                  No open reports. Students can flag a conversation or a graded quiz answer.
+                  No open reports. Students can flag a conversation, a graded quiz answer, or a
+                  technical problem.
                   {filters.onlyMine ? (
                     <>
                       {" "}

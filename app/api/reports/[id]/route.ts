@@ -9,8 +9,8 @@ import { authErrorResponse, json, toWire, UUID_PATTERN } from "../shared";
 // Self-gates with requireBearerTeacher (excluded from the proxy.ts session gate).
 // For a CHAT report it additionally embeds the conversation transcript via the
 // reused `getConversationMessages` (which re-checks the thread belongs to the
-// code) — the same collapsed sequence the web transcript renders. A quiz-answer
-// report carries its full snapshot on the row, so it has NO `messages` key.
+// code) — the same collapsed sequence the web transcript renders. The other kinds
+// carry everything on the row, so they have NO `messages` key.
 export const dynamic = "force-dynamic";
 
 const NOT_FOUND = { message: "No report with that id." };
@@ -37,7 +37,7 @@ function projectTranscript(messages: UIMessage[]): { id: string; role: string; c
  * One report by id. A malformed (non-UUID) or unknown id → 404; a store error →
  * 503. For `kind: "chat"` the body additionally embeds `messages` (the collapsed
  * transcript from `getConversationMessages`); a deleted code/thread yields `[]`,
- * a transcript DB error → 503. A quiz-answer report has NO `messages` key.
+ * a transcript DB error → 503. The other kinds have NO `messages` key.
  */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -54,7 +54,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
     const wire = toWire(report);
     if (report.kind !== "chat") {
-      // A quiz-answer report's snapshot already rides on the row — no messages.
+      // The other kinds are complete on the row — no messages.
       return json(wire, 200);
     }
 

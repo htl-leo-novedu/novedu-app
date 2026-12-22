@@ -2,6 +2,7 @@
 
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { PAGE_CANVAS } from "@/components/page-main";
+import { ProblemButton } from "@/components/problem-button";
 import { Button } from "@/components/ui/button";
 import { cardVariants } from "@/components/ui/card";
 import { DIALOG_BODY, DialogShell } from "@/components/ui/dialog-shell";
@@ -226,6 +227,7 @@ export function WritingSurface({
             <div className="flex flex-wrap items-center justify-between gap-4">
               {writing.title ? <h1 className="text-xl font-semibold">{writing.title}</h1> : null}
               <div className="flex flex-wrap items-center gap-2">
+                <ProblemButton code={code} />
                 <Button variant="outline" onClick={() => setPreviewOpen(true)}>
                   Read formatted
                 </Button>

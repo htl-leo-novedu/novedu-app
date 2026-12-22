@@ -169,10 +169,11 @@ export const writingSubmissions = pgTable(
   (t) => [primaryKey({ columns: [t.code, t.userId] })],
 );
 
-// Student-submitted reports on an AI interaction (GH issue #24) — a student
+// Student-submitted reports: on an AI interaction (GH issue #24) — a student
 // flags exceptional behavior (good or bad) in a chat or a graded quiz answer to
-// the teacher, with a reaction and an optional description. `kind` discriminates
-// the two shapes into ONE table (a single merged, filterable, bulk-resolvable
+// the teacher, with a reaction and an optional description — or on a technical
+// problem with Novedu itself (GH issue #297), with how long it has lasted instead of a
+// reaction. `kind` discriminates the shapes into ONE table (a single merged, filterable, bulk-resolvable
 // teacher inbox), the same trade `novedu_codes.module` makes: the discriminator
 // costs only nullable snapshot columns.
 //
@@ -201,13 +202,16 @@ export const reports = pgTable(
   {
     // Surrogate id (randomUUID).
     id: varchar("id", { length: 36 }).primaryKey(),
-    // "chat" | "quiz-answer" — picks which snapshot columns are populated.
+    // "chat" | "quiz-answer" | "problem" — picks which of the columns below are populated.
     kind: varchar("kind", { length: 16 }).notNull(),
     // The reported activity's code (by value; widened to match novedu_codes.code).
     code: varchar("code", { length: 32 }).notNull(),
     // The reporting student's session user id (`novedu_user.id`) — ALWAYS set (see the block above).
     userId: varchar("user_id", { length: 64 }).notNull(),
-    reaction: varchar("reaction", { length: 16 }).notNull(),
+    // chat and quiz-answer only (null for a technical problem).
+    reaction: varchar("reaction", { length: 16 }),
+    // problem only: how long it had lasted when it was reported (`PROBLEM_DURATIONS`).
+    duration: varchar("duration", { length: 16 }),
     // Optional free text; empty string when the student gave none.
     description: text("description").notNull().default(""),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull(),

@@ -12,6 +12,8 @@ const checkCode = vi.hoisted(() => vi.fn());
 const verifyAndLoadQuestion = vi.hoisted(() => vi.fn());
 const insertChatReport = vi.hoisted(() => vi.fn());
 const insertQuizReport = vi.hoisted(() => vi.fn());
+const insertProblemReport = vi.hoisted(() => vi.fn());
+const countRecentProblemReports = vi.hoisted(() => vi.fn());
 const countChatReports = vi.hoisted(() => vi.fn());
 const countQuizReports = vi.hoisted(() => vi.fn());
 const setReportsResolved = vi.hoisted(() => vi.fn());
@@ -32,6 +34,8 @@ vi.mock("@/lib/quiz-verify", async (importOriginal) => ({
 vi.mock("@/lib/report-store", () => ({
   insertChatReport,
   insertQuizReport,
+  insertProblemReport,
+  countRecentProblemReports,
   countChatReports,
   countQuizReports,
   setReportsResolved,
@@ -47,6 +51,7 @@ import {
   markSelectedReportsResolvedAction,
   reopenSelectedReportsAction,
   submitChatReport,
+  submitProblemReport,
   submitQuizReport,
 } from "@/lib/report-actions";
 import {
@@ -96,6 +101,8 @@ beforeEach(() => {
   checkCode.mockResolvedValue({ ok: true, entry: { code: CODE } });
   countChatReports.mockResolvedValue(0);
   countQuizReports.mockResolvedValue(0);
+  countRecentProblemReports.mockResolvedValue(0);
+  insertProblemReport.mockResolvedValue(true);
   insertChatReport.mockResolvedValue(true);
   insertQuizReport.mockResolvedValue(true);
   verifyAndLoadQuestion.mockResolvedValue({
@@ -107,6 +114,70 @@ beforeEach(() => {
   requireTeacherUserId.mockResolvedValue({ ok: true, userId: "teacher-1" });
   setReportsResolved.mockResolvedValue(true);
   deleteReports.mockResolvedValue(true);
+});
+
+describe("submitProblemReport", () => {
+  const input = (overrides: Record<string, unknown> = {}) => ({
+    code: CODE,
+    duration: "1h",
+    description: "",
+    ...overrides,
+  });
+
+  it("stores the problem under the session user and emits content-free telemetry", async () => {
+    const result = await submitProblemReport(input({ description: "  no response  " }));
+    expect(result).toEqual({ ok: true });
+    expect(insertProblemReport).toHaveBeenCalledWith({
+      code: CODE,
+      userId: USER,
+      duration: "1h",
+      description: "no response",
+    });
+    expect(emitEvent).toHaveBeenCalledWith("report.submitted", {
+      kind: "problem",
+      duration: "1h",
+      code: CODE,
+    });
+  });
+
+  it.each([
+    ["no session", () => getSession.mockResolvedValue(null), {}, "Please sign in to continue."],
+    ["an unknown duration", () => {}, { duration: "5min" }, /how long/],
+    ["a too long description", () => {}, { description: "x".repeat(2001) }, /at most 2000/],
+    [
+      "an expired code",
+      () => checkCode.mockResolvedValue({ ok: false, reason: "expired" }),
+      {},
+      CODE_REJECTION_MESSAGES.expired,
+    ],
+    [
+      "the daily cap",
+      () => countRecentProblemReports.mockResolvedValue(3),
+      {},
+      /already reported this/,
+    ],
+    [
+      "a failed count",
+      () => countRecentProblemReports.mockResolvedValue(undefined),
+      {},
+      /could not be submitted/,
+    ],
+  ])("stores nothing for %s", async (_name, arrange, overrides, message) => {
+    arrange();
+    const result = await submitProblemReport(input(overrides));
+    expect(result).toEqual({
+      ok: false,
+      message: typeof message === "string" ? message : expect.stringMatching(message),
+    });
+    expect(insertProblemReport).not.toHaveBeenCalled();
+    expect(emitEvent).not.toHaveBeenCalled();
+  });
+
+  it("a failed insert is a failure without telemetry", async () => {
+    insertProblemReport.mockResolvedValue(false);
+    expect(await submitProblemReport(input())).toMatchObject({ ok: false });
+    expect(emitEvent).not.toHaveBeenCalled();
+  });
 });
 
 describe("submitChatReport", () => {
