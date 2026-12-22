@@ -16,7 +16,7 @@ A code never disappears on its own. Even after its time window closes, it stays 
 
 ## How to delete codes
 
-Deleting happens in the **Codes** list, and only there. There's no delete button on a code's edit page or statistics page.
+You delete codes in the **Codes** list. There's no delete button on a code's edit page or statistics page.
 
 1. Open the **Codes** list.
 2. Tick the checkbox on each code you want to remove. The checkbox in the header selects every code on the current page at once.
@@ -24,6 +24,8 @@ Deleting happens in the **Codes** list, and only there. There's no delete button
 4. Confirm in the dialog that appears.
 
 You can delete one code or many in the same step. Any teacher can delete any code, not only their own, so check the note and the owner before you tick a row in a shared installation.
+
+Codes also go when someone deletes the uploaded file they use on the **Files** page. The dialog there lists the affected codes before anything is deleted.
 
 ## What is deleted with a code
 

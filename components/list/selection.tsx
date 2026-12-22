@@ -18,7 +18,17 @@ import {
 // take (a code, a file name) — `allIds` and every `RowCheckbox` must use that same key.
 
 export type BulkActionResult = { ok: boolean; message?: string };
-export type BulkAction = (ids: string[]) => Promise<BulkActionResult>;
+/** `impactIds` are the items of the {@link BulkImpact} the user confirmed, if there was one. */
+export type BulkAction = (ids: string[], impactIds?: string[]) => Promise<BulkActionResult>;
+
+/** What an action does beyond the selected rows, shown in its confirmation. */
+export interface BulkImpact {
+  warning: string;
+  items: { id: string; label: string }[];
+}
+export type BulkImpactResult =
+  | { ok: true; impact: BulkImpact | null }
+  | { ok: false; message?: string };
 
 interface SelectionValue {
   selectedIds: string[];
@@ -35,7 +45,7 @@ interface SelectionValue {
    * rejected action (a lost server action call) resolves as a failure: thrown inside the
    * transition it would take the whole list down.
    */
-  run: (action: BulkAction) => Promise<BulkActionResult>;
+  run: (action: BulkAction, impactIds?: string[]) => Promise<BulkActionResult>;
 }
 
 const SelectionContext = createContext<SelectionValue | null>(null);
@@ -91,10 +101,13 @@ export function ListSelection({ allIds, children }: { allIds: string[]; children
     clear: () => setSelected(new Set()),
     allSelected: allIds.length > 0 && selectedIds.length === allIds.length,
     pending,
-    run: (action) =>
+    run: (action, impactIds) =>
       new Promise<BulkActionResult>((resolve) => {
         startTransition(async () => {
-          const result = await action(selectedIds).catch((): BulkActionResult => ({ ok: false }));
+          const result = await (impactIds
+            ? action(selectedIds, impactIds)
+            : action(selectedIds)
+          ).catch((): BulkActionResult => ({ ok: false }));
           if (result.ok) {
             setSelected(new Set());
             router.refresh();

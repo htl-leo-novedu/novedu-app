@@ -31,6 +31,7 @@ const ACTIONS: Record<string, Gate> = {
   "lib/files-actions.ts#updateFileAction": "requireTeacherUserId",
   "lib/files-actions.ts#validateNewFileAction": "requireTeacherUserId",
   "lib/files-actions.ts#validateExistingFileAction": "requireTeacherUserId",
+  "lib/files-actions.ts#filesDeleteImpactAction": "requireTeacherUserId",
   "lib/files-actions.ts#deleteSelectedFilesAction": "requireTeacherUserId",
   "lib/images-actions.ts#uploadImage": "requireTeacherUserId",
   "lib/images-actions.ts#deleteSelectedImagesAction": "requireTeacherUserId",

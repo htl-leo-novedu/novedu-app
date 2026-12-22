@@ -21,7 +21,7 @@ import { type FilterDraft, FilterSearch, FilterSelect, FilterToggle } from "./fi
 import { FilterGroup, FilterSummary } from "./filters";
 import { ListControls } from "./list-controls";
 import { type GridColumn, ListGrid } from "./list-grid";
-import { type BulkAction, ListSelection } from "./selection";
+import { type BulkAction, type BulkImpactResult, ListSelection } from "./selection";
 import { ViewPicker } from "./view-picker";
 
 const DEFAULT_VIEWPORT = { width: 1280, height: 800 };
@@ -45,10 +45,12 @@ const ACTIVE: FilterDraft = { q: [], owner: [], status: ["active"] };
 
 function Harness({
   action,
+  impact,
   applied = ACTIVE,
   rows = ROWS,
 }: {
   action: BulkAction;
+  impact?: (ids: string[]) => Promise<BulkImpactResult>;
   applied?: FilterDraft;
   rows?: Row[];
 }) {
@@ -125,6 +127,7 @@ function Harness({
             label: "Delete",
             pendingLabel: "Deleting",
             action,
+            impact,
             destructive: true,
             confirm: "Their conversations go too.",
           },
@@ -384,6 +387,51 @@ describe("desktop", () => {
     await screen.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
     await expect.element(screen.getByRole("checkbox", { name: "Select Algebra" })).toBeChecked();
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  test("Delete waits for its impact, lists it, and hands the confirmed items to the action", async () => {
+    const action = vi.fn<BulkAction>(async () => ({ ok: true }));
+    let answer!: (result: BulkImpactResult) => void;
+    const impact = vi.fn(
+      () =>
+        new Promise<BulkImpactResult>((resolve) => {
+          answer = resolve;
+        }),
+    );
+    const screen = await render(<Harness action={action} impact={impact} />);
+    await screen.getByRole("checkbox", { name: "Select Algebra" }).click();
+    await screen.getByRole("button", { name: "Delete" }).click();
+    const dialog = screen.getByRole("dialog");
+    const confirm = dialog.getByRole("button", { name: "Delete" });
+    await expect.element(dialog.getByText(/Checking what else/)).toBeVisible();
+    await expect.element(confirm).toBeDisabled();
+    expect(impact).toHaveBeenCalledWith(["b2"]);
+
+    answer({
+      ok: true,
+      impact: { warning: "1 more thing goes:", items: [{ id: "x9", label: "Class 3A" }] },
+    });
+    await expect.element(dialog.getByText("1 more thing goes:")).toBeVisible();
+    await expect.element(dialog.getByRole("listitem")).toMatchTextContent("Class 3A");
+    await expect.element(dialog.getByText("Their conversations go too.")).toBeVisible();
+    await confirm.click();
+    await expect.poll(() => action.mock.calls).toEqual([[["b2"], ["x9"]]]);
+  });
+
+  test("Delete can't be confirmed when its impact is unknown", async () => {
+    const impact = vi
+      .fn<() => Promise<BulkImpactResult>>()
+      .mockResolvedValueOnce({ ok: false, message: "Could not check." })
+      .mockRejectedValueOnce(new Error("Failed to fetch"));
+    const screen = await render(<Harness action={ok} impact={impact} />);
+    await screen.getByRole("checkbox", { name: "Select Algebra" }).click();
+    for (const message of ["Could not check.", /could not be checked/]) {
+      await screen.getByRole("button", { name: "Delete" }).click();
+      const dialog = screen.getByRole("dialog");
+      await expect.element(dialog.getByText(message)).toBeVisible();
+      await expect.element(dialog.getByRole("button", { name: "Delete" })).toBeDisabled();
+      await dialog.getByRole("button", { name: "Cancel" }).click();
+    }
   });
 
   test("an action without a confirm runs at once and locks the checkboxes meanwhile", async () => {

@@ -13,6 +13,9 @@ const mocks = vi.hoisted(() => ({
   updateFile: vi.fn(),
   softDeleteFiles: vi.fn(),
   getActiveFile: vi.fn(),
+  listCodesUsingFiles: vi.fn(),
+  deleteCodesAndData: vi.fn(),
+  invalidateHome: vi.fn(),
   loadAndBuildTutorPrompt: vi.fn(),
   loadAndCheckFragmentFile: vi.fn(),
   loadAndCheckQuiz: vi.fn(),
@@ -52,6 +55,10 @@ vi.mock("@/lib/file-store", async (importOriginal) => {
     getActiveFile: mocks.getActiveFile,
   };
 });
+vi.mock("@/lib/code-store", () => ({ listCodesUsingFiles: mocks.listCodesUsingFiles }));
+// Both pull in @/app/mastra otherwise.
+vi.mock("@/lib/code-stats-store", () => ({ deleteCodesAndData: mocks.deleteCodesAndData }));
+vi.mock("@/lib/home-data", () => ({ invalidateHome: mocks.invalidateHome }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 
@@ -59,6 +66,7 @@ import * as actions from "@/lib/files-actions";
 import {
   createFileAction,
   deleteSelectedFilesAction,
+  filesDeleteImpactAction,
   updateFileAction,
   validateExistingFileAction,
   validateNewFileAction,
@@ -88,6 +96,8 @@ beforeEach(() => {
   mocks.createFile.mockResolvedValue({ ok: true, name: "my-file" });
   mocks.updateFile.mockResolvedValue({ ok: true });
   mocks.softDeleteFiles.mockResolvedValue({ ok: true, deleted: 2 });
+  mocks.listCodesUsingFiles.mockResolvedValue([]);
+  mocks.deleteCodesAndData.mockResolvedValue({ ok: true, deleted: 1 });
   mocks.getActiveFile.mockResolvedValue({ name: "my-file", kind: "fragment", content: "old" });
   mocks.defaultFetcher.mockResolvedValue({
     ok: true,
@@ -271,6 +281,8 @@ describe("teacher gate on every exported action", () => {
       mocks.updateFile,
       mocks.softDeleteFiles,
       mocks.getActiveFile,
+      mocks.listCodesUsingFiles,
+      mocks.deleteCodesAndData,
       mocks.loadAndBuildTutorPrompt,
       mocks.loadAndCheckFragmentFile,
       mocks.loadAndCheckQuiz,
@@ -334,8 +346,43 @@ describe("validateExistingFileAction", () => {
   });
 });
 
+const USING = [
+  { code: "aaaaaaaaaa", note: "Class 3A", owner: "Ada Lovelace" },
+  { code: "bbbbbbbbbb", note: "", owner: "user-2" },
+];
+
+describe("filesDeleteImpactAction", () => {
+  it("asks for the files' own URLs and has nothing to say when no code uses them", async () => {
+    await expect(filesDeleteImpactAction(["a", "b"])).resolves.toEqual({ ok: true, impact: null });
+    expect(mocks.listCodesUsingFiles).toHaveBeenCalledWith([
+      "http://localhost:3000/api/files/a",
+      "http://localhost:3000/api/files/b",
+    ]);
+  });
+
+  it("names every code with its note and owner, and what is lost with it", async () => {
+    mocks.listCodesUsingFiles.mockResolvedValue(USING);
+    await expect(filesDeleteImpactAction(["a"])).resolves.toEqual({
+      ok: true,
+      impact: {
+        warning: expect.stringMatching(/^2 codes still use the selected file .*conversations/),
+        items: [
+          { id: "aaaaaaaaaa", label: "Class 3A (aaaaaaaaaa), owner: Ada Lovelace" },
+          { id: "bbbbbbbbbb", label: "bbbbbbbbbb, owner: user-2" },
+        ],
+      },
+    });
+  });
+
+  it("fails when the codes can't be read", async () => {
+    mocks.listCodesUsingFiles.mockResolvedValue(undefined);
+    await expect(filesDeleteImpactAction(["a"])).resolves.toMatchObject({ ok: false });
+  });
+});
+
 // The list's bulk delete — the only delete path: the
-// teacher gate, the `softDeleteFiles` store primitive, and the list revalidation.
+// teacher gate, the codes that go along, the `softDeleteFiles` store primitive, and the
+// list revalidation.
 describe("deleteSelectedFilesAction", () => {
   it("rejects a non-teacher and never touches the store", async () => {
     mocks.requireTeacherUserId.mockResolvedValue({ ok: false });
@@ -350,6 +397,37 @@ describe("deleteSelectedFilesAction", () => {
     expect(result).toEqual({ ok: true, deleted: 2 });
     expect(mocks.softDeleteFiles).toHaveBeenCalledWith(["a", "b"], "teacher-1");
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/files");
+  });
+
+  it("deletes the confirmed codes before the files", async () => {
+    mocks.listCodesUsingFiles.mockResolvedValue(USING);
+    const result = await deleteSelectedFilesAction(["a", "b"], ["aaaaaaaaaa", "bbbbbbbbbb"]);
+    expect(result).toEqual({ ok: true, deleted: 2 });
+    expect(mocks.deleteCodesAndData).toHaveBeenCalledWith(["aaaaaaaaaa", "bbbbbbbbbb"]);
+    expect(mocks.deleteCodesAndData.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.softDeleteFiles.mock.invocationCallOrder[0] as number,
+    );
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/codes");
+    expect(mocks.invalidateHome).toHaveBeenCalledWith("teacher-1");
+  });
+
+  it("deletes nothing when a code uses the files that the teacher was not shown", async () => {
+    mocks.listCodesUsingFiles.mockResolvedValue(USING);
+    for (const confirmed of [undefined, ["aaaaaaaaaa"]]) {
+      const result = await deleteSelectedFilesAction(["a"], confirmed);
+      expect(result).toMatchObject({ ok: false, message: expect.stringMatching(/another code/i) });
+    }
+    expect(mocks.deleteCodesAndData).not.toHaveBeenCalled();
+    expect(mocks.softDeleteFiles).not.toHaveBeenCalled();
+  });
+
+  it("keeps the files when the codes can't be read or deleted", async () => {
+    mocks.listCodesUsingFiles.mockResolvedValueOnce(undefined).mockResolvedValueOnce(USING);
+    mocks.deleteCodesAndData.mockResolvedValue({ ok: false, deleted: 0 });
+    const confirmed = ["aaaaaaaaaa", "bbbbbbbbbb"];
+    expect(await deleteSelectedFilesAction(["a"], confirmed)).toMatchObject({ ok: false });
+    expect(await deleteSelectedFilesAction(["a"], confirmed)).toMatchObject({ ok: false });
+    expect(mocks.softDeleteFiles).not.toHaveBeenCalled();
   });
 
   it("maps a store failure to a retry message", async () => {

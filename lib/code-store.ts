@@ -659,6 +659,38 @@ export async function listCodes(
   }
 }
 
+/** A code whose activity is one of the asked-for files, as the files list's delete warning names it. */
+export interface CodeUsingFile {
+  code: string;
+  note: string;
+  /** The creating teacher's display name, or their user id (see `ownerLabel`). */
+  owner: string;
+}
+
+/**
+ * Every teacher's codes whose activity YAML is one of `fileUrls` (`filePublicUrl`s).
+ * The stored URL is compared without its query and fragment, which is how
+ * `appHostedFetcher` reads a file name out of it. Only the code's OWN file counts: a
+ * fragment library or an included quiz is named inside another file's YAML, which this
+ * does not look into. `undefined` on a database error. Never throws.
+ */
+export async function listCodesUsingFiles(
+  fileUrls: string[],
+): Promise<CodeUsingFile[] | undefined> {
+  if (fileUrls.length === 0) return [];
+  try {
+    return await getDb()
+      .select({ code: codes.code, note: codes.note, owner: OWNER_LABEL })
+      .from(codes)
+      .leftJoin(authUsers, JOIN_OWNER)
+      .where(inArray(sql`split_part(split_part(${codes.fileUrl}, '?', 1), '#', 1)`, fileUrls))
+      .orderBy(asc(codes.note), asc(codes.code));
+  } catch (error) {
+    reportStoreFailure("code-store", "listing the codes of files", error);
+    return undefined;
+  }
+}
+
 /**
  * Looks up a single code by value, WITHOUT an ownership check — the gate for the
  * stats / conversation-viewer / edit / delete paths now that any effective

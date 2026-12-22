@@ -2,6 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import type { BulkImpactResult } from "@/components/list/selection";
+import { resolveAppOrigin } from "@/lib/app-origin";
+import { deleteCodesAndData } from "@/lib/code-stats-store";
+import { type CodeUsingFile, listCodesUsingFiles } from "@/lib/code-store";
 import {
   createFileForUser,
   type FileServiceResult,
@@ -9,6 +13,8 @@ import {
   validateFileContent,
 } from "@/lib/file-service";
 import { getActiveFile, isFileKind, softDeleteFiles, validateFileName } from "@/lib/file-store";
+import { filePublicUrl } from "@/lib/file-url";
+import { invalidateHome } from "@/lib/home-data";
 import type { ValidationError, ValidationWarning } from "@/lib/prompt-fragments";
 import { requireTeacherUserId } from "@/lib/student-mode";
 
@@ -155,15 +161,81 @@ export async function validateExistingFileAction(
 /** The uniform shape every list's bulk delete action returns. */
 export type DeleteSelectedResult = { ok: true; deleted: number } | { ok: false; message: string };
 
+const CODES_UNKNOWN = "The codes that use these files could not be checked. Try again.";
+
+async function codesUsingFiles(names: string[]): Promise<CodeUsingFile[] | undefined> {
+  const origin = await resolveAppOrigin();
+  return listCodesUsingFiles(names.map((name) => filePublicUrl(origin, name)));
+}
+
 /**
- * Bulk soft-delete behind the files list — the only way
- * to delete a file. Teacher-only; soft-deletes every selected file in one
- * transaction (`softDeleteFiles`). Revalidates the list on success.
+ * What deleting the selected files takes with it: the codes that use them, for the
+ * files list's confirmation dialog. Their ids come back as the second argument of
+ * `deleteSelectedFilesAction`.
  */
-export async function deleteSelectedFilesAction(names: string[]): Promise<DeleteSelectedResult> {
+export async function filesDeleteImpactAction(names: string[]): Promise<BulkImpactResult> {
+  const gate = await requireTeacherUserId();
+  if (!gate.ok) return gateFailure("delete");
+
+  const codes = await codesUsingFiles(names);
+  if (codes === undefined) return { ok: false, message: CODES_UNKNOWN };
+  if (codes.length === 0) return { ok: true, impact: null };
+
+  const [subject, verb, their] =
+    codes.length === 1 ? ["1 code", "uses", "its"] : [`${codes.length} codes`, "use", "their"];
+  return {
+    ok: true,
+    impact: {
+      warning: `${subject} still ${verb} the selected ${names.length === 1 ? "file" : "files"} and will be deleted too, with ${their} conversations, saved texts, student reports and saved quiz results:`,
+      items: codes.map(({ code, note, owner }) => ({
+        id: code,
+        label: `${note ? `${note} (${code})` : code}, owner: ${owner}`,
+      })),
+    },
+  };
+}
+
+/**
+ * Bulk delete behind the files list, the only way to delete a file. Teacher-only.
+ * Deletes the codes that use a selected file with all their data, then soft-deletes the
+ * files in one transaction (`softDeleteFiles`). Codes go first, so a failure leaves the
+ * files listed and the delete safe to repeat.
+ *
+ * `confirmedCodes` are the codes the teacher saw in the dialog. A code created since
+ * then stops the delete: student data is never deleted without having been announced.
+ */
+export async function deleteSelectedFilesAction(
+  names: string[],
+  confirmedCodes: string[] = [],
+): Promise<DeleteSelectedResult> {
   const gate = await requireTeacherUserId();
   if (!gate.ok) return gateFailure("delete");
   const userId = gate.userId;
+
+  const using = await codesUsingFiles(names);
+  if (using === undefined) return { ok: false, message: CODES_UNKNOWN };
+  const codes = using.map((entry) => entry.code);
+  if (codes.some((code) => !confirmedCodes.includes(code))) {
+    return {
+      ok: false,
+      message:
+        "Another code uses these files by now. Cancel and select Delete again to see all of them.",
+    };
+  }
+
+  if (codes.length > 0) {
+    const deletedCodes = await deleteCodesAndData(codes);
+    if (!deletedCodes.ok) {
+      return {
+        ok: false,
+        message:
+          "The codes that use these files could not be deleted completely, so the files were kept. Try again.",
+      };
+    }
+    revalidatePath("/codes");
+    invalidateHome(userId);
+    revalidatePath("/");
+  }
 
   const result = await softDeleteFiles(names, userId);
   if (!result.ok) {

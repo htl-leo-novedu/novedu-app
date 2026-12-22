@@ -2,7 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { unixSecondsToDatetimeLocal } from "../lib/datetime-local";
 import { mintSessionToken } from "./api-auth.utils";
 import { TEACHER_STORAGE_STATE } from "./auth.constants";
-import { VALID_CODING_URL, VALID_TUTOR_URL } from "./code.utils";
+import { mintCode, VALID_CODING_URL, VALID_TUTOR_URL } from "./code.utils";
 import { deleteRow, deleteTicked, openFilters, searchList } from "./list.utils";
 import { setEditorContent } from "./page.utils";
 
@@ -76,11 +76,22 @@ test("CRUD on a hosted file and a tutor link, with DB-side filtering", {
   const fileRes = await getRawFile(page, fileUrl);
   expect(await fileRes.text()).toContain("Hello from version two");
 
-  // FILE — delete, through the bulk bar: the files list has no per-row delete.
+  // FILE — delete, through the bulk bar: the files list has no per-row delete. The
+  // dialog names the code that uses the file, and the code goes with it.
+  const usingNote = `e2e uses ${fileName}`;
+  const usingCode = await mintCode({
+    file: new URL(fileUrl, page.url()).href,
+    note: usingNote,
+  });
   await page.goto("/files");
   await searchList(page, "Search files", fileName);
-  await deleteRow(page, fileName);
+  await page.getByRole("checkbox", { name: `Select ${fileName}` }).check();
+  await deleteTicked(page, `${usingNote} (${usingCode})`);
+  await expect(page.getByRole("row").filter({ hasText: fileName })).toHaveCount(0);
   expect((await getRawFile(page, fileUrl)).status()).toBe(404);
+  await page.goto("/codes?owner=all");
+  await searchList(page, "Search codes", usingCode);
+  await expect(page.getByText("No codes match your filter.")).toBeVisible();
 
   // =========================================================================
   // TUTOR LINK — create (sharing the fixture tutor YAML, VALID_TUTOR_URL)

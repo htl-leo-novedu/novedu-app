@@ -372,8 +372,9 @@ hides *who* a student is, never *what* they wrote.
 
 Codes are never garbage-collected, so upcoming and expired codes stay listed; an
 expired code no longer opens, but its stats stay readable. A code and all its data
-persist until a teacher deletes it on `/codes`, the only delete path
-(`deleteCodesAndData`, `lib/code-stats-store.ts`).
+persist until a teacher deletes it on `/codes`, or deletes the uploaded file it uses on
+`/files` (`docs/files.md`, "Versions"). Both run `deleteCodesAndData`
+(`lib/code-stats-store.ts`).
 
 ## Testing
 

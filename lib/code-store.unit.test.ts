@@ -22,6 +22,7 @@ import {
   getCode,
   listCodeOwners,
   listCodes,
+  listCodesUsingFiles,
   MAX_FILE_URL_LENGTH,
   MAX_LLM_MODEL_LENGTH,
   MAX_NOTE_LENGTH,
@@ -67,6 +68,31 @@ async function store(e: CodeEntry, columns: Record<string, unknown> = {}) {
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   random.scripted = [];
+});
+
+describe("listCodesUsingFiles", () => {
+  const URL_A = "https://app.test/api/files/fractions";
+
+  it("finds every teacher's codes of the files, whatever query or fragment the URL has", async () => {
+    await seedUser("teacher-sub-1", { name: "Ada Lovelace" });
+    await store(entry({ code: "exact", note: "1", fileUrl: URL_A }));
+    await store(entry({ code: "query", note: "2", fileUrl: `${URL_A}?v=2#top`, createdBy: "t2" }));
+    await store(entry({ code: "longer-name", fileUrl: `${URL_A}-2` }));
+    await store(entry({ code: "elsewhere", fileUrl: "https://other.test/api/files/fractions" }));
+    await expect(
+      listCodesUsingFiles([URL_A, "https://app.test/api/files/unused"]),
+    ).resolves.toEqual([
+      { code: "exact", note: "1", owner: "Ada Lovelace" },
+      { code: "query", note: "2", owner: "t2" },
+    ]);
+    await expect(listCodesUsingFiles([])).resolves.toEqual([]);
+  });
+
+  it("is undefined on a database error", async () => {
+    await db.query("ALTER TABLE novedu_codes RENAME TO gone");
+    await expect(listCodesUsingFiles([URL_A])).resolves.toBeUndefined();
+    await db.query("ALTER TABLE gone RENAME TO novedu_codes");
+  });
 });
 
 describe("generateCode", () => {

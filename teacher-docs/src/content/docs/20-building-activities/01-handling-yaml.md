@@ -67,7 +67,11 @@ A published file is not frozen. Novedu reads the current published version each 
 - **GitHub**: edit, commit, and push. The pushed version is live immediately.
 - **Files page**: open the file, edit, and select **Validate & save** (or press Ctrl+S, ⌘+S on a Mac). The saved version is live immediately, and the address stays the same.
 
-Deleting an uploaded file makes its address stop working, so any code that points at it stops working too.
+### Deleting an uploaded file
+
+Deleting a file also deletes every code that uses it, including codes your colleagues created. Before anything happens, the dialog lists these codes with their notes and owners. Everything recorded under them goes too, such as conversations, saved texts, and student reports, so check the list before you confirm. [Deleting a code](/30-sharing-activities/05-deleting-codes/) describes what is lost.
+
+The list only holds codes that point directly at the file. If other activities build on it, for example on a fragment library or on a quiz whose questions they include, the dialog doesn't name them, and they stop working.
 
 ## Preview the questions of a quiz
 
