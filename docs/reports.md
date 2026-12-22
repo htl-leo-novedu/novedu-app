@@ -13,7 +13,7 @@ lands in the same inbox, with how long the problem has lasted (`PROBLEM_DURATION
 instead of a reaction (Technical problems).
 
 Read this before touching `lib/report-types.ts`, `lib/report-store.ts`,
-`lib/report-actions.ts`, `lib/quiz-verify.ts`, `components/report-form.tsx`,
+`lib/report-actions.ts`, `lib/report-mail.ts`, `lib/quiz-verify.ts`, `components/report-form.tsx`,
 `components/problem-button.tsx`, `components/report-button.tsx` and its four mounts (`app/_tutor/tutor-chat.tsx`,
 `app/[code]/_quiz/quiz-discussion.tsx`, `app/[code]/_writing/writing-chat.tsx`,
 `app/[code]/_quiz/quiz-runner.tsx`), the inbox (`app/reports/**`), or the bearer routes (`app/api/reports/**`).
@@ -27,6 +27,8 @@ These must hold; each is explained below:
 - Report telemetry is content-free (Submitting).
 - A technical problem can be reported whenever the code is valid, also when the
   activity's YAML does not load (Technical problems).
+- The mail to the teacher carries neither the student's name nor anything they wrote,
+  and no report depends on it (Mail to the teacher).
 - The bearer channel can list, show and resolve, nothing else (Bearer channel).
 
 ## Always attributed
@@ -116,6 +118,26 @@ gain `"use server"`**; `lib/quiz-actions.unit.test.ts` guards both.
 **Telemetry.** All three actions emit `report.submitted` with metadata only (kind,
 reaction or duration, code). It never carries the description, the snapshot or any student
 content (`docs/telemetry.md`).
+
+## Mail to the teacher
+
+A stored report mails the teacher who created the code (`lib/report-mail.ts`, sent
+through `lib/mail.ts`; settings in `docs/azure-runtime-env.md`, "Mail"). The inbox stays
+the reliable place: a mail can fail or land in Junk, and nothing sends it again.
+
+- **One mail, then quiet.** A report sends a mail only if the code had no other report of
+  the same sort in the hour before it, by any student and resolved or not. A class that
+  reports an outage for a whole lesson causes one mail. This needs no state besides
+  the reports themselves.
+- **Two sorts:** technical problems, and reports on AI answers (chat and quiz answer
+  together), so that a "good" reaction does not hide an outage.
+- **The check runs before the insert.** Two reports in the same instant can then cause two
+  mails, which is accepted. Checked after the insert, they could cause none.
+- **Content:** the code's note, module and code, the reaction or duration, the time and a
+  link to `/reports`. Never the student's name, description or answer: a mail leaves
+  Novedu and cannot be deleted with the report.
+- **Best effort:** the mail goes out in `after()`, so the student does not wait, and a
+  failure is recorded without the address. Placeholder addresses (`….invalid`) get none.
 
 ## Teacher inbox: `/reports`
 

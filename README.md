@@ -246,6 +246,12 @@ NOVEDU_TTS_MODEL=MAI-Voice-2.1
 # monthly character budget for the whole stage. Unset or 0 => no podcasts.
 # NOVEDU_MEDIA_STAGE_MONTHLY_CHARACTER_LIMIT=100000
 
+# --- Mail (optional) — a mail to the teacher about new reports (docs/reports.md) ---
+# Leave both unset on a developer machine: real settings send real mails
+# (docs/azure-runtime-env.md, "Mail").
+# NOVEDU_MAIL_ENDPOINT=
+# NOVEDU_MAIL_SENDER=
+
 # --- Telemetry (optional) — OpenTelemetry, one of two backends (docs/telemetry.md) ---
 # Neither variable set => telemetry is fully OFF (no SDK, no exporter, no network
 # sink). NO message/prompt/PII content is ever sent on either backend.

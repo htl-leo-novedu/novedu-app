@@ -11,6 +11,8 @@ import {
   countRecentProblemReports,
   deleteReports,
   getReportById,
+  getReportRecipient,
+  hasRecentReport,
   insertChatReport,
   insertProblemReport,
   insertQuizReport,
@@ -80,6 +82,42 @@ beforeEach(async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   await seedCode({ code: "C1", createdBy: "t1", note: "Linked lists" });
   await seedCode({ code: "Q1", module: "quiz", createdBy: "t2" });
+});
+
+describe("the mail to the teacher", () => {
+  it("counts AI answer reports together and technical problems on their own", async () => {
+    await expect(hasRecentReport("C1", "chat")).resolves.toBe(false);
+    await chatReport();
+    await expect(hasRecentReport("C1", "chat")).resolves.toBe(true);
+    await expect(hasRecentReport("C1", "quiz-answer")).resolves.toBe(true);
+    await expect(hasRecentReport("C1", "problem")).resolves.toBe(false);
+    await expect(hasRecentReport("Q1", "chat")).resolves.toBe(false);
+
+    await insertProblemReport({ code: "Q1", userId: "s1", duration: "1h", description: "" });
+    await expect(hasRecentReport("Q1", "problem")).resolves.toBe(true);
+    await expect(hasRecentReport("Q1", "chat")).resolves.toBe(false);
+  });
+
+  it("looks back one hour", async () => {
+    const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000).toISOString();
+    await seedReport("old", { at: minutesAgo(61) });
+    await expect(hasRecentReport("C1", "chat")).resolves.toBe(false);
+    await seedReport("recent", { at: minutesAgo(59) });
+    await expect(hasRecentReport("C1", "chat")).resolves.toBe(true);
+  });
+
+  it("goes to the teacher who created the code, and to nobody else", async () => {
+    await expect(getReportRecipient("C1")).resolves.toBeUndefined();
+    await seedUser("t1");
+    await seedUser("t2");
+    await expect(getReportRecipient("C1")).resolves.toEqual({
+      email: "t1@example.test",
+      note: "Linked lists",
+      module: "tutor",
+    });
+    await expect(getReportRecipient("Q1")).resolves.toMatchObject({ email: "t2@example.test" });
+    await expect(getReportRecipient("gone")).resolves.toBeUndefined();
+  });
 });
 
 describe("insert and count", () => {

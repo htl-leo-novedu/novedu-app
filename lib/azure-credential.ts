@@ -162,6 +162,15 @@ export function buildMonitorCredential(): TokenCredential {
   return new ChainedTokenCredential(new AzureCliCredential({}), new ManagedIdentityCredential());
 }
 
+// How this app authenticates against the mail service (lib/mail.ts,
+// docs/azure-runtime-env.md, "Mail"): the same explicit chain as above. The service is
+// in the stages' own tenant, so the stage's Managed Identity reaches it.
+//
+// SERVER-ONLY: handles Azure credentials. Never import from client components.
+export function buildMailCredential(): TokenCredential {
+  return new ChainedTokenCredential(new AzureCliCredential({}), new ManagedIdentityCredential());
+}
+
 // How this app authenticates against Azure Speech when a teacher generates quiz audio
 // (docs/azure-runtime-env.md, "Quiz audio"). `NOVEDU_TTS_CREDENTIAL` names ONE identity
 // (lib/speech/config.ts), so nothing is chained and a wrong setup fails visibly: the

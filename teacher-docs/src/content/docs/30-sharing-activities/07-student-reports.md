@@ -4,7 +4,7 @@ description: Let students flag notable AI answers and technical problems, then w
 sidebar:
   order: 7
 audience: teacher
-keywords: [report, flag, technical problem, outage, feedback, reaction, good, OMG, bad, holy sh, reports page, resolve, CLI, novedu-cli, reports list, command line]
+keywords: [report, flag, technical problem, outage, feedback, reaction, good, OMG, bad, holy sh, reports page, email, notification, resolve, CLI, novedu-cli, reports list, command line]
 related:
   - 30-sharing-activities/04-anonymous-vs-per-user
   - 30-sharing-activities/02-viewing-usage
@@ -47,7 +47,7 @@ An anonymous code stays anonymous everywhere else. A report on such a code names
 
 ## The Reports page
 
-Select **Reports** in the menu to open the list of every report across your codes. Only teachers can see it. There are no notifications and no emails: reports show up here and nowhere else, so check the page when you want to see what students have flagged.
+Select **Reports** in the menu to open the list of every report across your codes. Only teachers can see it.
 
 When you open the page it shows the reports that still need attention, with the most urgent first:
 
@@ -57,6 +57,14 @@ When you open the page it shows the reports that still need attention, with the 
 - The urgent **Holy sh..** reports float to the top and carry a red stripe, so the ones that need you now are easy to spot.
 
 Select **Filters** to change what the list shows: switch between **Open**, **Resolved**, and **All**, pick a single reaction (which leaves out technical problems), or search for a description, a student, or a code. Nothing changes until you select **Apply**. The line above the list says which filters are on, and **Clear all** there brings back your own open reports.
+
+## Emails about new reports
+
+Novedu sends an email to the teacher who created the code when a student files a report. It names the activity, the code, the reaction or how long the problem has lasted, and links to the Reports page. The student's name and what they wrote are only on the Reports page.
+
+If several students report the same activity, you get one email, not one for each report. The next one comes only after an hour without new reports. Technical problems and reports on AI answers are counted separately, so you can get one email for each.
+
+An email can end up in your junk folder, so still check the Reports page from time to time. Every report is there, whether or not an email arrived.
 
 ## Opening a report
 
