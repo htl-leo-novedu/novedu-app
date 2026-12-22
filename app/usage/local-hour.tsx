@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useLocalTime } from "../local-time";
 
 // Hourly usage buckets shown in the VIEWER's time zone (docs/dashboard.md, "Time
 // model"). Everything on the server stays UTC — the buckets, their ISO keys and
@@ -9,17 +9,6 @@ import { useSyncExternalStore } from "react";
 // buckets keep their UTC labels (a UTC day is not a local day). The server
 // snapshot is UTC, so the server render and hydration agree and the first client
 // render after hydration switches to local time.
-
-const noSubscribe = () => () => {};
-
-/** False on the server and during hydration, true from the first client render after. */
-export function useLocalTime(): boolean {
-  return useSyncExternalStore(
-    noSubscribe,
-    () => true,
-    () => false,
-  );
-}
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const HOUR_MS = 3_600_000;

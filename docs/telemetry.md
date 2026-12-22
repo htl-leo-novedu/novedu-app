@@ -178,6 +178,13 @@ What holds this:
   message of a plain `Error` only (ours or a dependency's), so keep the messages you
   throw static or identifier-only; every other error's message is withheld (see its
   docstring).
+- **Container output counts too**: Azure keeps it in Log Analytics. A provider error
+  carries the whole request (`requestBodyValues`), a database error the statement's
+  parameters, so neither is ever handed to a console as it is. Mastra logs through
+  `createMastraLogger` (`app/mastra/logger.ts`), which keeps fixed messages,
+  identifiers and described errors only; our own code logs such an error as
+  `describeError(error)` (`lib/content-free-error.ts`) or, in a store, through
+  `reportStoreFailure`.
 
 Known gap: a tutor code, an access credential, appears in the request URL attribute
 (`AppRequests.Url` on Azure, `url.full` elsewhere). No change may broaden the captured

@@ -34,6 +34,14 @@ describe("MarkdownRenderer — math", () => {
     expect(container.querySelector(".mfrac")).not.toBeNull();
   });
 
+  it("renders the \\(...\\) and \\[...\\] formulas models write", () => {
+    const { container } = render(
+      <MarkdownRenderer content={"Time \\(O(n)\\):\n\n\\[\nT(n) = \\frac{n}{2}\n\\]"} />,
+    );
+    expect(container.querySelectorAll(".katex")).toHaveLength(2);
+    expect(container.querySelector(".katex-display .mfrac")).not.toBeNull();
+  });
+
   it("does not render math markup for plain prose", () => {
     const { container } = render(<MarkdownRenderer content={"Just a sentence, no math."} />);
     expect(container.querySelector(".katex")).toBeNull();

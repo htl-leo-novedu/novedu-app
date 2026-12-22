@@ -1,19 +1,19 @@
 import { Mastra } from "@mastra/core/mastra";
 import { SamplingStrategyType } from "@mastra/core/observability";
 import { InMemoryDB, WorkflowsInMemory } from "@mastra/core/storage";
-import { PinoLogger } from "@mastra/loggers";
 import { Observability } from "@mastra/observability";
 import { PostgresStore } from "@mastra/pg";
 import { getPool } from "@/lib/db/pool";
 import { USAGE_CODE, USAGE_MODULE, USAGE_USER_ID } from "@/lib/usage-context-keys";
 import { evalJudgeAgent, evalTutorAgent } from "./eval-agents";
+import { createMastraLogger } from "./logger";
 import { quizDiscussionAgent, quizEvaluatorAgent } from "./quiz-agents";
 import { tutorAgent } from "./tutor-agent";
 import { mastraTutorTools } from "./tutor-tools";
 import { usageExporter } from "./usage-exporter";
 import { getCurrentTextTool, writingAgent } from "./writing-agents";
 
-const logger = new PinoLogger({ name: "Mastra", level: "info" });
+const logger = createMastraLogger();
 
 // Build the Mastra store on the app's ONE Postgres pool (`getPool()` in
 // lib/db/pool.ts — the same pool Drizzle uses for the `novedu_*` tables). A pool

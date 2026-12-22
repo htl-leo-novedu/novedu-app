@@ -1,3 +1,4 @@
+import { describeError } from "@/lib/content-free-error";
 import { readAnonymousFlag } from "@/lib/file-validators";
 import { ownsTutorThread } from "@/lib/tutor-history-store";
 
@@ -62,7 +63,10 @@ export async function ownerMayReopen(input: {
     }
     return (await ownsTutorThread(input.userId, input.code, input.threadId)) === true;
   } catch (error) {
-    console.error("tutor-history-gate: checking a reopened conversation failed", error);
+    console.error(
+      "tutor-history-gate: checking a reopened conversation failed",
+      describeError(error),
+    );
     return false;
   }
 }
