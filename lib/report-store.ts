@@ -287,6 +287,50 @@ export async function countRecentProblemReports(
 }
 
 /**
+ * Whether this code had a report of the same sort within the last hour, by any student
+ * and resolved or not. Technical problems are one sort and reports on AI answers the
+ * other, so neither hides the other. Returns `false` on a database error: one mail too
+ * many is better than none. Never throws.
+ */
+export async function hasRecentReport(code: string, kind: ReportKind): Promise<boolean> {
+  try {
+    const recent = await getDb().$count(
+      reports,
+      and(
+        eq(reports.code, code),
+        kind === "problem" ? eq(reports.kind, "problem") : ne(reports.kind, "problem"),
+        gte(reports.createdAt, new Date(Date.now() - HOUR_MS)),
+      ),
+    );
+    return recent > 0;
+  } catch (error) {
+    reportStoreFailure("report-store", "looking for a recent report", error);
+    return false;
+  }
+}
+
+/**
+ * Who gets the mail about a code's reports: the teacher who created the code, with what
+ * the mail says about the activity. `undefined` when the code or its creator is unknown,
+ * and on a database error. Never throws.
+ */
+export async function getReportRecipient(
+  code: string,
+): Promise<{ email: string; note: string; module: string } | undefined> {
+  try {
+    const rows = await getDb()
+      .select({ email: authUsers.email, note: codes.note, module: codes.module })
+      .from(codes)
+      .innerJoin(authUsers, eq(authUsers.id, codes.createdBy))
+      .where(eq(codes.code, code));
+    return rows[0];
+  } catch (error) {
+    reportStoreFailure("report-store", "loading a report's recipient", error);
+    return undefined;
+  }
+}
+
+/**
  * The reports for the teacher inbox, filtered IN THE DATABASE (docs/filtered-lists.md)
  * by resolution status, reaction, a free-text search, and — for the "My codes"
  * filter — the code's creating teacher. The reporter's display name comes from a

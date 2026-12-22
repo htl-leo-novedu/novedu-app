@@ -19,6 +19,8 @@ const countQuizReports = vi.hoisted(() => vi.fn());
 const setReportsResolved = vi.hoisted(() => vi.fn());
 const deleteReports = vi.hoisted(() => vi.fn());
 const emitEvent = vi.hoisted(() => vi.fn());
+const isReportMailDue = vi.hoisted(() => vi.fn());
+const sendReportMail = vi.hoisted(() => vi.fn());
 const requireTeacherUserId = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/session", () => ({ getSession }));
@@ -43,6 +45,8 @@ vi.mock("@/lib/report-store", () => ({
 }));
 vi.mock("@/lib/telemetry", () => ({ emitEvent }));
 vi.mock("@/lib/student-mode", () => ({ requireTeacherUserId }));
+vi.mock("@/lib/report-mail", () => ({ isReportMailDue, sendReportMail }));
+vi.mock("next/server", () => ({ after: (task: () => unknown) => task() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 import { CODE_REJECTION_MESSAGES } from "@/lib/activity-gate";
@@ -104,6 +108,7 @@ beforeEach(() => {
   countRecentProblemReports.mockResolvedValue(0);
   insertProblemReport.mockResolvedValue(true);
   insertChatReport.mockResolvedValue(true);
+  isReportMailDue.mockResolvedValue(false);
   insertQuizReport.mockResolvedValue(true);
   verifyAndLoadQuestion.mockResolvedValue({
     ok: true,
@@ -114,6 +119,58 @@ beforeEach(() => {
   requireTeacherUserId.mockResolvedValue({ ok: true, userId: "teacher-1" });
   setReportsResolved.mockResolvedValue(true);
   deleteReports.mockResolvedValue(true);
+});
+
+describe("the mail to the teacher", () => {
+  const submissions = [
+    [
+      "chat",
+      () => submitChatReport(chatInput({ description: "secret" })),
+      insertChatReport,
+      { code: CODE, kind: "chat", reaction: "good" },
+    ],
+    [
+      "quiz-answer",
+      () => submitQuizReport(quizInput({ description: "secret" })),
+      insertQuizReport,
+      { code: CODE, kind: "quiz-answer", reaction: "bad" },
+    ],
+    [
+      "problem",
+      () => submitProblemReport({ code: CODE, duration: "1h", description: "secret" }),
+      insertProblemReport,
+      { code: CODE, kind: "problem", duration: "1h" },
+    ],
+  ] as const;
+
+  it.each(submissions)(
+    "a due %s report sends one, without the student's text",
+    async (kind, submit, insert, mail) => {
+      isReportMailDue.mockResolvedValue(true);
+      expect(await submit()).toEqual({ ok: true });
+      expect(isReportMailDue).toHaveBeenCalledWith(CODE, kind);
+      // Asked before the insert, or the report would find itself.
+      expect(isReportMailDue.mock.invocationCallOrder[0]).toBeLessThan(
+        insert.mock.invocationCallOrder[0] as number,
+      );
+      expect(sendReportMail.mock.calls).toEqual([[mail]]);
+    },
+  );
+
+  it.each(submissions)("a %s report that is not due sends none", async (_kind, submit) => {
+    expect(await submit()).toEqual({ ok: true });
+    expect(sendReportMail).not.toHaveBeenCalled();
+  });
+
+  it.each(submissions)(
+    "a %s report that was not stored sends none",
+    async (_kind, submit, insert) => {
+      isReportMailDue.mockResolvedValue(true);
+      insert.mockResolvedValue(false);
+      expect(await submit()).toMatchObject({ ok: false });
+      expect(sendReportMail).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe("submitProblemReport", () => {

@@ -368,8 +368,7 @@ Azure Communication Services Email. `acs-novedu` is the email service that holds
 the verified custom domain `novedu.at`; `acs-novedu-comm` is the Communication
 Services resource it is linked to, and the endpoint a sender calls (data
 location Europe). The sender addresses are `DoNotReply@novedu.at` and
-`info@novedu.at`. The app has no mail code, and no stage's identity has a role
-on `acs-novedu-comm`.
+`info@novedu.at`. How a stage uses it is in *Mail* below.
 
 **Decision: Novedu's mail goes through this service, although Microsoft retires
 it on 30 September 2028.** Existing resources and verified domains
@@ -378,8 +377,8 @@ and there is no direct successor. The main alternative, Exchange Online in the
 school's Microsoft 365, needs a mailbox and a permission set up by the school's
 admins, which is too much organizational effort for now. What follows from this:
 
-- **A replacement must be running before 30 September 2028.** Keep the code that
-  talks to the service in one place, so that only that place changes.
+- **A replacement must be running before 30 September 2028.** Only
+  `lib/mail.ts` talks to the service, so that only that file changes.
 - **Do not delete these resources.** Microsoft restricts onboarding to the
   retiring services, so a new resource may not be available later.
 - **A mail can land in Junk**, also at school addresses. Never make a mail the
@@ -637,6 +636,27 @@ A partial configuration stops the boot. Without any of them the stage runs witho
 the check, and every teacher's start page says so. An expired or rejected secret, a
 wrong tenant or a wrong endpoint or deployment shows the same warning until the next
 successful check.
+
+### Mail
+
+The app mails a teacher about reports on their activities (`docs/reports.md`, "Mail to
+the teacher"). `lib/mail.ts` sends through `acs-novedu-comm` (*Shared resources* above):
+
+| Variable | Value |
+|---|---|
+| `NOVEDU_MAIL_ENDPOINT` | `https://acs-novedu-comm.europe.communication.azure.com` |
+| `NOVEDU_MAIL_SENDER` | `DoNotReply@novedu.at` |
+
+- **Without both, the stage sends no mail.** One alone or a wrong endpoint only logs a
+  warning at startup, because nothing may depend on a mail.
+- **Permission.** The stage's managed identity holds the custom role *Novedu Mail Sender*
+  on `acs-novedu-comm` only. The role has just what the service asks for to send, and
+  unlike the built-in *Communication and Email Service Owner* it cannot read the
+  resource's keys or change the domain. Entra is the only way the app signs in, never a
+  connection string.
+- **dev** is set up. **prod** has neither the settings nor the role.
+- **On a developer machine** leave both unset. With them set, the `az` profile in
+  `AZURE_CONFIG_DIR` sends real mails to real teachers.
 
 ### Quiz audio
 

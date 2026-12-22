@@ -1,11 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { CODE_REJECTION_MESSAGES } from "@/lib/activity-gate";
 import { checkCode } from "@/lib/code-store";
 import { invalidateHome } from "@/lib/home-data";
 import type { QuizVerdict } from "@/lib/quiz-types";
 import { verifyAndLoadQuestion } from "@/lib/quiz-verify";
+import { isReportMailDue, sendReportMail } from "@/lib/report-mail";
 import {
   countChatReports,
   countQuizReports,
@@ -43,6 +45,8 @@ import { getThreadTokenSecret, THREAD_ID_PATTERN, verifyThreadToken } from "@/li
 //
 // A PROBLEM report is about an activity as a whole, so it touches no thread and
 // loads no YAML — it must work exactly when the YAML does not load.
+//
+// A stored report may mail the code's teacher (lib/report-mail.ts), after the response.
 //
 // Telemetry is metadata-only — `emitEvent` NEVER carries the description or any
 // snapshot content (docs/telemetry.md).
@@ -117,6 +121,7 @@ export async function submitChatReport(input: {
   if (count === undefined) return { ok: false, message: COULD_NOT_SUBMIT };
   if (count >= MAX_REPORTS_PER_TARGET) return { ok: false, message: SOFT_CAP_MESSAGE };
 
+  const mailDue = await isReportMailDue(input.code, "chat");
   const stored = await insertChatReport({
     code: input.code,
     userId,
@@ -128,6 +133,10 @@ export async function submitChatReport(input: {
 
   // METADATA ONLY — never the description or any content (docs/telemetry.md).
   emitEvent("report.submitted", { kind: "chat", reaction: input.reaction, code: input.code });
+  if (mailDue) {
+    const { reaction } = input;
+    after(() => sendReportMail({ code: input.code, kind: "chat", reaction }));
+  }
   return { ok: true };
 }
 
@@ -174,6 +183,7 @@ export async function submitQuizReport(input: {
   if (count === undefined) return { ok: false, message: COULD_NOT_SUBMIT };
   if (count >= MAX_REPORTS_PER_TARGET) return { ok: false, message: SOFT_CAP_MESSAGE };
 
+  const mailDue = await isReportMailDue(ctx.code, "quiz-answer");
   const stored = await insertQuizReport({
     code: ctx.code,
     userId: ctx.userId,
@@ -191,6 +201,10 @@ export async function submitQuizReport(input: {
 
   // METADATA ONLY — never the snapshot or description (docs/telemetry.md).
   emitEvent("report.submitted", { kind: "quiz-answer", reaction: input.reaction, code: ctx.code });
+  if (mailDue) {
+    const { reaction } = input;
+    after(() => sendReportMail({ code: ctx.code, kind: "quiz-answer", reaction }));
+  }
   return { ok: true };
 }
 
@@ -223,6 +237,7 @@ export async function submitProblemReport(input: {
   if (count === undefined) return { ok: false, message: COULD_NOT_SUBMIT };
   if (count >= MAX_REPORTS_PER_TARGET) return { ok: false, message: SOFT_CAP_MESSAGE };
 
+  const mailDue = await isReportMailDue(code, "problem");
   const stored = await insertProblemReport({
     code,
     userId,
@@ -233,6 +248,10 @@ export async function submitProblemReport(input: {
 
   // METADATA ONLY — never the description (docs/telemetry.md).
   emitEvent("report.submitted", { kind: "problem", duration: input.duration, code });
+  if (mailDue) {
+    const { duration } = input;
+    after(() => sendReportMail({ code, kind: "problem", duration }));
+  }
   return { ok: true };
 }
 

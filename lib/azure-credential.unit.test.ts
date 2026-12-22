@@ -28,6 +28,7 @@ vi.mock("@azure/identity", () => identity);
 import {
   buildCognitiveServicesCredential,
   buildDataStoreCredential,
+  buildMailCredential,
   buildMonitorCredential,
   foundryCredentialKind,
 } from "@/lib/azure-credential";
@@ -56,6 +57,7 @@ afterEach(() => {
 
 describe.each([
   ["buildMonitorCredential", buildMonitorCredential],
+  ["buildMailCredential", buildMailCredential],
   ["buildCognitiveServicesCredential", buildCognitiveServicesCredential],
 ])("%s", (_name, build) => {
   it("chains the az CLI (ambient tenant) before the Managed Identity", () => {

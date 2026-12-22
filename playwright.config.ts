@@ -55,6 +55,9 @@ export function appServer(options: {
       ...process.env,
       __NEXT_PROCESSED_ENV: "",
       IMAGE_STORAGE_ROOT: E2E_IMAGE_ROOT,
+      // Mail stays off whatever `.env` holds, so no test ever writes to a real address.
+      NOVEDU_MAIL_ENDPOINT: "",
+      NOVEDU_MAIL_SENDER: "",
       ...options.env,
     },
   };

@@ -25,6 +25,8 @@ import type { Instrumentation } from "next";
 //   2a. Log whether this stage generates quiz audio (`NOVEDU_TTS_*`,
 //      lib/speech/config.ts). A wrong setup only warns: quizzes and stored
 //      recordings work without it.
+//   2b. Log whether this stage sends mail (`NOVEDU_MAIL_*`, lib/mail.ts). A wrong
+//      setup only warns: nothing depends on a mail.
 //   3. The provenance preflight (lib/db/auth-mode-preflight.ts): read-only, and
 //      BEFORE any DDL, it refuses a database holding the other mode's accounts
 //      (one sign-in mode per database).
@@ -88,6 +90,14 @@ export async function register(): Promise<void> {
     console.warn(`instrumentation: audio generation misconfigured — ${speech.problem}`);
   } else {
     console.log(`instrumentation: audio generation ${speech.kind}`);
+  }
+
+  const { mailConfig } = await import("@/lib/mail");
+  const mail = mailConfig();
+  if (mail.kind === "invalid") {
+    console.warn(`instrumentation: mail misconfigured — ${mail.problem}`);
+  } else {
+    console.log(`instrumentation: mail ${mail.kind}`);
   }
 
   if (!process.env.DATABASE_URL) {
