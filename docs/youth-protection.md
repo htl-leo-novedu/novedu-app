@@ -144,12 +144,11 @@ or fails on the way at boot changes nothing.
 The text is the category's `message` or the default `block_message`, German first,
 then English.
 
-- **Chats:** the processor calls `abort()`. The
-  tripwire reaches the chat as a `data-tripwire` part whose `data.reason` is the block
-  text, which it renders as the block notice (`app/block-notice.tsx`), not as an AI
-  answer (`docs/chat.md`). The model is never called, and an input
-  abort stores nothing, so after a reload the blocked exchange is gone; teachers never
-  see blocked messages in transcripts or exports.
+- **Chats:** the processor calls `abort()`. The tripwire reaches the chat as a
+  `data-tripwire` part whose `data.reason` is the block text, which it renders as the
+  block notice (`app/block-notice.tsx`), not as an AI answer (`docs/chat.md`). The model
+  is never called, and an input abort stores nothing, so after a reload the blocked
+  exchange is gone; teachers never see blocked messages in transcripts or exports.
 - **Quiz answers:** the same notice under the answer field, flagged `blocked` by
   `submitAnswer` (and by `startDiscussion`, shown under the verdict). No grade, no
   answer count, no Moodle receipt; the answer stays editable.
@@ -247,8 +246,8 @@ them in their own card (`docs/dashboard.md`).
   message fires that rule. `playwright.config.ts` points the app at the fake and pins
   the mode to `block`. `e2e/youth-protection.spec.ts` drives a block through the
   writing chat, a quiz answer, the quiz discussion and the coding proxy;
-  `e2e/chat.spec.ts` pins the tutor block, the stored turns and the
-  reload. `e2e/home.spec.ts` checks that the warning is absent with the check on, and
+  `e2e/chat.spec.ts` pins the tutor block, the stored turns and the reload.
+  `e2e/home.spec.ts` checks that the warning is absent with the check on, and
   the `@demo` suite that it shows with the check off.
 - Whether the classifier judges well is the evals' question, not the test suite's:
   `youth-protection/README.md`.

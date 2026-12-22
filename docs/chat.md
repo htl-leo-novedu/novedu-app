@@ -36,12 +36,12 @@ for every module, plus the read-only transcript a teacher sees.
 
 ## The route
 
-`/api/chat` is a cookie-session route (`docs/api.md`). Its gate is the one every activity request passes:
-session, `checkCode()` on `x-code`, the `x-thread-token` HMAC over
-`(code, userId, threadId)` (`docs/codes.md`). A body over `MAX_RUN_BODY_BYTES`
-(`lib/activity-gate.ts`) is a 413. Youth protection screens the message in
-the agent's input processor (`docs/youth-protection.md`); usage is metered by the
-attribution keys on the request context (`docs/usage-metering.md`).
+`/api/chat` is a cookie-session route (`docs/api.md`). Its gate is the one every
+activity request passes: session, `checkCode()` on `x-code`, the `x-thread-token` HMAC
+over `(code, userId, threadId)` (`docs/codes.md`). A body over `MAX_RUN_BODY_BYTES`
+(`lib/activity-gate.ts`) is a 413. Youth protection screens the message in the agent's
+input processor (`docs/youth-protection.md`); usage is metered by the attribution keys
+on the request context (`docs/usage-metering.md`).
 
 What the code cannot say:
 
@@ -201,10 +201,9 @@ nothing leaves the browser.
 ## Markdown rendering
 
 Assistant text renders through `MarkdownRenderer` (`app/markdown-renderer.tsx`), so
-math and code look as in the writing view. The same
-renderer shows untrusted student Markdown (`docs/writing.md`), so it runs with no
-`rehype-raw`; react-markdown does not parse raw HTML. A student's own message renders
-as plain text.
+math and code look as in the writing view. The same renderer shows untrusted student
+Markdown (`docs/writing.md`), so it runs with no `rehype-raw`; react-markdown does not
+parse raw HTML. A student's own message renders as plain text.
 
 ## Decisions an agent would otherwise undo
 
@@ -225,6 +224,8 @@ as plain text.
   block text; the component shows it as the block notice.
 - A failed turn leaves an assistant row with an `error` part in `mastra_messages`;
   the allowlist drops it on load, and the model never gets it back.
+- A signed-out browser gets no 401: `proxy.ts` redirects the request to the sign-in
+  page, a 200. The transport turns that into the signed-out message.
 - A send that dies in the browser leaves no trace on the server. A turn that fails
   inside the stream is a `recordError` of area `chat-run`.
 - Stop, then an immediate new message, starts a second run on the thread while the
@@ -239,8 +240,8 @@ as plain text.
 - The allowlist and the conversion of stored rows: `lib/chat-history.unit.test.ts`.
 - The server end to end (real route, agent, memory and processors on PGlite, a
   scripted model): `app/api/chat/chat-server.unit.test.ts`. Stored-once, history,
-  tripwire, reasoning, error text, body rule and a client that went away are proven
-  here (`docs/testing.md`, "The chat server").
+  the writing draft, tripwire, reasoning, error text and a client that went away are
+  proven here (`docs/testing.md`, "The chat server").
 - What a person sees: `components/chat/novedu-chat.browser.test.tsx` (scripted
   transport) and the module shells in
   `app/_tutor/tutor-chat.browser.test.tsx`, `app/[code]/_writing/writing-chat.browser.test.tsx`

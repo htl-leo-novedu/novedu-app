@@ -123,4 +123,10 @@ test("author → code → answer → discuss", { tag: ["@live", "@live-db"] }, a
   await expect(dialog.getByTestId("chat-assistant-message").last()).toContainText(
     "You wrote: Why is that the capital?",
   );
+
+  // Closing the dialog keeps the conversation for "Continue discussion".
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await page.getByRole("button", { name: "Continue discussion" }).click();
+  await expect(dialog.getByTestId("chat-user-message")).toHaveCount(2);
+  await expect(dialog.getByTestId("chat-assistant-message")).toHaveCount(3);
 });

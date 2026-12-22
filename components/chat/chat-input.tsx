@@ -103,7 +103,7 @@ export function ChatInput({
       const result = await normalizeStudentImage(file);
       setNormalizing((n) => n - 1);
       if (!result.ok) {
-        addFailure(result.message, result.diagnostics);
+        addFailure(`${file.name}: ${result.message}`, result.diagnostics);
         continue;
       }
       const mediaType = result.mimeType === "image/png" ? "image/png" : "image/jpeg";

@@ -379,9 +379,14 @@ test("podcast grant, retry from My Media, offline download and playback", {
   expect((await download).suggestedFilename()).toBe("Sorting review.mp3");
   await expect(page.locator("audio")).toBeHidden();
   await page.goto("/");
-  await card.getByRole("button", { name: "Play" }).click();
   const player = card.locator("audio");
-  await expect(player).toBeVisible();
+  const play = card.getByRole("button", { name: "Play" });
+  await expect(play).toBeVisible();
+  // A click that lands before hydration does nothing, so click until the player shows.
+  await expect(async () => {
+    if (await play.isVisible()) await play.click();
+    await expect(player).toBeVisible({ timeout: 3000 });
+  }).toPass();
   await expect
     .poll(() => player.evaluate((el: HTMLAudioElement) => el.currentTime))
     .toBeGreaterThan(0);

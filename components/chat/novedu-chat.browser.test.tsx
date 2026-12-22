@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "@/app/globals.css";
+import { MAX_IMAGES_PER_ANSWER } from "@/lib/answer-images";
 import { ChatRejectedError } from "./chat-transport";
 import { NoveduChat } from "./novedu-chat";
 
@@ -11,6 +12,10 @@ import { NoveduChat } from "./novedu-chat";
 // turn and a retry. No server; the route has its own suite (app/api/chat/).
 
 const HEADERS = { "x-code": "a1b2c3d4e5", "x-thread-token": "t" };
+
+/** A one-pixel PNG. */
+const PIXEL =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
 
 type Send = Parameters<ChatTransport<UIMessage>["sendMessages"]>[0];
 
@@ -35,6 +40,9 @@ function scriptedTransport(...replies: Array<UIMessageChunk[] | Error>) {
       const wait = gate;
       return new ReadableStream<UIMessageChunk>({
         async start(controller) {
+          options.abortSignal?.addEventListener("abort", () =>
+            controller.error(new DOMException("Stopped", "AbortError")),
+          );
           const last = reply.at(-1);
           for (const chunk of reply.slice(0, -1)) controller.enqueue(chunk);
           await wait;
@@ -133,7 +141,95 @@ describe("sending and streaming", () => {
   });
 });
 
+describe("Stop", () => {
+  test("ends the wait, keeps what arrived, and the next message goes out", async () => {
+    const transport = scriptedTransport(textReply("First half"), textReply("Second reply", "a2"));
+    transport.hold();
+    const screen = await renderChat(transport);
+    await screen.getByTestId("chat-input").fill("One");
+    await screen.getByTestId("chat-send").click();
+    await expect.element(screen.getByText("First half")).toBeVisible();
+
+    await screen.getByTestId("chat-stop").click();
+    await expect.element(screen.getByTestId("chat-generating-note")).not.toBeInTheDocument();
+    await expect.element(screen.getByText("First half")).toBeVisible();
+    await expect.element(screen.getByTestId("chat-error")).not.toBeInTheDocument();
+
+    transport.hold()();
+    await screen.getByTestId("chat-input").fill("Two");
+    await screen.getByTestId("chat-send").click();
+    await expect.element(screen.getByText("Second reply")).toBeVisible();
+  });
+});
+
+describe("photos", () => {
+  const PNG = Uint8Array.from(atob(PIXEL.slice(PIXEL.indexOf(",") + 1)), (c) => c.charCodeAt(0));
+  const photo = (name: string) => new File([PNG], name, { type: "image/png" });
+
+  test("a photo can be removed, and goes out without a text", async () => {
+    const transport = scriptedTransport(textReply("Nice"));
+    const screen = await renderChat(transport, { photos: true });
+    const picked = screen.getByTestId("chat-pending-photo");
+    await screen.getByTestId("chat-photo-input").upload([photo("a.png"), photo("b.png")]);
+    await expect.poll(() => picked.elements().length).toBe(2);
+    await screen.getByRole("button", { name: "Remove photo" }).first().click();
+    await expect.poll(() => picked.elements().length).toBe(1);
+
+    await screen.getByTestId("chat-send").click();
+    await expect.element(screen.getByText("Nice")).toBeVisible();
+    expect(picked.elements()).toHaveLength(0);
+    expect(transport.calls[0]?.messages.at(-1)?.parts).toEqual([
+      expect.objectContaining({ type: "file", url: expect.stringMatching(/^data:image\//) }),
+    ]);
+  });
+
+  test("a file that is no photo, and photos over the limit, are named in a notice", async () => {
+    const screen = await renderChat(scriptedTransport(), { photos: true });
+    const input = screen.getByTestId("chat-photo-input");
+    await input.upload(new File(["not an image"], "notes.txt", { type: "text/plain" }));
+    const notice = screen.getByRole("alert");
+    await expect.element(notice).toMatchTextContent("notes.txt: This file could not be opened");
+    await expect.element(screen.getByTestId("chat-send")).toBeDisabled();
+
+    const tooMany = Array.from({ length: MAX_IMAGES_PER_ANSWER + 1 }, (_, i) => photo(`${i}.png`));
+    await input.upload(tooMany);
+    await expect
+      .element(notice)
+      .toMatchTextContent(`At most ${MAX_IMAGES_PER_ANSWER} photos per message.`);
+    await expect
+      .poll(() => screen.getByTestId("chat-pending-photo").elements().length)
+      .toBe(MAX_IMAGES_PER_ANSWER);
+    await expect.element(screen.getByRole("button", { name: "Add a photo" })).toBeDisabled();
+  });
+});
+
 describe("scrolling", () => {
+  test("a reader who scrolls up while a reply streams stays there", async () => {
+    const long = Array.from({ length: 60 }, (_, i) => `Line ${i}`).join("\n\n");
+    // Held back by the transport: the reply's last chunk, a text.
+    const transport = scriptedTransport([
+      { type: "start", messageId: "a1" },
+      { type: "text-start", id: "t" },
+      { type: "text-delta", id: "t", delta: long },
+      { type: "text-delta", id: "t", delta: "\n\nThe end" },
+    ]);
+    const release = transport.hold();
+    const screen = await renderChat(transport);
+    await screen.getByTestId("chat-input").fill("Tell me a lot");
+    await screen.getByTestId("chat-send").click();
+    await expect.element(screen.getByText("Line 59")).toBeInViewport();
+
+    const list = screen.getByTestId("chat-messages").element();
+    const scrolled = new Promise((resolve) =>
+      list.addEventListener("scroll", resolve, { once: true }),
+    );
+    list.scrollTop = 0;
+    await scrolled;
+    release();
+    await expect.element(screen.getByText("The end")).toBeInTheDocument();
+    expect(list.scrollTop).toBe(0);
+  });
+
   test("a reader who scrolled up sees their own new message", async () => {
     const long = Array.from({ length: 60 }, (_, i) => `Line ${i}`).join("\n\n");
     const screen = await renderChat(scriptedTransport(textReply("Short reply", "a2")), {
@@ -180,8 +276,6 @@ describe("restored conversations and the welcome screen", () => {
 
 describe("parts", () => {
   test("a student's photo opens larger in the lightbox", async () => {
-    const PIXEL =
-      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
     const screen = await renderChat(scriptedTransport(), {
       initialMessages: [
         {

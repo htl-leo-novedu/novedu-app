@@ -12,7 +12,9 @@ import type { RuntimeHeaders } from "@/lib/runtime-headers";
 // - A rejection before the stream (401, 403, 413, 400, …) becomes a
 //   `ChatRejectedError` carrying the route's fixed, user-facing message, so the
 //   chat can show it instead of the generic error line. The default transport
-//   would turn the whole response body into the error message.
+//   would turn the whole response body into the error message. A signed-out browser
+//   is one too: `proxy.ts` redirects its request to the sign-in page, whose 200 would
+//   otherwise read as an empty reply.
 //
 // `NoveduChat` takes a transport as a prop: the writing chat passes its own with
 // `getDraft`, and the component tests inject a scripted one that streams fixed UI
@@ -28,6 +30,8 @@ export class ChatRejectedError extends Error {
     this.name = "ChatRejectedError";
   }
 }
+
+const SIGNED_OUT = "You are signed out. Sign in again in a new tab, then send your message again.";
 
 /** The route's `{ error }` text, or a neutral line when the body is anything else. */
 async function rejectionMessage(response: Response): Promise<string> {
@@ -72,6 +76,8 @@ export function createChatTransport(input: {
     },
     fetch: async (url, init) => {
       const response = await fetch(url, init);
+      if (response.redirected || response.status === 401)
+        throw new ChatRejectedError(401, SIGNED_OUT);
       if (!response.ok)
         throw new ChatRejectedError(response.status, await rejectionMessage(response));
       return response;

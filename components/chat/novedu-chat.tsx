@@ -49,7 +49,9 @@ export interface NoveduChatProps {
   welcome?: (fill: (text: string) => void) => ReactNode;
   /** Per tool name, how its tool parts render; a tool without one shows nothing. */
   toolRenderers?: ToolRenderers;
+  /** A short note right above the input (the podcast storage notice). */
   composerNote?: ReactNode;
+  /** Per tool name, what replaces "Generating…" while the model writes that call. */
   toolProgress?: Record<string, string>;
   /** The activity accepts photos (`llm.imageInput`). */
   photos?: boolean;

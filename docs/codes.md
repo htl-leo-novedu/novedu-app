@@ -96,9 +96,9 @@ The generic flow (code store, chat route, attribution) dispatches on
 `module`/`fileKind`, so it never changes; create validation and the share-link
 result come for free. Start with `FILE_KINDS` (`lib/file-name.ts`) and
 `CODE_MODULES` (`lib/code-modules/types.ts`). An in-app agent is registered in
-`app/mastra/index.ts`; a memory-backed one takes `chatMemory()` +
-`reasoningStrippingProcessor` (`docs/chat.md`). Build a kind from the shared steps, not from a copy of
-another kind: `loadActivity`/`parseActivityYaml` and `checkInstructions`
+`app/mastra/index.ts`; a memory-backed one takes `chatMemory()` and the two processors
+`docs/chat.md` names ("Adding a module's chat"). Build a kind from the shared steps, not
+from a copy of another kind: `loadActivity`/`parseActivityYaml` and `checkInstructions`
 (`lib/activity-load.ts`), `loadAndValidate` for the authoring check,
 `verifyStudentActivity` for the server actions, `lib/llm-context.ts` +
 `app/mastra/agent-context.ts` for the agent.
@@ -216,13 +216,13 @@ activity registry (`docs/registry.md`).
 
 The `threadId` is minted server-side and proven by the thread token, in three
 places, each re-verifying the code first: `app/[code]/page.tsx` on every load,
-`startDiscussion` for a
-quiz discussion, and `startNewTutorThread` behind the tutor's "Start over". A minted
-thread is never replaced; an abandoned one stays readable by the teacher.
+`startDiscussion` for a quiz discussion, and `startNewTutorThread` behind the tutor's
+"Start over". A minted thread is never replaced; an abandoned one stays readable by the
+teacher.
 
 Tutor resume after a reload and "Previous conversations" are in `docs/chat.md`
-("Threads"). Both create no new user↔thread link, so an anonymous tutor stays unlinkable. "Previous
-conversations" exists only when BOTH copies of `anonymous` are `false`
+("Threads"). Both create no new user↔thread link, so an anonymous tutor stays
+unlinkable. "Previous conversations" exists only when BOTH copies of `anonymous` are `false`
 (`historyEnabled`, `lib/tutor-history-gate.ts`), which is exactly when conversations
 are recorded AND the teacher sees names:
 
@@ -361,11 +361,12 @@ hides *who* a student is, never *what* they wrote.
   prompt. `evalJudge` and `evalTutor` follow the same rule, called only by
   `POST /api/eval/judge` and `POST /api/eval/respond` with client-supplied prompts
   (`docs/cli-eval.md`).
-- **Discussion.** `startDiscussion` verifies the code, mints a thread, stores three seed messages (question, answer, verdict and
-  feedback) in it, and returns only `{ threadId, threadToken }`. The chat starts
-  visually empty while the model recalls the seeds from memory; the seeds never reach
-  the client. For a question with listening or reading material the first seed holds the
-  material too.
+- **Discussion.** `startDiscussion` verifies the code, mints a thread, stores three seed
+  messages (question, answer, verdict and feedback) in it, and returns only
+  `{ threadId, threadToken }`. The model recalls the seeds from memory; they never reach
+  the client, because for a question with listening or reading material the first one
+  holds the material too. The dialog shows its own three opening messages, built from
+  what the quiz page already has (`docs/chat.md`, "Threads").
 
 ## Lifecycle
 
@@ -382,7 +383,8 @@ persist until a teacher deletes it on `/codes`, the only delete path
   browser spec that mints or resolves a code needs the live database: tag it `@live`
   plus `@live-db` (or `@live-llm` when it needs a real model).
 - The security gates run in CI with **no** database, because they short-circuit
-  before any agent runs (`app/api/chat/route.unit.test.ts` with the real thread-token HMAC, `lib/code-store.unit.test.ts`).
+  before any agent runs (`app/api/chat/route.unit.test.ts` with the real thread-token
+  HMAC, `lib/code-store.unit.test.ts`).
 
 ## Not built yet
 

@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils";
 // - `data-tripwire`: the youth protection block. The input processor aborted the
 //   run before any model call and Mastra stores nothing, so the block text (the
 //   tripwire's `reason`, a fixed text from the rules) is all the reply there is;
-//   it renders as the block notice, not as a reply with a copy toolbar.
+//   it renders as the block notice, not as a reply.
 // - anything else (`step-start`, other data parts): nothing.
 //
 // Memoized per message: `useChat` replaces only the streaming message's object,

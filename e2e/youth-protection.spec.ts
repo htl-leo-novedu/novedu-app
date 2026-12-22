@@ -37,7 +37,7 @@ test("the writing chat answers a blocked message with the notice and goes on aft
   const assistants = page.getByTestId("chat-assistant-message");
   await expect(assistants.last()).toContainText(BLOCK);
   await expect(assistants.last()).toContainText("Diese Nachricht wurde");
-  // Shown as the notice, not as an AI reply with a copy toolbar.
+  // Shown as the notice, not as an AI reply.
   await expect(assistants.last().getByTestId("block-notice")).toBeVisible();
 
   await send(page, "YP-WRITING-NEXT is my intro clear?");
