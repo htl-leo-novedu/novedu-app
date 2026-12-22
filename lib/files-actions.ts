@@ -2,10 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import type { BulkImpactResult } from "@/components/list/selection";
+import type { BulkImpactResult, BulkImpactSection } from "@/components/list/selection";
 import { resolveAppOrigin } from "@/lib/app-origin";
 import { deleteCodesAndData } from "@/lib/code-stats-store";
 import { type CodeUsingFile, listCodesUsingFiles } from "@/lib/code-store";
+import { filesUsing } from "@/lib/file-references";
 import {
   createFileForUser,
   type FileServiceResult,
@@ -161,7 +162,7 @@ export async function validateExistingFileAction(
 /** The uniform shape every list's bulk delete action returns. */
 export type DeleteSelectedResult = { ok: true; deleted: number } | { ok: false; message: string };
 
-const CODES_UNKNOWN = "The codes that use these files could not be checked. Try again.";
+const USES_UNKNOWN = "It could not be checked what uses these files. Try again.";
 
 async function codesUsingFiles(names: string[]): Promise<CodeUsingFile[] | undefined> {
   const origin = await resolveAppOrigin();
@@ -169,30 +170,42 @@ async function codesUsingFiles(names: string[]): Promise<CodeUsingFile[] | undef
 }
 
 /**
- * What deleting the selected files takes with it: the codes that use them, for the
- * files list's confirmation dialog. Their ids come back as the second argument of
- * `deleteSelectedFilesAction`.
+ * What deleting the selected files does beyond them, for the files list's confirmation
+ * dialog: the codes that use them, which are deleted too, and the other uploaded files
+ * that build on them, which stay and stop working. The codes come back as the second
+ * argument of `deleteSelectedFilesAction`.
  */
 export async function filesDeleteImpactAction(names: string[]): Promise<BulkImpactResult> {
   const gate = await requireTeacherUserId();
   if (!gate.ok) return gateFailure("delete");
 
-  const codes = await codesUsingFiles(names);
-  if (codes === undefined) return { ok: false, message: CODES_UNKNOWN };
-  if (codes.length === 0) return { ok: true, impact: null };
+  const [codes, files] = await Promise.all([
+    codesUsingFiles(names),
+    filesUsing(names, await resolveAppOrigin()),
+  ]);
+  if (codes === undefined || files === undefined) return { ok: false, message: USES_UNKNOWN };
 
-  const [subject, verb, their] =
-    codes.length === 1 ? ["1 code", "uses", "its"] : [`${codes.length} codes`, "use", "their"];
-  return {
-    ok: true,
-    impact: {
-      warning: `${subject} still ${verb} the selected ${names.length === 1 ? "file" : "files"} and will be deleted too, with ${their} conversations, saved texts, student reports and saved quiz results:`,
-      items: codes.map(({ code, note, owner }) => ({
-        id: code,
-        label: `${note ? `${note} (${code})` : code}, owner: ${owner}`,
-      })),
-    },
-  };
+  const selected = `the selected ${names.length === 1 ? "file" : "files"}`;
+  const sections: BulkImpactSection[] = [];
+  if (codes.length > 0) {
+    const [subject, their] =
+      codes.length === 1 ? ["1 code uses", "its"] : [`${codes.length} codes use`, "their"];
+    sections.push({
+      warning: `${subject} ${selected} and will be deleted too, with ${their} conversations, saved texts, student reports and saved quiz results:`,
+      items: codes.map(
+        ({ code, note, owner }) => `${note ? `${note} (${code})` : code}, owner: ${owner}`,
+      ),
+    });
+  }
+  if (files.length > 0) {
+    const subject =
+      files.length === 1 ? "1 other YAML file uses" : `${files.length} other YAML files use`;
+    sections.push({
+      warning: `${subject} ${selected} and will stop working:`,
+      items: files.map(({ name, kind, owner }) => `${name} (${kind}), owner: ${owner}`),
+    });
+  }
+  return { ok: true, sections, confirmIds: codes.map(({ code }) => code) };
 }
 
 /**
@@ -213,7 +226,7 @@ export async function deleteSelectedFilesAction(
   const userId = gate.userId;
 
   const using = await codesUsingFiles(names);
-  if (using === undefined) return { ok: false, message: CODES_UNKNOWN };
+  if (using === undefined) return { ok: false, message: USES_UNKNOWN };
   const codes = using.map((entry) => entry.code);
   if (codes.some((code) => !confirmedCodes.includes(code))) {
     return {

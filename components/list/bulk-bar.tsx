@@ -144,12 +144,7 @@ export function BulkBar({ actions, itemNoun }: { actions: BulkActionSpec[]; item
           pendingLabel={confirming.pendingLabel}
           destructive={confirming.destructive}
           confirmDisabled={confirming.impact !== undefined && !impact?.ok}
-          onConfirm={() =>
-            run(
-              confirming.action,
-              impact?.ok ? impact.impact?.items.map((item) => item.id) : undefined,
-            )
-          }
+          onConfirm={() => run(confirming.action, impact?.ok ? impact.confirmIds : undefined)}
         >
           {confirming.impact ? <Impact result={impact} /> : null}
           <p>{confirming.confirm}</p>
@@ -174,15 +169,14 @@ function Impact({ result }: { result: BulkImpactResult | null }) {
       </FieldError>
     );
   }
-  if (result.impact === null) return null;
-  return (
-    <div className="mb-3">
-      <p className="font-semibold">{result.impact.warning}</p>
+  return result.sections.map(({ warning, items }) => (
+    <div key={warning} className="mb-3">
+      <p className="font-semibold">{warning}</p>
       <ul className="mt-2 max-h-48 list-disc overflow-y-auto pl-5 wrap-anywhere">
-        {result.impact.items.map((item) => (
-          <li key={item.id}>{item.label}</li>
+        {items.map((item) => (
+          <li key={item}>{item}</li>
         ))}
       </ul>
     </div>
-  );
+  ));
 }

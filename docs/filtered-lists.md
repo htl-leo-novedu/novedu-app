@@ -154,9 +154,10 @@ app's `ConfirmDialog` (`components/ui/confirm-dialog.tsx`); without one it runs 
 (the `/reports` "Mark resolved" and "Reopen", `docs/reports.md`). Every delete has one.
 
 **An `impact` names what else goes.** A delete that takes more than the selected rows
-(the files list, which deletes the codes of a file) passes a server action that lists it.
-The dialog shows the list, cannot be confirmed before it is there, and hands the listed ids
-to the action, which must refuse when it would delete anything else by then.
+(the files list, which deletes the codes of a file) passes a server action that lists it,
+along with anything that stays but breaks. The dialog shows the lists, cannot be confirmed
+before they are there, and hands the `confirmIds` to the action, which must refuse when it
+would delete anything else by then.
 
 **The selection key is what the action takes** (a file name, a code, a report id).
 `ListSelection`'s `allIds` and `ListGrid`'s `rowKey` must be the same key.

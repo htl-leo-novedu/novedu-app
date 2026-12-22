@@ -222,6 +222,29 @@ test("the files list finds my files, widens to all owners and multi-deletes", {
     await expect(page).toHaveURL(new RegExp(`/files/edit/${name}$`));
   }
 
+  // A tutor that uses the first one as its fragment library, by a relative reference.
+  const tutorName = `${prefix}-tutor`;
+  await page.goto("/files/new");
+  await page.getByLabel(/Name/).fill(tutorName);
+  await page.getByLabel("Kind").selectOption("tutor");
+  await setEditorContent(
+    page,
+    `id: e2e_multi_tutor
+name: E2E tutor
+description: Uses a fragment library
+llm:
+  model: test-model
+prompt:
+  fragment_files:
+    - id: lib
+      url: ./${names[0]}
+  tutor_instructions: |
+    {{fragment "lib.greeting"}}
+`,
+  );
+  await page.getByRole("button", { name: "Validate & create" }).click();
+  await expect(page).toHaveURL(new RegExp(`/files/edit/${tutorName}$`));
+
   // Both are listed under the shared prefix.
   await page.goto("/files");
   await searchList(page, "Search files", prefix);
@@ -242,13 +265,21 @@ test("the files list finds my files, widens to all owners and multi-deletes", {
   }
 
   // Tick the two specific rows, then delete them both in ONE action; the dialog names
-  // the count.
+  // the count and the tutor that is left without its library.
   for (const name of names) {
     await page.getByRole("checkbox", { name: `Select ${name}` }).check();
   }
-  await deleteTicked(page, "Delete 2 files?");
+  await page
+    .getByRole("region", { name: "Bulk actions" })
+    .getByRole("button", { name: "Delete" })
+    .click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Delete 2 files?");
+  await expect(dialog.getByRole("listitem")).toContainText(`${tutorName} (tutor)`);
+  await dialog.getByRole("button", { name: "Delete" }).click();
 
-  // Both rows are gone and neither file is served any more.
+  // Both rows are gone and neither file is served any more; the tutor stays.
+  await expect(page.getByRole("row").filter({ hasText: tutorName })).toHaveCount(1);
   for (const name of names) {
     await expect(page.getByRole("row").filter({ hasText: name })).toHaveCount(0);
     expect((await getRawFile(page, `/api/files/${name}`)).status()).toBe(404);

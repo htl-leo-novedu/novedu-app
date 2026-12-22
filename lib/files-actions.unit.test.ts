@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   softDeleteFiles: vi.fn(),
   getActiveFile: vi.fn(),
   listCodesUsingFiles: vi.fn(),
+  filesUsing: vi.fn(),
   deleteCodesAndData: vi.fn(),
   invalidateHome: vi.fn(),
   loadAndBuildTutorPrompt: vi.fn(),
@@ -56,6 +57,7 @@ vi.mock("@/lib/file-store", async (importOriginal) => {
   };
 });
 vi.mock("@/lib/code-store", () => ({ listCodesUsingFiles: mocks.listCodesUsingFiles }));
+vi.mock("@/lib/file-references", () => ({ filesUsing: mocks.filesUsing }));
 // Both pull in @/app/mastra otherwise.
 vi.mock("@/lib/code-stats-store", () => ({ deleteCodesAndData: mocks.deleteCodesAndData }));
 vi.mock("@/lib/home-data", () => ({ invalidateHome: mocks.invalidateHome }));
@@ -97,6 +99,7 @@ beforeEach(() => {
   mocks.updateFile.mockResolvedValue({ ok: true });
   mocks.softDeleteFiles.mockResolvedValue({ ok: true, deleted: 2 });
   mocks.listCodesUsingFiles.mockResolvedValue([]);
+  mocks.filesUsing.mockResolvedValue([]);
   mocks.deleteCodesAndData.mockResolvedValue({ ok: true, deleted: 1 });
   mocks.getActiveFile.mockResolvedValue({ name: "my-file", kind: "fragment", content: "old" });
   mocks.defaultFetcher.mockResolvedValue({
@@ -282,6 +285,7 @@ describe("teacher gate on every exported action", () => {
       mocks.softDeleteFiles,
       mocks.getActiveFile,
       mocks.listCodesUsingFiles,
+      mocks.filesUsing,
       mocks.deleteCodesAndData,
       mocks.loadAndBuildTutorPrompt,
       mocks.loadAndCheckFragmentFile,
@@ -352,8 +356,13 @@ const USING = [
 ];
 
 describe("filesDeleteImpactAction", () => {
-  it("asks for the files' own URLs and has nothing to say when no code uses them", async () => {
-    await expect(filesDeleteImpactAction(["a", "b"])).resolves.toEqual({ ok: true, impact: null });
+  it("asks for the files' own URLs and has nothing to say when nothing uses them", async () => {
+    await expect(filesDeleteImpactAction(["a", "b"])).resolves.toEqual({
+      ok: true,
+      sections: [],
+      confirmIds: [],
+    });
+    expect(mocks.filesUsing).toHaveBeenCalledWith(["a", "b"], "http://localhost:3000");
     expect(mocks.listCodesUsingFiles).toHaveBeenCalledWith([
       "http://localhost:3000/api/files/a",
       "http://localhost:3000/api/files/b",
@@ -364,18 +373,34 @@ describe("filesDeleteImpactAction", () => {
     mocks.listCodesUsingFiles.mockResolvedValue(USING);
     await expect(filesDeleteImpactAction(["a"])).resolves.toEqual({
       ok: true,
-      impact: {
-        warning: expect.stringMatching(/^2 codes still use the selected file .*conversations/),
-        items: [
-          { id: "aaaaaaaaaa", label: "Class 3A (aaaaaaaaaa), owner: Ada Lovelace" },
-          { id: "bbbbbbbbbb", label: "bbbbbbbbbb, owner: user-2" },
-        ],
-      },
+      sections: [
+        {
+          warning: expect.stringMatching(/^2 codes use the selected file .*conversations/),
+          items: ["Class 3A (aaaaaaaaaa), owner: Ada Lovelace", "bbbbbbbbbb, owner: user-2"],
+        },
+      ],
+      confirmIds: ["aaaaaaaaaa", "bbbbbbbbbb"],
     });
   });
 
-  it("fails when the codes can't be read", async () => {
-    mocks.listCodesUsingFiles.mockResolvedValue(undefined);
+  it("names the other files that build on them, which nothing deletes", async () => {
+    mocks.filesUsing.mockResolvedValue([{ name: "my-tutor", kind: "tutor", owner: "Ada" }]);
+    await expect(filesDeleteImpactAction(["a", "b"])).resolves.toEqual({
+      ok: true,
+      sections: [
+        {
+          warning: "1 other YAML file uses the selected files and will stop working:",
+          items: ["my-tutor (tutor), owner: Ada"],
+        },
+      ],
+      confirmIds: [],
+    });
+  });
+
+  it("fails when the codes or the files can't be read", async () => {
+    mocks.listCodesUsingFiles.mockResolvedValueOnce(undefined);
+    await expect(filesDeleteImpactAction(["a"])).resolves.toMatchObject({ ok: false });
+    mocks.filesUsing.mockResolvedValue(undefined);
     await expect(filesDeleteImpactAction(["a"])).resolves.toMatchObject({ ok: false });
   });
 });

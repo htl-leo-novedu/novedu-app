@@ -409,7 +409,8 @@ describe("desktop", () => {
 
     answer({
       ok: true,
-      impact: { warning: "1 more thing goes:", items: [{ id: "x9", label: "Class 3A" }] },
+      sections: [{ warning: "1 more thing goes:", items: ["Class 3A"] }],
+      confirmIds: ["x9"],
     });
     await expect.element(dialog.getByText("1 more thing goes:")).toBeVisible();
     await expect.element(dialog.getByRole("listitem")).toMatchTextContent("Class 3A");

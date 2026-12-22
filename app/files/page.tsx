@@ -131,7 +131,7 @@ export default async function FilesPage({ searchParams }: { searchParams: Promis
                 destructive: true,
                 impact: filesDeleteImpactAction,
                 confirm:
-                  "Activities that build on a deleted file, such as a fragment library, stop working. This cannot be undone.",
+                  "Files outside Novedu, for example on GitHub, are not checked. If they use a deleted file, they stop working. This cannot be undone.",
               },
             ]}
           />

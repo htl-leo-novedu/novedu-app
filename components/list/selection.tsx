@@ -18,16 +18,22 @@ import {
 // take (a code, a file name) — `allIds` and every `RowCheckbox` must use that same key.
 
 export type BulkActionResult = { ok: boolean; message?: string };
-/** `impactIds` are the items of the {@link BulkImpact} the user confirmed, if there was one. */
-export type BulkAction = (ids: string[], impactIds?: string[]) => Promise<BulkActionResult>;
+/** `confirmedIds` are the `confirmIds` of the {@link BulkImpactResult} the user confirmed. */
+export type BulkAction = (ids: string[], confirmedIds?: string[]) => Promise<BulkActionResult>;
 
-/** What an action does beyond the selected rows, shown in its confirmation. */
-export interface BulkImpact {
+/** One consequence beyond the selected rows, with the things it hits. */
+export interface BulkImpactSection {
   warning: string;
-  items: { id: string; label: string }[];
+  items: string[];
 }
+/** What an action does beyond the selected rows, shown in its confirmation. */
 export type BulkImpactResult =
-  | { ok: true; impact: BulkImpact | null }
+  | {
+      ok: true;
+      sections: BulkImpactSection[];
+      /** What else the action deletes; handed back to it once confirmed. */
+      confirmIds: string[];
+    }
   | { ok: false; message?: string };
 
 interface SelectionValue {
@@ -45,7 +51,7 @@ interface SelectionValue {
    * rejected action (a lost server action call) resolves as a failure: thrown inside the
    * transition it would take the whole list down.
    */
-  run: (action: BulkAction, impactIds?: string[]) => Promise<BulkActionResult>;
+  run: (action: BulkAction, confirmedIds?: string[]) => Promise<BulkActionResult>;
 }
 
 const SelectionContext = createContext<SelectionValue | null>(null);
@@ -101,11 +107,11 @@ export function ListSelection({ allIds, children }: { allIds: string[]; children
     clear: () => setSelected(new Set()),
     allSelected: allIds.length > 0 && selectedIds.length === allIds.length,
     pending,
-    run: (action, impactIds) =>
+    run: (action, confirmedIds) =>
       new Promise<BulkActionResult>((resolve) => {
         startTransition(async () => {
-          const result = await (impactIds
-            ? action(selectedIds, impactIds)
+          const result = await (confirmedIds
+            ? action(selectedIds, confirmedIds)
             : action(selectedIds)
           ).catch((): BulkActionResult => ({ ok: false }));
           if (result.ok) {

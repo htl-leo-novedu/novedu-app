@@ -71,7 +71,7 @@ A published file is not frozen. Novedu reads the current published version each 
 
 Deleting a file also deletes every code that uses it, including codes your colleagues created. Before anything happens, the dialog lists these codes with their notes and owners. Everything recorded under them goes too, such as conversations, saved texts, and student reports, so check the list before you confirm. [Deleting a code](/30-sharing-activities/05-deleting-codes/) describes what is lost.
 
-The list only holds codes that point directly at the file. If other activities build on it, for example on a fragment library or on a quiz whose questions they include, the dialog doesn't name them, and they stop working.
+The dialog also lists other uploaded files that build on the one you delete, for example tutors that use a fragment library or a quiz that includes its questions. These files and their codes are not deleted, but they stop working until you change them. Novedu can't check files stored elsewhere, such as on GitHub.
 
 ## Preview the questions of a quiz
 
