@@ -49,7 +49,7 @@ export const TutorSchema = z.strictObject({
   }),
   description: z.string().meta({
     description:
-      "Short description of what this tutor does. Shown to students below the welcome greeting.",
+      "Short description of what this tutor does (Markdown). Shown to students below the welcome greeting.",
   }),
   exampleQuestions: z.array(ExampleQuestionSchema).optional().meta({
     description:
