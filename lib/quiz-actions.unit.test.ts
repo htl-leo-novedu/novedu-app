@@ -268,11 +268,15 @@ describe("submitAnswer usage metering", () => {
   });
 
   it("counts no answer when grading fails", async () => {
-    vi.spyOn(console, "error").mockImplementationOnce(() => {});
-    generate.mockRejectedValueOnce(new Error("provider down"));
+    const log = vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    generate.mockRejectedValueOnce(
+      Object.assign(new Error("rejected: my answer"), { requestBodyValues: "my answer" }),
+    );
     const result = await submitAnswer({ code: entry.code, questionId: "q1", answer: "4" });
     expect(result).toMatchObject({ ok: false });
     expect(recordQuizAnswer).not.toHaveBeenCalled();
+    // The provider's error carries the request: the student's answer stays out of the log.
+    expect(JSON.stringify(log.mock.calls)).not.toContain("my answer");
   });
 });
 

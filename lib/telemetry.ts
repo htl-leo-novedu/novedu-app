@@ -32,6 +32,7 @@
 //     of every error that is not a plain Error (see below).
 import { SpanStatusCode, trace } from "@opentelemetry/api";
 import { logs } from "@opentelemetry/api-logs";
+import { stackFrames } from "@/lib/content-free-error";
 import { resolveTelemetryMode, type TelemetryMode } from "@/lib/telemetry-mode";
 
 export type { TelemetryMode };
@@ -110,19 +111,13 @@ const MESSAGE_WITHHELD = "[message withheld]";
 export function recordError(error: unknown, attributes?: EventAttributes): void {
   const ours = error instanceof Error && Object.getPrototypeOf(error) === Error.prototype;
   const err = error instanceof Error ? error : undefined;
-  // Frames only: skip past the message (the "Name: message" header may span
-  // several lines), then keep just the "    at …" lines.
-  const stack = err?.stack ?? "";
-  const message = err?.message ?? "";
-  const at = message ? stack.indexOf(message) : -1;
-  const frames = (at < 0 ? stack : stack.slice(at + message.length)).split("\n");
   const exception = ours
     ? error
     : {
         name: err?.name ?? typeof error,
         code: (err as { code?: string | number } | undefined)?.code,
         message: MESSAGE_WITHHELD,
-        stack: frames.filter((line) => /^\s+at /.test(line)).join("\n"),
+        stack: err ? stackFrames(err) : "",
       };
 
   // Record on a dedicated ROOT span. `root: true` is load-bearing: if this span

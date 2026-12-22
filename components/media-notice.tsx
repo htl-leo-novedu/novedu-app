@@ -12,16 +12,18 @@ export function MediaNotice({ compact = false }: { compact?: boolean }) {
   );
   if (!compact) return notice;
   return (
-    <div className="mx-auto w-full max-w-3xl px-5 py-1 text-sm text-foreground/70">
-      Podcasts use Azure Speech and are saved in{" "}
-      <Link className="underline" href="/media">
-        My Media
-      </Link>
-      .{" "}
-      <details className="inline open:block">
-        <summary className="inline cursor-pointer underline">Learn more</summary>
-        {notice}
-      </details>
+    <div className="px-5">
+      <div className="mx-auto w-full max-w-3xl py-1 text-sm text-foreground/70">
+        Podcasts use Azure Speech and are saved in{" "}
+        <Link className="underline" href="/media">
+          My Media
+        </Link>
+        .{" "}
+        <details className="inline open:block">
+          <summary className="inline cursor-pointer underline">Learn more</summary>
+          {notice}
+        </details>
+      </div>
     </div>
   );
 }

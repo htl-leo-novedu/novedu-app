@@ -3,6 +3,10 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "@/app/globals.css";
+
+vi.mock("next/link", () => import("@/tests/mocks/next-link"));
+
+import { MediaNotice } from "@/components/media-notice";
 import { MAX_IMAGES_PER_ANSWER } from "@/lib/answer-images";
 import { ChatRejectedError } from "./chat-transport";
 import { NoveduChat } from "./novedu-chat";
@@ -204,6 +208,29 @@ describe("photos", () => {
 });
 
 describe("scrolling", () => {
+  test("messages, note and input line up beside a scrollbar that takes up width", async () => {
+    const style = document.createElement("style");
+    style.textContent = "::-webkit-scrollbar { width: 15px; }";
+    document.head.append(style);
+    try {
+      const long = Array.from({ length: 60 }, (_, i) => `Line ${i}`).join("\n\n");
+      const screen = await renderChat(scriptedTransport(), {
+        initialMessages: [{ id: "a1", role: "assistant", parts: [{ type: "text", text: long }] }],
+        composerNote: <MediaNotice compact />,
+      });
+      const list = screen.getByTestId("chat-messages").element() as HTMLElement;
+      expect(list.offsetWidth - list.clientWidth).toBe(15);
+      const left = (el: Element | null | undefined) => el?.getBoundingClientRect().left;
+      const message = left(screen.getByTestId("chat-assistant-message").element());
+      expect(left(screen.getByRole("link", { name: "My Media" }).element().parentElement)).toBe(
+        message,
+      );
+      expect(left(screen.getByTestId("chat-input").element().parentElement)).toBe(message);
+    } finally {
+      style.remove();
+    }
+  });
+
   test("a reader who scrolls up while a reply streams stays there", async () => {
     const long = Array.from({ length: 60 }, (_, i) => `Line ${i}`).join("\n\n");
     // Held back by the transport: the reply's last chunk, a text.

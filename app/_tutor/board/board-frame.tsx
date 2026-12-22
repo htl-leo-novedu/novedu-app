@@ -66,7 +66,7 @@ export function BoardPill({ toolCallId }: { toolCallId: string }) {
       type="button"
       data-testid="board-pill"
       onClick={ctx.openBoard}
-      className="my-1 inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-foreground/25 bg-background px-3 text-xs text-foreground/70 hover:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="my-1 inline-flex h-7 cursor-pointer items-center gap-1.5 self-start rounded-full border border-foreground/25 bg-background px-3 text-xs text-foreground/70 hover:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <span aria-hidden="true">▦</span>
       {label}

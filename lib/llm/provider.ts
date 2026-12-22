@@ -15,11 +15,32 @@ export type LlmProvider = (typeof LLM_PROVIDERS)[number];
 
 export const DEFAULT_PROVIDER: LlmProvider = "OpenRouter";
 
-// The `llm.provider` field of every activity YAML: optional, defaulting to
-// OpenRouter. SCCH stays a valid literal so older activities naming it keep
+/** The SCCH model that older activities name without a provider. */
+export const SCCH_GEMMA_MODEL = "RedHatAI/gemma-4-31B-it-FP8-Dynamic";
+
+/**
+ * The provider of an activity that names none. Every consumer of a missing provider
+ * asks here. OpenRouter does not know SCCH's id of this model, so such an activity can
+ * only mean SCCH (docs/ai-models.md). An explicit provider always wins.
+ */
+export function defaultProviderFor(model: string): LlmProvider {
+  return model === SCCH_GEMMA_MODEL ? "SCCH" : DEFAULT_PROVIDER;
+}
+
+/** The transform of every activity schema's `llm` block: fills in a missing provider. */
+export function withDefaultProvider<T extends { model: string; provider?: LlmProvider }>(
+  llm: T,
+): Omit<T, "provider"> & { provider: LlmProvider } {
+  return { ...llm, provider: llm.provider ?? defaultProviderFor(llm.model) };
+}
+
+// The `llm.provider` field of every activity YAML: optional. The default depends on the
+// model, so `withDefaultProvider` fills it in on the whole `llm` block; the `default`
+// below only documents the usual one in the generated schemas. SCCH stays a valid literal so older activities naming it keep
 // validating; it runs only where it is configured (lib/llm/availability.ts). The `.meta()` teacher
 // prose is emitted into every generated activity JSON Schema (all four `llm` blocks).
-export const providerSchema = z.enum(LLM_PROVIDERS).default(DEFAULT_PROVIDER).meta({
+export const providerSchema = z.enum(LLM_PROVIDERS).optional().meta({
+  default: DEFAULT_PROVIDER,
   description:
     "The LLM provider serving the model. For Azure Foundry, model is the deployment name.",
 });
@@ -76,7 +97,7 @@ export function providerFromModelProviderId(id: string | undefined): LlmProvider
 
 // For the lenient runtime parsers: a valid literal passes through, anything else —
 // including a non-string — is `undefined`. The CALLER decides how to treat a
-// missing value (`?? DEFAULT_PROVIDER`) vs. a present-but-invalid one (reject, so
+// missing value (`defaultProviderFor(model)`) vs. a present-but-invalid one (reject, so
 // a Foundry-intended activity never silently runs on the default provider).
 //
 // The comparisons are spelled out rather than derived from `LLM_PROVIDERS`: a

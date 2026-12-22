@@ -50,7 +50,7 @@ Each school decides which providers its Novedu offers. If an activity or a code 
 
 A school can also limit which OpenRouter models its server accepts. On app.novedu.at and dev.novedu.at, that list holds a few GPT models. A model outside the list fails when a student starts working, in the same way a wrong model name does.
 
-You may find `provider: SCCH` in older activities. SCCH is an Austrian LLM hosting service that Novedu used in the past. Novedu still accepts the name, so such an activity keeps working wherever the server still offers SCCH. For a new activity, use OpenRouter.
+You may find `provider: SCCH` in older activities. SCCH is an Austrian LLM hosting service that Novedu used in the past. Novedu still accepts the name, so such an activity keeps working wherever the server still offers SCCH. The same goes for an older activity that names the model `RedHatAI/gemma-4-31B-it-FP8-Dynamic` and no provider: Novedu runs it on SCCH. For a new activity, use OpenRouter.
 
 ## What each provider costs
 
