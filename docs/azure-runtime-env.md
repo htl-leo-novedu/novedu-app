@@ -642,7 +642,7 @@ successful check.
 The app mails a teacher about reports on their activities (`docs/reports.md`, "Mail to
 the teacher"). `lib/mail.ts` sends through `acs-novedu-comm` (*Shared resources* above):
 
-| Variable | Value |
+| Variable | Value (both stages) |
 |---|---|
 | `NOVEDU_MAIL_ENDPOINT` | `https://acs-novedu-comm.europe.communication.azure.com` |
 | `NOVEDU_MAIL_SENDER` | `DoNotReply@novedu.at` |
@@ -654,7 +654,6 @@ the teacher"). `lib/mail.ts` sends through `acs-novedu-comm` (*Shared resources*
   unlike the built-in *Communication and Email Service Owner* it cannot read the
   resource's keys or change the domain. Entra is the only way the app signs in, never a
   connection string.
-- **dev** is set up. **prod** has neither the settings nor the role.
 - **On a developer machine** leave both unset. With them set, the `az` profile in
   `AZURE_CONFIG_DIR` sends real mails to real teachers.
 
