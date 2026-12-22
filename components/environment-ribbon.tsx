@@ -4,15 +4,15 @@ import { useEffect, useState } from "react";
 import { RibbonFrame } from "@/components/ribbon-frame";
 import { TEACHER_GUIDE_URL } from "@/lib/teacher-guide";
 
-// A coloured ribbon under the status bar naming the environment this page runs
-// in, so nobody works on DEV (or a local server) by mistake. The environment is
+// A coloured ribbon under the status bar that marks DEV and a local server, so
+// nobody works there by mistake. PROD shows none. The environment is
 // read from the browser's own hostname — the server renders nothing and the
 // ribbon appears after hydration. The "X" hides it for the rest of the tab's
 // session; the root layout persists across client navigations, so it never
 // re-appears while someone works. A demo build renders components/demo-ribbon.tsx
 // instead (app/layout.tsx).
 
-export type AppEnvironment = "local" | "dev" | "prod";
+export type AppEnvironment = "local" | "dev";
 
 export function environmentForHost(hostname: string): AppEnvironment | null {
   switch (hostname.toLowerCase()) {
@@ -22,14 +22,10 @@ export function environmentForHost(hostname: string): AppEnvironment | null {
       return "local";
     case "dev.novedu.at":
       return "dev";
-    case "app.novedu.at":
-      return "prod";
     default:
       return null;
   }
 }
-
-const ENVIRONMENTS_CHAPTER = `${TEACHER_GUIDE_URL}/00-introduction/07-environments/`;
 
 const RIBBONS: Record<
   AppEnvironment,
@@ -45,16 +41,9 @@ const RIBBONS: Record<
     className: "bg-amber-400 text-slate-900",
     message:
       "Development environment for trying new features and experimenting with activities, with no guarantee of availability or data. Use PROD for your classes.",
-    link: { href: ENVIRONMENTS_CHAPTER, text: "Learn more" },
-  },
-  prod: {
-    label: "PROD",
-    className: "bg-emerald-100 text-emerald-900",
-    message:
-      "Production environment for your classes. Missing your codes or files from the prototype phase?",
     link: {
-      href: `${ENVIRONMENTS_CHAPTER}#what-we-had-during-the-prototype-phase`,
-      text: "Read what happened",
+      href: `${TEACHER_GUIDE_URL}/00-introduction/07-environments/`,
+      text: "Learn more",
     },
   },
 };

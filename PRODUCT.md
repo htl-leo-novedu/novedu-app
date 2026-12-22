@@ -29,7 +29,7 @@ Success for a student: opening a code gives them a focused, trustworthy learning
 ## Operating Context
 
 - **Mixed devices.** Students use phones too (photos of handwritten quiz answers), but laptops and desktops are the main screens for chat and writing. Teacher tools are desktop-first.
-- **Two environments.** Production for class use, dev for trying things out. An environment ribbon marks which one you're on ([Environments](teacher-docs/src/content/docs/00-introduction/07-environments.md)).
+- **Two environments.** Production for class use, dev for trying things out. An environment ribbon marks dev; production shows none ([Environments](teacher-docs/src/content/docs/00-introduction/07-environments.md)).
 - **One vocabulary.** "Activity" and "code" are the core nouns; tutor, quiz, writing, and coding are *kinds of activity*. Use the same terms in the UI as in the teacher guide.
 
 ## Capabilities and Constraints
