@@ -15,7 +15,7 @@
 // The reused `llm` sub-schema carries `.meta({ id })` so it becomes a named `$def`.
 
 import { z } from "zod";
-import { providerSchema, reasoningLevelSchema } from "@/lib/llm/provider";
+import { providerSchema, reasoningLevelSchema, withDefaultProvider } from "@/lib/llm/provider";
 import { FragmentFileRefSchema, TextFileRefSchema } from "@/lib/prompt-fragments";
 
 export const CodingYamlSchema = z.strictObject({
@@ -45,7 +45,8 @@ export const CodingYamlSchema = z.strictObject({
       provider: providerSchema,
       reasoning: reasoningLevelSchema,
     })
-    .meta({ id: "llm", description: "The pinned model and provider that answer coding requests." }),
+    .meta({ id: "llm", description: "The pinned model and provider that answer coding requests." })
+    .transform(withDefaultProvider),
   // Optional document-level prompt-fragment libraries (the tutor `prompt` shape
   // flattened to the root, identical to writing). WHICH fragments are used is expressed
   // by inline `{{fragment "alias.id" …}}` markers inside `instructions` below, rendered

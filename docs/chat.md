@@ -211,6 +211,7 @@ parse raw HTML. A student's own message renders as plain text.
   UI client, and the AI SDK's UI message stream is Mastra's native output; a
   translation layer only adds behaviour to work around.
 - **`MarkdownRenderer`, not Streamdown**, for one math and code look everywhere.
+  It accepts the `\(…\)` and `\[…\]` formulas models write (`lib/tex-delimiters.ts`).
 - **The UI follows the shadcn/ui AI Elements patterns**, written into
   `components/chat/` in Novedu's tokens, not installed as a package.
 - **Stop stops the display only**; the run finishes and is stored (The route).

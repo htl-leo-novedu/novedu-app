@@ -4,7 +4,7 @@ import { mastra } from "@/app/mastra";
 import { ApiAuthError, requireBearerTeacher } from "@/lib/api-auth";
 import { readBoundedJson } from "@/lib/bounded-json";
 import { providerUnavailableReason } from "@/lib/llm/availability";
-import { DEFAULT_PROVIDER, parseLenientProvider, REASONING_LEVELS } from "@/lib/llm/provider";
+import { defaultProviderFor, parseLenientProvider, REASONING_LEVELS } from "@/lib/llm/provider";
 import { classifyUpstreamLlmError } from "@/lib/llm/upstream-error";
 import { EVAL_JUDGE_CONTEXT, setLlmContext } from "@/lib/llm-context";
 import { type FeedbackJudgeIssue, judgmentSchema } from "@/lib/quiz-feedback-judge";
@@ -114,7 +114,9 @@ export async function POST(request: Request): Promise<Response> {
     // An UNKNOWN provider string is rejected rather than silently defaulted — a
     // Foundry-intended judge must never quietly run on the default provider.
     const provider =
-      body.llm.provider === undefined ? DEFAULT_PROVIDER : parseLenientProvider(body.llm.provider);
+      body.llm.provider === undefined
+        ? defaultProviderFor(body.llm.model)
+        : parseLenientProvider(body.llm.provider);
     if (provider === undefined) {
       return json({ message: `Unknown LLM provider "${body.llm.provider}".` }, 400);
     }

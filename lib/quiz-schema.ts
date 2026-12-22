@@ -15,7 +15,7 @@
 // Reused sub-schemas carry `.meta({ id })` so the generator emits named `$defs`.
 
 import { z } from "zod";
-import { providerSchema, reasoningLevelSchema } from "@/lib/llm/provider";
+import { providerSchema, reasoningLevelSchema, withDefaultProvider } from "@/lib/llm/provider";
 import { FragmentFileRefSchema, TextFileRefSchema } from "@/lib/prompt-fragments";
 import { ComprehensionSchema } from "@/lib/quiz-comprehension";
 
@@ -166,7 +166,8 @@ export const QuizYamlSchema = z.strictObject({
     .meta({
       id: "llm",
       description: "The single model + provider that grades and discusses answers.",
-    }),
+    })
+    .transform(withDefaultProvider),
   // Optional guidance for the per-question follow-up discussion chat. A host text
   // exactly like `instructions`: it may carry inline fragment/file markers, rendered
   // against the quiz's own fragment_files/text_files.

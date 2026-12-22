@@ -2,18 +2,38 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import {
   DEFAULT_PROVIDER,
+  defaultProviderFor,
   parseLenientProvider,
   providerFromModelProviderId,
   providerSchema,
+  SCCH_GEMMA_MODEL,
+  withDefaultProvider,
 } from "@/lib/llm/provider";
 
 describe("providerSchema", () => {
-  // Embedded the way every activity schema uses it: `llm: z.strictObject({ ..., provider })`.
-  const llm = z.strictObject({ model: z.string(), provider: providerSchema });
+  // Embedded the way every activity schema uses it: `llm: z.strictObject({ ..., provider })`
+  // with the transform that fills in a missing provider.
+  const llm = z
+    .strictObject({ model: z.string(), provider: providerSchema })
+    .transform(withDefaultProvider);
 
   it("defaults a missing provider to OpenRouter", () => {
     expect(llm.parse({ model: "m" }).provider).toBe("OpenRouter");
     expect(DEFAULT_PROVIDER).toBe("OpenRouter");
+  });
+
+  // Older activities name SCCH's Gemma 4 without a provider; OpenRouter has no such id.
+  it("sends SCCH's Gemma 4 to SCCH when no provider is named", () => {
+    expect(SCCH_GEMMA_MODEL).toBe("RedHatAI/gemma-4-31B-it-FP8-Dynamic");
+    expect(llm.parse({ model: SCCH_GEMMA_MODEL }).provider).toBe("SCCH");
+    expect(defaultProviderFor(SCCH_GEMMA_MODEL)).toBe("SCCH");
+    expect(defaultProviderFor("google/gemma-4-31b-it")).toBe("OpenRouter");
+  });
+
+  it("keeps an explicit provider, also for SCCH's Gemma 4", () => {
+    expect(llm.parse({ model: SCCH_GEMMA_MODEL, provider: "OpenRouter" }).provider).toBe(
+      "OpenRouter",
+    );
   });
 
   it("accepts every supported literal", () => {

@@ -7,6 +7,7 @@ import { after } from "next/server";
 import { mastra } from "@/app/mastra";
 import { QUIZ_VERDICT_SCHEMA } from "@/app/mastra/quiz-agents";
 import { validateAnswerImages } from "@/lib/answer-images";
+import { describeError } from "@/lib/content-free-error";
 import { invalidateHome } from "@/lib/home-data";
 import { QUIZ_EVAL_CONTEXT, setLlmContext } from "@/lib/llm-context";
 import { moodleAvailable } from "@/lib/moodle-config";
@@ -171,7 +172,7 @@ export async function submitAnswer(
       ...(receipt ? { receipt } : {}),
     };
   } catch (error) {
-    console.error("quiz-actions: grading failed", error);
+    console.error("quiz-actions: grading failed", describeError(error));
     return { ok: false, message: "The answer could not be graded right now. Please try again." };
   }
 }
@@ -300,7 +301,7 @@ export async function startDiscussion(
     });
     return { ok: true, threadId, threadToken };
   } catch (error) {
-    console.error("quiz-actions: starting discussion failed", error);
+    console.error("quiz-actions: starting discussion failed", describeError(error));
     return {
       ok: false,
       message: "The discussion could not be started right now. Please try again.",

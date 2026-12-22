@@ -60,7 +60,8 @@ async function cornerColour(src: string | null): Promise<string> {
 /** The chat stand-in: renders the marker for each board call, as the chat does. */
 function StubChat({ ids }: { ids: string[] }) {
   return (
-    <div data-testid="chat">
+    // Laid out like a reply (components/chat/chat-message.tsx).
+    <div data-testid="chat" className="flex flex-col items-stretch">
       <p>The chat</p>
       {ids.map((id) => (
         <BoardPill key={id} toolCallId={id} />
@@ -102,7 +103,10 @@ describe("laptop", () => {
     await expect
       .element(image)
       .toHaveAttribute("alt", expect.stringContaining('Drawing "Request flow"'));
-    await expect.element(screen.getByTestId("board-pill")).toMatchTextContent("Drew on the board");
+    const pill = screen.getByTestId("board-pill");
+    await expect.element(pill).toMatchTextContent("Drew on the board");
+    // As wide as its text, not as the chat.
+    expect(pill.element().clientWidth).toBeLessThan(200);
 
     setup.messages = [
       ...reply("t1", DRAW),

@@ -20,7 +20,7 @@
     },
     "description": {
       "type": "string",
-      "description": "Short description of what this tutor does. Shown to students below the welcome greeting."
+      "description": "Short description of what this tutor does (Markdown). Shown to students below the welcome greeting."
     },
     "exampleQuestions": {
       "description": "Optional example questions shown to students below the description on the empty chat. Clicking one puts the question text into the chat input. At most 5 are shown; with more, a random 5 are picked per page load.",

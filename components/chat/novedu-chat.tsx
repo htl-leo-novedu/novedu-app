@@ -139,7 +139,7 @@ export function NoveduChat({
       <div
         ref={scrollRef}
         data-testid="chat-messages"
-        className="min-h-0 flex-1 overflow-y-auto px-5 pt-2 pb-4"
+        className="min-h-0 flex-1 [scrollbar-gutter:stable] overflow-y-auto px-5 pt-2 pb-4"
       >
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
           {messages.length === 0 && welcome ? welcome(setDraft) : null}
@@ -170,16 +170,21 @@ export function NoveduChat({
           ) : null}
         </div>
       </div>
-      {composerNote}
-      <ChatInput
-        value={draft}
-        onChange={setDraft}
-        onSend={send}
-        onStop={() => void stop()}
-        running={running}
-        photos={photos}
-        photoOrigin={origin}
-      />
+      {/* The same scrollbar gutter as the message list, so both columns line up where a
+          scrollbar takes up width. The gutter needs `overflow`, which clips: `pt-1`
+          leaves room for the input's focus ring. */}
+      <div className="shrink-0 [scrollbar-gutter:stable] overflow-hidden pt-1">
+        {composerNote}
+        <ChatInput
+          value={draft}
+          onChange={setDraft}
+          onSend={send}
+          onStop={() => void stop()}
+          running={running}
+          photos={photos}
+          photoOrigin={origin}
+        />
+      </div>
     </div>
   );
 

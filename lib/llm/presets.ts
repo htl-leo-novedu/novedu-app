@@ -1,4 +1,4 @@
-import type { LlmProvider, ReasoningLevel } from "@/lib/llm/provider";
+import { type LlmProvider, type ReasoningLevel, SCCH_GEMMA_MODEL } from "@/lib/llm/provider";
 
 // The built-in LLM-override quick picks the code create/edit form offers in a
 // dropdown; the form's Apply button copies the chosen one into its free-text
@@ -36,7 +36,7 @@ export const LLM_OVERRIDE_PRESETS: readonly LlmOverridePreset[] = [
     model: "openai/gpt-6.1-sol",
     reasoning: "medium",
   },
-  { label: "SCCH · Gemma 4", provider: "SCCH", model: "RedHatAI/gemma-4-31B-it-FP8-Dynamic" },
+  { label: "SCCH · Gemma 4", provider: "SCCH", model: SCCH_GEMMA_MODEL },
   // The reasoning variant; SCCH also serves a "… - Reasoning OFF" sibling.
   { label: "SCCH · Qwen 3.8 27B", provider: "SCCH", model: "Qwen/Qwen3.8-27B-FP8" },
 ];

@@ -5,7 +5,7 @@ import { EVAL_TUTOR_TOOLS } from "@/app/mastra/eval-agents";
 import { ApiAuthError, requireBearerTeacher } from "@/lib/api-auth";
 import { readBoundedJson } from "@/lib/bounded-json";
 import { providerUnavailableReason } from "@/lib/llm/availability";
-import { DEFAULT_PROVIDER, parseLenientProvider, REASONING_LEVELS } from "@/lib/llm/provider";
+import { defaultProviderFor, parseLenientProvider, REASONING_LEVELS } from "@/lib/llm/provider";
 import { classifyUpstreamLlmError } from "@/lib/llm/upstream-error";
 import { EVAL_TUTOR_CONTEXT, setLlmContext } from "@/lib/llm-context";
 import { recordError } from "@/lib/telemetry";
@@ -146,7 +146,9 @@ export async function POST(request: Request): Promise<Response> {
     // An UNKNOWN provider string is rejected rather than silently defaulted — a
     // Foundry-intended run must never quietly generate on the default provider.
     const provider =
-      body.llm.provider === undefined ? DEFAULT_PROVIDER : parseLenientProvider(body.llm.provider);
+      body.llm.provider === undefined
+        ? defaultProviderFor(body.llm.model)
+        : parseLenientProvider(body.llm.provider);
     if (provider === undefined) {
       return json({ message: `Unknown LLM provider "${body.llm.provider}".` }, 400);
     }

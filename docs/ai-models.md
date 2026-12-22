@@ -38,7 +38,11 @@ live model discovery (`app/mastra/scch.ts`).
 
 OpenRouter is the default provider. SCCH stays a valid provider name so that older
 activities naming it keep working wherever it is configured; nothing new defaults
-to it.
+to it. One exception (`defaultProviderFor`, `lib/llm/provider.ts`): an activity that
+names SCCH's `RedHatAI/gemma-4-31B-it-FP8-Dynamic` and no provider runs on SCCH. Many
+older activities were written that way, and OpenRouter has no model of that id. The
+default therefore depends on the model: fill in a missing provider only through
+`defaultProviderFor` / `withDefaultProvider`, never with `DEFAULT_PROVIDER` directly.
 
 All three are **optional**: without a provider's settings the app boots and runs
 without it, because everything provider-specific is built lazily on first use
