@@ -12,7 +12,7 @@ import { THREAD_ID_PATTERN } from "@/lib/thread-token";
 // and a `file` part with an `http(s)://` URL makes the provider adapter fetch that
 // URL from the server.
 //
-// So the route accepts exactly three fields and one message:
+// So the route accepts exactly these fields and one message:
 //
 // - `threadId`: the thread the `x-thread-token` header must prove (checked by the
 //   route, the pattern here only bounds it);
@@ -22,11 +22,12 @@ import { THREAD_ID_PATTERN } from "@/lib/thread-token";
 //   photo: a `file` part with `mediaType` `image/jpeg` or `image/png` and a
 //   `data:` URL of that same type, at most `MAX_IMAGE_BYTES` decoded and at most
 //   `MAX_IMAGES_PER_ANSWER` per message. Every object is strict: an unknown key
-//   anywhere is a 400.
+//   anywhere is a 400;
+// - `draft`, optional: the text in the writing editor at the moment of sending. The
+//   route hands it only to the writing agent's `getCurrentText` tool.
 //
 // The route builds `handleChatStream()`'s `params` from the result plus its own
-// server-owned values. A client tool round trip (the writing chat, step 2) carries
-// an assistant message with the tool result and will need its own rule here.
+// server-owned values.
 //
 // Pure: no I/O, no server-only imports, so the unit test runs it directly.
 
@@ -83,6 +84,7 @@ const chatRequest = z.strictObject({
   threadId: z.string().regex(THREAD_ID_PATTERN),
   trigger: z.enum(["submit-message", "regenerate-message"]),
   messages: z.tuple([userMessage]),
+  draft: z.string().optional(),
 });
 
 export type ChatRequest = z.infer<typeof chatRequest>;

@@ -156,9 +156,8 @@ route that serves image bytes; `<id>` is the immutable version row id.
   only in a signed-in browser, so it is not a download endpoint.
 
 `/api/image-content` is one of exactly three cookie-session routes in an otherwise
-bearer-authenticated API namespace, beside `/api/copilotkit` and the teacher-only
-`/api/health` probe (`POST /api/chat` is a temporary fourth, for as long as
-`/api/copilotkit` exists). It is a deliberate exception, not a precedent for another
+bearer-authenticated API namespace, beside `POST /api/chat` and the teacher-only
+`/api/health` probe. It is a deliberate exception, not a precedent for another
 (`docs/api.md`, `docs/auth.md`).
 
 ## Resolution and display

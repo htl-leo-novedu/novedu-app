@@ -17,7 +17,7 @@ import { selectTutorTools } from "./tutor-tools";
 import { youthProtectionProcessor } from "./youth-protection-processor";
 
 // A single agent that is configured entirely by a tutor-definition YAML. The
-// tutor's URL arrives per request via `requestContext` (set by the CopilotKit
+// tutor's URL arrives per request via `requestContext` (set by the chat
 // route after it verified the tutor code and thread token); this agent resolves its
 // system prompt and model from that URL at request time using the reusable
 // `lib/tutors` core.
@@ -49,7 +49,7 @@ interface LoadedTutor {
 // user-specific, so caching it by URL would serve the wrong prompt). The only
 // memoization is REQUEST-SCOPED: `instructions`, `model` and `tools` all resolve per
 // request and would each rebuild, so a WeakMap keyed on the per-request `requestContext`
-// (a fresh object per chat request — see the CopilotKit route) shares one build between
+// (a fresh object per chat request — see app/api/chat/route.ts) shares one build between
 // them, then lets it be garbage-collected with the request. The chat hot path uses
 // DEFAULT load options (no `validateLibraries`); the thorough whole-library check is
 // an authoring-time gate (file save, code create, CLI `validate`), not chat.
@@ -70,7 +70,7 @@ function loadTutor(requestContext: RequestContext): Promise<LoadedTutor> {
             : "Tutor validation failed",
         );
       }
-      // The code's LLM override pair (when the runtime route put one on the
+      // The code's LLM override pair (when the chat route put one on the
       // context) replaces the YAML's llm values wholesale.
       const override = llmOverride(requestContext);
       const provider = override?.provider ?? result.provider;
@@ -100,7 +100,7 @@ function tutorUrl(requestContext: RequestContext): string {
 }
 
 // The code's LLM override off the request context; `undefined` when the code
-// carries none. The runtime route sets the pair from a typed CodeEntry, so a
+// carries none. The chat route sets the pair from a typed CodeEntry, so a
 // present-but-invalid value is a wiring bug — fail loud rather than silently
 // serving the YAML's (or the default) provider against the teacher's intent.
 function llmOverride(
@@ -149,7 +149,7 @@ export const tutorAgent = new Agent({
   // shared with every chat agent). No explicit storage here: Memory inherits the
   // Mastra instance's Postgres store (see `index.ts`), so threads/messages land in the
   // `mastra_*` tables. The thread id is server-generated per page load
-  // (app/[code]/page.tsx) and ownership-checked in the CopilotKit route, which also
+  // (app/[code]/page.tsx) and ownership-checked in the chat route, which also
   // sets the resource id (the tutor code — threads group per code).
   memory: chatMemory(),
   // Reasoning is a live-only artefact: this drops it after the response has

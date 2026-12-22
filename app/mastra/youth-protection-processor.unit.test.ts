@@ -8,11 +8,10 @@ const NOTICE = "Blockiert.\n\nBlocked.";
 vi.mock("@/lib/youth-protection/screen", async (importActual) => ({
   ...(await importActual<typeof import("@/lib/youth-protection/screen")>()),
   screen: vi.fn(),
-  blockTextsOrNone: () => new Set(["Blockiert. Blocked."]),
 }));
 
-// The chat hook: which message it screens, with which context, what it drops, and
-// that a block aborts with the block text. The screening core is mocked; its own
+// The chat hook: which message it screens, with which context, and that
+// a block aborts with the block text. The screening core is mocked; its own
 // behaviour is lib/youth-protection/screen.unit.test.ts.
 
 let seq = 0;
@@ -88,7 +87,7 @@ describe("youthProtectionProcessor", () => {
     expect(abort).toHaveBeenCalledWith(NOTICE);
   });
 
-  it("does not screen recalled messages, a tool round trip, or a photo-only message", async () => {
+  it("does not screen recalled messages, an assistant message, or a photo-only message", async () => {
     await run([text("user", "q"), text("assistant", "a")]);
     await run([text("user", "q"), msg("assistant", [{ type: "tool-invocation" }])]);
     await run([msg("user", [{ type: "file", mimeType: "image/png", data: "data:," }])]);
@@ -124,15 +123,5 @@ describe("youthProtectionProcessor", () => {
     } as MastraDBMessage;
     await run([legacy]);
     expect(screen).toHaveBeenCalledWith(expect.objectContaining({ text: "legacy" }));
-  });
-
-  it("drops an earlier blocked exchange from the model's input and from what memory stores", async () => {
-    const kept = [text("user", "q1"), text("assistant", "a1")];
-    const blocked = [text("user", "bad"), text("assistant", NOTICE)];
-    const next = text("user", "q2");
-    const result = await run([...kept, ...blocked, next]);
-    expect(result).toEqual([...kept, next]);
-    // The notice is not the previous answer the new message is read against.
-    expect(screen).toHaveBeenCalledWith({ text: "q2", previous: "a1", surface: "tutor" });
   });
 });

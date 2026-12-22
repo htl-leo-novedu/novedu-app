@@ -108,7 +108,7 @@ test("a list failure offers Try again, which reloads", async () => {
 });
 
 test("opening a conversation hands back its thread and closes the dialog", async () => {
-  openTutorThread.mockResolvedValue({ ok: true, threadToken: "tok-older" });
+  openTutorThread.mockResolvedValue({ ok: true, threadToken: "tok-older", messages: [] });
   const screen = await openDialog();
 
   await screen.getByTestId("previous-conversation").nth(1).click();
@@ -117,6 +117,7 @@ test("opening a conversation hands back its thread and closes the dialog", async
     expect(onOpened).toHaveBeenCalledExactlyOnceWith({
       threadId: "older-1",
       threadToken: "tok-older",
+      messages: [],
     }),
   );
   expect(openTutorThread).toHaveBeenCalledWith({ code: CODE, threadId: "older-1" });

@@ -8,12 +8,11 @@ import { THREAD_ID_PATTERN } from "@/lib/thread-token";
 // last 40, so a long conversation would lose its early drawing otherwise).
 //
 // Reads Mastra's tables by value with raw SQL (the pattern lib/code-stats-store.ts
-// documents), joined on `mastra_threads."resourceId" = code` like
-// `loadThreadForChat`, so a thread of another code yields nothing. Only
+// documents), joined on `mastra_threads."resourceId" = code`, so a thread of another code yields nothing. Only
 // assistant rows that mention the tool are selected — never a student's message
 // (which may hold a multi-megabyte photo). The caller is the tool binding inside
 // a running agent; the thread id and code come from that run's context, which
-// the CopilotKit route already gated (docs/tutor-board.md).
+// the chat route already gated (docs/tutor-board.md).
 //
 // SERVER-ONLY: uses the database. Never import from client components.
 

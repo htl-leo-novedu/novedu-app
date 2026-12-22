@@ -5,8 +5,8 @@ import { setupTestDb } from "@/tests/test-db";
 // The stats and delete store on the in-memory database. The conversations are
 // deleted through Mastra's own Postgres store on the same pool, so a delete
 // really removes threads and messages; only the switch that makes Mastra's
-// storage unavailable is fake. The Mastra → AG-UI conversion itself is
-// lib/conversation-collapse.unit.test.ts's.
+// storage unavailable is fake. The conversion of stored rows to chat messages itself is
+// lib/chat-history.unit.test.ts's.
 
 const mastraState = vi.hoisted(() => ({ storage: "real" as "real" | "none" | "failing" }));
 
@@ -174,7 +174,9 @@ describe("getConversationMessages", () => {
     for (const [id, role, content, createdAt] of [...rows].reverse())
       await seedMessage({ id, threadId: T1, role, content, createdAt });
     const messages = await getConversationMessages(CODE, T1);
-    expect(messages?.map((m) => [m.role, m.content])).toEqual([
+    expect(
+      messages?.map((m) => [m.role, ...m.parts.map((p) => (p.type === "text" ? p.text : p.type))]),
+    ).toEqual([
       ["user", "hi"],
       ["assistant", "hello"],
       ["user", "q2"],

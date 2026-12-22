@@ -29,7 +29,7 @@ import { llmCallUsage } from "../shared";
 // SECURITY (deliberate, documented amendment — AGENTS.md, docs/codes.md): this is the
 // ONE other caller of `quizEvaluator` besides `submitAnswer`. It stays safe because
 //   * the gate is `requireBearerTeacher` — never reachable by a student, and the
-//     CopilotKit runtime route still 404s the agent,
+//     chat route only runs the agent its code module names,
 //   * the grading `system` prompt comes from the CLIENT, so the server-held quiz
 //     `evaluation` prompts still never leave the server (the CLI assembled its copy
 //     offline from the teacher's own YAML),

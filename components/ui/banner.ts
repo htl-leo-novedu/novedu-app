@@ -4,7 +4,7 @@ import { cva } from "class-variance-authority";
 // `warning` is the amber tint for something the reader should act on or keep in
 // mind (the diagnostics telemetry and youth protection warnings, the teachers'
 // start-page youth protection warning); `neutral` is a quiet card-coloured note;
-// `destructive` is a failure the reader may retry (the new chat's error line).
+// `destructive` is a failure the reader may retry (the chat's error line).
 // Consumed via cn() for layout deltas.
 export const bannerVariants = cva("rounded-lg border px-4 py-3 text-sm", {
   variants: {

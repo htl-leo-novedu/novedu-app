@@ -125,8 +125,8 @@ export function toExportMessage(row: ExportRow): ExportMessage | null {
 
 /**
  * A message's identity for `collapseReplayedRuns`: role + all text + image
- * placeholders, ignoring `createdAt` and tool parts — like the transcript
- * viewer's `messageKey` (a replayed copy never carried the tool parts).
+ * placeholders, ignoring `createdAt` and tool parts — since a
+ * replayed copy never carried the tool parts.
  */
 export function exportMessageKey(message: ExportMessage): string {
   const parts: ExportPart[] =

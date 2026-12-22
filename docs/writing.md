@@ -11,7 +11,7 @@ These must hold; each is explained in its section below:
 
 - The teacher's `instructions` and the model never reach the browser (Writing YAML).
 - Writing defaults to **attributed** (`anonymous: false`); an anonymous activity
-  stores nothing (Privacy default).
+  saves no text for the student (Privacy default).
 - The assistant is read-only **by construction**, not by prompt (The read-only
   assistant).
 - Student Markdown is untrusted and renders only through the sanitized
@@ -112,28 +112,30 @@ is read.
 
 ## The read-only assistant
 
-The feedback chat (`app/[code]/_writing/writing-chat.tsx`) is the shared `ModuleChat`
-(`docs/chat-copilotkit.md`) plus one frontend tool, `getCurrentText`. Its `providerKey` is the
-code, so moving between codes remounts the chat and starts a fresh thread, matching
-the per-code memory scope.
+The feedback chat (`app/[code]/_writing/writing-chat.tsx`) is the shared `NoveduChat`
+(`docs/chat.md`). Every message carries the editor's text at the moment of sending
+(`draft` in `lib/chat-request.ts`), saved or not, and the route hands it to the
+agent's one tool, `getCurrentText`.
 
-`getCurrentText` takes **no parameters** and returns the live editor buffer plus
-length statistics (`lib/writing-stats.ts`), so the assistant can check a prompt's word
-or length limits. It reads the buffer through a ref at call time, so it never sees a
-stale draft. It returns the current draft whether or not it has been saved.
+**A draft the assistant reads is stored.** Mastra keeps the tool's result with the
+reply in `mastra_messages`, also for an anonymous activity: later turns recall it and
+the conversation export contains it (`docs/api.md`). The chat and the teacher's
+transcript do not show it. A draft the assistant did not read is not stored.
+
+`getCurrentText` takes **no parameters** and returns that draft plus length statistics
+(`lib/writing-stats.ts`), so the assistant can check a prompt's word or length limits.
 
 **The "AI cannot edit the text" guarantee is structural.** The `writing` agent
 (`app/mastra/writing-agents.ts`) has no write or edit tool. Its only tool is the
-browser-side, parameter-less `getCurrentText`, and no server-side capability mutates
-the draft. The teacher's `instructions` may also say "never rewrite", but the
-guarantee does not depend on the prompt. Do not give this agent a tool that writes to
-the editor.
+parameter-less `getCurrentText`, and nothing on the server mutates the draft. The
+teacher's `instructions` may also say "never rewrite", but the guarantee does not
+depend on the prompt. Do not give this agent a tool that writes to the editor.
 
 The agent is configured entirely per request: `buildRequestContext` loads the YAML and
 sets the prompt and the effective provider, model and reasoning under
 `WRITING_CONTEXT` (`lib/llm-context.ts`). Those keys are distinct from every other
 agent's, so a request context built for one agent can never drive another (defense in
-depth on top of the runtime route's agent gating). Memory is the shared `chatMemory()`
+depth on top of the chat route's agent gating). Memory is the shared `chatMemory()`
 (recent-message window, no semantic recall), scoped to `resourceId` = the code like
 every module.
 

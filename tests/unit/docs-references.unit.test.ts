@@ -252,9 +252,7 @@ describe("matchers", () => {
   it("reads repo paths from code spans, skipping patterns and prose", () => {
     expect(repoPathOf("@/lib/thread-token.ts:12")).toBe("lib/thread-token.ts");
     expect(repoPathOf("docs/codes.md#adding-a-module")).toBe("docs/codes.md");
-    expect(repoPathOf("app/api/copilotkit/[[...slug]]/route.ts")).toBe(
-      "app/api/copilotkit/[[...slug]]/route.ts",
-    );
+    expect(repoPathOf("app/api/auth/[...all]/route.ts")).toBe("app/api/auth/[...all]/route.ts");
     expect(repoPathOf("app/[code]/**")).toBe("app/[code]");
     expect(repoPathOf("lib/llm/*")).toBe("lib/llm");
     expect(repoPathOf("lib/<kind>-yaml.ts")).toBeNull();
@@ -315,8 +313,8 @@ describe("matchers", () => {
     expect(routeFor(routes, "/api/reports/<id>")).toBe("/api/reports/[id]");
     expect(routeFor(routes, "/api/filez/<name>")).toBeUndefined();
     expect(routeFor(routes, "/api/files/<name>/raw")).toBeUndefined();
-    expect(routeFor(["/api/copilotkit/[[...slug]]"], "/api/copilotkit")).toBeDefined();
-    expect(routeFor(["/api/copilotkit/[[...slug]]"], "/api/copilotkit/info")).toBeDefined();
+    expect(routeFor(["/api/x/[[...slug]]"], "/api/x")).toBeDefined();
+    expect(routeFor(["/api/x/[[...slug]]"], "/api/x/info")).toBeDefined();
     // Only a bare path may name a namespace above its routes.
     expect(routeFor(["/api/eval/grade"], "/api/eval")).toBeUndefined();
     expect(underRoute(["/api/eval/grade"], "/api/eval")).toBe(true);

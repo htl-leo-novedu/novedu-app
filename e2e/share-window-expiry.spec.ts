@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { mintTutorCode } from "./code.utils";
 
-// Mid-session window expiry: the backend rejects runtime requests the moment
+// Mid-session window expiry: the backend rejects chat requests the moment
 // the code's window closes (re-checked per request), but the chat SURFACE must
 // survive — the student may still want to read or copy the conversation. Only
 // a reload shows the full-page "Code expired" explanation.
@@ -17,7 +17,7 @@ test("when the window closes mid-session the chat stays on screen", {
   const code = await mintTutorCode({ endOffset });
   await page.goto(`/${code}`);
 
-  const composer = page.getByTestId("copilot-chat-textarea");
+  const composer = page.getByTestId("chat-input");
   await expect(composer).toBeVisible();
 
   // Wait until the window is definitely over.
@@ -26,17 +26,17 @@ test("when the window closes mid-session the chat stays on screen", {
 
   // Sending now hits the backend's per-request check → 403.
   const rejectedRun = page.waitForResponse(
-    (res) => res.request().method() === "POST" && res.url().includes("/agent/tutor/run"),
+    (res) => res.request().method() === "POST" && res.url().endsWith("/api/chat"),
   );
   await composer.fill("Can I still ask?");
-  await page.getByTestId("copilot-send-button").click();
+  await page.getByTestId("chat-send").click();
   expect((await rejectedRun).status()).toBe(403);
-  // Let the client finish reacting to the rejection (the run's streaming flag drops).
-  await expect(page.getByTestId("copilot-chat")).toHaveAttribute("data-copilot-running", "false");
+  // The chat says why, in the route's own words.
+  await expect(page.getByTestId("chat-error")).toBeVisible();
 
   // The chat surface must NOT disappear: the transcript (with the student's
   // message) and the composer stay available for reading/copying.
-  await expect(page.getByTestId("copilot-user-message")).toContainText("Can I still ask?");
+  await expect(page.getByTestId("chat-user-message")).toContainText("Can I still ask?");
   await expect(composer).toBeVisible();
   // No full-page error replaced the chat (that only happens on reload).
   await expect(page.getByRole("heading", { name: "Code expired" })).toHaveCount(0);
@@ -55,9 +55,8 @@ test("an open-ended code (both bounds null) opens the chat", {
   const code = await mintTutorCode({ startOffset: null, endOffset: null });
   await page.goto(`/${code}`);
 
-  // The code serves: the chat initializes and the composer appears (the runtime
-  // route re-checks the code header server-side and accepts the null window).
-  await expect(page.getByTestId("copilot-chat-textarea")).toBeVisible();
+  // The code serves: the chat initializes and the composer appears.
+  await expect(page.getByTestId("chat-input")).toBeVisible();
   // Neither window bound rejected it — no full-page "not yet" / "expired" error.
   await expect(page.getByRole("heading", { name: "Not available yet" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Code expired" })).toHaveCount(0);

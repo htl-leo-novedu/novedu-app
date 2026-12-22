@@ -71,7 +71,7 @@ first-seen value. That is negligible for a cost aggregate.
 | tokens + tool calls: tutor, quiz discussion, writing, quiz grader | Mastra observability exporter | `MODEL_GENERATION` + tool-call spans, attributed via `requestContext` |
 | tokens + coding requests: coding proxy | `app/api/coding/v1/chat/completions/route.ts` | taps the passthrough response for the `usage` chunk; `coding_requests` `+1` per metered response |
 | tokens: CLI evals | `POST /api/eval/grade`, `POST /api/eval/respond`, `POST /api/eval/judge` | the exporter path, tagged with the `cli-eval` sentinel below |
-| user messages | CopilotKit route (`run`) and `POST /api/chat` | `after()` → `recordUserMessage` |
+| user messages | `POST /api/chat` | `after()` → `recordUserMessage` |
 | board drawings | `meterBoardDrawing` (`app/mastra/tutor-tools.ts`) | `recordBoardDrawing`, `+1` per successful `board` call in a conversation; a run without a thread (the eval tutor) counts nothing |
 | quiz answers | `submitAnswer` (`lib/quiz-actions.ts`) | `after()` → `recordQuizAnswer` on a successful grade |
 | writing saves | `saveWriting` (`lib/writing-actions.ts`) | `after()` → `recordWritingSave` after a successful save |
@@ -127,9 +127,8 @@ never reduces metered usage.
 
 `app/mastra/usage-exporter.ts` is a custom Mastra `ObservabilityExporter`, registered
 in `app/mastra/index.ts` with the built-in exporters disabled and the three keys as
-`requestContextKeys`. It is the Mastra-native path because `@ag-ui/mastra` drops
-`usage` from the AG-UI stream, so tapping the outgoing SSE would miss tokens. It
-counts `MODEL_GENERATION` spans only, never `MODEL_STEP`, to avoid double-counting.
+`requestContextKeys`. It covers every agent in one place, the ones without a chat
+stream (the quiz grader, the eval agents) included. It counts `MODEL_GENERATION` spans only, never `MODEL_STEP`, to avoid double-counting.
 
 Provider and model come from the span's attributes, which rely on the named-provider
 contract (`docs/ai-models.md`). An unmapped provider id is stored raw, so a rename

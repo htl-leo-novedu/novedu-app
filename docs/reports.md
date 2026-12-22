@@ -10,7 +10,7 @@ graded quiz answer. The coding module has no in-app UI and cannot be reported.
 
 Read this before touching `lib/report-types.ts`, `lib/report-store.ts`,
 `lib/report-actions.ts`, `lib/quiz-verify.ts`, `components/report-button.tsx` and its
-five mounts (`app/tutor-chat.tsx`, `app/_tutor/tutor-new-chat.tsx`,
+four mounts (`app/_tutor/tutor-chat.tsx`,
 `app/[code]/_quiz/quiz-discussion.tsx`, `app/[code]/_writing/writing-chat.tsx`,
 `app/[code]/_quiz/quiz-runner.tsx`), the inbox (`app/reports/**`), or the bearer routes (`app/api/reports/**`).
 

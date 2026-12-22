@@ -32,7 +32,7 @@ import { getThreadTokenSecret, THREAD_ID_PATTERN, verifyThreadToken } from "@/li
 // docs/reports.md / the `novedu_reports` schema block).
 //
 // A CHAT report proves the reporter owns the reported thread via the stateless
-// HMAC thread token (its designed first use), exactly like the runtime route. A
+// HMAC thread token (its designed first use), exactly like the chat route. A
 // QUIZ report carries its OWN snapshot because grading persists nothing: the
 // question text is the SERVER's authoritative copy, the answer/verdict/feedback
 // are the student's own graded turn (accepted as-is — the same trust trade as

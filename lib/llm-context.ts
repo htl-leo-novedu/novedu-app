@@ -11,7 +11,7 @@ import type { LlmProvider, ReasoningLevel } from "@/lib/llm/provider";
 // The tutor agent is not one of them: it gets the tutor URL and loads its YAML itself.
 //
 // Each agent has its OWN key set, so a request for one can never satisfy another
-// (defense in depth on top of the runtime route's agent gating).
+// (defense in depth on top of the chat route's agent gating).
 //
 // SERVER-ONLY (reads the code row's LLM override and the server's provider config).
 
@@ -38,6 +38,9 @@ export const QUIZ_DISCUSSION_CONTEXT = llmContextKeys("quiz-discussion");
 export const EVAL_JUDGE_CONTEXT = llmContextKeys("eval-judge");
 export const EVAL_TUTOR_CONTEXT = llmContextKeys("eval-tutor");
 
+/** The student's current draft, for the writing agent's `getCurrentText` tool. */
+export const WRITING_DRAFT = "writing-draft";
+
 export interface ContextLlm {
   provider: LlmProvider;
   model: string;
@@ -60,7 +63,7 @@ export function setLlmContext(
 /**
  * The per-request context of a code module's chat agent (writing, quiz discussion): the
  * code's LLM override pair, when set, replaces the activity YAML's llm values; a
- * provider this server cannot serve fails with a 502 the runtime route forwards. (The
+ * provider this server cannot serve fails with a 502 the chat route forwards. (The
  * authoring gate blocks saving such a file, but externally hosted YAML or an env change
  * can still name one.)
  */

@@ -109,7 +109,7 @@ prompt:
     explicitly asks for a podcast. Direct status questions to My Media.
 ```
 
-Ask each student to turn on **New chat (preview)** under **Settings → Chat** before opening the tutor. Look for the storage notice above the message box. Students can ask for one narrator or a dialogue. A request starts the recording without a second confirmation. The tutor can start a podcast but can't check its progress. Open **My Media** on the start page to follow it.
+In a tutor that offers podcasts, a storage notice appears above the message box. Students can ask for one narrator or a dialogue. A request starts the recording without a second confirmation. The tutor can start a podcast but can't check its progress. Open **My Media** on the start page to follow it.
 
 Five minutes is a target. Each script can contain up to 5,000 characters, including spaces and punctuation. Each Han character counts twice. Students can have two recordings in progress and use up to 10,000 characters over seven days. The school also has a monthly limit. Ask for a shorter version if a script is too long.
 

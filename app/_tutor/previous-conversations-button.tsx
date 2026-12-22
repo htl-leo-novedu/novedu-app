@@ -18,9 +18,7 @@ import { cn } from "@/lib/utils";
 // The list is the session user's own conversations with THIS tutor code, fetched
 // fresh each time the dialog opens (`listTutorThreads`). Picking one asks the
 // server for its token (`openTutorThread`, which re-checks ownership) and hands
-// the pair to the chat, which switches to that thread; its messages arrive with
-// the CopilotKit chat's `connect`, or (`withMessages`, the new chat) with the
-// answer itself. Rows are real buttons (the student-conversations
+// the pair and the conversation to the chat, which switches to that thread. Rows are real buttons (the student-conversations
 // pattern), so keyboard and focus come from the native <dialog> and the buttons.
 
 type ListState =
@@ -32,16 +30,13 @@ export function PreviousConversationsButton({
   code,
   currentThreadId,
   onOpened,
-  withMessages = false,
 }: {
   /** The tutor code — every action re-verifies it server-side. */
   code: string;
   /** The chat's current thread: marked "Current" and not openable. */
   currentThreadId: string;
   /** Hands the caller the reopened thread to swap into the chat surface. */
-  onOpened: (thread: { threadId: string; threadToken: string; messages?: UIMessage[] }) => void;
-  /** Ask for the conversation too (the new chat, which has no `connect`). */
-  withMessages?: boolean;
+  onOpened: (thread: { threadId: string; threadToken: string; messages: UIMessage[] }) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [list, setList] = useState<ListState>({ status: "loading" });
@@ -76,7 +71,7 @@ export function PreviousConversationsButton({
     setOpenError(null);
     let result: Awaited<ReturnType<typeof openTutorThread>>;
     try {
-      result = await openTutorThread({ code, threadId, ...(withMessages ? { withMessages } : {}) });
+      result = await openTutorThread({ code, threadId });
     } catch {
       result = { ok: false, message: "This conversation can't be opened." };
     }

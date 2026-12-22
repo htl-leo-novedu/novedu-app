@@ -5,8 +5,6 @@ import { type CodeEntry, checkCode } from "@/lib/code-store";
 import { recordRecentCode, removeRecentCode } from "@/lib/recent-code-store";
 import { getSession } from "@/lib/session";
 import { newThread } from "@/lib/thread-token";
-import { blockTextsOrNone } from "@/lib/youth-protection/screen";
-import { BlockTextsProvider } from "../block-notice";
 import { CodeError } from "../code-error";
 import { RenderCoding } from "./render-coding";
 import { RenderQuiz } from "./render-quiz";
@@ -16,8 +14,8 @@ import { RenderWriting } from "./render-writing";
 // The student entry point for EVERY module, reachable ONLY through a code created
 // by a teacher (`/<code>`). A thin dispatcher: it checks the code + window
 // server-side, signs the thread-ownership token, then delegates to the module's
-// own server render component by the `module` read off the row. (The chat runtime
-// route re-checks the code on every request — this page only decides what to
+// own server render component by the `module` read off the row. (The chat route
+// re-checks the code on every request — this page only decides what to
 // render.)
 //
 // Being a single dynamic segment, this route also catches every unknown
@@ -47,7 +45,7 @@ export default async function CodePage({ params }: { params: Promise<{ code: str
   }
   const { entry } = verification;
 
-  // The activity cannot work without a user id: the runtime route binds every
+  // The activity cannot work without a user id: the chat route binds every
   // thread to the session user via the ownership token below. The Entra gate
   // (proxy.ts) guarantees a session, so this only catches a stale cookie shape.
   if (!userId) {
@@ -63,21 +61,15 @@ export default async function CodePage({ params }: { params: Promise<{ code: str
   after(() => recordRecentCode(userId, code));
 
   // The Mastra thread id is generated HERE, server-side, and signed together with
-  // the code and the session user. The chat runtime route only accepts
+  // the code and the session user. The chat route only accepts
   // thread-touching requests whose (code, user, threadId) triple matches the
   // token — that, not Mastra, is what isolates students' chats from each other
   // (see lib/thread-token.ts). A page load always mints one; a tutor tab that
   // resumes its stored conversation after a reload simply leaves it unused
-  // (app/tutor-chat.tsx).
+  // (app/_tutor/tutor-chat.tsx).
   const { threadId, threadToken } = newThread(code, userId);
 
-  // The youth protection block texts, so a chat shows a block as the notice
-  // (app/block-notice.tsx); the quiz answer gets its own flag from submitAnswer.
-  return (
-    <BlockTextsProvider texts={[...blockTextsOrNone()]}>
-      {renderModule(entry, code, userId, threadId, threadToken)}
-    </BlockTextsProvider>
-  );
+  return renderModule(entry, code, userId, threadId, threadToken);
 }
 
 // Dispatch by module. The registry holds the non-rendering seams; rendering is a
@@ -92,13 +84,7 @@ function renderModule(
   switch (entry.module) {
     case "tutor":
       return (
-        <RenderTutor
-          entry={entry}
-          code={code}
-          userId={userId}
-          threadId={threadId}
-          threadToken={threadToken}
-        />
+        <RenderTutor entry={entry} code={code} threadId={threadId} threadToken={threadToken} />
       );
     case "quiz":
       return (

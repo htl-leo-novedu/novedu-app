@@ -26,9 +26,9 @@ import { llmCallUsage } from "../shared";
 // so the model can never name something the caller's report cannot render.
 //
 // SECURITY (same trust argument as the grade route — AGENTS.md, docs/codes.md): the
-// `evalJudge` agent is registered but NEVER web-reachable by students (the CopilotKit
-// runtime route only accepts the one agent id a code's module declares, so every other id
-// 404s); the gate here is `requireBearerTeacher`, which has no student mode; both prompts
+// `evalJudge` agent is registered but NEVER web-reachable by students (the chat
+// route only runs the one agent a code's module names and takes no agent id from the
+// client); the gate here is `requireBearerTeacher`, which has no student mode; both prompts
 // come from the CLIENT, so no server-held quiz `evaluation` prompt is involved at all;
 // and the agent is memory-less while this route writes nothing.
 

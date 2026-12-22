@@ -338,7 +338,7 @@ export type CodeListRow = CodeEntry & { ownerName: string | null };
 // CodeModule union on read. A row whose module is not a known module — a corrupt
 // or forward-compat row (e.g. a module written to the DB before its registry entry
 // exists) — is treated as ABSENT (`null` here), so the registry is never indexed
-// with an unknown key downstream: the runtime route, the stats/list pages, and the
+// with an unknown key downstream: the chat route, the stats/list pages, and the
 // `/<code>` dispatcher all rely on `module` being a real `CodeModule`. checkCode
 // then reports `unknown-code`, getCode `null`, and listCodes drops the row.
 function toEntry(row: typeof codes.$inferSelect): CodeEntry | null {
@@ -467,7 +467,7 @@ export type CodeRejection = Extract<CheckCodeResult, { ok: false }>["reason"];
 
 /**
  * THE security check for a code, used by the student entry route
- * (`app/[code]/page.tsx`), the chat runtime route, and the quiz actions — all of
+ * (`app/[code]/page.tsx`), the chat route, and the quiz actions — all of
  * which re-check on EVERY request, so an open activity stops accepting input once
  * the window closes. Both window bounds are inclusive. `now` is injected for
  * testability. Malformed codes are rejected without a database round-trip. Never

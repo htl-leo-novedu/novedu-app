@@ -5,7 +5,7 @@ import { getSession } from "@/lib/session";
 // The student-side gate every activity's server actions open with: the session user,
 // then `checkCode()` on the stored code row (re-run on EVERY touch — AGENTS.md), then
 // the code's module. Returns a ready-to-show message on any failure, from ONE neutral
-// table shared with the CopilotKit runtime route, so a student sees the same words
+// table shared with the chat route, so a student sees the same words
 // whichever activity they are in.
 //
 // SERVER-ONLY, deliberately WITHOUT `"use server"`: imported by the `"use server"`
@@ -28,8 +28,7 @@ export const THREAD_REJECTION_MESSAGE =
 export const OVERSIZED_BODY_MESSAGE =
   "This message is too large to send. Try again with fewer or smaller photos.";
 
-// Ceiling on a chat request body, shared by both chat routes (/api/copilotkit and
-// /api/chat). The client caps what it SENDS (a normalized photo is at most
+// Ceiling on a chat request body (`POST /api/chat`). The client caps what it SENDS (a normalized photo is at most
 // `MAX_IMAGE_BYTES`, lib/answer-images.ts), but the client is never trusted and
 // the browser may PICK a file several times larger than it may send, so the gap
 // between the two is exactly where an unbounded POST would live. Sized to hold a
@@ -41,7 +40,7 @@ export const MAX_RUN_BODY_BYTES = 24 * 1024 * 1024;
  * `true` when the request DECLARES a body larger than we will ever process.
  * Content-Length only — a cheap header check that rejects before the body is
  * read or parsed. A chunked request without the header falls through to the
- * route's own read (the new chat route caps the bytes it reads as well).
+ * route's own bounded read.
  */
 export function declaresOversizedBody(req: Request): boolean {
   const declared = Number(req.headers.get("content-length"));

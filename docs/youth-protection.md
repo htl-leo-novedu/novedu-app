@@ -44,11 +44,9 @@ context. The conversation before that is not sent.
 | `coding` | the proxy route, between building the upstream body and forwarding | the previous assistant message |
 
 - A chat run screens every user message with text that did not come from memory,
-  normally the one new message. A tool round trip (the writing chat's
-  `getCurrentText`) brings no new user message, and a photo-only message has no text;
-  both pass unchecked. Taking every new user message keeps a hand-crafted run that
-  ends with an assistant message, or carries two user messages, from getting a text
-  past the check.
+  normally the one new message. A photo-only message has no text and passes
+  unchecked. The chat route accepts one user message per request; taking every new
+  one keeps a run that carries two from getting a text past the check.
 - The coding proxy screens the last user message unless a `tool` message follows it:
   an agent loop sends many requests per human turn, and all but the first carry tool
   results after the student's message. Any other trailing message (a client's
@@ -146,28 +144,23 @@ or fails on the way at boot changes nothing.
 The text is the category's `message` or the default `block_message`, German first,
 then English.
 
-- **Chats:** the processor calls `abort()`. Mastra emits a `tripwire` chunk, and
-  `@ag-ui/mastra` hands it to the chat as a plain assistant text part (no
-  `RUN_ERROR`). The chat recognises the text against the block texts the code page
-  hands it and renders it as the block notice (`app/block-notice.tsx`), not as an AI
-  answer with a copy toolbar. On the new chat (`/api/chat`, `docs/chat.md`) the
-  tripwire arrives as a `data-tripwire` part whose `data.reason` is the block text,
-  which the chat renders as the same notice. The model is never called, and an input
-  abort stores nothing, so after a reload the blocked exchange is gone; teachers never
-  see blocked messages in transcripts or exports.
+- **Chats:** the processor calls `abort()`. The tripwire reaches the chat as a
+  `data-tripwire` part whose `data.reason` is the block text, which it renders as the
+  block notice (`app/block-notice.tsx`), not as an AI answer (`docs/chat.md`). The model
+  is never called, and an input abort stores nothing, so after a reload the blocked
+  exchange is gone; teachers never see blocked messages in transcripts or exports.
 - **Quiz answers:** the same notice under the answer field, flagged `blocked` by
   `submitAnswer` (and by `startDiscussion`, shown under the verdict). No grade, no
   answer count, no Moodle receipt; the answer stays editable.
 - **Coding:** a valid Chat Completions answer in the form the client asked for (JSON,
   or an SSE stream ending in `[DONE]`). No model runs, so nothing is metered.
 
-The browser keeps the blocked message and its notice, and CopilotKit re-sends every
-message memory does not hold; a coding agent re-sends its whole history. So every hook
-drops each assistant message whose text is a block notice, together with the user
-message right before it (`lib/youth-protection/blocked.ts`). Otherwise the blocked
-text would reach the model on the next turn, and the notice would become the
-"previous answer" the next message is judged against. In the chats the drop also keeps
-them out of what memory stores.
+The chats send only the new message, so a blocked exchange is never seen again. A
+coding agent re-sends its whole history, so the coding hook drops each assistant
+message whose text is a block notice, together with the user message right before it
+(`lib/youth-protection/blocked.ts`). Otherwise the blocked text would reach the model
+on the next turn, and the notice would become the "previous answer" the next message
+is judged against.
 
 ## What is kept
 
@@ -253,8 +246,8 @@ them in their own card (`docs/dashboard.md`).
   message fires that rule. `playwright.config.ts` points the app at the fake and pins
   the mode to `block`. `e2e/youth-protection.spec.ts` drives a block through the
   writing chat, a quiz answer, the quiz discussion and the coding proxy;
-  `e2e/tutor-reload-roundtrip.spec.ts` pins the tutor block, the stored turns and the
-  reload. `e2e/home.spec.ts` checks that the warning is absent with the check on, and
+  `e2e/chat.spec.ts` pins the tutor block, the stored turns and the reload.
+  `e2e/home.spec.ts` checks that the warning is absent with the check on, and
   the `@demo` suite that it shows with the check off.
 - Whether the classifier judges well is the evals' question, not the test suite's:
   `youth-protection/README.md`.

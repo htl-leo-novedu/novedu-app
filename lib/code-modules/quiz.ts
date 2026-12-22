@@ -5,7 +5,7 @@ import { loadQuiz } from "@/lib/quiz-fetch";
 import type { CodeModuleDef } from "./registry";
 
 // The quiz module: the per-question discussion chat (the grader runs only inside
-// submitAnswer, never through the runtime route). The discussion agent's system prompt
+// submitAnswer, never through the chat route). The discussion agent's system prompt
 // is built by `buildDiscussionInstructions` in the pure, CLI-safe
 // `lib/quiz-discussion-prompt.ts` (imported, never copied, so
 // `@novedu/cli prompts --kind quiz` dumps the byte-identical production prompt): the

@@ -11,7 +11,7 @@ import { QuizRunner } from "./_quiz/quiz-runner";
 // The quiz module's student render: load + leniently parse the quiz YAML from the
 // code's file_url and ship ONLY the student-facing fields (never the `evaluation`
 // grading prompts) to the client runner. The submitAnswer / startDiscussion /
-// loadQuizAudio actions and the runtime route re-verify the code on every touch; the
+// loadQuizAudio actions and the chat route re-verify the code on every touch; the
 // thread token is what loadQuizAudio checks on top. Invoked by the
 // thin module switch in app/[code]/page.tsx.
 export async function RenderQuiz({

@@ -1,7 +1,9 @@
+import { RequestContext } from "@mastra/core/request-context";
 import { describe, expect, it } from "vitest";
 import { mastra } from "@/app/mastra";
 import { reasoningStrippingProcessor } from "@/app/mastra/reasoning-processor";
-import { writingAgent } from "@/app/mastra/writing-agents";
+import { getCurrentTextTool, writingAgent } from "@/app/mastra/writing-agents";
+import { WRITING_DRAFT } from "@/lib/llm-context";
 
 // Invariants over the REAL agent registry (app/mastra/index.ts), so an agent added
 // there is covered without being named here. Without DATABASE_URL the registry
@@ -48,10 +50,21 @@ describe("agents without memory", () => {
 
 describe("writing feedback agent", () => {
   // Read-only by construction (docs/writing.md): it cannot edit the student's text.
-  it("has no server-side tools and no working-memory tool", async () => {
-    expect(await writingAgent.listTools()).toEqual({});
+  it("has the read-only draft tool alone, and no working-memory tool", async () => {
+    expect(Object.keys(await writingAgent.listTools())).toEqual(["getCurrentText"]);
     const memory = await writingAgent.getMemory();
     expect(memory).toBeDefined();
     expect(memory?.listTools()).toEqual({});
+  });
+
+  it("reads the draft the route put on the request context, with its statistics", async () => {
+    const requestContext = new RequestContext();
+    requestContext.set(WRITING_DRAFT, "one two\n\nthree");
+    expect(await getCurrentTextTool.execute?.({}, { requestContext } as never)).toMatchObject({
+      text: "one two\n\nthree",
+      words: 3,
+      paragraphs: 2,
+    });
+    expect(await getCurrentTextTool.execute?.({}, {} as never)).toMatchObject({ text: "" });
   });
 });

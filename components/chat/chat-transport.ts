@@ -1,20 +1,24 @@
 import { type ChatTransport, DefaultChatTransport, type UIMessage } from "ai";
 import type { RuntimeHeaders } from "@/lib/runtime-headers";
 
-// How the new chat talks to `POST /api/chat` (docs/chat.md). The AI SDK's default
+// How the chat talks to `POST /api/chat` (docs/chat.md). The AI SDK's default
 // transport with two changes:
 //
 // - The body is ours: the `threadId`, the trigger and ONLY the last message (the
 //   new user message with its photos, or on a retry the stored user message the
 //   reply failed for). Mastra memory holds the history, so the transcript is never
-//   re-sent; the route rejects anything else (lib/chat-request.ts).
+//   re-sent; the route rejects anything else (lib/chat-request.ts). The writing
+//   chat adds the editor's text as `draft`, read at the moment of sending.
 // - A rejection before the stream (401, 403, 413, 400, …) becomes a
 //   `ChatRejectedError` carrying the route's fixed, user-facing message, so the
 //   chat can show it instead of the generic error line. The default transport
-//   would turn the whole response body into the error message.
+//   would turn the whole response body into the error message. A signed-out browser
+//   is one too: `proxy.ts` redirects its request to the sign-in page, whose 200 would
+//   otherwise read as an empty reply.
 //
-// `NoveduChat` takes a transport as a prop: the component tests inject a scripted
-// one that streams fixed UI message chunks, with no server.
+// `NoveduChat` takes a transport as a prop: the writing chat passes its own with
+// `getDraft`, and the component tests inject a scripted one that streams fixed UI
+// message chunks, with no server.
 
 /** A request the route refused before any reply streamed. */
 export class ChatRejectedError extends Error {
@@ -26,6 +30,8 @@ export class ChatRejectedError extends Error {
     this.name = "ChatRejectedError";
   }
 }
+
+const SIGNED_OUT = "You are signed out. Sign in again in a new tab, then send your message again.";
 
 /** The route's `{ error }` text, or a neutral line when the body is anything else. */
 async function rejectionMessage(response: Response): Promise<string> {
@@ -42,6 +48,8 @@ export function createChatTransport(input: {
   threadId: string;
   headers: RuntimeHeaders;
   api?: string;
+  /** The text in the writing editor, sent along with every message. */
+  getDraft?: () => string;
 }): ChatTransport<UIMessage> {
   return new DefaultChatTransport<UIMessage>({
     api: input.api ?? "/api/chat",
@@ -52,6 +60,7 @@ export function createChatTransport(input: {
         body: {
           threadId: input.threadId,
           trigger,
+          ...(input.getDraft ? { draft: input.getDraft() } : {}),
           // Text and photos only: nothing else belongs in a user message.
           messages: last
             ? [
@@ -67,6 +76,8 @@ export function createChatTransport(input: {
     },
     fetch: async (url, init) => {
       const response = await fetch(url, init);
+      if (response.redirected || response.status === 401)
+        throw new ChatRejectedError(401, SIGNED_OUT);
       if (!response.ok)
         throw new ChatRejectedError(response.status, await rejectionMessage(response));
       return response;

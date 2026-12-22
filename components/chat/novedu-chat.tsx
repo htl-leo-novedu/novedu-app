@@ -21,8 +21,8 @@ import { ChatRejectedError, createChatTransport } from "./chat-transport";
 //   list `useChat` starts with is the conversation. The parent keys this component
 //   by thread, so another thread is a fresh mount.
 // - SENDING goes through the transport (components/chat/chat-transport.ts), which
-//   posts only the new message. The `transport` prop replaces it in the component
-//   tests, which stream scripted chunks without a server.
+//   posts only the new message. The `transport` prop replaces it: the writing chat
+//   adds the student's draft, the component tests stream scripted chunks.
 // - STOP only stops showing the reply: the route passes no abort signal, so the
 //   run finishes and is stored on the server (docs/chat.md, "The route").
 // - ERRORS: a rejection before the stream (closed code, wrong thread, message too
@@ -40,7 +40,7 @@ export interface NoveduChatProps {
   headers: RuntimeHeaders;
   /** The conversation so far (`loadChatHistory`); empty for a fresh thread. */
   initialMessages?: UIMessage[];
-  /** Replaces the HTTP transport (the component tests' seam). */
+  /** Replaces the default transport (writing's draft, the component tests' seam). */
   transport?: ChatTransport<UIMessage>;
   /**
    * Shown while there are no messages; `fill` writes a text into the input (an
@@ -49,7 +49,9 @@ export interface NoveduChatProps {
   welcome?: (fill: (text: string) => void) => ReactNode;
   /** Per tool name, how its tool parts render; a tool without one shows nothing. */
   toolRenderers?: ToolRenderers;
+  /** A short note right above the input (the podcast storage notice). */
   composerNote?: ReactNode;
+  /** Per tool name, what replaces "Generating…" while the model writes that call. */
   toolProgress?: Record<string, string>;
   /** The activity accepts photos (`llm.imageInput`). */
   photos?: boolean;
@@ -59,7 +61,10 @@ export interface NoveduChatProps {
   frame?: (chat: ReactNode, messages: UIMessage[]) => ReactNode;
 }
 
-/** Keeps the message list pinned to the bottom while the reader is already there. */
+/**
+ * Keeps the message list at the bottom while the reader is there. `pin` brings a
+ * reader who scrolled up back down with the next message: their own, on sending.
+ */
 function useStickToBottom(dependency: unknown) {
   const ref = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
@@ -77,7 +82,12 @@ function useStickToBottom(dependency: unknown) {
     const el = ref.current;
     if (el && pinned.current) el.scrollTop = el.scrollHeight;
   }, [dependency]);
-  return ref;
+  return {
+    ref,
+    pin: () => {
+      pinned.current = true;
+    },
+  };
 }
 
 export function NoveduChat({
@@ -104,10 +114,11 @@ export function NoveduChat({
   });
   const [draft, setDraft] = useState("");
   const running = status === "submitted" || status === "streaming";
-  const scrollRef = useStickToBottom(messages);
+  const { ref: scrollRef, pin } = useStickToBottom(messages);
 
   function send(text: string, files: FileUIPart[]) {
     setDraft("");
+    pin();
     void sendMessage(text.trim() ? { text, files } : { files });
   }
 
@@ -125,7 +136,11 @@ export function NoveduChat({
       : undefined;
   const chat = (
     <div data-testid="novedu-chat" className="flex min-h-0 flex-1 flex-col">
-      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-5 pt-2 pb-4">
+      <div
+        ref={scrollRef}
+        data-testid="chat-messages"
+        className="min-h-0 flex-1 overflow-y-auto px-5 pt-2 pb-4"
+      >
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
           {messages.length === 0 && welcome ? welcome(setDraft) : null}
           {messages.map((message) => (

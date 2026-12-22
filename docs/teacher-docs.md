@@ -115,14 +115,9 @@ it, and the Next.js app does not serve it.
   image it promotes, so docs.novedu.at describes the app that app.novedu.at runs,
   and a rollback rolls the guide back too. Because the image version is the release
   unit, a guide-only change still needs an image of its own.
-- **`cookie@2`**: npm cannot hoist every workspace dep to the root. A package whose
-  root slot is taken by an incompatible version lands in the workspace's own
-  `node_modules`. The site has exactly one such dep, `cookie@2`, shadowed at the
-  root by express's `cookie@0.7.2` (via `@copilotkit/runtime`). It is declared in
-  `teacher-docs/package.json` and pinned by the root `overrides`. Astro's static
-  build resolves it from disk when it imports the prerender entry back out of
-  `dist/`, so the docs build needs that workspace tree in place, which a plain
-  `npm ci` provides.
+- **`cookie@2`** is declared in `teacher-docs/package.json` and pinned by the root
+  `overrides`, although no file of the site imports it: Astro's static build resolves
+  it from disk when it imports the prerender entry back out of `dist/`.
 
 ### CI/CD
 

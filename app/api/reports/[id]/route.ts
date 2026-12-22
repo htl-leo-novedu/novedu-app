@@ -1,4 +1,4 @@
-import type { Message } from "@ag-ui/core";
+import type { UIMessage } from "ai";
 import { ApiAuthError, requireBearerTeacher } from "@/lib/api-auth";
 import { getConversationMessages } from "@/lib/code-stats-store";
 import { getReportById } from "@/lib/report-store";
@@ -21,28 +21,12 @@ const TRANSCRIPT_UNAVAILABLE = {
   message: "The transcript could not be loaded right now. Try again in a moment.",
 };
 
-// The rendered text of one AG-UI message: a plain string as-is, or the joined
-// text parts of a mixed (text + image) content array. Image-only messages yield
-// "" and are omitted from the transcript projection.
-function messageText(content: unknown): string {
-  if (typeof content === "string") return content;
-  if (Array.isArray(content)) {
-    return content
-      .filter((part): part is { type: "text"; text?: string } => {
-        return (part as { type?: string }).type === "text";
-      })
-      .map((part) => part.text ?? "")
-      .join("");
-  }
-  return "";
-}
-
-// Projects the collapsed transcript to the wire shape: text-only
-// `{ id, role, content }` messages, omitting any without text content.
-function projectTranscript(messages: Message[]): { id: string; role: string; content: string }[] {
+// Projects the transcript to the wire shape: text-only `{ id, role, content }`
+// messages, omitting any without text (a photo-only message).
+function projectTranscript(messages: UIMessage[]): { id: string; role: string; content: string }[] {
   const out: { id: string; role: string; content: string }[] = [];
   for (const message of messages) {
-    const content = messageText(message.content);
+    const content = message.parts.map((part) => (part.type === "text" ? part.text : "")).join("");
     if (content === "") continue;
     out.push({ id: message.id, role: message.role, content });
   }

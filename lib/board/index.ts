@@ -7,11 +7,9 @@ export {
   BOARD_TOOL_NAME,
   type BoardCall,
   type BoardPillLabel,
-  boardCallsFromAgui,
   boardCallsFromStored,
   boardCallsFromUi,
   boardPillLabels,
-  boardPillLabelsFromUi,
   isAppliedResult,
 } from "./calls";
 export { changeStatus, describeBoard } from "./describe";

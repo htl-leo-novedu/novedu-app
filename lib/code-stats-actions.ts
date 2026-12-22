@@ -1,6 +1,6 @@
 "use server";
 
-import type { Message } from "@ag-ui/core";
+import type { UIMessage } from "ai";
 import { getConversationMessages } from "@/lib/code-stats-store";
 import { requireEffectiveTeacher } from "@/lib/student-mode";
 
@@ -22,7 +22,7 @@ import { requireEffectiveTeacher } from "@/lib/student-mode";
 export async function loadConversationTranscript(
   code: string,
   threadId: string,
-): Promise<Message[] | undefined> {
+): Promise<UIMessage[] | undefined> {
   await requireEffectiveTeacher();
   return getConversationMessages(code, threadId);
 }

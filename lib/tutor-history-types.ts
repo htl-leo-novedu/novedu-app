@@ -21,14 +21,9 @@ export type ListTutorThreadsResult =
   | { ok: true; threads: TutorThreadSummary[]; more: boolean }
   | { ok: false };
 
-/**
- * `messages` only when the caller asked for them (the new chat, which takes the
- * conversation as its initial messages; the CopilotKit chat gets it with its
- * `connect`).
- */
+/** `messages`: the conversation, which the chat takes as its initial messages. */
 export type OpenTutorThreadResult =
-  | { ok: true; threadToken: string; messages?: UIMessage[] }
+  | { ok: true; threadToken: string; messages: UIMessage[] }
   | { ok: false; message: string };
 
-/** The resume answer; `messages` as for `OpenTutorThreadResult`. */
-export type ResumeTutorThreadResult = { ok: true; messages?: UIMessage[] } | { ok: false };
+export type ResumeTutorThreadResult = { ok: true; messages: UIMessage[] } | { ok: false };

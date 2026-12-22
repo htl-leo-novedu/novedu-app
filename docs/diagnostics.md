@@ -74,8 +74,8 @@ and names the local zone once, on its Range line.
   provider. `lib/diagnostics-hosts.ts` maps hosts to provider names through
   `resolveChatEndpoint`, so a provider not configured on this server shows its
   historical calls as "other".
-- Student impact counts the failed turns `RunErrorReportingRunner` records
-  (`docs/chat-copilotkit.md`). They meet the LLM calls by time only, and a send that dies in the
+- Student impact counts the failed turns the chat route records (`docs/chat.md`).
+  They meet the LLM calls by time only, and a send that dies in the
   browser never reaches the server, so it is missing here.
 - Youth protection counts the checks that failed or were skipped, the `recordError`
   rows of area `youth-protection` (`docs/youth-protection.md`); each let a student

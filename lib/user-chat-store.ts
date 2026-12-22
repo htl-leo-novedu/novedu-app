@@ -13,7 +13,7 @@ import { THREAD_ID_PATTERN } from "@/lib/thread-token";
 // link. The flag is read LIVE from the activity YAML (per the code's file kind),
 // never from anything the client sent.
 //
-// Called from the chat runtime route off the response path (next/server's
+// Called from the chat route off the response path (next/server's
 // `after()`) on every run request, so this module must never throw and must
 // stay cheap for repeat calls: a small in-process dedupe cache remembers
 // threads that were already handled (stored OR decided against), and only a

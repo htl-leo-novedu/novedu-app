@@ -1,0 +1,25 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c0eabe98-4ae9-41c4-8d00-76b7f5aa9b84",
+  "prevIds": ["1b64cac7-cd88-4957-ad36-22612f7b9c4e"],
+  "footprints": [
+    {
+      "statementType": "drop_column",
+      "statementTarget": ["column", "public", "novedu_user_settings", "new_chat"],
+      "writes": [
+        "s|col|public.novedu_user_settings.new_chat",
+        "n|col|public.novedu_user_settings.new_chat",
+        "e|col|public.novedu_user_settings.new_chat"
+      ],
+      "reads": ["n|tbl|public.novedu_user_settings", "n|sch|public"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"novedu_user_settings\",\"new_chat\"]"
+    }
+  ]
+}

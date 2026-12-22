@@ -4,7 +4,7 @@ import type { OutputProcessor } from "@mastra/core/processors";
 // A thinking model's chain of thought is a LIVE, teacher-only artefact
 // (docs/chat.md): it is worth watching while the answer forms, and it must never
 // become part of the record. This processor is the second half of that rule — the
-// route's `ReasoningStrippingRunner` keeps reasoning off a student's wire, and
+// route's `sendReasoning` choice keeps reasoning off a student's wire, and
 // this keeps it out of `mastra_messages` for everyone.
 //
 // WHERE IT SITS: `outputProcessors` run AFTER the response has streamed and
@@ -16,9 +16,8 @@ import type { OutputProcessor } from "@mastra/core/processors";
 // WOULD alter the live stream; it is deliberately not implemented.)
 //
 // WHAT FOLLOWS FROM IT: no reload, transcript, export or DB query can surface a
-// scratchpad. The read-only viewer already rebuilt each row from its `text` parts
-// alone (`lib/conversation-collapse.ts`) — now the parts are not there to begin
-// with. The current turn's reasoning still exists in memory while the agentic
+// scratchpad; the load path's allowlist (`lib/chat-history.ts`) would drop such a
+// part anyway. The current turn's reasoning still exists in memory while the agentic
 // loop runs, which is why the outgoing request body is scrubbed separately
 // (`stripAssistantReasoning`, app/mastra/scch.ts).
 

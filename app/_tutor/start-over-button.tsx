@@ -13,7 +13,7 @@ import { startNewTutorThread } from "@/lib/tutor-actions";
 // The new thread comes from the server (lib/tutor-actions.ts): its ownership
 // token is an HMAC the browser cannot compute, and a client-side transcript wipe
 // would leave the same threadId — whose last 40 messages the tutor still recalls.
-// On success the caller swaps the pair in and the chat provider remounts; a
+// On success the caller swaps the pair in and the chat remounts; a
 // failure keeps the dialog open with its message and leaves the chat untouched.
 //
 // The icon is decorative (see components/icons.tsx): `aria-label` carries the

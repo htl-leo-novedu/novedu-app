@@ -2,7 +2,7 @@ import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 
 // Thread-ownership tokens: the chat page (app/[code]/page.tsx) generates the
 // Mastra thread id server-side and signs (code, userId, threadId); the chat
-// runtime route refuses any thread-touching request whose token does not match
+// chat route refuses any thread-touching request whose token does not match
 // the requesting user's session. This is what keeps students from reading or
 // continuing each other's chats — Mastra itself does NOT bind threads to a
 // resource (its getThreadById ignores the resourceId and saveThread silently

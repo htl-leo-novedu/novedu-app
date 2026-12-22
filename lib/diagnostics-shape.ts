@@ -169,7 +169,7 @@ export interface ImpactBin {
 
 export interface FailureGroup {
   module: string;
-  /** The CopilotKit run-error code, else our failure kind. */
+  /** The error code the stream reported, else our failure kind. */
   label: string;
   count: number;
 }

@@ -13,8 +13,7 @@ import {
 // - Ctrl/⌘+Enter submits a multi-line field (`onModEnter` on the textarea).
 // - Ctrl/⌘+S saves an editor page (`useSaveShortcut`).
 // - Enter sends a chat message, Shift+Enter is a newline (`onChatEnter` on the
-//   new chat's input, components/chat/; the CopilotKit chats do the same
-//   themselves).
+//   chat's input, components/chat/).
 //
 // Enter stays native everywhere else: single-line forms submit on it. Both modifiers are accepted on
 // every platform; only the hint text (`useShortcutHint`) differs.

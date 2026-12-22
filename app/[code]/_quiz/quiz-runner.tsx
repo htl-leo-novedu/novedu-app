@@ -1,5 +1,6 @@
 "use client";
 
+import type { UIMessage } from "ai";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { QuestionPresentation } from "@/app/_quiz/question-presentation";
 import { ImageErrorNotice } from "@/components/image-error-notice";
@@ -37,12 +38,12 @@ import {
   type ResolvedQuizQuestion,
   verdictLabel,
 } from "@/lib/quiz-types";
-import { buildRuntimeHeaders } from "@/lib/runtime-headers";
+import { buildRuntimeHeaders, type RuntimeHeaders } from "@/lib/runtime-headers";
 import { cn } from "@/lib/utils";
 import { BlockNotice } from "../../block-notice";
 import { MarkdownRenderer } from "../../markdown-renderer";
 import { HandIn } from "./hand-in";
-import { QuizDiscussion } from "./quiz-discussion";
+import { openingMessages, QuizDiscussion } from "./quiz-discussion";
 import { SaveResult } from "./save-result";
 
 // The quiz page column: centered and capped inside the PageBody canvas (which
@@ -185,8 +186,8 @@ export function QuizRunner({
   const [finished, setFinished] = useState(false);
   const [discussion, setDiscussion] = useState<{
     threadId: string;
-    threadToken: string;
-    feedback: string;
+    headers: RuntimeHeaders;
+    initialMessages: UIMessage[];
   } | null>(null);
   const [openingDiscussion, setOpeningDiscussion] = useState(false);
   // The discussion lives in a modal DialogShell overlaying the page; closing
@@ -325,8 +326,13 @@ export function QuizRunner({
     }
     setDiscussion({
       threadId: res.threadId,
-      threadToken: res.threadToken,
-      feedback: verdict.feedback,
+      headers: buildRuntimeHeaders(code, res.threadToken),
+      initialMessages: openingMessages({
+        question: question.question,
+        answer: answer.trim(),
+        images: images.map((image) => image.dataUrl),
+        ...verdict,
+      }),
     });
     setDiscussionOpen(true);
   }
@@ -562,8 +568,8 @@ export function QuizRunner({
         >
           <QuizDiscussion
             threadId={discussion.threadId}
-            headers={buildRuntimeHeaders(code, discussion.threadToken)}
-            feedback={discussion.feedback}
+            headers={discussion.headers}
+            initialMessages={discussion.initialMessages}
           />
         </DialogShell>
       ) : null}

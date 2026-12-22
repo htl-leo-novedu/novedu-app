@@ -1,28 +1,15 @@
-import type { ReactElement } from "react";
+import type { UIMessage } from "ai";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "@/app/globals.css";
 
 // The tutor's board pane (docs/tutor-board.md) in a real browser with the real
-// Excalidraw renderer. CopilotKit is stubbed: `useAgent` hands out the message
-// list the test sets, `useRenderTool` captures the chat-marker renderer so the
-// stub chat can render it the way CopilotChat would. The live chat is covered by
-// e2e/tutor-board.spec.ts.
+// Excalidraw renderer. The frame gets the message list the test sets; a stub chat
+// renders the marker of each board call the way the chat's tool renderer does. The
+// live chat is covered by e2e/tutor-board.spec.ts.
 
-type RenderFn = (props: { toolCallId: string; status: string }) => ReactElement | null;
-const ck = vi.hoisted(() => ({
-  messages: [] as unknown[],
-  render: null as RenderFn | null,
-  failRender: false,
-}));
-
-vi.mock("@copilotkit/react-core/v2", () => ({
-  useAgent: () => ({ agent: { messages: ck.messages }, isReady: true }),
-  useRenderTool: (config: { render: RenderFn }) => {
-    ck.render = config.render;
-  },
-}));
+const setup = vi.hoisted(() => ({ messages: [] as UIMessage[], failRender: false }));
 
 // The real renderer, unless a test makes it fail.
 vi.mock("@/app/_tutor/board/render", async (importOriginal) => {
@@ -30,11 +17,11 @@ vi.mock("@/app/_tutor/board/render", async (importOriginal) => {
   return {
     ...real,
     renderBoard: (...args: Parameters<typeof real.renderBoard>) =>
-      ck.failRender ? Promise.reject(new Error("render failed")) : real.renderBoard(...args),
+      setup.failRender ? Promise.reject(new Error("render failed")) : real.renderBoard(...args),
   };
 });
 
-import { BoardFrame } from "@/app/_tutor/board/board-frame";
+import { BoardFrame, BoardPill } from "@/app/_tutor/board/board-frame";
 import { renderBoard } from "@/app/_tutor/board/render";
 import { apply, type BoardTheme, emptyBoard, PALETTES } from "@/lib/board";
 
@@ -48,21 +35,14 @@ const DRAW = {
 };
 const HIGHLIGHT = { steps: [{ op: "highlight", ids: ["server"] }] };
 
-/** One assistant reply that called the board, and its result. */
-function reply(id: string, input: unknown, ok = true) {
+/** One assistant reply that called the board, with its result. */
+function reply(id: string, input: unknown, ok = true): UIMessage[] {
+  const output = ok ? { ok: true, board: "…" } : { ok: false, errors: ["x"] };
   return [
     {
       id: `m-${id}`,
       role: "assistant",
-      toolCalls: [
-        { id, type: "function", function: { name: "board", arguments: JSON.stringify(input) } },
-      ],
-    },
-    {
-      id: `r-${id}`,
-      role: "tool",
-      toolCallId: id,
-      content: JSON.stringify(ok ? { ok: true, board: "…" } : { ok: false, errors: ["x"] }),
+      parts: [{ type: "tool-board", toolCallId: id, state: "output-available", input, output }],
     },
   ];
 }
@@ -77,13 +57,13 @@ async function cornerColour(src: string | null): Promise<string> {
   return `#${[d[0], d[1], d[2]].map((v) => (v ?? 0).toString(16).padStart(2, "0")).join("")}`;
 }
 
-/** The chat stand-in: renders the marker for each board call, as CopilotChat would. */
+/** The chat stand-in: renders the marker for each board call, as the chat does. */
 function StubChat({ ids }: { ids: string[] }) {
   return (
     <div data-testid="chat">
       <p>The chat</p>
       {ids.map((id) => (
-        <div key={id}>{ck.render?.({ toolCallId: id, status: "complete" })}</div>
+        <BoardPill key={id} toolCallId={id} />
       ))}
     </div>
   );
@@ -92,7 +72,7 @@ function StubChat({ ids }: { ids: string[] }) {
 function frame(ids: string[]) {
   return (
     <div style={{ height: 700, display: "flex", flexDirection: "column" }}>
-      <BoardFrame>
+      <BoardFrame messages={setup.messages}>
         <StubChat ids={ids} />
       </BoardFrame>
     </div>
@@ -100,8 +80,8 @@ function frame(ids: string[]) {
 }
 
 afterEach(async () => {
-  ck.messages = [];
-  ck.failRender = false;
+  setup.messages = [];
+  setup.failRender = false;
   document.documentElement.classList.remove("dark");
   await page.viewport(1280, 800);
 });
@@ -114,7 +94,7 @@ describe("laptop", () => {
   });
 
   test("the first drawing opens the pane beside the chat; a change updates it in place", async () => {
-    ck.messages = reply("t1", DRAW);
+    setup.messages = reply("t1", DRAW);
     const screen = await render(frame(["t1"]));
     const image = screen.getByTestId("board-image");
     await expect.element(image).toBeVisible();
@@ -124,7 +104,7 @@ describe("laptop", () => {
       .toHaveAttribute("alt", expect.stringContaining('Drawing "Request flow"'));
     await expect.element(screen.getByTestId("board-pill")).toMatchTextContent("Drew on the board");
 
-    ck.messages = [
+    setup.messages = [
       ...reply("t1", DRAW),
       ...reply("t2", { steps: [{ op: "nope" }] }, false),
       ...reply("t3", HIGHLIGHT),
@@ -141,11 +121,11 @@ describe("laptop", () => {
   });
 
   test("collapses to the rail and reopens from the chat marker", async () => {
-    ck.messages = reply("t1", DRAW);
+    setup.messages = reply("t1", DRAW);
     const screen = await render(frame(["t1"]));
     await screen.getByTestId("board-collapse").click();
     await expect.element(screen.getByTestId("board-rail")).toBeVisible();
-    ck.messages = [...reply("t1", DRAW), ...reply("t2", HIGHLIGHT)];
+    setup.messages = [...reply("t1", DRAW), ...reply("t2", HIGHLIGHT)];
     await screen.rerender(frame(["t1", "t2"]));
     await expect.element(screen.getByTestId("board-unseen")).toBeVisible();
     await screen.getByTestId("board-pill").last().click();
@@ -153,7 +133,7 @@ describe("laptop", () => {
   });
 
   test("zooms in steps up to 200%, out to the whole drawing, and back to fit", async () => {
-    ck.messages = reply("t1", DRAW);
+    setup.messages = reply("t1", DRAW);
     const screen = await render(frame(["t1"]));
     await expect.element(screen.getByTestId("board-image")).toBeVisible();
     const fit = screen.getByTestId("board-zoom-fit");
@@ -185,7 +165,7 @@ describe("laptop", () => {
   });
 
   test("opens full screen from the pane; ✕ and Escape close it", async () => {
-    ck.messages = reply("t1", DRAW);
+    setup.messages = reply("t1", DRAW);
     const screen = await render(frame(["t1"]));
     await expect.element(screen.getByTestId("board-image")).toBeVisible();
     await screen.getByTestId("board-full").click();
@@ -205,7 +185,7 @@ describe("laptop", () => {
   });
 
   test("a theme switch draws the board again in the other palette", async () => {
-    ck.messages = reply("t1", DRAW);
+    setup.messages = reply("t1", DRAW);
     const screen = await render(frame(["t1"]));
     const image = screen.getByTestId("board-image");
     await expect.element(image).toBeVisible();
@@ -219,14 +199,14 @@ describe("laptop", () => {
   });
 
   test("a failed render keeps the last good image", async () => {
-    ck.messages = reply("t1", DRAW);
+    setup.messages = reply("t1", DRAW);
     const screen = await render(frame(["t1"]));
     const image = screen.getByTestId("board-image");
     await expect.element(image).toBeVisible();
     const src = image.element().getAttribute("src");
 
-    ck.failRender = true;
-    ck.messages = [...reply("t1", DRAW), ...reply("t2", HIGHLIGHT)];
+    setup.failRender = true;
+    setup.messages = [...reply("t1", DRAW), ...reply("t2", HIGHLIGHT)];
     await screen.rerender(frame(["t1", "t2"]));
     await expect
       .element(screen.getByTestId("board-status"))
@@ -240,7 +220,7 @@ describe("laptop", () => {
 describe("phone", () => {
   test("docks above the chat as a sheet: half, collapse to peek, full and back", async () => {
     await page.viewport(390, 760);
-    ck.messages = [...reply("t1", DRAW), ...reply("t2", HIGHLIGHT)];
+    setup.messages = [...reply("t1", DRAW), ...reply("t2", HIGHLIGHT)];
     const screen = await render(frame(["t1", "t2"]));
     const sheet = screen.getByTestId("board-sheet");
     await expect.element(sheet).toHaveAttribute("data-state", "half");

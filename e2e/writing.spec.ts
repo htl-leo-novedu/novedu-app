@@ -19,9 +19,6 @@ import { deletePrincipal, signInFreshTeacher } from "./principal.utils";
 // container). The two chat legs — the getCurrentText read and the full
 // write→chat→save→review round-trip — talk to the fake LLM (docs/testing.md,
 // "Fake LLM").
-//
-// CopilotKit v2 testids (shared with the tutor/quiz chats):
-//   copilot-chat-textarea, copilot-send-button, copilot-assistant-message.
 
 test.use({ storageState: TEACHER_STORAGE_STATE });
 
@@ -118,10 +115,10 @@ test("write → save → reload restores → teacher review", {
   }
 });
 
-// The assistant reads the LIVE editor buffer through the read-only getCurrentText
-// frontend tool: the fake LLM calls it on the `[tool:getCurrentText]` marker, the
-// browser runs it, and the fake echoes the tool result — so the draft's sentinel
-// appears in the reply only if the buffer really reached the model.
+// The assistant reads the LIVE editor buffer through its read-only getCurrentText
+// tool: the browser sends the buffer with the message, the fake LLM calls the tool
+// on the `[tool:getCurrentText]` marker and echoes its result, so the draft's
+// sentinel appears in the reply only if the buffer really reached the model.
 test("the assistant reads the draft via getCurrentText", {
   tag: ["@live", "@live-db"],
 }, async ({ page }) => {
@@ -134,18 +131,10 @@ test("the assistant reads the draft via getCurrentText", {
 
   // Ask the coach to read the draft; the fake calls getCurrentText and echoes the
   // tool result, so the unique sentinel must appear in its reply.
-  const composer = page.getByTestId("copilot-chat-textarea");
-  await expect(composer).toBeVisible();
-  await composer.fill("[tool:getCurrentText] Read my draft and state my exact first line.");
-  await page.getByTestId("copilot-send-button").click();
-
-  // The agent emits an intermediate tool-status message before its final reply, so
-  // assert on the LAST assistant message (the text answer), not the whole set —
-  // toContainText over a multi-element locator would trip strict mode.
-  const assistant = page.getByTestId("copilot-assistant-message").last();
-  await expect(assistant).toBeVisible({ timeout: 60_000 });
-  await expect(assistant).toContainText("BANANAPHONE", { timeout: 90_000 });
-  await expect(page.getByText(/not found after runtime sync/i)).toHaveCount(0);
+  await sendAndExpectReply(page, {
+    message: "[tool:getCurrentText] Read my draft and state my exact first line.",
+  });
+  await expect(page.getByTestId("chat-assistant-message")).toContainText("BANANAPHONE");
 });
 
 // The full round-trip a teacher cares about: create a writing code from the

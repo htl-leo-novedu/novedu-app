@@ -48,7 +48,7 @@ export interface TeacherView {
  * no student mode at all — the CLI/API bearer routes; see `docs/api.md`.)
  *
  * Prefer this overload on a hot path that already called `getSession()` (the chat
- * runtime route, which gates reasoning display on it — `docs/chat.md`) so the
+ * chat route, which gates reasoning display on it — `docs/chat.md`) so the
  * session is looked up once per request instead of twice. Everywhere else,
  * prefer `getTeacherView()` / `isEffectiveTeacher()`.
  */

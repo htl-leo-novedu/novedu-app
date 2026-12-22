@@ -1,0 +1,1 @@
+ALTER TABLE "novedu_user_settings" DROP COLUMN "new_chat";

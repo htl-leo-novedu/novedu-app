@@ -6,7 +6,7 @@ import { render } from "vitest-browser-react";
 // the right. These specs pin the pure client behaviour — prefill, the collapse
 // toggle, the Save button shown ONLY for an attributed (non-anonymous) activity,
 // the dirty/unsaved state, and the "read formatted" lightbox rendering SANITIZED
-// Markdown. The heavy deps (CodeMirror, the CopilotKit chat) are mocked; the
+// Markdown. The heavy deps (CodeMirror, the chat) are mocked; the
 // saveWriting server action is mocked; the real MarkdownRenderer is kept so the
 // sanitization assertion exercises the actual renderer student text flows through.
 
@@ -32,8 +32,7 @@ vi.mock("@/app/files/yaml-editor", () => ({
   ),
 }));
 
-// The chat pulls in CopilotKit (cannot mount under the test runner's bundled
-// React); a marker stub proves it is rendered only when the panel is open.
+// The chat has its own test (writing-chat.browser.test.tsx); here it is a stub.
 vi.mock("@/app/[code]/_writing/writing-chat", () => ({
   WritingChat: () => <div data-testid="writing-chat">chat</div>,
 }));
@@ -122,7 +121,8 @@ test("collapses and re-expands the assistant chat", async () => {
   await expect.element(screen.getByTestId("writing-chat")).toBeInTheDocument();
 
   await screen.getByRole("button", { name: "Hide assistant" }).click();
-  expect(screen.getByTestId("writing-chat").query()).toBeNull();
+  // Hidden, not unmounted: the chat holds the conversation on screen.
+  await expect.element(screen.getByTestId("writing-chat")).not.toBeVisible();
 
   await screen.getByRole("button", { name: "Show assistant" }).click();
   await expect.element(screen.getByTestId("writing-chat")).toBeInTheDocument();

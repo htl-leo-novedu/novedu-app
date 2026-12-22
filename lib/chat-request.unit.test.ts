@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MAX_IMAGE_BYTES, MAX_IMAGES_PER_ANSWER } from "@/lib/answer-images";
 import { parseChatRequest } from "@/lib/chat-request";
 
-// The body rule of POST /api/chat: anything outside exactly three fields and one
+// The body rule of POST /api/chat: anything outside its known fields and one
 // user message with text or photo parts is rejected, because handleChatStream()
 // forwards every unknown `params` field to agent.stream().
 
@@ -21,6 +21,11 @@ function body(overrides: Record<string, unknown> = {}, message: Record<string, u
 describe("parseChatRequest", () => {
   it("accepts one user text message", () => {
     expect(parseChatRequest(body())).toEqual(body());
+  });
+
+  it("accepts the writing editor's draft as text only", () => {
+    expect(parseChatRequest(body({ draft: "" }))).toEqual(body({ draft: "" }));
+    expect(parseChatRequest(body({ draft: { text: "x" } }))).toBeNull();
   });
 
   it("accepts a retry", () => {

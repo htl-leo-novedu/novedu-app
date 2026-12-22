@@ -1,13 +1,9 @@
 # Chat
 
-Novedu's own chat: Mastra agents streamed to the browser through the Vercel AI SDK,
-with no AG-UI layer. One route (`POST /api/chat`), one load path
-(`lib/chat-history.ts`) and one component (`NoveduChat`, `components/chat/`) for every
-module. The tutor runs on it for a user who switched on "New chat (preview)" in
-Settings (`novedu_user_settings.new_chat`, picked in `app/[code]/render-tutor.tsx`);
-everyone else, and the writing and quiz chats, still run on CopilotKit
-(`docs/chat-copilotkit.md`). Student photos, the reasoning rule and Markdown rendering
-are shared by both chats and live here.
+The chat of the tutor, the writing assistant and the quiz discussion: Mastra agents
+streamed to the browser through the Vercel AI SDK. One route (`POST /api/chat`), one
+load path (`lib/chat-history.ts`) and one component (`NoveduChat`, `components/chat/`)
+for every module, plus the read-only transcript a teacher sees.
 
 ## Rules that must hold
 
@@ -15,6 +11,8 @@ are shared by both chats and live here.
   route).
 - One user message per request; Mastra memory is the only history (The route,
   History).
+- The server issues every thread; the browser proves it with the thread token on every
+  request (Threads).
 - Loaded history goes through the allowlist in `lib/chat-history.ts` (History).
 - A stream error reaches the browser as fixed text; its message is reported by length
   and code only (The route).
@@ -30,19 +28,20 @@ are shared by both chats and live here.
   `POST /api/chat` (`app/api/chat/route.ts`) → activity gate (`lib/activity-gate.ts`,
   `lib/thread-token.ts`) → body rule (`lib/chat-request.ts`) → `handleChatStream()`
   (`@mastra/ai-sdk`) → the module's agent (`codeModules[module].runtime.agentId`).
-- Load: the page or a module action (`resumeTutorThread` / `openTutorThread` in
+- Load: a tutor action (`resumeTutorThread` / `openTutorThread` in
   `lib/tutor-actions.ts`) → `loadChatHistory` (`lib/chat-history.ts`) → the
   component's initial messages.
+- Transcript: `/codes/[code]/c/[threadId]` → `storedRowsToMessages`
+  (`lib/chat-history.ts`) → `ConversationView`.
 
 ## The route
 
-`/api/chat` is a cookie-session route next to `/api/copilotkit` while the CopilotKit
-chat exists (`docs/api.md`). Its gate is the one every activity request passes:
-session, `checkCode()` on `x-code`, the `x-thread-token` HMAC over
-`(code, userId, threadId)` (`docs/codes.md`). A body over `MAX_RUN_BODY_BYTES`
-(`lib/activity-gate.ts`, the cap both chat routes share) is a 413. Youth protection screens the message in
-the agent's input processor (`docs/youth-protection.md`); usage is metered by the
-attribution keys on the request context (`docs/usage-metering.md`).
+`/api/chat` is a cookie-session route (`docs/api.md`). Its gate is the one every
+activity request passes: session, `checkCode()` on `x-code`, the `x-thread-token` HMAC
+over `(code, userId, threadId)` (`docs/codes.md`). A body over `MAX_RUN_BODY_BYTES`
+(`lib/activity-gate.ts`) is a 413. Youth protection screens the message in the agent's
+input processor (`docs/youth-protection.md`); usage is metered by the attribution keys
+on the request context (`docs/usage-metering.md`).
 
 What the code cannot say:
 
@@ -51,8 +50,8 @@ What the code cannot say:
   forwarded body would let a client replace the system prompt, the memory scope, the
   tool choice or the run id. A client-sent `assistant` message would be stored as a
   tutor reply, and a `file` part with an `http(s)` URL would make the server fetch
-  it. The route takes exactly `threadId`, `trigger` and one user message
-  (`lib/chat-request.ts`) and builds `params` from server-owned values.
+  it. The route takes exactly `threadId`, `trigger`, one user message and the writing
+  chat's `draft` (`lib/chat-request.ts`) and builds `params` from server-owned values.
 - **No `abortSignal`.** A reload or a closed tab does not stop the run: the UI
   stream reads Mastra's stream on its own, so the reply is stored once and metered.
   Aborting mid-run would store the text before a tool call twice and lose the run's usage.
@@ -68,6 +67,37 @@ What the code cannot say:
 - **`onError` returns fixed text** (`CHAT_FAILURE_TEXT`). A provider error message
   can quote the request; the report carries its length and code only.
 
+## Threads
+
+The server mints every `threadId` and signs it into an `x-thread-token`
+(`lib/runtime-headers.ts` names the two headers, `docs/codes.md` has the rule). The
+token is the only thing that isolates one student's thread from another's.
+
+**Start over** (tutor) calls `startNewTutorThread`, which re-runs the full gate and
+returns a fresh pair. The round-trip is needed: the browser cannot mint a token, and
+clearing the messages on the page would keep the thread, whose window the tutor still
+recalls. The abandoned thread is not deleted: the teacher can still read it, and a
+student who chats before and after counts as two interactions.
+
+**Resume on reload** (tutor). The tab keeps its current pair in `sessionStorage`
+(`lib/tutor-thread-storage.ts`; blocked storage turns the feature off, sign-out clears
+it). After mount `TutorChat` hands a stored pair to `resumeTutorThread`; a refusal or
+a thrown action falls back to the thread the page minted. The rule
+(`lib/tutor-history-gate.ts`) accepts a thread whose last stored message is at most
+60 minutes old, and past that only one the student may reopen anyway. A thread with
+nothing stored resumes as itself, because Mastra stores a question only together with
+its reply: a reload during the first reply finds nothing yet, and the reply shows on
+the next load. A duplicated tab inherits the pair and shares the thread.
+
+**Previous conversations** (tutor, only when both `anonymous` flags are false,
+`docs/codes.md`): `openTutorThread` returns the thread and its messages, however old.
+
+The writing chat and the quiz discussion start a new thread on every load. The
+discussion's thread is seeded on the server with the question, the answer and the
+verdict (`startDiscussion`); the dialog opens with the same three as visible messages,
+built in the browser from what the quiz page already shows. The question is its plain
+text, so the words of a listen-only question never reach the student.
+
 ## History
 
 Mastra memory is the only history: the browser starts from `loadChatHistory`'s
@@ -79,19 +109,19 @@ with the provider and model id, and the thread and resource ids. So the load kee
 an allowlist of parts (text, image `file` parts with a `data:` URL, `step-start`, an
 applied `board` call) and drops metadata. A rejected board call converts to
 `output-available` too, so "applied" is judged on the output (`ok: true`), not on
-the state. Threads the CopilotKit chat wrote can hold telescoped re-sent history;
-`collapseReplayedRuns` removes it after conversion.
+the state. Some stored threads hold the same history several times over;
+`collapseReplayedRuns` (`lib/conversation-collapse.ts`) removes the copies after the
+conversion.
 
 Who may load which thread is decided by the caller before the load: the tutor's
-resume and open actions apply `lib/tutor-history-gate.ts` after the token proved the
-pair (`docs/codes.md`).
+actions after the token proved the pair (Threads), the transcript by its teacher gate.
 
 ## The component
 
 `NoveduChat` (`components/chat/novedu-chat.tsx`) wraps `useChat`. Its seams:
 
-- `transport`: replaces the HTTP transport; the component tests stream scripted UI
-  message chunks through it.
+- `transport`: replaces the default transport. The writing chat passes one that adds
+  the current draft; the component tests stream scripted UI message chunks.
 - `welcome`: shown while there are no messages; it can fill the input.
 - `toolRenderers`: per tool name, how its parts render; a tool without one shows
   nothing. The tutor's board plugs in here and through `frame`, which wraps the chat
@@ -99,8 +129,14 @@ pair (`docs/codes.md`).
 - `initialMessages`: the loaded history. The parent keys the component by thread, so
   another thread is a fresh mount.
 
-A module shell stays thin: the tutor's is `app/_tutor/tutor-new-chat.tsx` (thread
-state, resume, Start over, previous conversations, report target).
+A module shell stays thin: `app/_tutor/tutor-chat.tsx` (thread state, resume, Start
+over, previous conversations, board, report target),
+`app/[code]/_writing/writing-chat.tsx` (the draft) and
+`app/[code]/_quiz/quiz-discussion.tsx` (the opening messages).
+
+The teacher's transcript (`app/codes/[code]/c/[threadId]/conversation-view.tsx`)
+renders stored messages with the same `ChatMessage`, without a transport, an input or
+an agent.
 
 ## Adding a module's chat
 
@@ -110,8 +146,11 @@ state, resume, Start over, previous conversations, report target).
 - It is the module descriptor's `runtime.agentId`, the only agent the route serves
   for that module.
 - Each of its tools has a renderer, or shows nothing.
-- A client tool (the writing chat's `getCurrentText`) needs the client tool flow and
-  its own rule in `lib/chat-request.ts`: the result arrives as an assistant message.
+- What a tool needs from the page travels with the message, not through a client tool:
+  the writing chat sends the editor's text as `draft` (bounded only by the body cap),
+  and the route puts it on the request context for `getCurrentText`
+  (`docs/writing.md`). A client tool would need a second request per call and a rule
+  that lets a tool result in as an assistant message.
 
 ## Reasoning
 
@@ -122,9 +161,8 @@ stream.
 - **The gate** is decided once per request on the server: `effectiveTeacherForSession()`
   (`lib/student-mode.ts`) must prove an effective teacher. Any error counts as a
   student (fail closed), and view-as-student gets a student's stream. It is the
-  route's only role-dependent choice and changes nothing about access. On `/api/chat`
-  it is `handleChatStream`'s `sendReasoning`; on `/api/copilotkit` the stripping
-  runner (`docs/chat-copilotkit.md`).
+  route's only role-dependent choice (`handleChatStream`'s `sendReasoning`) and
+  changes nothing about access.
 - **Never stored.** `reasoningStrippingProcessor` (`app/mastra/reasoning-processor.ts`)
   sits on the `outputProcessors` of every agent with `memory:`. Output processors run
   after the response streamed and before memory persists it, so a teacher's live
@@ -163,15 +201,15 @@ nothing leaves the browser.
 ## Markdown rendering
 
 Assistant text renders through `MarkdownRenderer` (`app/markdown-renderer.tsx`), so
-math and code look as in the writing view and the teacher transcript. The same
-renderer shows untrusted student Markdown (`docs/writing.md`), so it runs with no
-`rehype-raw`; react-markdown does not parse raw HTML. A student's own message renders
-as plain text.
+math and code look as in the writing view. The same renderer shows untrusted student
+Markdown (`docs/writing.md`), so it runs with no `rehype-raw`; react-markdown does not
+parse raw HTML. A student's own message renders as plain text.
 
 ## Decisions an agent would otherwise undo
 
-- **No AG-UI.** There is one UI client, and the AI SDK's UI message stream is
-  Mastra's native output; a translation layer only adds behaviour to work around.
+- **No protocol layer between Mastra and the chat** (AG-UI, CopilotKit). There is one
+  UI client, and the AI SDK's UI message stream is Mastra's native output; a
+  translation layer only adds behaviour to work around.
 - **`MarkdownRenderer`, not Streamdown**, for one math and code look everywhere.
 - **The UI follows the shadcn/ui AI Elements patterns**, written into
   `components/chat/` in Novedu's tokens, not installed as a package.
@@ -182,17 +220,14 @@ as plain text.
 - `ai` and `@ai-sdk/react` move together and stay exact-pinned; `@mastra/ai-sdk`
   must not pull a second copy of `ai` (`npm ls ai`).
 - `handleChatStream()` needs `version: "v6"` while the app is on AI SDK 6.
-- The new tutor chat stores its thread pair under `novedu.tutorThread.new.<code>`,
-  inside the `novedu.tutorThread.` prefix that sign-out clears
-  (`lib/tutor-thread-storage.ts`). The two chats never resume each other's thread.
 - A blocked message arrives as a `data-tripwire` part whose `data.reason` is the
   block text; the component shows it as the block notice.
 - A failed turn leaves an assistant row with an `error` part in `mastra_messages`;
   the allowlist drops it on load, and the model never gets it back.
-- Mastra stores a question only together with its reply, when the run ends. A reload
-  during the first reply finds the thread empty, so `resumeTutorThread` resumes the
-  tab's own empty thread for the new chat instead of starting over; the reply shows
-  on the next load.
+- A signed-out browser gets no 401: `proxy.ts` redirects the request to the sign-in
+  page, a 200. The transport turns that into the signed-out message.
+- A send that dies in the browser leaves no trace on the server. A turn that fails
+  inside the stream is a `recordError` of area `chat-run`.
 - Stop, then an immediate new message, starts a second run on the thread while the
   first still finishes on the server; the second run does not see the first reply.
 - MCP Apps need AI SDK 7, which also moves the `@ai-sdk/openai-compatible` pin line.
@@ -205,11 +240,15 @@ as plain text.
 - The allowlist and the conversion of stored rows: `lib/chat-history.unit.test.ts`.
 - The server end to end (real route, agent, memory and processors on PGlite, a
   scripted model): `app/api/chat/chat-server.unit.test.ts`. Stored-once, history,
-  tripwire, reasoning, error text, body rule and a client that went away are proven
-  here (`docs/testing.md`, "The chat server").
+  the writing draft, tripwire, reasoning, error text and a client that went away are
+  proven here (`docs/testing.md`, "The chat server").
 - What a person sees: `components/chat/novedu-chat.browser.test.tsx` (scripted
-  transport) and the tutor shell in `app/_tutor/tutor-new-chat.browser.test.tsx`.
-- The journeys that need the whole app: `e2e/new-chat.spec.ts`, against the fake LLM, plus its two `@live-llm` twins on the real vision and thinking models.
+  transport) and the module shells in
+  `app/_tutor/tutor-chat.browser.test.tsx`, `app/[code]/_writing/writing-chat.browser.test.tsx`
+  and `app/[code]/_quiz/quiz-discussion.browser.test.tsx`.
+- The journeys that need the whole app: `e2e/chat.spec.ts`, against the fake LLM, plus
+  its `@live-llm` twins on the real vision and thinking models. The other modules'
+  chats: `e2e/writing.spec.ts`, `e2e/quiz.spec.ts`.
 
 ## Before a dependency bump
 
@@ -223,3 +262,6 @@ and let the tests above prove:
 - the tripwire part (`data-tripwire` with `data.reason`);
 - that a run without `abortSignal` still finishes and is stored once after the
   client goes away (`chat-server.unit.test.ts`).
+
+Then run `npm run test:e2e:live-llm` locally for the real vision and thinking models
+and the provider smoke tests (`docs/testing.md`).

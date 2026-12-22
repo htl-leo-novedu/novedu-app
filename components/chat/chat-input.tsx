@@ -14,7 +14,7 @@ import {
 import { onChatEnter } from "@/lib/keyboard-shortcuts";
 import { cn } from "@/lib/utils";
 
-// The new chat's input (docs/chat.md, "The component"): a textarea, the send and
+// The chat's input (docs/chat.md, "The component"): a textarea, the send and
 // stop buttons, and, when the activity accepts photos, the photo picker.
 //
 // PHOTOS. Every picked file goes through `normalizeStudentImage` (decoded,
@@ -103,7 +103,7 @@ export function ChatInput({
       const result = await normalizeStudentImage(file);
       setNormalizing((n) => n - 1);
       if (!result.ok) {
-        addFailure(result.message, result.diagnostics);
+        addFailure(`${file.name}: ${result.message}`, result.diagnostics);
         continue;
       }
       const mediaType = result.mimeType === "image/png" ? "image/png" : "image/jpeg";

@@ -1,10 +1,10 @@
 // Shared RequestContext key names for usage attribution. CLIENT-SAFE: pure string
-// constants with NO database or server-only imports, so the CopilotKit route, the quiz
+// constants with NO database or server-only imports, so the chat route, the quiz
 // grader action, the eval routes and the observability exporter all reference the SAME
 // keys without a shared server module.
 //
 // The three keys are set (`setUsageContext`) on the per-request RequestContext at each
-// agent seam (the CopilotKit route's `built.context`; the quiz grader's RequestContext
+// agent seam (the chat route's `built.context`; the quiz grader's RequestContext
 // in lib/quiz-actions.ts; the eval routes) and registered in the Observability instance's
 // `requestContextKeys` (app/mastra/index.ts), so Mastra snapshots them onto every
 // span's `requestContext` for app/mastra/usage-exporter.ts to read.

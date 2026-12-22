@@ -33,11 +33,6 @@ describe("updateUserSettings", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/");
   });
 
-  it("accepts the new-chat switch", async () => {
-    await expect(updateUserSettings({ newChat: true })).resolves.toEqual({ ok: true });
-    expect(storeSettings).toHaveBeenCalledWith("u1", { newChat: true });
-  });
-
   it.each([
     ["an unknown field", { saveQuizResults: true, userId: "someone-else" }],
     ["a wrong type", { saveQuizResults: "yes" }],

@@ -396,7 +396,7 @@ export const ShieldIcon = (props: SVGProps<SVGSVGElement>) => (
   </Icon>
 );
 
-/** Picture frame — "Add a photo" (the new chat's input). */
+/** Picture frame — "Add a photo" (the chat's input). */
 export const ImageIcon = (props: SVGProps<SVGSVGElement>) => (
   <Icon {...props}>
     <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
@@ -405,7 +405,7 @@ export const ImageIcon = (props: SVGProps<SVGSVGElement>) => (
   </Icon>
 );
 
-/** Filled square — "Stop" while a reply streams (the new chat's input). */
+/** Filled square — "Stop" while a reply streams (the chat's input). */
 export const StopIcon = (props: SVGProps<SVGSVGElement>) => (
   <Icon {...props}>
     <rect x="6" y="6" width="12" height="12" rx="1" fill="currentColor" />

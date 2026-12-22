@@ -307,11 +307,10 @@ Available tools (this list is exhaustive):
 | --------------- | ----------------------------------------------------------------------------------------------------- |
 | `random_number` | Returns a uniformly random integer between `min` and `max` (both inclusive), using true server-side randomness. |
 | `board`         | Draws on a whiteboard next to the chat (boxes, arrows, groups, message sequences, bit layouts) and changes the same drawing in place on follow-ups. Tested with GPT-6 Luna. |
-| `create_media` | Starts a personal MP3 podcast on an explicit student request in Novedu chat. |
+| `create_media` | Starts a personal MP3 podcast on an explicit student request. |
 
-For a podcast tutor, each student turns on **Settings → Chat → New chat (preview)**
-before opening the tutor. Look for the storage notice above the input. The school
-must enable generation. The tutor can create a recording, while students check
+A podcast tutor shows a storage notice above the input. The school must enable
+generation. The tutor can create a recording, while students check
 progress, listen, download and retry in **My Media**.
 
 ```yaml

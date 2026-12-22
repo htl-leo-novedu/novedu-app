@@ -4,7 +4,7 @@ description: What a tutor is, what students see in the chat, and how your writte
 sidebar:
   order: 3
 audience: teacher
-keywords: [tutor, chat, AI tutor, starter questions, instructions, prompt, fragments, whiteboard, drawing, new chat, preview, settings]
+keywords: [tutor, chat, AI tutor, starter questions, instructions, prompt, fragments, whiteboard, drawing, podcast]
 related:
   - 20-building-activities/03-tutors
   - 00-introduction/04-quizzes-overview
@@ -29,15 +29,9 @@ Students can also start a tutor conversation over. A button above the chat clear
 
 Reloading the page doesn't lose the conversation: as long as the student stays in the same browser tab, a reload brings back the current conversation if the last message was less than an hour ago. In a per-user tutor, students can also reopen any of their earlier conversations with that tutor and pick up where they left off.
 
-## Trying the new chat
-
-Novedu is getting a new chat. Anyone signed in, teacher or student, can try it for tutors: open **Settings** from the user menu and switch on **New chat (preview)** under **Chat**. Tutors then open in the new chat from the next time the page loads. It looks and works like the chat described above, but it is a preview, so something may not work yet. Switching it on or off starts a new conversation: a conversation from one chat does not continue in the other. Quizzes and writing activities keep their chat for now.
-
 ## Taking a podcast home
 
-If your tutor offers podcasts, ask **each student** to turn on **New chat (preview)** under **Settings → Chat** before opening the tutor. Your own switch only affects your chat.
-
-Students see “Podcasts use Azure Speech and are saved in My Media” above the message box. Select **Learn more** to read how Novedu stores the recording and who can see the script. Try asking “Please summarise our conversation in a five-minute podcast. Explain how I know when to stop sorting.”
+A tutor can offer podcasts, short recordings that students listen to on the way home. In such a tutor, students see “Podcasts use Azure Speech and are saved in My Media” above the message box. Select **Learn more** to read how Novedu stores the recording and who can see the script. Try asking “Please summarise our conversation in a five-minute podcast. Explain how I know when to stop sorting.”
 
 Once the tutor starts the recording, students can close the chat. On the start page, select **View all** under **My Media** to check progress, listen, or download the MP3.
 

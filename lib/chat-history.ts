@@ -1,4 +1,5 @@
 import { toAISdkMessages } from "@mastra/ai-sdk/ui";
+import type { MastraDBMessage } from "@mastra/core/memory";
 import type { UIMessage } from "ai";
 import { mastra } from "@/app/mastra";
 import { BOARD_TOOL_NAME, isAppliedResult } from "@/lib/board/calls";
@@ -6,9 +7,10 @@ import { collapseReplayedRuns } from "@/lib/conversation-collapse";
 import { reportStoreFailure } from "@/lib/store-failure";
 import { THREAD_ID_PATTERN } from "@/lib/thread-token";
 
-// The new chat's load path (docs/chat.md, "History"): a stored thread as the
-// `UIMessage[]` that `NoveduChat` (components/chat/) takes as its initial
-// messages. Mastra memory is the only history; there is no connect and no replay.
+// The one conversion of a stored thread into the `UIMessage[]` the chat components
+// render (docs/chat.md, "History"): `loadChatHistory` for a chat's initial messages,
+// `storedRowsToMessages` for the teacher's transcript (lib/code-stats-store.ts).
+// Mastra memory is the only history; there is no replay.
 //
 // The caller has already decided that the session user may see this thread (the
 // tutor's resume and open actions apply lib/tutor-history-gate.ts after the thread
@@ -32,9 +34,8 @@ import { THREAD_ID_PATTERN } from "@/lib/thread-token";
 // Metadata is dropped wholesale, and a message left with no part (a failed turn's
 // lone error part) is dropped. Reasoning is never stored, so none comes back.
 //
-// Threads the CopilotKit chat wrote before the switch convert 1:1 (ids and order
-// kept), but older ones hold telescoped re-sent history; `collapseReplayedRuns`
-// with a part-based key removes it, as it does for the teacher's transcript.
+// Old threads hold telescoped re-sent history; `collapseReplayedRuns` removes it
+// (lib/conversation-collapse.ts).
 //
 // SERVER-ONLY: reads Mastra memory.
 
@@ -87,15 +88,20 @@ function allowPart(part: unknown): AllowedPart | null {
   return null;
 }
 
-/** What one message shows, for the collapse: its role and its kept parts. */
-function partKey(message: UIMessage): string {
-  const parts = message.parts.map((part) => {
-    if (part.type === "text") return `t:${part.text}`;
-    if (part.type === "file") return `i:${part.url}`;
-    if ("toolCallId" in part) return `b:${part.toolCallId}`;
-    return "";
-  });
-  return `${message.role} ${parts.join("")}`;
+/**
+ * What one message shows, for the collapse: its role, its whole text (a re-sent
+ * copy holds as one part what the original may hold as several), its photos and
+ * its board calls.
+ */
+function messageKey(message: UIMessage): string {
+  let text = "";
+  const rest: string[] = [];
+  for (const part of message.parts) {
+    if (part.type === "text") text += part.text;
+    else if (part.type === "file") rest.push(`i:${part.url}`);
+    else if ("toolCallId" in part) rest.push(`b:${part.toolCallId}`);
+  }
+  return `${message.role} ${text} ${rest.join(" ")}`;
 }
 
 /**
@@ -112,7 +118,34 @@ export function allowlistChatMessages(messages: readonly unknown[]): UIMessage[]
     if (!parts.some((part) => part.type !== "step-start")) continue;
     kept.push({ id: message.id, role: message.role, parts });
   }
-  return collapseReplayedRuns(kept, partKey);
+  return collapseReplayedRuns(kept, messageKey);
+}
+
+/**
+ * Raw `mastra_messages` rows, oldest first, as chat messages: the same conversion
+ * and allowlist as `loadChatHistory`, for a caller that read the rows itself. A row
+ * whose content cannot be parsed is skipped.
+ */
+export function storedRowsToMessages(
+  rows: readonly { id: string; role: string; content: string; createdAt: string | Date }[],
+): UIMessage[] {
+  const messages: MastraDBMessage[] = [];
+  for (const row of rows) {
+    if (row.role !== "user" && row.role !== "assistant") continue;
+    try {
+      const content = JSON.parse(row.content) as MastraDBMessage["content"];
+      if (!Array.isArray(content?.parts)) continue;
+      messages.push({
+        id: row.id,
+        role: row.role,
+        createdAt: new Date(row.createdAt),
+        content: { ...content, format: 2 },
+      });
+    } catch {
+      // Not a stored message envelope: skip the row, keep the conversation.
+    }
+  }
+  return allowlistChatMessages(toAISdkMessages(messages, { version: "v6" }));
 }
 
 /**
@@ -134,9 +167,10 @@ export async function loadChatHistory(input: {
     // No thread yet (nothing was sent), or a thread of another code.
     if (!thread) return [];
     if (thread.resourceId !== input.code) return undefined;
+    // By thread alone: the thread's code was just checked, and a message row's own
+    // copy of the code is not needed to read it.
     const { messages } = await memory.recall({
       threadId: input.threadId,
-      resourceId: input.code,
       perPage: false,
       orderBy: { field: "createdAt", direction: "ASC" },
     });

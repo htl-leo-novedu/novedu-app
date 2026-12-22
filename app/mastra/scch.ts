@@ -15,9 +15,8 @@ const API_KEY = process.env.SCCH_API_KEY;
 //
 //  - PACKAGE: only this package maps vLLM's `reasoning_content` (streaming
 //    `delta.reasoning_content`, non-streaming `message.reasoning_content`) onto
-//    ai-sdk reasoning parts — the shape Mastra's reasoning chunks,
-//    `@ag-ui/mastra`'s REASONING_* events and the chat's thinking block all
-//    consume (docs/chat.md). The @ai-sdk/openai chat parser drops the field.
+//    ai-sdk reasoning parts — the shape Mastra's reasoning chunks
+//    and the chat's thinking block consume (docs/chat.md). The @ai-sdk/openai chat parser drops the field.
 //  - VERSION: the `2.x` line is the one built on @ai-sdk/provider v3 (ai-sdk v6,
 //    what this app runs). npm's `latest` dist-tag on this package is `3.x`, for
 //    provider v4, and must NOT be installed — hence the exact pin in package.json.
@@ -98,7 +97,7 @@ export const scchProvider = createOpenAICompatible({
 const NON_CHAT = /embedding|multilingual-e5|voxtral|chatterbox/i;
 
 export interface ScchModel {
-  /** Sanitized id — safe as a Mastra agent key and a CopilotKit `agentId`. */
+  /** Sanitized id — safe as a Mastra agent key. */
   id: string;
   /** Raw model id as reported by the vLLM `/v1/models` endpoint. */
   model: string;

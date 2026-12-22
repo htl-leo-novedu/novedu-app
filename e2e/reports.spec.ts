@@ -43,7 +43,7 @@ test("student reports a conversation and the teacher resolves, reopens, and dele
   // ---------------------------------------------------------------------------
   await page.goto(`/${code}`);
   // The chat surface renders; a report can reference this zero-message thread.
-  await expect(page.getByPlaceholder("Type a message...")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("chat-input")).toBeVisible({ timeout: 60_000 });
 
   // Open the report dialog.
   await page.getByRole("button", { name: "Report" }).click();

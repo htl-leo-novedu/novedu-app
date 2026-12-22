@@ -1,8 +1,7 @@
 // Pure, client-safe text statistics for the writing module. The read-only
-// `getCurrentText` frontend tool returns these alongside the draft so the
+// `getCurrentText` tool returns these alongside the draft so the
 // assistant can check a prompt's length requirements (e.g. "at least 200 words",
-// "max 1500 characters") against the live editor buffer. No I/O, no imports — it
-// runs in the browser on every tool call.
+// "max 1500 characters") against the current draft. No I/O, no imports.
 
 export interface TextStats {
   /** Total characters, whitespace included (newlines, tabs and spaces count). */

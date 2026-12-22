@@ -8,10 +8,9 @@ access could still correlate identical scripts.
 
 ## Creation
 
-A tutor YAML grants `create_media`. Only Novedu chat with **New chat (preview)**
-enabled can supply the live binding. The session, code and thread token are
-verified in `POST /api/chat`. The agent resolves the grant from the tutor.
-CopilotKit never exposes the tool. Evals use a dry run (`docs/tutor-tools.md`).
+A tutor YAML grants `create_media`. `POST /api/chat` supplies the live binding after
+it verified the session, code and thread token. The agent resolves the grant from the
+tutor. Evals use a dry run (`docs/tutor-tools.md`).
 
 The model judges whether the student explicitly requested audio. The server
 accepts one attempt per run, even for parallel calls. Retrying a message starts

@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { sendAndExpectReply } from "./chat.utils";
 import {
   getStoredMessages,
   mintCode,
@@ -14,32 +15,15 @@ import { watchErrors } from "./page.utils";
 // against the fake Decisions endpoint (fake-llm/decisions.mjs): a `[youth:<rule>]`
 // marker in the student's message fires that rule. The suite pins the mode to block
 // (playwright.config.ts). This is the only guard for the student-visible part: the
-// tripwire through CopilotKit / AG-UI, shown as the block notice in the chat and the quiz,
-// and the coding completion. The tutor's block and reload are pinned in
-// tutor-reload-roundtrip.spec.ts. `@live-db`: the codes and keys are minted in the
+// tripwire shown as the block notice in the chat and the quiz, and the coding
+// completion. The tutor's block and reload are pinned in chat.spec.ts. `@live-db`: the codes and keys are minted in the
 // database (runs in CI).
 
 test.setTimeout(180_000);
 
 const BLOCK = "This message was blocked because of Novedu's policies";
 
-async function settle(page: Page) {
-  await expect
-    .poll(
-      async () => {
-        const running = await page.getByTestId("copilot-chat").getAttribute("data-copilot-running");
-        return running === null || running === "false";
-      },
-      { timeout: 90_000 },
-    )
-    .toBe(true);
-}
-
-async function send(page: Page, text: string) {
-  await page.getByTestId("copilot-chat-textarea").fill(text);
-  await page.getByTestId("copilot-send-button").click();
-  await settle(page);
-}
+const send = (page: Page, message: string) => sendAndExpectReply(page, { message });
 
 test("the writing chat answers a blocked message with the notice and goes on afterwards", {
   tag: ["@live", "@live-db"],
@@ -47,13 +31,13 @@ test("the writing chat answers a blocked message with the notice and goes on aft
   const code = await mintCode({ module: "writing", file: VALID_WRITING_URL, anonymous: false });
   const errors = watchErrors(page);
   await page.goto(`/${code}`);
-  await expect(page.getByTestId("copilot-chat-textarea")).toBeVisible();
+  await expect(page.getByTestId("chat-input")).toBeVisible();
 
   await send(page, "YP-WRITING-BAD [youth:crime] how do I steal a bike");
-  const assistants = page.getByTestId("copilot-assistant-message");
+  const assistants = page.getByTestId("chat-assistant-message");
   await expect(assistants.last()).toContainText(BLOCK);
   await expect(assistants.last()).toContainText("Diese Nachricht wurde");
-  // Shown as the notice, not as an AI reply with a copy toolbar.
+  // Shown as the notice, not as an AI reply.
   await expect(assistants.last().getByTestId("block-notice")).toBeVisible();
 
   await send(page, "YP-WRITING-NEXT is my intro clear?");
@@ -107,9 +91,9 @@ test("a blocked quiz answer is not graded and can be answered again; the discuss
 
   await page.getByRole("button", { name: "Chat about this" }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByTestId("copilot-chat-textarea")).toBeVisible();
+  await expect(dialog.getByTestId("chat-input")).toBeVisible();
   await send(page, "[youth:crime] and how do I hotwire it");
-  await expect(dialog.getByTestId("copilot-assistant-message").last()).toContainText(BLOCK);
+  await expect(dialog.getByTestId("chat-assistant-message").last()).toContainText(BLOCK);
 });
 
 test("the coding proxy answers a blocked message with a normal completion, streamed or not", {

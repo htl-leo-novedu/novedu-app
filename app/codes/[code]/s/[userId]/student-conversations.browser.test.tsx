@@ -4,8 +4,8 @@ import { render } from "vitest-browser-react";
 // The student page's conversation list + lightbox (client). The conversation
 // METADATA is server-provided; a transcript is fetched only on OPEN via the
 // teacher-gated action, cached so reopening does not refetch, and rendered
-// read-only through ConversationView. The action + ConversationView are mocked
-// (ConversationView pulls in CopilotKit, exercised by the e2e instead).
+// read-only through ConversationView. The action and ConversationView (it has its own
+// suite) are mocked.
 
 const loadConversationTranscript = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/code-stats-actions", () => ({ loadConversationTranscript }));
@@ -29,8 +29,8 @@ const CONVERSATIONS = [
 
 beforeEach(() => {
   loadConversationTranscript.mockResolvedValue([
-    { id: "m1", role: "user", content: "Hi" },
-    { id: "m2", role: "assistant", content: "Hello" },
+    { id: "m1", role: "user", parts: [{ type: "text", text: "Hi" }] },
+    { id: "m2", role: "assistant", parts: [{ type: "text", text: "Hello" }] },
   ]);
 });
 

@@ -283,7 +283,7 @@ docker run --rm -d --name novedu-e2e-pg -p 55432:5432 \
 export DATABASE_URL='postgresql://postgres:Test-Passw0rd!@localhost:55432/novedu'
 
 npm run test:e2e:ci                        # what CI runs
-npx playwright test e2e/new-chat.spec.ts   # one spec
+npx playwright test e2e/chat.spec.ts       # one spec
 
 docker stop novedu-e2e-pg                  # also removes it
 unset DATABASE_URL
@@ -332,14 +332,14 @@ branch selection without a database.
 
 ## Testing the chat gate and server components WITHOUT infra
 
-The chat runtime route and the chat page consume security-critical inputs, but their
-decisions are fast to test: the gate answers 401/403/404 before any runtime is built,
+The chat route and the chat page consume security-critical inputs, but their
+decisions are fast to test: the gate answers 401/403/404 before any agent runs,
 and the page maps a check result to a view. The pattern (see
-`app/api/copilotkit/[[...slug]]/route.unit.test.ts` and `app/[code]/page.unit.test.tsx`):
+`app/api/chat/route.unit.test.ts` and `app/[code]/page.unit.test.tsx`):
 
 1. `vi.mock` the I/O seams: `@/lib/session` (the cookie-session gate), the `novedu_*`
-   stores, `@/app/mastra`, and past the gate the CopilotKit runtime and Mastra agent
-   factory. Bearer routes mock `@/auth` instead (`docs/api.md`).
+   stores, `@/app/mastra`, and past the gate `handleChatStream`. Bearer routes mock
+   `@/auth` instead (`docs/api.md`).
 2. Keep the **security-critical pure module REAL**, e.g. `lib/thread-token.ts` (the
    HMAC), so the test exercises the actual check, not a stub of it.
 3. Drive real `Request` objects through the exported handler, or call the `async`
@@ -347,20 +347,19 @@ and the page maps a check result to a view. The pattern (see
    HTML.
 
 This is how thread ownership, window enforcement and rejection rendering run in CI
-without infra. The new chat's route has the same suite
-(`app/api/chat/route.unit.test.ts`).
+without infra.
 
 ## The chat server
 
-`app/api/chat/chat-server.unit.test.ts` runs the new chat's server end to end in the
-unit project: the real `/api/chat` handler, the real tutor agent with its memory and
-processors, Mastra's Postgres store on the PGlite test database, the real gate and the
-real history load. Only the edges are fake: the session, the tutor YAML fetch
+`app/api/chat/chat-server.unit.test.ts` runs the chat's server end to end in the
+unit project: the real `/api/chat` handler, the real tutor and writing agents with their
+memory and processors, Mastra's Postgres store on the PGlite test database, the real gate and the
+real history load. Only the edges are fake: the session, the activity YAML fetch
 (`serverYamlFetcher`), youth protection's `screen()` and the model, a scripted
 `MockLanguageModelV3` from `ai/test` returned by a mocked `resolveLanguageModel`. It
 proves in seconds what the e2e journeys prove in minutes: each message stored once,
-the restored history, the tripwire, reasoning for teachers only, the fixed error
-text, the body rule and a run that finishes after its client went away.
+the restored history, the draft the writing agent reads, the tripwire, reasoning for
+teachers only, the fixed error text and a run that finishes after its client went away.
 
 Gotcha: `tests/setup.unit.ts` blanks `DATABASE_URL`, so `app/mastra/index.ts` builds
 no store. The test mocks `@/app/mastra` with its own `Mastra` over `getPool()`, built

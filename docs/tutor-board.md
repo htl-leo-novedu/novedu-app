@@ -65,12 +65,12 @@ what it can refer to. Ids are never reused, not even after a remove.
 lib/board/                 pure, CLI-bundle-safe (inside the prompt-dump grep-guard closure)
   model.ts                 apply / summary / replay: the checks and the state
   layout.ts                state → Excalidraw element skeletons; finish() after measuring
-  calls.ts                 successful board calls in stored Mastra or AG-UI messages; chat markers
+  calls.ts                 successful board calls in stored rows or chat messages; chat markers
   describe.ts              status line, alt text (plain text only)
 lib/tutor-tools/catalog.ts the `board` entry: description, loose schemas, pure executor
 app/mastra/tutor-tools.ts  the binding: supplies the executor's prior calls, meters drawings
 lib/tutor-board-store.ts   the thread's stored board calls (raw SQL, scoped by thread + code)
-lib/conversation-collapse.ts  toAguiChatMessages: the reload snapshot carries board calls
+lib/chat-history.ts        a restored conversation carries its applied board calls
 app/_tutor/board/          the client: frame, renderer, sheet rules, camera
 ```
 
@@ -98,29 +98,25 @@ Known limitations:
 
 ### Reload, resume, previous conversations
 
-The tutor's `connect` snapshot (`toAguiChatMessages`) rebuilds a reply that drew in
-the shape the live stream had, so the browser rebuilds the board from it exactly as
-it does live. `HistorySnapshotRunner` already drops the in-process replay of tool
-calls parented on stored messages, so the board appears once (`docs/chat-copilotkit.md`).
-Rejected calls and other tools stay out of the snapshot; the teacher's transcript
-view and the conversation export are unchanged.
+A restored conversation (`lib/chat-history.ts`) carries a reply's applied `board`
+calls in the shape the live stream had, so the browser rebuilds the board from them
+exactly as it does live. Rejected calls and other tools are left out. The teacher's
+transcript shows no board, and the conversation export is separate
+(`lib/conversation-export.ts`).
 
 ### Client: derived, never stored
 
 The frame (`app/_tutor/board/board-frame.tsx`) wraps the chat, and only for a tutor
-granted `board`. It has one entry per chat: `BoardFrame` goes through `ModuleChat`'s
-`frame` slot, inside the CopilotKit provider; `BoardFrameFromUi` goes through
-`NoveduChat`'s `frame` and gets the new chat's messages directly. Both show the same
-pane, which replays the successful `board` calls in the chat's messages through the same
+granted `board`. `BoardFrame` goes through `NoveduChat`'s `frame` and gets the chat's
+messages. Its pane replays the successful `board` calls in them through the same
 `lib/board` code the server runs and keeps no copy of its own: live runs and restored
 conversations go through one path, and "Start over" remounts the chat and so empties it.
 
-Tool calls reach the browser whole, after they finished (the route's `MastraAgent`
-runs without `streamServerToolCalls`), so there is no partial drawing state: the
-pane appears or changes when a successful result arrives.
+The pane ignores a call until its result arrived, so there is no partial drawing
+state: it appears or changes with a successful result.
 
-The only tool output in the chat is the board's marker, a CopilotKit tool-call
-renderer (`useRenderTool`): one pill per reply however many calls it made, nothing
+The only tool output in the chat is the board's marker, the tutor's entry in
+`toolRenderers`: one pill per reply however many calls it made, nothing
 for a rejected call (`boardPillLabels` in `lib/board/calls.ts`).
 
 The layout keeps unchanged parts where they were when the drawing grows (fixed grid

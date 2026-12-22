@@ -19,9 +19,9 @@ import { WritingChat } from "./writing-chat";
 // the Markdown editor on the left and a collapsible feedback chat on the right.
 // The two columns are separated by a vertical bar that both toggles the assistant
 // (the ›/‹ button) and resizes the split (drag). The editor buffer is the single
-// source of truth for the student's draft — mirrored into a ref the chat's
-// read-only `getCurrentText` tool reads, so the agent sees the live draft without
-// it ever being typed into the chat.
+// source of truth for the student's draft — mirrored into a ref the chat reads when
+// it sends a message, so the agent sees the current draft without it ever being
+// typed into the chat.
 //
 // Saving (only for an ATTRIBUTED activity — anonymous gets no Save button, no
 // prefill, no unsaved-changes warning) goes through the `saveWriting` action,
@@ -91,8 +91,8 @@ export function WritingSurface({
   // The editor buffer. For an attributed activity it starts from the saved text;
   // otherwise from the activity's optional placeholder.
   const [buffer, setBuffer] = useState(() => initialText || writing.placeholder || "");
-  // The chat's read-only tool reads the LIVE buffer through this ref (never a
-  // stale closure). Kept in sync on every edit below.
+  // The chat reads the LIVE buffer through this ref (never a stale closure). Kept in
+  // sync on every edit below.
   const currentTextRef = useRef(buffer);
 
   // Save baseline: the dirty flag is buffer !== lastSaved. Seeded from the same
@@ -304,23 +304,23 @@ export function WritingSurface({
             </div>
           ) : null}
 
-          {/* Stacked layout always shows the chat (no toggle to reopen it). */}
-          {!sideBySide || chatOpen ? (
-            <aside
-              className={cn(
-                PANE_BASE,
-                cardVariants(),
-                "flex-[var(--chat-grow,1)_1_0] overflow-hidden",
-              )}
-            >
-              <WritingChat
-                code={code}
-                threadId={threadId}
-                runtimeHeaders={runtimeHeaders}
-                currentTextRef={currentTextRef}
-              />
-            </aside>
-          ) : null}
+          {/* Stacked layout always shows the chat (no toggle to reopen it). A collapsed
+            chat stays mounted: it holds the conversation on screen. */}
+          <aside
+            className={cn(
+              PANE_BASE,
+              cardVariants(),
+              "flex-[var(--chat-grow,1)_1_0] overflow-hidden",
+            )}
+            hidden={sideBySide && !chatOpen}
+          >
+            <WritingChat
+              code={code}
+              threadId={threadId}
+              runtimeHeaders={runtimeHeaders}
+              currentTextRef={currentTextRef}
+            />
+          </aside>
         </div>
 
         <Lightbox

@@ -1,9 +1,7 @@
 /* Layer order — declared before the Tailwind import so this statement wins.
-   CopilotKit v2's precompiled stylesheet uses the same standard layer names
-   (with `cpk:`-prefixed utilities), so both stylesheets merge into one ordering.
    Keep app rules inside these layers: an unlayered rule always beats every
    layered one and silently wipes out utilities (e.g. an unlayered
-   `* { padding: 0 }` breaks all spacing inside the CopilotKit chat). */
+   `* { padding: 0 }` removes every padding utility in the app). */
 @layer theme, base, components, utilities;
 
 /* Sources are ALLOWLISTED (`source(none)` + the explicit `@source` lines below):
@@ -22,9 +20,8 @@
 @source "../lib";
 
 /* Dark mode is class-based: the `dark` class on <html> (set by the pre-paint
-   script, lib/theme.ts) switches the `:root.dark` token block below, the
-   `dark:` variant, and CopilotKit's own `.dark [data-copilotkit]` palette and
-   `cpk:dark:` utilities together (docs/styling.md, "Theme"). */
+   script, lib/theme.ts) switches the `:root.dark` token block below and the
+   `dark:` variant together (docs/styling.md, "Theme"). */
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* The light theme. Plain values live on :root (`:root.dark` below overrides
@@ -112,9 +109,8 @@
   --fam-authoring: #9c36b5;
 }
 
-/* Dark mode. The neutral tokens are shadcn's neutral dark palette — the same
-   values CopilotKit's `.dark [data-copilotkit]` block uses, so the chat and the
-   app match. Status colours are the light 400 steps: they read as text on the
+/* Dark mode. The neutral tokens are shadcn's neutral dark palette.
+   Status colours are the light 400 steps: they read as text on the
    dark surfaces, and a status fill carries `text-background`, not white. */
 :root.dark {
   --background: oklch(0.145 0 0);
@@ -306,18 +302,4 @@
     --tw-prose-th-borders: color-mix(in oklab, var(--color-foreground) 25%, transparent);
     --tw-prose-td-borders: color-mix(in oklab, var(--color-foreground) 15%, transparent);
   }
-}
-
-/* CopilotKit's message viewport (a use-stick-to-bottom scroller) reserves no
-   scrollbar gutter, so its scrollbar — an overlay scrollbar on macOS — is drawn
-   on top of the last characters of each message. Reserve a stable gutter on the
-   chat's vertical scrollers so the scrollbar sits beside the text, not over it.
-   `.copilotKitChat` is CopilotKit's semantic hook on the chat root (shared by the
-   tutor, writing and quiz chats); the substring match targets its
-   `cpk:overflow-y-auto` viewport without relying on the hashed utility class. This
-   only affects scroll containers — `scrollbar-gutter` is a no-op elsewhere.
-   Deliberately UNLAYERED (the one sanctioned unlayered rule): it must beat
-   CopilotKit's layered utilities. */
-.copilotKitChat [class*="overflow-y-auto"] {
-  scrollbar-gutter: stable;
 }
