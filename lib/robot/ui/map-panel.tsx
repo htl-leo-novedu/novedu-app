@@ -147,7 +147,14 @@ function Site({
             strokeLinecap="round"
             className="stroke-background"
           />
-          <text y={2 * unit} fontSize={unit} textAnchor="middle" className="font-semibold">
+          <text
+            y={end[1] < y1 + 3 * unit ? -1.3 * unit : 2 * unit}
+            fontSize={unit}
+            textAnchor={
+              end[0] > x2 - 4 * unit ? "end" : end[0] < x1 + 4 * unit ? "start" : "middle"
+            }
+            className="font-semibold"
+          >
             Stopped here
           </text>
         </g>

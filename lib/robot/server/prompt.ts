@@ -2,7 +2,7 @@
 // students have to work out, so no advice belongs here.
 
 import { MISSION_FILE } from "../activity/schema";
-import { CAR_FACTS, ROBOT_COMMANDS_HELP } from "../core/command-docs";
+import { CAR_FACTS, COMMAND_LIMIT, ROBOT_COMMANDS_HELP } from "../core/command-docs";
 
 export function robotSystemPrompt(agentsMd: string): string {
   const rules = agentsMd.trim();
@@ -14,7 +14,7 @@ ${CAR_FACTS}
 # Commands of the robot
 ${ROBOT_COMMANDS_HELP}
 
-The usual shell commands work too (cat, ls, grep, awk, bc, jq, sleep, bash scripts and so on). There is no python and no node. Every call starts in the home directory \`/home/robot\`; variables do not survive a call. Create files with a here-document. There is no interactive editor.
+The usual shell commands work too (cat, ls, grep, awk, bc, jq, sleep, bash scripts and so on). There is no python and no node. Every call starts in the home directory \`/home/robot\`; variables do not survive a call. Create files with a here-document. There is no interactive editor. ${COMMAND_LIMIT}
 
 # How a mission works
 - The file ${MISSION_FILE} holds the goal. The student describes the mission when it starts.

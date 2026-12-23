@@ -21,6 +21,7 @@ This is an experiment. Everything lives in `lib/robot/` so that it can be remove
 - **Results can be forged**, since the simulation runs on the student's computer. That is fine for practice, not for grades.
 - **The system prompt holds facts, never advice.** Working out how to solve a mission is the student's task. `help` in the terminal shows the same command descriptions the agent gets (`lib/robot/core/command-docs.ts`).
 - **Files are never reset** when a mission ends, whatever the reason.
+- **One command of the agent ends after `MAX_COMMAND_SECONDS`.** Sensor messages reach the agent only between commands, so a script in an endless loop would otherwise use up the mission.
 - Time on a mission is simulated time (`STEP_SECONDS` per step); it runs in real time and goes on while the model thinks.
 
 ## Notes on the libraries

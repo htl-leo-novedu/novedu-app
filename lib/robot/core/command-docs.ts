@@ -22,6 +22,12 @@ nfc read
 status
     Prints whether the robot is on a mission and the time left.`;
 
+/** Simulated seconds after which one command of the agent is stopped, so it can react. */
+export const MAX_COMMAND_SECONDS = 120;
+export const COMMAND_LIMIT =
+  `A command of the agent is stopped after ${MAX_COMMAND_SECONDS / 60} minutes. Its output is lost then, its files stay. ` +
+  "Sensor messages reach the agent when its command ends.";
+
 export const CAR_FACTS =
   "The robot is a car with four wheels and front steering. It cannot turn on the spot. " +
   `With ${MAX_STEER_DEGREES} degrees of steering it drives a circle with a radius of about 1.4 m, ` +

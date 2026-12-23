@@ -5,7 +5,12 @@
 import RAPIER from "@dimforge/rapier3d-compat";
 import { Bash, defineCommand } from "just-bash/browser";
 import { BASE_HALF_SIZE, MISSION_FILE, type Point, type RobotPublic } from "../activity/schema";
-import { CAR_FACTS, ROBOT_COMMANDS_HELP } from "../core/command-docs";
+import {
+  CAR_FACTS,
+  COMMAND_LIMIT,
+  MAX_COMMAND_SECONDS,
+  ROBOT_COMMANDS_HELP,
+} from "../core/command-docs";
 import { type CommandHost, robotCommands } from "../core/commands";
 import { checkGoals, type GoalResult, randomTagCode } from "../core/goal";
 import { Robot, STEP_SECONDS } from "../core/robot";
@@ -599,8 +604,15 @@ export class RobotSession {
     const id = this.add({ kind: "command", command });
     let output: string;
     let failed = false;
+    // A script that loops forever must not keep the agent from its sensor messages.
+    const limit = new AbortController();
+    let running = true;
+    void this.sleep(MAX_COMMAND_SECONDS).then(() => running && limit.abort());
     try {
-      const result = await this.agent.exec(ONE_STREAM + command, { cwd: HOME, signal });
+      const result = await this.agent.exec(ONE_STREAM + command, {
+        cwd: HOME,
+        signal: AbortSignal.any([signal, limit.signal]),
+      });
       failed = result.exitCode !== 0;
       output = [result.stdout, result.stderr, failed ? exitCodeLine(result.exitCode) : ""]
         .map((part) => part.trimEnd())
@@ -609,6 +621,11 @@ export class RobotSession {
     } catch (error) {
       failed = true;
       output = error instanceof Error ? error.message : "The command failed.";
+    }
+    running = false;
+    if (limit.signal.aborted) {
+      failed = true;
+      output = `(stopped after ${MAX_COMMAND_SECONDS / 60} minutes, its output is lost)`;
     }
     if (turn !== this.turn) return null;
     if (output.length > MAX_COMMAND_OUTPUT_CHARS) {
@@ -783,6 +800,8 @@ Commands of the robot. The agent uses the same ones:
 ${ROBOT_COMMANDS_HELP}
 
 ${wrap(CAR_FACTS)}
+
+${wrap(COMMAND_LIMIT)}
 
 Here you can drive for a test. Tags then answer with a test code.
 home
