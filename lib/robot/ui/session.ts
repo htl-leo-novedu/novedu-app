@@ -1,0 +1,792 @@
+// One student's robot: the simulated world, the disk with its two shells, the agent's
+// loop and the mission rules. Lives outside React; components subscribe to it. Files,
+// chat and the last path are kept in the browser (localStorage), nothing on the server.
+
+import RAPIER from "@dimforge/rapier3d-compat";
+import { Bash, defineCommand } from "just-bash/browser";
+import { BASE_HALF_SIZE, MISSION_FILE, type Point, type RobotPublic } from "../activity/schema";
+import { CAR_FACTS, ROBOT_COMMANDS_HELP } from "../core/command-docs";
+import { type CommandHost, robotCommands } from "../core/commands";
+import { checkGoals, type GoalResult, randomTagCode } from "../core/goal";
+import { Robot, STEP_SECONDS } from "../core/robot";
+import type { RobotStepResult } from "../server/actions";
+import {
+  conversationChars,
+  MAX_AGENTS_MD_CHARS,
+  MAX_COMMAND_OUTPUT_CHARS,
+  MAX_CONVERSATION_CHARS,
+  type RobotCall,
+  type RobotMessage,
+  type RobotStepInput,
+} from "../server/messages";
+import { DISK_BYTES, Disk, HOME } from "./disk";
+import { fixShell } from "./shell-fixes";
+
+export type EventIcon = "bump" | "clock" | "tag" | "info";
+
+export type ChatItem = { id: number; at?: number } & (
+  | { kind: "student" | "agent" | "blocked" | "error"; text: string }
+  | { kind: "mission"; text: string; mission: number }
+  | { kind: "command"; command: string; output?: string; failed?: boolean }
+  | { kind: "event"; icon: EventIcon; text: string }
+  | { kind: "fresh" }
+  | {
+      kind: "result";
+      mission: number;
+      passed: boolean;
+      reason: string;
+      seconds: number;
+      goals: GoalResult[];
+    }
+);
+type NewItem = ChatItem extends infer T
+  ? T extends ChatItem
+    ? Omit<T, "id" | "at">
+    : never
+  : never;
+
+interface Mission {
+  number: number;
+  text: string;
+  seconds: number;
+  codes: Record<string, string>;
+  hasLeft: boolean;
+  /** Simulated seconds of the last movement, for the wake-up of an idle robot. */
+  movedAt: number;
+  abort: AbortController;
+}
+
+interface Saved {
+  version: 1;
+  files: Record<string, string>;
+  items: ChatItem[];
+  messages: RobotMessage[];
+  missions: number;
+  path: Point[];
+  running: string | null;
+}
+
+/** A file open in the terminal's editor. */
+export interface OpenEditor {
+  path: string;
+  content: string;
+  readOnly: boolean;
+  /** Answers null, or why the file was not saved. */
+  save: (content: string) => Promise<string | null>;
+  close: () => void;
+}
+
+const IDLE_WAKE_SECONDS = 20;
+const TIME_MARK_SECONDS = 120;
+const MAX_ITEMS = 400;
+/** just-bash collects two outputs; in one, errors stand where they happened. */
+const ONE_STREAM = "exec 2>&1\n";
+const LOCKED = "read-only until the robot is back at the base";
+
+export function clock(seconds: number): string {
+  const whole = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+}
+
+const minutes = (seconds: number) =>
+  seconds === 60 ? "1 minute" : `${Math.round((seconds / 60) * 10) / 10} minutes`;
+
+export class RobotSession {
+  readonly activity: RobotPublic;
+  readonly disk = new Disk();
+  readonly robot: Robot;
+  /** The student's shell; the terminal adds its own commands. */
+  readonly terminal: Bash;
+  private readonly agent: Bash;
+
+  items: ChatItem[] = [];
+  messages: RobotMessage[] = [];
+  mission: Mission | null = null;
+  missions = 0;
+  /** The agent is thinking or running commands. */
+  busy = false;
+  thinking = false;
+  editor: OpenEditor | null = null;
+  path: Point[] = [];
+  /** Tags read on the path that the map shows. */
+  readTags = new Set<string>();
+  /** The drive a command in the terminal is busy with, or null. */
+  terminalDrive: string | null = null;
+  /** The path is a test drive from the terminal, not a mission. */
+  testDrive = false;
+
+  private readonly step: (input: RobotStepInput) => Promise<RobotStepResult>;
+  private readonly code: string;
+  private readonly storageKey: string;
+  private readonly listeners = new Set<() => void>();
+  private readonly frameListeners = new Set<() => void>();
+  private version = 0;
+  private frame = 0;
+  private nextId = 1;
+  private timer: ReturnType<typeof setInterval> | null = null;
+  private lastTick = 0;
+  private owed = 0;
+  private simulated = 0;
+  private sleepers: { until: number; wake: () => void }[] = [];
+  /** Counts up whenever a running loop of the agent has to give up. */
+  private turn = 0;
+  private openCalls: RobotCall[] = [];
+  private pendingEvents: string[] = [];
+  private wakeAgent: (() => void) | null = null;
+  private tagSeen: string | null = null;
+  private testCodes: Record<string, string> = {};
+  private saveTimer: ReturnType<typeof setTimeout> | null = null;
+
+  static async open(options: {
+    activity: RobotPublic;
+    code: string;
+    storageKey: string;
+    step: (input: RobotStepInput) => Promise<RobotStepResult>;
+  }): Promise<RobotSession> {
+    await RAPIER.init();
+    const session = new RobotSession(options);
+    await session.load();
+    return session;
+  }
+
+  private constructor({
+    activity,
+    code,
+    storageKey,
+    step,
+  }: Parameters<typeof RobotSession.open>[0]) {
+    this.activity = activity;
+    this.code = code;
+    this.storageKey = storageKey;
+    this.step = step;
+    this.robot = new Robot(RAPIER, activity.world);
+    this.robot.onBump = (side) => {
+      if (this.mission) this.sense("bump", `Bump at the ${side}`);
+    };
+    this.disk.onChange = () => this.changed();
+    for (const name of Object.keys(activity.world.tags)) {
+      this.testCodes[name] = `TEST-${name}`;
+    }
+
+    const shell = (
+      host: Omit<CommandHost, "robot" | "tick" | "status" | "readTag">,
+      locked: () => string | null,
+      onRun?: (command: string) => void,
+    ) => {
+      const full: CommandHost = {
+        ...host,
+        robot: this.robot,
+        tick: () => this.sleep(0),
+        status: () => this.status(),
+        readTag: (name) => this.readTag(name),
+      };
+      const bash = new Bash({
+        fs: this.disk.view(locked),
+        cwd: HOME,
+        env: { HOME, USER: "robot", SHELL: "/bin/bash", TERM: "xterm-256color" },
+        defenseInDepth: false,
+        sleep: (ms) => this.sleep(ms / 1000),
+        executionLimits: { maxCommandCount: 20_000, maxLoopIterations: 20_000 },
+        customCommands: Object.entries(robotCommands).map(([name, run]) =>
+          defineCommand(name, (args, ctx) => {
+            onRun?.([name, ...args].join(" "));
+            return run(args, full, ctx.signal);
+          }),
+        ),
+      });
+      fixShell(bash);
+      return bash;
+    };
+    this.agent = shell(
+      { driveRefusal: () => (this.mission ? null : "you can drive only on a mission") },
+      () => null,
+    );
+    this.terminal = shell(
+      {
+        driveRefusal: () => {
+          if (this.mission) return "the agent is driving, wait until the robot is back";
+          this.startTestDrive();
+          return null;
+        },
+      },
+      () => (this.mission ? LOCKED : null),
+      (command) => {
+        if (!command.startsWith("drive") || command === this.terminalDrive) return;
+        this.terminalDrive = command;
+        this.changed();
+      },
+    );
+    this.terminal.registerCommand(
+      defineCommand("home", async () => {
+        if (this.mission)
+          return { stdout: "", stderr: "home: the robot is on a mission\n", exitCode: 1 };
+        this.robot.home();
+        this.testDrive = false;
+        this.clearPath();
+        return { stdout: "The robot is back at the base.\n", stderr: "", exitCode: 0 };
+      }),
+    );
+    this.terminal.registerCommand(
+      defineCommand("restore", async () => {
+        if (this.mission) return { stdout: "", stderr: `restore: ${LOCKED}\n`, exitCode: 1 };
+        await this.disk.fill(activity.files);
+        const names = Object.keys(activity.files).join(", ") || "none";
+        return { stdout: `Back to their first version: ${names}\n`, stderr: "", exitCode: 0 };
+      }),
+    );
+    this.terminal.registerCommand(
+      defineCommand("robot-help", async () => ({ stdout: HELP, stderr: "", exitCode: 0 })),
+    );
+  }
+
+  /** Runs a line of the student's terminal. */
+  runInTerminal: Bash["exec"] = async (line, options) => {
+    // `help` is a builtin of the shell that no command can replace.
+    const command = line.replace(/^\s*help(?=\s*(?:[|>;]|$))/, "robot-help");
+    try {
+      return await this.terminal.exec(ONE_STREAM + command, options);
+    } finally {
+      if (this.terminalDrive !== null) {
+        this.terminalDrive = null;
+        this.changed();
+      }
+    }
+  };
+
+  // ---- subscriptions ---------------------------------------------------------------
+
+  /** Chat, files and mission state. */
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+  getVersion = () => this.version;
+  /** The moving parts: the robot, its path and the clock. */
+  subscribeFrame = (listener: () => void) => {
+    this.frameListeners.add(listener);
+    return () => this.frameListeners.delete(listener);
+  };
+  getFrame = () => this.frame;
+
+  private changed() {
+    this.version++;
+    for (const listener of this.listeners) listener();
+    this.saveTimer ??= setTimeout(() => {
+      this.saveTimer = null;
+      void this.save();
+    }, 500);
+  }
+
+  // ---- time ------------------------------------------------------------------------
+
+  /** Starts the world's clock; the returned function stops it. */
+  run() {
+    this.lastTick = performance.now();
+    this.timer = setInterval(() => this.advance(), 33);
+    const saveNow = () => void this.save();
+    window.addEventListener("pagehide", saveNow);
+    return () => {
+      if (this.timer) clearInterval(this.timer);
+      window.removeEventListener("pagehide", saveNow);
+      saveNow();
+    };
+  }
+
+  private advance() {
+    const now = performance.now();
+    // A hidden tab gets few ticks; it catches up, at most two minutes at once.
+    this.owed = Math.min(120, this.owed + (now - this.lastTick) / 1000);
+    this.lastTick = now;
+    while (this.owed >= STEP_SECONDS) {
+      this.owed -= STEP_SECONDS;
+      this.stepWorld();
+    }
+    this.frame++;
+    for (const listener of this.frameListeners) listener();
+  }
+
+  private stepWorld() {
+    const { robot, mission } = this;
+    robot.step();
+    this.simulated += STEP_SECONDS;
+    const due = this.sleepers.filter((sleeper) => sleeper.until <= this.simulated);
+    if (due.length > 0) {
+      this.sleepers = this.sleepers.filter((sleeper) => sleeper.until > this.simulated);
+      for (const sleeper of due) sleeper.wake();
+    }
+    const at = robot.position;
+    const last = this.path.at(-1);
+    if (!last || Math.hypot(at[0] - last[0], at[1] - last[1]) > 0.2) {
+      if (mission || this.testDrive) this.path.push([round(at[0]), round(at[1])]);
+    }
+    if (!mission) return;
+
+    const before = mission.seconds;
+    mission.seconds += STEP_SECONDS;
+    if (robot.driving) mission.movedAt = mission.seconds;
+    if (!this.atBase) mission.hasLeft = true;
+    const total = this.missionSeconds;
+    if (mission.seconds >= total) {
+      void this.endMission("The time is up.");
+      return;
+    }
+    const passed = (mark: number) => before < mark && mission.seconds >= mark;
+    if (passed(total - 60)) this.sense("clock", "1 minute left");
+    else if (
+      Math.floor(before / TIME_MARK_SECONDS) < Math.floor(mission.seconds / TIME_MARK_SECONDS)
+    ) {
+      const gone = Math.floor(mission.seconds / TIME_MARK_SECONDS) * TIME_MARK_SECONDS;
+      if (total - gone > 60)
+        this.sense("clock", `${minutes(gone)} have passed, ${minutes(total - gone)} left`);
+    }
+    const tag = robot.tagInRange;
+    if (tag !== this.tagSeen) {
+      this.tagSeen = tag;
+      if (tag !== null) this.sense("tag", "An NFC tag is in reach");
+    }
+  }
+
+  /** Waits in simulated time; 0 waits for the next step of the world. */
+  private sleep(seconds: number): Promise<void> {
+    return new Promise((wake) => {
+      this.sleepers.push({ until: this.simulated + seconds, wake });
+    });
+  }
+
+  // ---- the world as the screen shows it ---------------------------------------------
+
+  get missionSeconds() {
+    return this.activity.missionMinutes * 60;
+  }
+  get secondsLeft() {
+    return this.missionSeconds - (this.mission?.seconds ?? 0);
+  }
+  get atBase() {
+    const [x, y] = this.robot.position;
+    return Math.abs(x) <= BASE_HALF_SIZE && Math.abs(y) <= BASE_HALF_SIZE;
+  }
+  /** Share of the conversation limit in use, 0 to 1. */
+  get conversation() {
+    return Math.min(1, conversationChars(this.messages) / MAX_CONVERSATION_CHARS);
+  }
+
+  private status(): string {
+    return this.mission
+      ? `on mission ${this.mission.number}, ${clock(this.secondsLeft)} minutes left`
+      : `not on a mission; a mission may take ${clock(this.missionSeconds)} minutes`;
+  }
+
+  private readTag(name: string): string {
+    this.readTags.add(name);
+    this.changed();
+    return (this.mission?.codes ?? this.testCodes)[name] ?? "";
+  }
+
+  private clearPath() {
+    this.path = [];
+    this.readTags = new Set();
+    this.changed();
+  }
+
+  private startTestDrive() {
+    if (this.testDrive) return;
+    this.testDrive = true;
+    this.robot.home();
+    this.clearPath();
+  }
+
+  // ---- chat ------------------------------------------------------------------------
+
+  private add(item: NewItem): number {
+    const id = this.nextId++;
+    const at = this.mission ? this.mission.seconds : undefined;
+    this.items = [...this.items, { ...item, id, at } as ChatItem].slice(-MAX_ITEMS);
+    this.changed();
+    return id;
+  }
+
+  /** A sensor message: shown at once, and told to the agent at the next opportunity. */
+  private sense(icon: EventIcon, text: string) {
+    if (!this.mission) return;
+    this.add({ kind: "event", icon, text });
+    this.pendingEvents.push(`[sensor] ${clock(this.mission.seconds)} ${text}`);
+    this.wakeAgent?.();
+  }
+
+  private takeEvents(): string {
+    return this.pendingEvents.splice(0).join("\n");
+  }
+
+  /** A message of the student at the base. */
+  async send(text: string) {
+    if (this.busy || this.mission) return;
+    this.add({ kind: "student", text });
+    await this.converse(text);
+  }
+
+  /** Stops the agent's work at the base. */
+  stopAgent() {
+    if (this.mission || !this.busy) return;
+    this.breakOff("The student stopped you.");
+    this.changed();
+  }
+
+  /** Ends a running loop and leaves a conversation the model can continue. */
+  private breakOff(note: string) {
+    this.turn++;
+    this.atBaseAbort?.abort();
+    this.atBaseAbort = null;
+    for (const call of this.openCalls.splice(0)) {
+      this.messages.push({ role: "output", id: call.id, text: "(stopped)" });
+    }
+    this.messages.push({ role: "user", text: `[${note}]` });
+    this.items = this.items.map((item) =>
+      item.kind === "command" && item.output === undefined
+        ? { ...item, output: "(stopped)", failed: true }
+        : item,
+    );
+    this.busy = false;
+    this.thinking = false;
+    this.wakeAgent = null;
+  }
+  private atBaseAbort: AbortController | null = null;
+
+  // ---- missions --------------------------------------------------------------------
+
+  async startMission(text: string) {
+    if (this.busy || this.mission) return;
+    this.missions++;
+    this.robot.home();
+    this.testDrive = false;
+    this.clearPath();
+    this.pendingEvents = [];
+    this.tagSeen = this.robot.tagInRange;
+    const codes = Object.fromEntries(
+      Object.keys(this.activity.world.tags).map((name) => [name, randomTagCode()]),
+    );
+    const mission: Mission = {
+      number: this.missions,
+      text,
+      seconds: 0,
+      codes,
+      hasLeft: false,
+      movedAt: 0,
+      abort: new AbortController(),
+    };
+    this.mission = mission;
+    this.add({ kind: "mission", text, mission: mission.number });
+    await this.converse(this.missionStart(mission));
+  }
+
+  private missionStart(mission: Mission): string {
+    return `[Mission ${mission.number} starts. You are at the base, 0,0, heading 0. Time: ${clock(this.missionSeconds)} minutes. The student's instructions:]\n${mission.text}`;
+  }
+
+  cancelMission() {
+    if (this.mission) void this.endMission("You cancelled the mission.");
+  }
+
+  /** Ends the mission; without a `failure` the files are checked. Files always stay. */
+  private async endMission(failure: string | null) {
+    const { mission } = this;
+    if (!mission) return;
+    const goals = failure
+      ? []
+      : await checkGoals(this.activity.goal, mission.codes, (path) => this.disk.read(path));
+    if (this.mission !== mission) return;
+    const passed = failure === null && goals.every((goal) => goal.passed);
+    const reason =
+      failure ??
+      (passed ? "Mission accomplished." : "The robot came back, but the goal is not reached.");
+    this.add({
+      kind: "result",
+      mission: mission.number,
+      passed,
+      reason,
+      seconds: mission.seconds,
+      goals,
+    });
+    mission.abort.abort();
+    this.mission = null;
+    for (const sleeper of this.sleepers.splice(0)) sleeper.wake();
+    const checks = goals.map((goal) => ` ${goal.label}: ${goal.passed ? "yes" : goal.detail}`);
+    this.breakOff(
+      `Mission ${mission.number} ended after ${clock(mission.seconds)}: ${passed ? "success" : "failed"}. ${failure ?? ""}${checks.join("")} You are at the base again.`,
+    );
+    // The map keeps the path up to where the robot stopped.
+    this.robot.home();
+    this.changed();
+  }
+
+  // ---- the agent -------------------------------------------------------------------
+
+  /** Runs the agent from a new message until its turn (at the base) or the mission ends. */
+  private async converse(text: string) {
+    const turn = ++this.turn;
+    this.busy = true;
+    const abort = this.mission?.abort ?? new AbortController();
+    if (!this.mission) this.atBaseAbort = abort;
+    const { signal } = abort;
+    this.messages.push({ role: "user", text });
+    this.changed();
+    let failures = 0;
+    while (turn === this.turn) {
+      this.makeRoom(text);
+      this.thinking = true;
+      this.changed();
+      const answer = await this.ask();
+      if (turn !== this.turn) return;
+      this.thinking = false;
+
+      if (!answer.ok) {
+        const final = answer.reason !== "failed" || ++failures > 2;
+        if (!final) {
+          await this.sleep(2);
+          continue;
+        }
+        this.add({ kind: answer.reason === "blocked" ? "blocked" : "error", text: answer.message });
+        if (answer.reason === "blocked") this.messages.pop();
+        if (this.mission) void this.endMission("The agent could not work.");
+        else this.finishTurn();
+        return;
+      }
+
+      failures = 0;
+      this.messages.push({ role: "agent", text: answer.text, calls: answer.calls });
+      if (answer.text.trim()) this.add({ kind: "agent", text: answer.text });
+      this.openCalls = [...answer.calls];
+      for (const call of answer.calls) {
+        const output = await this.execute(call.command, signal, turn);
+        if (output === null) return;
+        this.openCalls.shift();
+        this.messages.push({ role: "output", id: call.id, text: output });
+        this.changed();
+      }
+      if (answer.calls.length > 0) continue;
+
+      if (!this.mission) {
+        this.finishTurn();
+        return;
+      }
+      if (this.atBase && this.mission.hasLeft) {
+        void this.endMission(null);
+        return;
+      }
+      const events = await this.waitForEvent(turn);
+      if (events === null) return;
+      this.messages.push({ role: "user", text: events });
+      this.changed();
+    }
+  }
+
+  private finishTurn() {
+    this.busy = false;
+    this.thinking = false;
+    this.changed();
+  }
+
+  private async ask(): Promise<RobotStepResult> {
+    const agentsMd = ((await this.disk.read("AGENTS.md")) ?? "").slice(0, MAX_AGENTS_MD_CHARS);
+    try {
+      return await this.step({ code: this.code, agentsMd, messages: this.messages });
+    } catch {
+      return { ok: false, reason: "failed", message: "Novedu cannot be reached." };
+    }
+  }
+
+  /** Runs one command of the agent; null when the turn ended in the meantime. */
+  private async execute(command: string, signal: AbortSignal, turn: number) {
+    const id = this.add({ kind: "command", command });
+    let output: string;
+    let failed = false;
+    try {
+      const result = await this.agent.exec(ONE_STREAM + command, { cwd: HOME, signal });
+      failed = result.exitCode !== 0;
+      output = [result.stdout, result.stderr, failed ? exitCodeLine(result.exitCode) : ""]
+        .map((part) => part.trimEnd())
+        .filter(Boolean)
+        .join("\n");
+    } catch (error) {
+      failed = true;
+      output = error instanceof Error ? error.message : "The command failed.";
+    }
+    if (turn !== this.turn) return null;
+    if (output.length > MAX_COMMAND_OUTPUT_CHARS) {
+      output = `${output.slice(0, MAX_COMMAND_OUTPUT_CHARS)}\n(cut off after ${MAX_COMMAND_OUTPUT_CHARS} characters)`;
+    }
+    this.items = this.items.map((item) =>
+      item.id === id && item.kind === "command" ? { ...item, output, failed } : item,
+    );
+    const events = this.takeEvents();
+    return [output || "(no output)", events].filter(Boolean).join("\n");
+  }
+
+  /** The agent sleeps away from the base (or before leaving it) until something happens. */
+  private async waitForEvent(turn: number): Promise<string | null> {
+    this.changed();
+    const start = this.simulated;
+    while (turn === this.turn && this.pendingEvents.length === 0) {
+      if (this.simulated - start >= IDLE_WAKE_SECONDS) {
+        this.sense("info", `The robot has not moved for ${IDLE_WAKE_SECONDS} seconds`);
+        if (this.atBase && this.mission && !this.mission.hasLeft) {
+          this.pendingEvents.push("You are still at the base. The mission is not over.");
+        }
+        break;
+      }
+      await this.sleep(0.5);
+    }
+    return turn === this.turn ? this.takeEvents() : null;
+  }
+
+  /** A full conversation is replaced by a new one that knows only the mission and the files. */
+  private makeRoom(text: string) {
+    if (conversationChars(this.messages) < MAX_CONVERSATION_CHARS) return;
+    this.add({ kind: "fresh" });
+    const start = this.mission
+      ? `${this.missionStart(this.mission)}\n[This is a new conversation, the old one was full. The mission is running: ${this.status()}. You know only what is in your files.]`
+      : text;
+    this.messages = [{ role: "user", text: start }];
+  }
+
+  /** Forgets the conversation; the files stay. */
+  newConversation() {
+    if (this.busy || this.mission) return;
+    this.messages = [];
+    this.items = [];
+    this.changed();
+  }
+
+  // ---- files and storage -----------------------------------------------------------
+
+  /** Opens the editor in the terminal and resolves when it is closed. */
+  edit(path: string, content: string, save: (content: string) => Promise<void>): Promise<void> {
+    return new Promise((resolve) => {
+      this.editor = {
+        path: path.startsWith(`${HOME}/`) ? path.slice(HOME.length + 1) : path,
+        content,
+        readOnly: this.mission !== null || path === `${HOME}/${MISSION_FILE}`,
+        save: async (text) => {
+          try {
+            await save(text);
+            return null;
+          } catch (error) {
+            return error instanceof Error ? error.message : "The file could not be saved.";
+          }
+        },
+        close: () => {
+          this.editor = null;
+          this.changed();
+          resolve();
+        },
+      };
+      this.changed();
+    });
+  }
+
+  /** Puts uploaded text files into the home directory; answers what went wrong, or null. */
+  async upload(files: File[]): Promise<string | null> {
+    if (this.mission) return "Files can be uploaded when the robot is back at the base.";
+    const view = this.disk.view(() => null);
+    for (const file of files) {
+      const name = file.name.replace(/[^A-Za-z0-9._-]/g, "_");
+      if (file.size > DISK_BYTES) return `${file.name} is larger than the robot's disk.`;
+      const text = await file.text();
+      if (text.includes("\u0000") || text.includes("\ufffd"))
+        return `${file.name} is not a text file.`;
+      try {
+        // Bash scripts with Windows line endings do not run.
+        await view.writeFile(`${HOME}/${name}`, text.replace(/\r\n/g, "\n"));
+      } catch (error) {
+        return error instanceof Error ? error.message : `${file.name} could not be saved.`;
+      }
+    }
+    return null;
+  }
+
+  private async load() {
+    let saved: Saved | null = null;
+    try {
+      const raw = JSON.parse(localStorage.getItem(this.storageKey) ?? "null") as Saved | null;
+      if (raw?.version === 1) saved = raw;
+    } catch {
+      // Unreadable or blocked storage: the student starts with the original files.
+    }
+    await this.disk.fill({
+      ...(saved?.files ?? this.activity.files),
+      [MISSION_FILE]: `# ${this.activity.title}\n\n${this.activity.mission.trimEnd()}\n`,
+    });
+    if (!saved) return;
+    this.items = saved.items;
+    this.messages = saved.messages;
+    this.missions = saved.missions;
+    this.path = saved.path;
+    this.nextId = Math.max(0, ...saved.items.map((item) => item.id)) + 1;
+    const cut = this.messages.findLastIndex((message) => message.role === "agent");
+    const last = this.messages[cut];
+    // A reload in the middle of a command leaves calls without an answer.
+    if (last?.role === "agent") {
+      const answered = new Set(
+        this.messages.slice(cut).flatMap((m) => (m.role === "output" ? [m.id] : [])),
+      );
+      this.openCalls = last.calls.filter((call) => !answered.has(call.id));
+    }
+    if (saved.running !== null) {
+      this.add({
+        kind: "result",
+        mission: this.missions,
+        passed: false,
+        reason: "The page was closed or reloaded.",
+        seconds: 0,
+        goals: [],
+      });
+      this.breakOff(
+        `Mission ${this.missions} failed: ${saved.running}. You are at the base again.`,
+      );
+    } else if (this.openCalls.length > 0) {
+      this.breakOff("You were interrupted.");
+    }
+  }
+
+  private async save() {
+    const saved: Saved = {
+      version: 1,
+      files: await this.disk.files(),
+      items: this.items,
+      messages: this.messages,
+      missions: this.missions,
+      path: this.path,
+      running: this.mission ? "the page was closed or reloaded" : null,
+    };
+    try {
+      localStorage.setItem(this.storageKey, JSON.stringify(saved));
+    } catch {
+      // Storage is full or blocked: the session goes on, it is just not kept.
+    }
+  }
+}
+
+const exitCodeLine = (code: number) => `(exit code ${code})`;
+const round = (value: number) => Math.round(value * 100) / 100;
+
+/** Breaks a text into lines for the terminal. */
+const wrap = (text: string) => text.replace(/(?![^\n]{1,68}$)([^\n]{1,68})\s/g, "$1\n");
+
+const HELP = `The goal of your mission:   cat ${MISSION_FILE}
+Files and folders:          ls, cat, mkdir, cp, mv, rm
+Edit a file:                vim AGENTS.md
+Run a script:               bash scripts/goto.sh
+Save a file on your PC:     download <file>
+First version of the files: restore
+
+Commands of the robot. The agent uses the same ones:
+
+${ROBOT_COMMANDS_HELP}
+
+${wrap(CAR_FACTS)}
+
+Here you can drive for a test. Tags then answer with a test code.
+home
+    Puts the robot back to the base after a test drive.
+
+Ctrl+C stops a running command.
+`;

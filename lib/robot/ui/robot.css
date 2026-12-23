@@ -1,0 +1,2 @@
+/* The terminal's own stylesheet, inside a layer so that utilities still win. */
+@import "@wterm/dom/css" layer(components);

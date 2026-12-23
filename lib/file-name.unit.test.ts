@@ -36,7 +36,7 @@ describe("validateFileName", () => {
 
 describe("isFileKind", () => {
   it("is true exactly for the listed kinds", () => {
-    expect(FILE_KINDS).toEqual(["tutor", "fragment", "quiz", "writing", "coding"]);
+    expect(FILE_KINDS).toEqual(["tutor", "fragment", "quiz", "writing", "coding", "robot"]);
     for (const kind of FILE_KINDS) expect(isFileKind(kind)).toBe(true);
     expect(isFileKind("other")).toBe(false);
     expect(isFileKind("Tutor")).toBe(false);

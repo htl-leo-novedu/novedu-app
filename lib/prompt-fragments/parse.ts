@@ -23,7 +23,8 @@ export type SchemaErrorCode =
   | "FRAGMENT_FILE_SCHEMA_ERROR"
   | "QUIZ_SCHEMA_ERROR"
   | "WRITING_SCHEMA_ERROR"
-  | "CODING_SCHEMA_ERROR";
+  | "CODING_SCHEMA_ERROR"
+  | "ROBOT_SCHEMA_ERROR";
 
 /** Validate an already-parsed value against a Zod schema, attaching treeified issues on failure. */
 export function validate<T>(

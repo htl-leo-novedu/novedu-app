@@ -5,6 +5,7 @@ import type { CodeEntry } from "@/lib/code-store";
 import type { FileKind } from "@/lib/file-name";
 import { type FileValidationResult, fileValidators } from "@/lib/file-validators";
 import type { Fetcher } from "@/lib/prompt-fragments";
+import { robotModule } from "@/lib/robot/server/module";
 import { codingModule } from "./coding";
 import { quizModule } from "./quiz";
 import { tutorModule } from "./tutor";
@@ -77,6 +78,7 @@ export const codeModules: Record<CodeModule, CodeModuleDef> = {
   quiz: quizModule,
   writing: writingModule,
   coding: codingModule,
+  robot: robotModule,
 };
 
 /**

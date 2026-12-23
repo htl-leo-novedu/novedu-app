@@ -40,6 +40,7 @@ const KIND_TONES: Record<FileKind, VariantProps<typeof badgeVariants>["tone"]> =
   quiz: codeModuleLabels.quiz.tone,
   writing: codeModuleLabels.writing.tone,
   coding: codeModuleLabels.coding.tone,
+  robot: codeModuleLabels.robot.tone,
   fragment: "purple",
 };
 

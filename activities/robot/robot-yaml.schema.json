@@ -1,0 +1,250 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/htl-leo-novedu/novedu-app/refs/heads/main/activities/robot/robot-yaml.schema.json",
+  "$comment": "Generated from lib/robot/activity/schema.ts by `npm run generate:schemas` — do not edit by hand.",
+  "title": "Robot Activity YAML",
+  "description": "Schema for a robot activity: students instruct an AI agent that drives a simulated robot.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Short machine-readable activity id, e.g. collect-the-codes."
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "description": "The title students see."
+    },
+    "mission": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8000,
+      "description": "The goal in Markdown. Students and the agent find it on the robot as the read-only file MISSION.md."
+    },
+    "llm": {
+      "$ref": "#/$defs/llm"
+    },
+    "mission_minutes": {
+      "default": 10,
+      "description": "How long the robot may be away from the base on each mission.",
+      "type": "number",
+      "minimum": 1,
+      "maximum": 60
+    },
+    "world": {
+      "type": "object",
+      "properties": {
+        "area": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2,
+              "description": "Lower left corner [x, y] in metres."
+            },
+            "to": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2,
+              "description": "Upper right corner [x, y] in metres."
+            }
+          },
+          "required": [
+            "from",
+            "to"
+          ],
+          "additionalProperties": false,
+          "description": "The site. The robot cannot leave it; walls surround it."
+        },
+        "boxes": {
+          "default": [],
+          "description": "Obstacles.",
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2,
+                "description": "Lower left corner [x, y] in metres."
+              },
+              "to": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2,
+                "description": "Upper right corner [x, y] in metres."
+              }
+            },
+            "required": [
+              "from",
+              "to"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "tags": {
+          "default": {},
+          "description": "NFC tags by name with their position [x, y]. Each tag gets a new random code on every mission.",
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,20}$"
+          },
+          "additionalProperties": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "items": false,
+            "minItems": 2,
+            "maxItems": 2
+          }
+        }
+      },
+      "required": [
+        "area"
+      ],
+      "additionalProperties": false,
+      "description": "The site in metres. x points right, y points up, the base is at 0,0."
+    },
+    "files": {
+      "default": {},
+      "description": "The files students find on the robot at the start, path to content.",
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^(?!.*(?:^|\\/)\\.{1,2}(?:\\/|$))[A-Za-z0-9._-]+(?:\\/[A-Za-z0-9._-]+)*$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 20000
+      }
+    },
+    "goal": {
+      "minItems": 1,
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "pattern": "^(?!.*(?:^|\\/)\\.{1,2}(?:\\/|$))[A-Za-z0-9._-]+(?:\\/[A-Za-z0-9._-]+)*$",
+            "description": "The file the robot has to bring back, e.g. codes.json."
+          },
+          "array_contains": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": [
+                "string",
+                "number"
+              ]
+            },
+            "description": "The file must be a JSON array holding all of these values. $tags.<name> stands for the code of a tag on the current mission."
+          }
+        },
+        "required": [
+          "file",
+          "array_contains"
+        ],
+        "additionalProperties": false
+      },
+      "description": "What Novedu checks when the robot is back at the base. All checks must pass."
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "mission",
+    "llm",
+    "world",
+    "goal"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "llm": {
+      "type": "object",
+      "properties": {
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The model inside the robot. Never sent to the browser."
+        },
+        "provider": {
+          "default": "OpenRouter",
+          "description": "The LLM provider serving the model. For Azure Foundry, model is the deployment name.",
+          "type": "string",
+          "enum": [
+            "SCCH",
+            "Azure Foundry",
+            "OpenRouter"
+          ]
+        },
+        "reasoning": {
+          "description": "Optional reasoning effort for reasoning models. Not every model accepts every level. Omit to let the model decide (the parameter is then not sent); \"none\" instead turns a reasoning model off.",
+          "type": "string",
+          "enum": [
+            "none",
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ]
+        }
+      },
+      "required": [
+        "model"
+      ],
+      "additionalProperties": false,
+      "description": "The model and provider that drive the robot."
+    }
+  }
+}

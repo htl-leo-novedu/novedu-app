@@ -129,6 +129,7 @@ export function CreateFileForm() {
               <option value="quiz">Quiz</option>
               <option value="writing">Writing</option>
               <option value="coding">Coding</option>
+              <option value="robot">Robot</option>
             </Select>
           </Field>
         </div>

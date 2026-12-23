@@ -11,6 +11,7 @@ import {
 } from "@/lib/prompt-fragments";
 import { loadQuiz } from "@/lib/quiz-fetch";
 import { loadAndCheckQuiz } from "@/lib/quiz-validate";
+import { loadAndCheckRobot } from "@/lib/robot/activity/load";
 import { loadAndBuildTutorPrompt } from "@/lib/tutors";
 import { loadWriting } from "@/lib/writing-fetch";
 import { loadAndCheckWriting } from "@/lib/writing-validate";
@@ -122,6 +123,7 @@ export const fileValidators: Record<FileKind, FileValidator> = {
     const result = await loadAndCheckCoding(url, fetcher);
     return result.ok ? { ...result, anonymous: true } : result;
   }),
+  robot: activityValidator(loadAndCheckRobot),
 };
 
 // Runtime-light read of just the activity YAML's `anonymous` flag, keyed by
@@ -162,6 +164,9 @@ export async function readAnonymousFlag(
       case "coding":
         // Coding is ALWAYS anonymous (no in-app conversations to attribute), so
         // this is definitive without reading the YAML.
+        return { anonymous: true, definitive: true };
+      case "robot":
+        // Always anonymous too: chat and files stay in the student's browser.
         return { anonymous: true, definitive: true };
       case "fragment":
         // A library is never a code: nothing to attribute, privacy-safe default.

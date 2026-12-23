@@ -9,7 +9,7 @@
 export const FILE_NAME_PATTERN = /^[A-Za-z0-9_-]{1,100}$/;
 
 /** Every kind of app-hosted YAML: the activity kinds plus the `fragment` library. */
-export const FILE_KINDS = ["tutor", "fragment", "quiz", "writing", "coding"] as const;
+export const FILE_KINDS = ["tutor", "fragment", "quiz", "writing", "coding", "robot"] as const;
 
 export type FileKind = (typeof FILE_KINDS)[number];
 
