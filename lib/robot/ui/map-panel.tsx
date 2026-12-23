@@ -1,6 +1,7 @@
 "use client";
 
 import { type MouseEvent, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { BASE_HALF_SIZE, type Point, type World } from "../activity/schema";
 import { ROBOT_LENGTH, ROBOT_WIDTH, TAG_RANGE } from "../core/robot";
 import { FoldingPanel, useSession, useSessionFrame } from "./panel";
@@ -44,11 +45,18 @@ export function MapPanel({
       setOpen={setOpen}
       info={info ? <span className="text-xs text-foreground/70">{info}</span> : null}
       actions={
-        pointer ? (
-          <span className="mr-1 text-xs text-foreground/70 tabular-nums">
-            Pointer at {pointer.map((value) => value.toFixed(1)).join(", ")}
-          </span>
-        ) : null
+        <>
+          {pointer ? (
+            <span className="mr-1 text-xs text-foreground/70 tabular-nums">
+              Pointer at {pointer.map((value) => value.toFixed(1)).join(", ")}
+            </span>
+          ) : null}
+          {session.readings.length > 0 ? (
+            <Button variant="link" className="mr-1 text-xs" onClick={() => session.clearReadings()}>
+              Clear readings
+            </Button>
+          ) : null}
+        </>
       }
     >
       <Site session={session} onMove={track} onLeave={() => setPointer(null)} />
@@ -73,7 +81,7 @@ function Site({
 }) {
   useSessionFrame(session);
   const { world } = session.activity;
-  const { robot, path, readTags, mission, testDrive } = session;
+  const { robot, path, readTags, readings, beam, mission, testDrive } = session;
   const [x1, y1] = world.area.from;
   const [x2, y2] = world.area.to;
   // Text and lines keep their look on a site of any size.
@@ -87,7 +95,7 @@ function Site({
     <svg
       viewBox={`${x1 - 3 * unit} ${-y2 - 1.5 * unit} ${x2 - x1 + 4.5 * unit} ${y2 - y1 + 4.5 * unit}`}
       role="img"
-      aria-label="Map of the site with the base, the obstacles, the tags and the path of the robot"
+      aria-label="Map of the site with the base, the tags, the path of the robot and its distance readings"
       className="min-h-0 w-full flex-1 border-y border-foreground/10 bg-canvas text-foreground select-none"
       onMouseMove={onMove}
       onMouseLeave={onLeave}
@@ -137,6 +145,21 @@ function Site({
         strokeDasharray={mission ? undefined : `${0.8 * unit} ${0.7 * unit}`}
         className={mission ? "stroke-chart-1" : "stroke-foreground/50"}
       />
+      {beam ? (
+        <line
+          x1={beam.from[0]}
+          y1={-beam.from[1]}
+          x2={beam.to[0]}
+          y2={-beam.to[1]}
+          strokeWidth={0.12 * unit}
+          className="stroke-destructive/60"
+        />
+      ) : null}
+      <g className="fill-destructive">
+        {readings.map(([px, py]) => (
+          <circle key={`${px},${py}`} cx={px} cy={-py} r={0.28 * unit} />
+        ))}
+      </g>
       {stoppedAway && end ? (
         <g transform={`translate(${end[0]} ${-end[1]})`} className="fill-destructive">
           <circle r={0.8 * unit} />
@@ -207,16 +230,6 @@ function Ground({ world, unit }: { world: World; unit: number }) {
       >
         Base
       </text>
-      {world.boxes.map(({ from, to }) => (
-        <rect
-          key={`${from}-${to}`}
-          x={from[0]}
-          y={-to[1]}
-          width={to[0] - from[0]}
-          height={to[1] - from[1]}
-          className="fill-slate-600 dark:fill-slate-400"
-        />
-      ))}
       <rect
         x={x1}
         y={-y2}

@@ -14,6 +14,8 @@ export interface CommandHost {
   robot: Robot;
   /** Why this caller may not drive now, or null. */
   driveRefusal(): string | null;
+  /** Measures the free metres ahead and notes the reading. */
+  measureDistance(): number;
   /** Reads the tag and notes that it was read. */
   readTag(name: string): string;
   status(): string;
@@ -110,7 +112,7 @@ export const robotCommands: Record<string, RobotCommand> = {
   drive,
   gps: sensor(({ robot }) => ok(robot.position.map((v) => metres(v, 2)).join(","))),
   compass: sensor(({ robot }) => ok(String(Math.round(robot.heading) % 360))),
-  distance: sensor(({ robot }) => ok(metres(robot.distanceAhead, 2))),
+  distance: sensor((host) => ok(metres(host.measureDistance(), 2))),
   status: sensor((host) => ok(host.status())),
   nfc: async (args, host) => {
     if (args[0] !== "read" || args.length > 1) return fail("usage: nfc read");

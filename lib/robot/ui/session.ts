@@ -13,7 +13,7 @@ import {
 } from "../core/command-docs";
 import { type CommandHost, robotCommands } from "../core/commands";
 import { checkGoals, type GoalResult, randomTagCode } from "../core/goal";
-import { Robot, STEP_SECONDS } from "../core/robot";
+import { type Beam, Robot, STEP_SECONDS } from "../core/robot";
 import type { RobotStepResult } from "../server/actions";
 import {
   conversationChars,
@@ -68,6 +68,7 @@ interface Saved {
   messages: RobotMessage[];
   missions: number;
   path: Point[];
+  readings?: Point[];
   running: string | null;
 }
 
@@ -84,6 +85,10 @@ export interface OpenEditor {
 const IDLE_WAKE_SECONDS = 20;
 const TIME_MARK_SECONDS = 120;
 const MAX_ITEMS = 400;
+const MAX_READINGS = 2_000;
+/** Metres; a reading this close to an earlier one adds nothing to the map. */
+const READING_GAP = 0.15;
+const BEAM_SECONDS = 0.6;
 /** just-bash collects two outputs; in one, errors stand where they happened. */
 const ONE_STREAM = "exec 2>&1\n";
 const LOCKED = "read-only until the robot is back at the base";
@@ -115,6 +120,13 @@ export class RobotSession {
   path: Point[] = [];
   /** Tags read on the path that the map shows. */
   readTags = new Set<string>();
+  /**
+   * Where the distance sensor hit something. The map does not show the obstacles, so
+   * these stay over missions and test drives until the student clears them.
+   */
+  readings: Point[] = [];
+  /** The latest look of the distance sensor, drawn for a moment. */
+  beam: (Beam & { until: number }) | null = null;
   /** The drive a command in the terminal is busy with, or null. */
   terminalDrive: string | null = null;
   /** The path is a test drive from the terminal, not a mission. */
@@ -174,7 +186,7 @@ export class RobotSession {
     }
 
     const shell = (
-      host: Omit<CommandHost, "robot" | "tick" | "status" | "readTag">,
+      host: Omit<CommandHost, "robot" | "tick" | "status" | "readTag" | "measureDistance">,
       locked: () => string | null,
       onRun?: (command: string) => void,
     ) => {
@@ -184,6 +196,7 @@ export class RobotSession {
         tick: () => this.sleep(0),
         status: () => this.status(),
         readTag: (name) => this.readTag(name),
+        measureDistance: () => this.measureDistance(),
       };
       const bash = new Bash({
         fs: this.disk.view(locked),
@@ -319,6 +332,7 @@ export class RobotSession {
       this.sleepers = this.sleepers.filter((sleeper) => sleeper.until > this.simulated);
       for (const sleeper of due) sleeper.wake();
     }
+    if (this.beam && this.beam.until < this.simulated) this.beam = null;
     const at = robot.position;
     const last = this.path.at(-1);
     if (!last || Math.hypot(at[0] - last[0], at[1] - last[1]) > 0.2) {
@@ -379,6 +393,23 @@ export class RobotSession {
     return this.mission
       ? `on mission ${this.mission.number}, ${clock(this.secondsLeft)} minutes left`
       : `not on a mission; a mission may take ${clock(this.missionSeconds)} minutes`;
+  }
+
+  private measureDistance(): number {
+    const beam = this.robot.lookAhead();
+    this.beam = { ...beam, until: this.simulated + BEAM_SECONDS };
+    const at: Point = [round(beam.to[0]), round(beam.to[1])];
+    const known = ([x, y]: Point) => Math.hypot(x - at[0], y - at[1]) < READING_GAP;
+    if (beam.hit && !this.readings.some(known)) {
+      this.readings = [...this.readings, at].slice(-MAX_READINGS);
+      this.changed();
+    }
+    return beam.distance;
+  }
+
+  clearReadings() {
+    this.readings = [];
+    this.changed();
   }
 
   private readTag(name: string): string {
@@ -737,6 +768,7 @@ export class RobotSession {
     this.messages = saved.messages;
     this.missions = saved.missions;
     this.path = saved.path;
+    this.readings = saved.readings ?? [];
     this.nextId = Math.max(0, ...saved.items.map((item) => item.id)) + 1;
     const cut = this.messages.findLastIndex((message) => message.role === "agent");
     const last = this.messages[cut];
@@ -771,7 +803,8 @@ export class RobotSession {
       items: this.items,
       messages: this.messages,
       missions: this.missions,
-      path: this.path,
+      path: this.testDrive ? [] : this.path,
+      readings: this.readings,
       running: this.mission ? "the page was closed or reloaded" : null,
     };
     try {
@@ -802,6 +835,9 @@ ${ROBOT_COMMANDS_HELP}
 ${wrap(CAR_FACTS)}
 
 ${wrap(COMMAND_LIMIT)}
+
+The map does not show obstacles. It keeps a dot for each place where
+the distance sensor hit something, whoever took the reading.
 
 Here you can drive for a test. Tags then answer with a test code.
 home

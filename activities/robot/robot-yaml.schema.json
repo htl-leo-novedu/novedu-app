@@ -79,7 +79,7 @@
         },
         "boxes": {
           "default": [],
-          "description": "Obstacles.",
+          "description": "Obstacles. The map does not show them, students find them with the robot.",
           "maxItems": 50,
           "type": "array",
           "items": {

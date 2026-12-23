@@ -6,6 +6,8 @@ title: Collect the codes
 mission: |
   Three NFC tags (A, B and C) stand on the site. The map shows where.
   Each tag holds a secret code, and the codes change with every mission.
+  There are obstacles on the site that the map does not show. It keeps every
+  distance reading of the robot, so you can find out where they are.
 
   Make the robot read all three tags, come back to the base and bring the
   codes along as a JSON array in the file `codes.json`:

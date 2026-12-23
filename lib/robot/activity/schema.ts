@@ -61,7 +61,9 @@ const WorldSchema = z
     area: BoxSchema.meta({
       description: "The site. The robot cannot leave it; walls surround it.",
     }),
-    boxes: z.array(BoxSchema).max(50).default([]).meta({ description: "Obstacles." }),
+    boxes: z.array(BoxSchema).max(50).default([]).meta({
+      description: "Obstacles. The map does not show them, students find them with the robot.",
+    }),
     tags: z
       .record(z.string().regex(/^[A-Za-z0-9_-]{1,20}$/), PointSchema)
       .default({})

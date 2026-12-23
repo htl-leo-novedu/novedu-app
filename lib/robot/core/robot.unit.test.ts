@@ -65,6 +65,13 @@ describe("Robot", () => {
     expect(robot.position[1]).toBeLessThan(7);
   });
 
+  it("tells where on the map its distance sensor hit the box", () => {
+    const beam = new Robot(RAPIER, WORLD).lookAhead();
+    expect(beam.hit).toBe(true);
+    expect(beam.to[0]).toBeCloseTo(0, 1);
+    expect(beam.to[1]).toBeCloseTo(10, 1);
+  });
+
   it("notices a tag only when it is near", async () => {
     const robot = new Robot(RAPIER, { ...WORLD, tags: { A: [0, 5] } });
     expect(robot.tagInRange).toBeNull();

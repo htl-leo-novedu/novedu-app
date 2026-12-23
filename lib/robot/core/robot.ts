@@ -40,6 +40,13 @@ export interface DriveResult {
   /** The side of the robot that touched something, for `bump`. */
   side?: Side;
 }
+/** One look of the distance sensor on the map. `to` is where it ended: at a hit, or in free space. */
+export interface Beam {
+  from: Point;
+  to: Point;
+  hit: boolean;
+  distance: number;
+}
 export type Side = "front" | "back" | "left" | "right";
 
 interface Drive {
@@ -169,18 +176,20 @@ export class Robot {
 
   /** Free metres in front of the bumper, up to DISTANCE_RANGE. */
   get distanceAhead(): number {
+    return this.lookAhead().distance;
+  }
+
+  lookAhead(): Beam {
     const { x, z } = this.nose;
     const at = this.body.translation();
     // Three beams over the width of the robot, so a corner in its way is seen too.
-    const beams = [-ROBOT_WIDTH / 2, 0, ROBOT_WIDTH / 2].map((side) => {
-      const ray = new this.rapier.Ray(
-        {
-          x: at.x + (x * ROBOT_LENGTH) / 2 - z * side,
-          y: WALL_HEIGHT / 2,
-          z: at.z + (z * ROBOT_LENGTH) / 2 + x * side,
-        },
-        { x, y: 0, z },
-      );
+    const beams = [0, -ROBOT_WIDTH / 2, ROBOT_WIDTH / 2].map((side): Beam => {
+      const from = {
+        x: at.x + (x * ROBOT_LENGTH) / 2 - z * side,
+        y: WALL_HEIGHT / 2,
+        z: at.z + (z * ROBOT_LENGTH) / 2 + x * side,
+      };
+      const ray = new this.rapier.Ray(from, { x, y: 0, z });
       const hit = this.physics.castRay(
         ray,
         DISTANCE_RANGE,
@@ -190,9 +199,15 @@ export class Robot {
         this.hull,
         this.body,
       );
-      return hit?.timeOfImpact ?? DISTANCE_RANGE;
+      const distance = hit?.timeOfImpact ?? DISTANCE_RANGE;
+      return {
+        from: [from.x, -from.z],
+        to: [from.x + x * distance, -(from.z + z * distance)],
+        hit: hit !== null,
+        distance,
+      };
     });
-    return Math.min(...beams);
+    return beams.reduce((nearest, beam) => (beam.distance < nearest.distance ? beam : nearest));
   }
 
   /** The nearest tag in range, or null. */
