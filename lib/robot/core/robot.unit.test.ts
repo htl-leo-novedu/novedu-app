@@ -31,7 +31,6 @@ describe("Robot", () => {
     expect(robot.position[0]).toBeCloseTo(0, 1);
     expect(robot.position[1]).toBeCloseTo(0, 1);
     expect(Math.cos((robot.heading * Math.PI) / 180)).toBeCloseTo(1, 3);
-    expect(robot.distanceAhead).toBeCloseTo(10 - 0.6, 1);
   });
 
   it.each([1, 2])("drives straight and back within a few centimetres at %s m/s", async (speed) => {
@@ -65,11 +64,20 @@ describe("Robot", () => {
     expect(robot.position[1]).toBeLessThan(7);
   });
 
-  it("tells where on the map its distance sensor hit the box", () => {
-    const beam = new Robot(RAPIER, WORLD).lookAhead();
-    expect(beam.hit).toBe(true);
-    expect(beam.to[0]).toBeCloseTo(0, 1);
-    expect(beam.to[1]).toBeCloseTo(10, 1);
+  it("tells where on the map its distance sensor hit something, at any angle", () => {
+    const boxes: World["boxes"] = [
+      { from: [2, -1], to: [3, 1] },
+      { from: [-1, 7], to: [1, 8] },
+    ];
+    const robot = new Robot(RAPIER, { ...WORLD, boxes });
+    const right = robot.measure(90);
+    expect(right).toMatchObject({ hit: true });
+    expect(right.distance).toBeCloseTo(2, 1);
+    expect(right.to[0]).toBeCloseTo(2, 1);
+    expect(right.to[1]).toBeCloseTo(0, 1);
+    expect(robot.measure(-90).distance).toBeCloseTo(5, 1);
+    // The box ahead is too far away.
+    expect(robot.measure()).toMatchObject({ hit: false, distance: 5 });
   });
 
   it("notices a tag only when it is near", async () => {

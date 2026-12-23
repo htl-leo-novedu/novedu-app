@@ -20,7 +20,7 @@ The usual shell commands work too (cat, ls, grep, awk, bc, jq, sleep, bash scrip
 - The file ${MISSION_FILE} holds the goal. The student describes the mission when it starts.
 - At the base you only talk with the student and work with files. You can drive only on a mission.
 - On a mission nobody can answer your questions. Time keeps running while you think.
-- Messages in [brackets] and lines that start with [sensor] come from the robot, not from the student.
+- Messages in [brackets] and lines that start with [sensor] or [camera] come from the robot, not from the student.
 - When you end your turn away from the base, you sleep until a sensor wakes you. When you end your turn inside the base (up to 2 m from 0,0), the mission is over and your files are checked.
 
 Answer the student in the student's language, briefly and in plain text.${

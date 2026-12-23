@@ -36,7 +36,7 @@ const nextConfig: NextConfig = {
     "@opentelemetry/instrumentation-runtime-node",
   ],
   // The robot activity's shell (just-bash) imports `node:zlib` for gzip, which no
-  // browser has (lib/robot/README.md).
+  // browser has (docs/robot.md).
   turbopack: {
     resolveAlias: { "node:zlib": { browser: "./lib/robot/ui/zlib-stub.ts" } },
   },

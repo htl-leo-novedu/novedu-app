@@ -17,8 +17,10 @@ export const MAX_SPEED = 2;
 export const DEFAULT_SPEED = 1;
 /** How near the centre of the robot has to be to read a tag. */
 export const TAG_RANGE = 1.5;
-/** How far the distance sensor at the front can look. */
-export const DISTANCE_RANGE = 20;
+/** How far the distance sensor can look, measured from the centre of the robot. */
+export const DISTANCE_RANGE = 5;
+/** How wide a picture of the camera is, in degrees. */
+export const CAMERA_DEGREES = 70;
 
 export const ROBOT_LENGTH = 1.2;
 export const ROBOT_WIDTH = 0.7;
@@ -174,40 +176,30 @@ export class Robot {
     return this.drive?.steer ?? 0;
   }
 
-  /** Free metres in front of the bumper, up to DISTANCE_RANGE. */
-  get distanceAhead(): number {
-    return this.lookAhead().distance;
-  }
-
-  lookAhead(): Beam {
-    const { x, z } = this.nose;
+  /**
+   * One look of the distance sensor. It sits on top of the robot at its `position`;
+   * `angle` is relative to the heading, positive to the right.
+   */
+  measure(angle = 0): Beam {
     const at = this.body.translation();
-    // Three beams over the width of the robot, so a corner in its way is seen too.
-    const beams = [0, -ROBOT_WIDTH / 2, ROBOT_WIDTH / 2].map((side): Beam => {
-      const from = {
-        x: at.x + (x * ROBOT_LENGTH) / 2 - z * side,
-        y: WALL_HEIGHT / 2,
-        z: at.z + (z * ROBOT_LENGTH) / 2 + x * side,
-      };
-      const ray = new this.rapier.Ray(from, { x, y: 0, z });
-      const hit = this.physics.castRay(
-        ray,
-        DISTANCE_RANGE,
-        true,
-        undefined,
-        undefined,
-        this.hull,
-        this.body,
-      );
-      const distance = hit?.timeOfImpact ?? DISTANCE_RANGE;
-      return {
-        from: [from.x, -from.z],
-        to: [from.x + x * distance, -(from.z + z * distance)],
-        hit: hit !== null,
-        distance,
-      };
-    });
-    return beams.reduce((nearest, beam) => (beam.distance < nearest.distance ? beam : nearest));
+    const turn = ((this.heading + angle) * Math.PI) / 180;
+    const direction = { x: Math.sin(turn), y: 0, z: -Math.cos(turn) };
+    const hit = this.physics.castRay(
+      new this.rapier.Ray({ x: at.x, y: WALL_HEIGHT / 2, z: at.z }, direction),
+      DISTANCE_RANGE,
+      true,
+      undefined,
+      undefined,
+      this.hull,
+      this.body,
+    );
+    const distance = hit?.timeOfImpact ?? DISTANCE_RANGE;
+    return {
+      from: [at.x, -at.z],
+      to: [at.x + direction.x * distance, -(at.z + direction.z * distance)],
+      hit: hit !== null,
+      distance,
+    };
   }
 
   /** The nearest tag in range, or null. */

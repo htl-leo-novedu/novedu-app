@@ -67,13 +67,13 @@ export async function robotStep(input: RobotStepInput): Promise<RobotStepResult>
   // which reaches the model with every step.
   const last = messages.at(-1);
   if (last?.role === "user") {
-    const previous = messages.findLast((m) => m.role === "agent" && m.text !== "")?.text;
+    const previous = messages.findLast((m) => m.role === "agent" && m.text !== "");
     const texts = [last.text, ...(agentsMd.trim() ? [agentsMd] : [])];
     const results = await Promise.all(
       texts.map((text, i) =>
         screen({
           text,
-          previous: i === 0 ? previous : undefined,
+          previous: i === 0 && previous?.role === "agent" ? previous.text : undefined,
           surface: "coding",
           code: entry.code,
         }),

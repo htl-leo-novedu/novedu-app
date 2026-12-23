@@ -11,7 +11,7 @@ This is an experiment. Everything lives in `lib/robot/` so that it can be remove
 | `activity/` | The YAML schema with its validation, and the loader. Bundled by the CLI: no React, no database |
 | `core/` | The physics (Rapier), the sensors, the shell commands and the goal check. No React, no AI |
 | `server/` | One step of the agent (`actions.ts`), its system prompt, the module's registry entry |
-| `ui/` | The page: terminal with vim, conversation, map, and the session that runs the world and the agent's loop |
+| `ui/` | The page: terminal with vim, conversation, map, the camera (three.js), and the session that runs the world and the agent's loop |
 | `example/` | An activity to start from |
 
 ## Rules that must hold
@@ -21,6 +21,9 @@ This is an experiment. Everything lives in `lib/robot/` so that it can be remove
 - **Results can be forged**, since the simulation runs on the student's computer. That is fine for practice, not for grades.
 - **The system prompt holds facts, never advice.** Working out how to solve a mission is the student's task. `help` in the terminal shows the same command descriptions the agent gets (`lib/robot/core/command-docs.ts`).
 - **The map never shows obstacles.** Students find them with the robot: the map keeps a dot for every place where the command `distance` hit something, over missions, test drives and reloads, until they clear them.
+- **The camera shows them, and nothing that is not there.** Only boxes and walls are solid, so everything else in `lib/robot/ui/camera.ts` that looks like an obstacle stands outside the walls. The whole scene is made in code; no picture is downloaded.
+- **What the agent sees, the student sees.** Every picture appears in the chat. The agent gets its own pictures after the outputs of the step, as a user message, because a tool result cannot hold an image with every provider. It sees only the latest `MAX_PICTURES`; the browser sends no older ones. The chat keeps the latest 20.
+- `gps`, `distance` and `photo` all start at the centre of the robot, so a reading is a point on the map with one sine and one cosine.
 - **Files are never reset** when a mission ends, whatever the reason.
 - **One command of the agent ends after `MAX_COMMAND_SECONDS`.** Sensor messages reach the agent only between commands, so a script in an endless loop would otherwise use up the mission.
 - Time on a mission is simulated time (`STEP_SECONDS` per step); it runs in real time and goes on while the model thinks.
@@ -35,11 +38,14 @@ This is an experiment. Everything lives in `lib/robot/` so that it can be remove
 - `BashShell` of `@wterm/just-bash` always creates its own shell. The terminal replaces the private field `_bash`, so check that before a version bump.
 - just-bash imports `node:zlib` even in its browser build. `next.config.ts` maps it to `lib/robot/ui/zlib-stub.ts`.
 - Rapier's ground plane is x/z with y as the height. Map coordinates and compass headings are converted only in `lib/robot/core/robot.ts`.
+- A graphics driver may draw garbage when a corner lies exactly beside the camera, as at 0,0. The camera therefore stands a hair off.
 - The distance a car can turn in is the hard part: the radius at full steering is about 1.4 m, the base is 4 x 4 m.
 
 ## Known gaps
 
-- Youth protection screens a turn only when it ends with a user message. A student who changes the page's code can put text into an earlier message or a command output, which reaches the model unscreened.
+- Youth protection screens a turn only when it ends with a user message. A student who changes the page's code can put text into an earlier message or a command output, which reaches the model unscreened. The same is true for a picture: nothing checks that it comes from the simulated camera.
+- The model of an activity has to read images. With one that does not, the step after a `photo` fails.
+- Pictures are not files on the robot's disk.
 - Answers of the model are not streamed, one step arrives at once.
 - Editing a file the page imports reloads it under `next dev` and ends a running mission.
 
@@ -60,7 +66,7 @@ This is an experiment. Everything lives in `lib/robot/` so that it can be remove
 - `app/codes/_list/columns.tsx`, `app/files/columns.tsx`, `components/module-badge.tsx`: colour and icon
 - `app/files/new/create-file-form.tsx`: the option in the form
 - `next.config.ts`: the alias for `node:zlib`
-- `package.json`: `just-bash`, `@wterm/dom`, `@wterm/just-bash`, `@dimforge/rapier3d-compat`, `@replit/codemirror-vim`, `@codemirror/legacy-modes`, `fflate`
+- `package.json`: `just-bash`, `@wterm/dom`, `@wterm/just-bash`, `@dimforge/rapier3d-compat`, `three`, `@types/three`, `@replit/codemirror-vim`, `@codemirror/legacy-modes`, `fflate`
 - `lib/file-name.unit.test.ts`, `tests/unit/server-action-gates.unit.test.ts`: the kind and the gate of `robotStep`
 - `docs/codes.md`, `AGENTS.md`: a sentence about the robot, and this file
 

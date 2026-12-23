@@ -108,12 +108,16 @@ function Log({ session }: { session: RobotSession }) {
           </p>
           <p className="mt-2">
             The agent reads <code>AGENTS.md</code> with every step. It cannot see the map. It knows
-            only your messages, its files and what its sensors tell.
+            only your messages, its files and what its sensors and its camera tell.
           </p>
         </div>
       ) : null}
       {items.map((item) => (
-        <Entry key={item.id} item={item} />
+        <Entry
+          key={item.id}
+          item={item}
+          picture={item.kind === "photo" ? session.pictures[item.name] : undefined}
+        />
       ))}
       {thinking ? (
         <p className="animate-pulse text-foreground/70 motion-reduce:animate-none">Thinking…</p>
@@ -151,7 +155,7 @@ function Time({ at }: { at?: number }) {
   );
 }
 
-function Entry({ item }: { item: ChatItem }) {
+function Entry({ item, picture }: { item: ChatItem; picture?: string }) {
   switch (item.kind) {
     case "student":
       return (
@@ -170,6 +174,30 @@ function Entry({ item }: { item: ChatItem }) {
       return <MarkdownRenderer content={item.text} className="text-sm" />;
     case "command":
       return <CommandEntry item={item} />;
+    case "photo":
+      return (
+        <figure className="shrink-0">
+          {picture ? (
+            // biome-ignore lint/performance/noImgElement: a data URL made in this browser.
+            <img
+              src={picture}
+              alt={item.caption}
+              width={768}
+              height={480}
+              className="h-auto w-full rounded-lg border border-foreground/15"
+            />
+          ) : (
+            <p className="rounded-lg border border-foreground/15 px-3 py-2 text-foreground/70">
+              This picture is no longer kept.
+            </p>
+          )}
+          <figcaption className="mt-1 flex text-xs text-foreground/70">
+            {item.caption}
+            {item.by === "student" ? ". From your terminal, the agent does not get it." : ""}
+            <Time at={item.at} />
+          </figcaption>
+        </figure>
+      );
     case "event":
       return (
         <p className="flex items-center gap-2.5 font-semibold">

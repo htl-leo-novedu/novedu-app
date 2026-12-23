@@ -14,8 +14,10 @@ export interface CommandHost {
   robot: Robot;
   /** Why this caller may not drive now, or null. */
   driveRefusal(): string | null;
-  /** Measures the free metres ahead and notes the reading. */
-  measureDistance(): number;
+  /** Measures the free metres in this direction and notes the reading. */
+  measureDistance(angle: number): number;
+  /** Takes a picture and answers what to tell about it; throws when the camera does not work. */
+  takePhoto(angle: number): Promise<string>;
   /** Reads the tag and notes that it was read. */
   readTag(name: string): string;
   status(): string;
@@ -67,6 +69,19 @@ export function parseDrive(args: string[]): DriveArgs | string {
   return { metres, steer, speed };
 }
 
+/** Parses the arguments of a sensor that can look to the side, or explains what is wrong. */
+export function parseAngle(name: string, args: string[]): number | string {
+  const usage = `usage: ${name} [--angle <degrees>]`;
+  if (args.length === 0) return 0;
+  const [, inline] = /^--angle(?:=(.*))?$/.exec(args[0] ?? "") ?? [null];
+  const raw = inline ?? args[1];
+  if (inline === null || args.length > (inline === undefined ? 2 : 1)) return usage;
+  const angle = raw === undefined || raw.trim() === "" ? Number.NaN : Number(raw);
+  if (!Number.isFinite(angle)) return `${name}: "${raw ?? ""}" is not a number\n${usage}`;
+  if (Math.abs(angle) > 180) return `${name}: --angle must be between -180 and 180`;
+  return angle;
+}
+
 export type RobotCommand = (
   args: string[],
   host: CommandHost,
@@ -97,6 +112,22 @@ const drive: RobotCommand = async (args, host, signal) => {
   }
 };
 
+const aimed =
+  (
+    name: string,
+    read: (host: CommandHost, angle: number) => string | Promise<string>,
+  ): RobotCommand =>
+  async (args, host) => {
+    const angle = parseAngle(name, args);
+    if (typeof angle === "string") return fail(angle);
+    await host.tick();
+    try {
+      return ok(await read(host, angle));
+    } catch (error) {
+      return fail(`${name}: ${error instanceof Error ? error.message : "failed"}`);
+    }
+  };
+
 const sensor =
   (read: (host: CommandHost) => CommandOutput): RobotCommand =>
   async (_args, host) => {
@@ -112,7 +143,8 @@ export const robotCommands: Record<string, RobotCommand> = {
   drive,
   gps: sensor(({ robot }) => ok(robot.position.map((v) => metres(v, 2)).join(","))),
   compass: sensor(({ robot }) => ok(String(Math.round(robot.heading) % 360))),
-  distance: sensor((host) => ok(metres(host.measureDistance(), 2))),
+  distance: aimed("distance", (host, angle) => metres(host.measureDistance(angle), 2)),
+  photo: aimed("photo", (host, angle) => host.takePhoto(angle)),
   status: sensor((host) => ok(host.status())),
   nfc: async (args, host) => {
     if (args[0] !== "read" || args.length > 1) return fail("usage: nfc read");

@@ -9,6 +9,7 @@ import {
   CAR_FACTS,
   COMMAND_LIMIT,
   MAX_COMMAND_SECONDS,
+  MAX_PICTURES,
   ROBOT_COMMANDS_HELP,
 } from "../core/command-docs";
 import { type CommandHost, robotCommands } from "../core/commands";
@@ -24,6 +25,7 @@ import {
   type RobotMessage,
   type RobotStepInput,
 } from "../server/messages";
+import type { Camera } from "./camera";
 import { DISK_BYTES, Disk, HOME } from "./disk";
 import { fixShell } from "./shell-fixes";
 
@@ -34,6 +36,8 @@ export type ChatItem = { id: number; at?: number } & (
   | { kind: "mission"; text: string; mission: number }
   | { kind: "command"; command: string; output?: string; failed?: boolean }
   | { kind: "event"; icon: EventIcon; text: string }
+  /** The picture itself is in `RobotSession.pictures`. */
+  | { kind: "photo"; name: string; caption: string; by: "agent" | "student" }
   | { kind: "fresh" }
   | {
       kind: "result";
@@ -69,6 +73,8 @@ interface Saved {
   missions: number;
   path: Point[];
   readings?: Point[];
+  pictures?: Record<string, string>;
+  photos?: number;
   running: string | null;
 }
 
@@ -89,6 +95,9 @@ const MAX_READINGS = 2_000;
 /** Metres; a reading this close to an earlier one adds nothing to the map. */
 const READING_GAP = 0.15;
 const BEAM_SECONDS = 0.6;
+const LOOK_SECONDS = 1.5;
+/** What the chat keeps; the browser's storage holds about 5 MB, a picture up to 0.1. */
+const KEPT_PICTURES = 20;
 /** just-bash collects two outputs; in one, errors stand where they happened. */
 const ONE_STREAM = "exec 2>&1\n";
 const LOCKED = "read-only until the robot is back at the base";
@@ -127,6 +136,10 @@ export class RobotSession {
   readings: Point[] = [];
   /** The latest look of the distance sensor, drawn for a moment. */
   beam: (Beam & { until: number }) | null = null;
+  /** Where the camera looked for the latest picture, drawn for a moment. */
+  look: { from: Point; direction: number; until: number } | null = null;
+  /** The latest pictures by name, as data URLs. */
+  pictures: Record<string, string> = {};
   /** The drive a command in the terminal is busy with, or null. */
   terminalDrive: string | null = null;
   /** The path is a test drive from the terminal, not a mission. */
@@ -149,6 +162,10 @@ export class RobotSession {
   private turn = 0;
   private openCalls: RobotCall[] = [];
   private pendingEvents: string[] = [];
+  /** Pictures of the running step; the agent gets them after the outputs of its commands. */
+  private pendingPhotos: RobotMessage[] = [];
+  private photos = 0;
+  private camera: Promise<Pick<Camera, "shoot">> | null = null;
   private wakeAgent: (() => void) | null = null;
   private tagSeen: string | null = null;
   private testCodes: Record<string, string> = {};
@@ -186,7 +203,8 @@ export class RobotSession {
     }
 
     const shell = (
-      host: Omit<CommandHost, "robot" | "tick" | "status" | "readTag" | "measureDistance">,
+      by: "agent" | "student",
+      host: Pick<CommandHost, "driveRefusal">,
       locked: () => string | null,
       onRun?: (command: string) => void,
     ) => {
@@ -196,7 +214,8 @@ export class RobotSession {
         tick: () => this.sleep(0),
         status: () => this.status(),
         readTag: (name) => this.readTag(name),
-        measureDistance: () => this.measureDistance(),
+        measureDistance: (angle) => this.measureDistance(angle),
+        takePhoto: (angle) => this.takePhoto(angle, by),
       };
       const bash = new Bash({
         fs: this.disk.view(locked),
@@ -216,10 +235,12 @@ export class RobotSession {
       return bash;
     };
     this.agent = shell(
+      "agent",
       { driveRefusal: () => (this.mission ? null : "you can drive only on a mission") },
       () => null,
     );
     this.terminal = shell(
+      "student",
       {
         driveRefusal: () => {
           if (this.mission) return "the agent is driving, wait until the robot is back";
@@ -333,6 +354,7 @@ export class RobotSession {
       for (const sleeper of due) sleeper.wake();
     }
     if (this.beam && this.beam.until < this.simulated) this.beam = null;
+    if (this.look && this.look.until < this.simulated) this.look = null;
     const at = robot.position;
     const last = this.path.at(-1);
     if (!last || Math.hypot(at[0] - last[0], at[1] - last[1]) > 0.2) {
@@ -395,8 +417,8 @@ export class RobotSession {
       : `not on a mission; a mission may take ${clock(this.missionSeconds)} minutes`;
   }
 
-  private measureDistance(): number {
-    const beam = this.robot.lookAhead();
+  private measureDistance(angle: number): number {
+    const beam = this.robot.measure(angle);
     this.beam = { ...beam, until: this.simulated + BEAM_SECONDS };
     const at: Point = [round(beam.to[0]), round(beam.to[1])];
     const known = ([x, y]: Point) => Math.hypot(x - at[0], y - at[1]) < READING_GAP;
@@ -405,6 +427,34 @@ export class RobotSession {
       this.changed();
     }
     return beam.distance;
+  }
+
+  /** Takes a picture for the chat, and for the agent when it is the one who asked. */
+  private async takePhoto(angle: number, by: "agent" | "student"): Promise<string> {
+    this.camera ??= import("./camera").then(({ Camera }) => new Camera(this.activity.world));
+    const at: Point = [0, 0];
+    let direction = 0;
+    let image: string;
+    try {
+      const camera = await this.camera;
+      const { position, heading } = this.robot;
+      at[0] = round(position[0]);
+      at[1] = round(position[1]);
+      direction = Math.round(heading + angle + 360) % 360;
+      image = camera.shoot(position, heading + angle);
+    } catch (error) {
+      console.error("robot: no picture", error);
+      this.camera = null;
+      throw new Error("the camera does not work in this browser");
+    }
+    const name = `photo-${++this.photos}`;
+    const kept = Object.entries(this.pictures).slice(1 - KEPT_PICTURES);
+    this.pictures = { ...Object.fromEntries(kept), [name]: image };
+    this.look = { from: at, direction, until: this.simulated + LOOK_SECONDS };
+    const caption = `${name}, taken at ${at.join(",")} looking to ${direction}`;
+    this.add({ kind: "photo", name, caption, by });
+    if (by === "agent") this.pendingPhotos.push({ role: "photo", name, at, direction });
+    return caption;
   }
 
   clearReadings() {
@@ -475,6 +525,7 @@ export class RobotSession {
     for (const call of this.openCalls.splice(0)) {
       this.messages.push({ role: "output", id: call.id, text: "(stopped)" });
     }
+    this.messages.push(...this.pendingPhotos.splice(0));
     this.messages.push({ role: "user", text: `[${note}]` });
     this.items = this.items.map((item) =>
       item.kind === "command" && item.output === undefined
@@ -598,6 +649,7 @@ export class RobotSession {
         this.messages.push({ role: "output", id: call.id, text: output });
         this.changed();
       }
+      this.messages.push(...this.pendingPhotos.splice(0));
       if (answer.calls.length > 0) continue;
 
       if (!this.mission) {
@@ -624,7 +676,15 @@ export class RobotSession {
   private async ask(): Promise<RobotStepResult> {
     const agentsMd = ((await this.disk.read("AGENTS.md")) ?? "").slice(0, MAX_AGENTS_MD_CHARS);
     try {
-      return await this.step({ code: this.code, agentsMd, messages: this.messages });
+      const visible = new Set(
+        this.messages.flatMap((m) => (m.role === "photo" ? [m.name] : [])).slice(-MAX_PICTURES),
+      );
+      const messages = this.messages.map((message) =>
+        message.role === "photo" && visible.has(message.name)
+          ? { ...message, image: this.pictures[message.name] }
+          : message,
+      );
+      return await this.step({ code: this.code, agentsMd, messages });
     } catch {
       return { ok: false, reason: "failed", message: "Novedu cannot be reached." };
     }
@@ -701,6 +761,7 @@ export class RobotSession {
     if (this.busy || this.mission) return;
     this.messages = [];
     this.items = [];
+    this.pictures = {};
     this.changed();
   }
 
@@ -769,6 +830,8 @@ export class RobotSession {
     this.missions = saved.missions;
     this.path = saved.path;
     this.readings = saved.readings ?? [];
+    this.pictures = saved.pictures ?? {};
+    this.photos = saved.photos ?? 0;
     this.nextId = Math.max(0, ...saved.items.map((item) => item.id)) + 1;
     const cut = this.messages.findLastIndex((message) => message.role === "agent");
     const last = this.messages[cut];
@@ -805,6 +868,8 @@ export class RobotSession {
       missions: this.missions,
       path: this.testDrive ? [] : this.path,
       readings: this.readings,
+      pictures: this.pictures,
+      photos: this.photos,
       running: this.mission ? "the page was closed or reloaded" : null,
     };
     try {
@@ -816,7 +881,7 @@ export class RobotSession {
 }
 
 const exitCodeLine = (code: number) => `(exit code ${code})`;
-const round = (value: number) => Math.round(value * 100) / 100;
+const round = (value: number) => Math.round(value * 100) / 100 + 0;
 
 /** Breaks a text into lines for the terminal. */
 const wrap = (text: string) => text.replace(/(?![^\n]{1,68}$)([^\n]{1,68})\s/g, "$1\n");
@@ -838,6 +903,7 @@ ${wrap(COMMAND_LIMIT)}
 
 The map does not show obstacles. It keeps a dot for each place where
 the distance sensor hit something, whoever took the reading.
+Pictures appear in the chat. The agent sees only its own.
 
 Here you can drive for a test. Tags then answer with a test code.
 home

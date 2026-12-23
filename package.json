@@ -88,6 +88,7 @@
     "remark-math": "^6.0.0",
     "server-only": "^0.0.1",
     "tailwind-merge": "^3.7.3",
+    "three": "^0.188.0",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"
   },
@@ -114,6 +115,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@types/react-syntax-highlighter": "^15.5.13",
+    "@types/three": "^0.188.0",
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/browser": "^5.1.2",
     "@vitest/browser-playwright": "^5.1.2",

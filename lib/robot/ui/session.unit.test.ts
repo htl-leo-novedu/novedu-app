@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { parse } from "yaml";
 import { RobotYamlSchema, robotPublic } from "../activity/schema";
 import type { RobotStepResult } from "../server/actions";
-import type { RobotStepInput } from "../server/messages";
+import { RobotStepInput } from "../server/messages";
 import { RobotSession } from "./session";
 
 // The agent's loop with a scripted model on a fast clock.
@@ -14,8 +14,54 @@ const activity = robotPublic(
   ) as Parameters<typeof robotPublic>[0],
 );
 
-it("stops a command that never ends, so the agent hears of the bump", async () => {
+/** Five simulated seconds at a time, instead of the clock that `run` starts. */
+function fastClock(session: RobotSession) {
+  const world = session as unknown as { stepWorld: () => void };
+  const timer = setInterval(() => {
+    for (let i = 0; i < 300; i++) world.stepWorld();
+  }, 0);
+  return () => clearInterval(timer);
+}
+
+beforeEach(() => {
   vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
+});
+
+it("shows the agent its latest pictures after the outputs of the step", async () => {
+  const steps: RobotStepInput[] = [];
+  const step = (input: RobotStepInput): Promise<RobotStepResult> => {
+    steps.push(structuredClone(input));
+    const calls = [
+      { id: "1", command: "for a in 0 10 20 30 40 50; do photo --angle $a; done" },
+      { id: "2", command: "photo --angle -90; photo --angle x" },
+    ];
+    return Promise.resolve({ ok: true, text: "", calls: steps.length === 1 ? calls : [] });
+  };
+  const session = await RobotSession.open({ activity, code: "x", storageKey: "x", step });
+  const shoot = (_at: unknown, heading: number) =>
+    `data:image/jpeg;base64,${btoa(String((Math.round(heading) + 360) % 360))}`;
+  Object.assign(session, { camera: Promise.resolve({ shoot }) });
+  const stop = fastClock(session);
+  await session.runInTerminal("photo");
+  await session.send("What do you see?");
+  stop();
+
+  const messages = RobotStepInput.parse(steps[1]).messages;
+  expect(messages.map((m) => m.role)).toEqual([
+    "user",
+    "agent",
+    "output",
+    "output",
+    ...Array(7).fill("photo"),
+  ]);
+  expect(messages[3]).toMatchObject({ text: expect.stringContaining('"x" is not a number') });
+  // photo-1 is the student's own; photo-2 is the agent's oldest one, which it no longer sees.
+  expect(messages[4]).toEqual({ role: "photo", name: "photo-2", at: [0, 0], direction: 0 });
+  expect(messages[10]).toMatchObject({ name: "photo-8", direction: 270, image: shoot(0, 270) });
+  expect(session.items.filter((item) => item.kind === "photo")).toHaveLength(8);
+});
+
+it("stops a command that never ends, so the agent hears of the bump", async () => {
   const steps: RobotStepInput[] = [];
   let secondsAtLastStep = 0;
   const step = (input: RobotStepInput): Promise<RobotStepResult> => {
@@ -28,20 +74,18 @@ it("stops a command that never ends, so the agent hears of the bump", async () =
       : new Promise(() => {});
   };
   const session = await RobotSession.open({ activity, code: "x", storageKey: "x", step });
-  const world = session as unknown as { stepWorld: () => void };
-  // Five simulated seconds at a time, instead of the clock that `run` starts.
-  const timer = setInterval(() => {
-    for (let i = 0; i < 300; i++) world.stepWorld();
-  }, 0);
+  const stop = fastClock(session);
   void session.startMission("Go!");
   await vi.waitFor(() => expect(steps.length).toBe(2), { timeout: 4000 });
   expect(secondsAtLastStep).toBeGreaterThan(119);
   expect(secondsAtLastStep).toBeLessThan(150);
   session.cancelMission();
-  clearInterval(timer);
+  stop();
 
   const output = steps[1]?.messages.at(-1);
-  expect(output).toMatchObject({ role: "output", id: "1" });
-  expect(output?.text).toContain("stopped after 2 minutes");
-  expect(output?.text).toContain("Bump at the back");
+  expect(output).toMatchObject({
+    role: "output",
+    id: "1",
+    text: expect.stringMatching(/stopped after 2 minutes[\s\S]*Bump at the back/),
+  });
 });

@@ -3,7 +3,13 @@
 import { type MouseEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { BASE_HALF_SIZE, type Point, type World } from "../activity/schema";
-import { ROBOT_LENGTH, ROBOT_WIDTH, TAG_RANGE } from "../core/robot";
+import {
+  CAMERA_DEGREES,
+  DISTANCE_RANGE,
+  ROBOT_LENGTH,
+  ROBOT_WIDTH,
+  TAG_RANGE,
+} from "../core/robot";
 import { FoldingPanel, useSession, useSessionFrame } from "./panel";
 import type { RobotSession } from "./session";
 
@@ -81,7 +87,7 @@ function Site({
 }) {
   useSessionFrame(session);
   const { world } = session.activity;
-  const { robot, path, readTags, readings, beam, mission, testDrive } = session;
+  const { robot, path, readTags, readings, beam, look, mission, testDrive } = session;
   const [x1, y1] = world.area.from;
   const [x2, y2] = world.area.to;
   // Text and lines keep their look on a site of any size.
@@ -145,6 +151,7 @@ function Site({
         strokeDasharray={mission ? undefined : `${0.8 * unit} ${0.7 * unit}`}
         className={mission ? "stroke-chart-1" : "stroke-foreground/50"}
       />
+      {look ? <View {...look} length={9 * unit} /> : null}
       {beam ? (
         <line
           x1={beam.from[0]}
@@ -243,6 +250,19 @@ function Ground({ world, unit }: { world: World; unit: number }) {
   );
 }
 
+/** What a picture shows; how far the camera sees is not limited. */
+function View({ from, direction, length }: { from: Point; direction: number; length: number }) {
+  const half = ((CAMERA_DEGREES / 2) * Math.PI) / 180;
+  const [x, y] = [length * Math.sin(half), -length * Math.cos(half)];
+  return (
+    <path
+      d={`M0 0 ${-x} ${y}A${length} ${length} 0 0 1 ${x} ${y}z`}
+      transform={`translate(${from[0]} ${-from[1]}) rotate(${direction})`}
+      className="fill-brand-deep/25"
+    />
+  );
+}
+
 const WHEELS: Point[] = [
   [-0.3, -0.4],
   [0.3, -0.4],
@@ -296,11 +316,12 @@ function Car({
 function Readings({ session }: { session: RobotSession }) {
   useSessionFrame(session);
   const { robot } = session;
+  const ahead = robot.measure();
   const readings = [
     ["Position", robot.position.map((v) => (Math.round(v * 10) / 10 + 0).toFixed(1)).join(", ")],
     ["Heading", `${Math.round(robot.heading) % 360}°`],
     ["Speed", `${Math.abs(robot.speed).toFixed(1)} m/s`],
-    ["Free ahead", `${robot.distanceAhead.toFixed(1)} m`],
+    ["Distance ahead", ahead.hit ? `${ahead.distance.toFixed(1)} m` : `over ${DISTANCE_RANGE} m`],
   ];
   return (
     <dl className="grid shrink-0 grid-cols-4 px-1.5 py-2.5 tabular-nums">
