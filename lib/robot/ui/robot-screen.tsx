@@ -1,18 +1,19 @@
 "use client";
 
 import "./robot.css";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { PAGE_CANVAS } from "@/components/page-main";
 import { ProblemButton } from "@/components/problem-button";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { SEGMENTED_NAV, segmentedItemVariants } from "@/components/ui/segmented-nav";
 import { cn } from "@/lib/utils";
 import type { RobotPublic } from "../activity/schema";
 import { robotStep } from "../server/actions";
 import { AgentPanel } from "./agent-panel";
 import { MapPanel } from "./map-panel";
 import { useSession, useSessionFrame } from "./panel";
-import { clock, RobotSession } from "./session";
+import { clock, RobotSession, SPEEDS } from "./session";
 import { TerminalPanel } from "./terminal-panel";
 
 // The robot page: terminal, agent and map next to each other (docs/robot.md). Made
@@ -90,6 +91,7 @@ function Screen({ session, code }: { session: RobotSession; code: string }) {
         <h1 className="text-xl font-bold tracking-tight">{session.activity.title}</h1>
         <div className="ml-auto flex items-center gap-4">
           <ProblemButton code={code} />
+          <SpeedControl session={session} />
           <MissionClock session={session} />
           {mission ? (
             <Button variant="destructiveOutline" onClick={() => setCancelling(true)}>
@@ -121,6 +123,38 @@ function Screen({ session, code }: { session: RobotSession; code: string }) {
         The robot goes back to the base and the mission counts as failed. All files stay.
       </ConfirmDialog>
     </div>
+  );
+}
+
+function SpeedControl({ session }: { session: RobotSession }) {
+  useSession(session);
+  const name = useId();
+  return (
+    <fieldset
+      className={cn(SEGMENTED_NAV, "flex-nowrap")}
+      title="Speed of missions and test drives. While the agent thinks, the clock runs normally."
+    >
+      <legend className="sr-only">Speed of time</legend>
+      {SPEEDS.map((speed) => (
+        <label
+          key={speed}
+          className={cn(
+            segmentedItemVariants({ active: session.speed === speed }),
+            "cursor-pointer tabular-nums has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
+          )}
+        >
+          <input
+            type="radio"
+            name={name}
+            value={speed}
+            checked={session.speed === speed}
+            onChange={() => session.setSpeed(speed)}
+            className="sr-only"
+          />
+          {speed}×
+        </label>
+      ))}
+    </fieldset>
   );
 }
 

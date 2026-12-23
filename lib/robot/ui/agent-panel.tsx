@@ -110,6 +110,10 @@ function Log({ session }: { session: RobotSession }) {
             The agent reads <code>AGENTS.md</code> with every step. It cannot see the map. It knows
             only your messages, its files and what its sensors and its camera tell.
           </p>
+          <p className="mt-2">
+            Every mission starts with a new conversation. What the agent should still know then has
+            to be in the mission text or in a file.
+          </p>
         </div>
       ) : null}
       {items.map((item) => (
@@ -219,7 +223,10 @@ function Entry({ item, picture }: { item: ChatItem; picture?: string }) {
     case "fresh":
       return (
         <p className="border-y border-foreground/15 py-2 text-center text-xs text-foreground/70">
-          The conversation was full. A new one starts here, the agent knows only its files.
+          {item.why === "full" ? "The conversation was full. " : ""}
+          {item.why === "full"
+            ? "A new one starts here, the agent knows only its files."
+            : "A new conversation starts here. The agent knows only the mission text and its files."}
         </p>
       );
     case "result":

@@ -89,3 +89,54 @@ it("stops a command that never ends, so the agent hears of the bump", async () =
     text: expect.stringMatching(/stopped after 2 minutes[\s\S]*Bump at the back/),
   });
 });
+
+it("starts a mission without the earlier conversation", async () => {
+  const steps: RobotStepInput[] = [];
+  const step = (input: RobotStepInput): Promise<RobotStepResult> => {
+    steps.push(structuredClone(input));
+    return steps.length === 1
+      ? Promise.resolve({ ok: true, text: "Hello!", calls: [] })
+      : new Promise(() => {});
+  };
+  const session = await RobotSession.open({ activity, code: "x", storageKey: "x", step });
+  await session.send("The secret word is Tulip.");
+  void session.startMission("Go!");
+  await vi.waitFor(() => expect(steps.length).toBe(2));
+  expect(steps[1]?.messages).toEqual([
+    { role: "user", text: expect.stringMatching(/^\[Mission 1 starts\.[\s\S]*Go!$/) },
+  ]);
+  expect(session.items.map((item) => item.kind)).toEqual(["student", "agent", "fresh", "mission"]);
+  session.cancelMission();
+});
+
+it("runs time faster, but not while the agent thinks", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  let now = 0;
+  const clock = vi.spyOn(performance, "now").mockImplementation(() => now);
+  vi.stubGlobal("window", { addEventListener: () => {}, removeEventListener: () => {} });
+  try {
+    const step = () => new Promise<RobotStepResult>(() => {});
+    const session = await RobotSession.open({ activity, code: "x", storageKey: "x", step });
+    const world = session as unknown as { stepWorld: () => void };
+    let steps = 0;
+    world.stepWorld = () => {
+      steps++;
+    };
+    const stop = session.run();
+    const second = () => {
+      steps = 0;
+      now += 1000;
+      vi.advanceTimersByTime(8);
+      return steps / 60;
+    };
+    expect(second()).toBeCloseTo(1, 1);
+    session.setSpeed(4);
+    expect(second()).toBeCloseTo(4, 1);
+    session.thinking = true;
+    expect(second()).toBeCloseTo(1, 1);
+    stop();
+  } finally {
+    clock.mockRestore();
+    vi.useRealTimers();
+  }
+});

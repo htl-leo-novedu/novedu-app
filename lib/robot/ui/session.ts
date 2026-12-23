@@ -38,7 +38,8 @@ export type ChatItem = { id: number; at?: number } & (
   | { kind: "event"; icon: EventIcon; text: string }
   /** The picture itself is in `RobotSession.pictures`. */
   | { kind: "photo"; name: string; caption: string; by: "agent" | "student" }
-  | { kind: "fresh" }
+  /** Here the agent forgot everything but its files. */
+  | { kind: "fresh"; why: "full" | "mission" }
   | {
       kind: "result";
       mission: number;
@@ -88,6 +89,11 @@ export interface OpenEditor {
   close: () => void;
 }
 
+/** Short, so that a script goes on without a gap after each `drive`, at any speed. */
+const CLOCK_MS = 8;
+const FRAME_MS = 33;
+/** How much faster than real time the world can run. */
+export const SPEEDS = [1, 2, 3, 4];
 const IDLE_WAKE_SECONDS = 20;
 const TIME_MARK_SECONDS = 120;
 const MAX_ITEMS = 400;
@@ -142,6 +148,8 @@ export class RobotSession {
   pictures: Record<string, string> = {};
   /** The drive a command in the terminal is busy with, or null. */
   terminalDrive: string | null = null;
+  /** One of SPEEDS; holds for missions and test drives. */
+  speed = 1;
   /** The path is a test drive from the terminal, not a mission. */
   testDrive = false;
 
@@ -155,6 +163,7 @@ export class RobotSession {
   private nextId = 1;
   private timer: ReturnType<typeof setInterval> | null = null;
   private lastTick = 0;
+  private lastFrame = 0;
   private owed = 0;
   private simulated = 0;
   private sleepers: { until: number; wake: () => void }[] = [];
@@ -165,6 +174,8 @@ export class RobotSession {
   /** Pictures of the running step; the agent gets them after the outputs of its commands. */
   private pendingPhotos: RobotMessage[] = [];
   private photos = 0;
+  /** The world stands still for a picture: a slow computer must not cost mission time. */
+  private exposing = false;
   private camera: Promise<Pick<Camera, "shoot">> | null = null;
   private wakeAgent: (() => void) | null = null;
   private tagSeen: string | null = null;
@@ -321,7 +332,7 @@ export class RobotSession {
   /** Starts the world's clock; the returned function stops it. */
   run() {
     this.lastTick = performance.now();
-    this.timer = setInterval(() => this.advance(), 33);
+    this.timer = setInterval(() => this.advance(), CLOCK_MS);
     const saveNow = () => void this.save();
     window.addEventListener("pagehide", saveNow);
     return () => {
@@ -334,14 +345,24 @@ export class RobotSession {
   private advance() {
     const now = performance.now();
     // A hidden tab gets few ticks; it catches up, at most two minutes at once.
-    this.owed = Math.min(120, this.owed + (now - this.lastTick) / 1000);
+    // While the agent thinks, time runs normally at every speed. Its thinking would
+    // otherwise use up more of the mission, and a faster mission would be a harder one.
+    const speed = this.exposing ? 0 : this.thinking ? 1 : this.speed;
+    this.owed = Math.min(120, this.owed + ((now - this.lastTick) / 1000) * speed);
     this.lastTick = now;
     while (this.owed >= STEP_SECONDS) {
       this.owed -= STEP_SECONDS;
       this.stepWorld();
     }
+    if (now - this.lastFrame < FRAME_MS) return;
+    this.lastFrame = now;
     this.frame++;
     for (const listener of this.frameListeners) listener();
+  }
+
+  setSpeed(speed: number) {
+    this.speed = speed;
+    this.changed();
   }
 
   private stepWorld() {
@@ -435,6 +456,7 @@ export class RobotSession {
     const at: Point = [0, 0];
     let direction = 0;
     let image: string;
+    this.exposing = true;
     try {
       const camera = await this.camera;
       const { position, heading } = this.robot;
@@ -446,6 +468,9 @@ export class RobotSession {
       console.error("robot: no picture", error);
       this.camera = null;
       throw new Error("the camera does not work in this browser");
+    } finally {
+      this.exposing = false;
+      this.lastTick = performance.now();
     }
     const name = `photo-${++this.photos}`;
     const kept = Object.entries(this.pictures).slice(1 - KEPT_PICTURES);
@@ -561,6 +586,9 @@ export class RobotSession {
       abort: new AbortController(),
     };
     this.mission = mission;
+    // Every mission starts from the prompt and the files alone, so it can be repeated.
+    if (this.messages.length > 0) this.add({ kind: "fresh", why: "mission" });
+    this.messages = [];
     this.add({ kind: "mission", text, mission: mission.number });
     await this.converse(this.missionStart(mission));
   }
@@ -749,7 +777,7 @@ export class RobotSession {
   /** A full conversation is replaced by a new one that knows only the mission and the files. */
   private makeRoom(text: string) {
     if (conversationChars(this.messages) < MAX_CONVERSATION_CHARS) return;
-    this.add({ kind: "fresh" });
+    this.add({ kind: "fresh", why: "full" });
     const start = this.mission
       ? `${this.missionStart(this.mission)}\n[This is a new conversation, the old one was full. The mission is running: ${this.status()}. You know only what is in your files.]`
       : text;

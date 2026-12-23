@@ -26,7 +26,8 @@ This is an experiment. Everything lives in `lib/robot/` so that it can be remove
 - `gps`, `distance` and `photo` all start at the centre of the robot, so a reading is a point on the map with one sine and one cosine.
 - **Files are never reset** when a mission ends, whatever the reason.
 - **One command of the agent ends after `MAX_COMMAND_SECONDS`.** Sensor messages reach the agent only between commands, so a script in an endless loop would otherwise use up the mission.
-- Time on a mission is simulated time (`STEP_SECONDS` per step); it runs in real time and goes on while the model thinks.
+- **Every mission starts with a new conversation.** The agent gets the mission text, `AGENTS.md` and its files, nothing said before. The student still sees the old chat. After the mission the conversation goes on, so the student can ask what went wrong.
+- Time on a mission is simulated time (`STEP_SECONDS` per step). The student can run it up to four times faster, but not while the model thinks: thinking always costs its real seconds, so a mission is equally hard at every speed. The world stands still while a picture is drawn, which takes seconds on a slow computer.
 
 ## Notes on the libraries
 
