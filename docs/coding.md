@@ -168,9 +168,9 @@ agent must not break:
   header acquisition early so the Foundry token round trip overlaps the body read; a
   missing env var or a failed token is a `500`, not a `502`.
 - **Body.** `buildUpstreamChatBody` (`lib/coding-proxy.ts`) appends the teacher's
-  prompt to the end of the client's **last** system message, so no client message
-  can override it, and pins `model` (and `reasoning_effort` when the effective spec
-  has a level). The endpoint's `adaptBody` hook then adjusts the provider's parameter
+  prompt to the end of the client's **last** `system` or `developer` message and sends
+  that message as `system`, so no client system prompt can follow it, and pins
+  `model` (and `reasoning_effort` when the effective spec has a level). The endpoint's `adaptBody` hook then adjusts the provider's parameter
   dialect (Foundry renames and drops parameters its reasoning deployments reject).
   It must never touch `stream` / `stream_options`, which carry the usage tap's
   `include_usage`.
