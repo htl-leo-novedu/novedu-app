@@ -55,11 +55,14 @@ function appendInstructions(existing: unknown, instructions: string): unknown {
 /**
  * Builds the upstream Chat Completions body from the client's body: PIN the model and
  * fold in the teacher's system prompt. The teacher's instructions are appended to the
- * END of the client's LAST system message, so the teacher has the final word: a client
- * cannot smuggle a later system message after the teacher's to override it. If the
- * client sent no system message, a leading one carrying only the teacher's instructions
- * is added. Everything else (messages, tools, tool_choice, temperature, stream, …)
- * passes through verbatim, so client-side tools and streaming are all preserved.
+ * END of the client's LAST `system` or `developer` message (OpenAI's newer name for the
+ * same role), so the teacher has the final word: a client cannot smuggle a later one
+ * after the teacher's to override it. The merged message is always sent as `system`, so
+ * the teacher's instructions never depend on a provider supporting `developer`. If the
+ * client sent neither, a leading `system` message carrying only the teacher's
+ * instructions is added. Everything else (messages, tools, tool_choice, temperature,
+ * stream, …) passes through verbatim, so client-side tools and streaming are all
+ * preserved.
  *
  * A `reasoning` level (the effective activity/code setting) is pinned exactly like
  * `model` — it OVERWRITES whatever the client sent as `reasoning_effort`. Without one
@@ -70,19 +73,22 @@ export function buildUpstreamChatBody(
   opts: { instructions: string; model: string; reasoning?: ReasoningLevel },
 ): Record<string, unknown> {
   const clientMessages = Array.isArray(clientBody.messages) ? clientBody.messages : [];
-  const systemIndex = clientMessages.findLastIndex((m) => isRecord(m) && m.role === "system");
+  const systemIndex = clientMessages.findLastIndex(
+    (m) => isRecord(m) && (m.role === "system" || m.role === "developer"),
+  );
 
   let messages: unknown[];
   if (systemIndex === -1) {
-    // No system message from the client — add one carrying just the teacher's prompt.
+    // Neither role from the client: add a message carrying just the teacher's prompt.
     messages = [{ role: "system", content: opts.instructions }, ...clientMessages];
   } else {
-    // Append the teacher's prompt to the end of the client's LAST system message, so no
-    // client-supplied system message can follow (and override) the teacher's.
+    // Append the teacher's prompt to the end of the client's LAST system or developer
+    // message, so no client-supplied one can follow (and override) the teacher's.
     const existing = clientMessages[systemIndex] as Record<string, unknown>;
     messages = [...clientMessages];
     messages[systemIndex] = {
       ...existing,
+      role: "system",
       content: appendInstructions(existing.content, opts.instructions),
     };
   }

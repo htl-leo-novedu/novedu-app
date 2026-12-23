@@ -88,6 +88,77 @@ describe("buildUpstreamChatBody", () => {
     ]);
   });
 
+  it.each([
+    {
+      name: "developer only",
+      sent: [
+        { role: "developer", content: "DEV" },
+        { role: "user", content: "hi" },
+      ],
+      expected: [
+        { role: "system", content: "DEV\n\nTEACHER" },
+        { role: "user", content: "hi" },
+      ],
+    },
+    {
+      name: "system then developer",
+      sent: [
+        { role: "system", content: "SYS" },
+        { role: "developer", content: "DEV" },
+      ],
+      expected: [
+        { role: "system", content: "SYS" },
+        { role: "system", content: "DEV\n\nTEACHER" },
+      ],
+    },
+    {
+      name: "developer then system",
+      sent: [
+        { role: "developer", content: "DEV" },
+        { role: "system", content: "SYS" },
+      ],
+      expected: [
+        { role: "developer", content: "DEV" },
+        { role: "system", content: "SYS\n\nTEACHER" },
+      ],
+    },
+    {
+      name: "a developer message after the user message",
+      sent: [
+        { role: "system", content: "SYS" },
+        { role: "user", content: "hi" },
+        { role: "developer", content: "DEV" },
+      ],
+      expected: [
+        { role: "system", content: "SYS" },
+        { role: "user", content: "hi" },
+        { role: "system", content: "DEV\n\nTEACHER" },
+      ],
+    },
+    {
+      name: "developer content as an array of parts",
+      sent: [{ role: "developer", content: [{ type: "text", text: "DEV" }] }],
+      expected: [
+        {
+          role: "system",
+          content: [
+            { type: "text", text: "DEV" },
+            { type: "text", text: "TEACHER" },
+          ],
+        },
+      ],
+    },
+  ])(
+    "a developer message cannot follow the teacher's instructions: $name",
+    ({ sent, expected }) => {
+      const out = buildUpstreamChatBody(
+        { messages: sent },
+        { instructions: "TEACHER", model: "m" },
+      );
+      expect(out.messages).toEqual(expected);
+    },
+  );
+
   it("appends a text part when the client's system content is a content-parts array", () => {
     const out = buildUpstreamChatBody(
       { messages: [{ role: "system", content: [{ type: "text", text: "CLIENT" }] }] },
