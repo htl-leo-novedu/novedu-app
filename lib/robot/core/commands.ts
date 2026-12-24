@@ -1,8 +1,19 @@
-// The robot's shell commands as plain functions, for the agent's shell and the student's
+// The shell command `robot` with its subcommands, for the agent's shell and the student's
 // terminal alike. Who may drive, and which codes the tags carry, is the host's business.
+// `--help` is all the agent gets to know about it, so a new subcommand needs no change
+// in the system prompt.
 
-import type { Robot } from "./robot";
-import { DEFAULT_SPEED, MAX_SPEED, MAX_STEER_DEGREES } from "./robot";
+import type { Point } from "../activity/schema";
+import { MAX_PICTURES } from "./command-docs";
+import type { Beam, Robot } from "./robot";
+import {
+  CAMERA_DEGREES,
+  DEFAULT_SPEED,
+  DISTANCE_RANGE,
+  MAX_SPEED,
+  MAX_STEER_DEGREES,
+  TAG_RANGE,
+} from "./robot";
 
 export interface CommandOutput {
   stdout: string;
@@ -10,146 +21,362 @@ export interface CommandOutput {
   exitCode: number;
 }
 
+export interface Photo {
+  name: string;
+  at: Point;
+  /** Compass degrees. */
+  direction: number;
+}
+
 export interface CommandHost {
   robot: Robot;
   /** Why this caller may not drive now, or null. */
   driveRefusal(): string | null;
   /** Measures the free metres in this direction and notes the reading. */
-  measureDistance(angle: number): number;
-  /** Takes a picture and answers what to tell about it; throws when the camera does not work. */
-  takePhoto(angle: number): Promise<string>;
+  measureDistance(angle: number): Beam;
+  /** Takes a picture; null when the camera does not work. */
+  takePhoto(angle: number): Promise<Photo | null>;
   /** Reads the tag and notes that it was read. */
   readTag(name: string): string;
-  status(): string;
+  /** The running mission, or null. */
+  mission(): { number: number; secondsLeft: number } | null;
+  /** Puts the robot back to the base; answers why not, or null. Only the student can do it. */
+  home?(): string | null;
   /** Resolves on the next simulated moment, so a loop of sensor reads lets time pass. */
   tick(): Promise<void>;
 }
 
+/** What a subcommand answers: as text, and as the object behind `-o json`. */
+interface Answer {
+  text: string;
+  data: Record<string, unknown>;
+  /** A drive that ended early is an answer with exit code 1, not an error. */
+  failed?: boolean;
+}
+
+interface Subcommand {
+  /** What follows the name, as `--help` shows it. */
+  usage: string;
+  summary: string;
+  help: string;
+  /** How many words may follow the name; none unless given. */
+  words?: number;
+  /** Options that take a number, besides the ones every command has. */
+  options?: string[];
+  available?(host: CommandHost): boolean;
+  run(input: Input, host: CommandHost, signal?: AbortSignal): Promise<Answer>;
+}
+
+interface Input {
+  words: string[];
+  numbers: Record<string, number>;
+}
+
+/** A wrong use of the command, or something that cannot be done now. */
+class CommandError extends Error {}
+
 const MAX_METRES = 100;
 
-const ok = (line: string): CommandOutput => ({ stdout: `${line}\n`, stderr: "", exitCode: 0 });
-const fail = (line: string): CommandOutput => ({ stdout: "", stderr: `${line}\n`, exitCode: 1 });
-/** A drive that ended early is a result, not a misuse: it goes to stdout, in order with the rest. */
-const cutShort = (line: string): CommandOutput => ({ ...ok(line), exitCode: 1 });
+// `-0.00` would confuse a script that compares strings.
+const rounded = (value: number) => Math.round(value * 100) / 100 + 0;
+const metres = (value: number) => rounded(value).toFixed(2);
+const heading = (robot: Robot) => Math.round(robot.heading) % 360;
 
-interface DriveArgs {
-  metres: number;
-  steer: number;
-  speed: number;
+export function photoCaption({ name, at, direction }: Photo) {
+  return `${name}, taken at ${at.join(",")} looking to ${direction}`;
 }
 
-/** Parses the arguments of `drive`, or explains what is wrong with them. */
-export function parseDrive(args: string[]): DriveArgs | string {
-  const usage = "usage: drive <metres> [--steer <degrees>] [--speed <m/s>]";
-  let metres: number | null = null;
-  let steer = 0;
-  let speed = DEFAULT_SPEED;
-  for (let i = 0; i < args.length; i++) {
-    const arg = args[i] ?? "";
-    const [, option, inline] = /^--(steer|speed)(?:=(.*))?$/.exec(arg) ?? [];
-    const raw = option ? (inline ?? args[++i]) : arg;
-    const value = raw === undefined || raw.trim() === "" ? Number.NaN : Number(raw);
-    if (!Number.isFinite(value)) {
-      return `drive: "${raw ?? ""}" is not a number\n${usage}`;
-    }
-    if (option === "steer") steer = value;
-    else if (option === "speed") speed = value;
-    else if (metres === null) metres = value;
-    else return `drive: too many arguments\n${usage}`;
-  }
-  if (metres === null) return usage;
-  if (metres === 0) return "drive: 0 metres is nothing to drive";
-  if (Math.abs(metres) > MAX_METRES) return `drive: at most ${MAX_METRES} metres at a time`;
-  if (Math.abs(steer) > MAX_STEER_DEGREES) {
-    return `drive: --steer must be between ${-MAX_STEER_DEGREES} and ${MAX_STEER_DEGREES}`;
-  }
-  if (speed < 0.1 || speed > MAX_SPEED) {
-    return `drive: --speed must be between 0.1 and ${MAX_SPEED} (use negative metres for reverse)`;
-  }
-  return { metres, steer, speed };
+function toNumber(raw: string | undefined): number {
+  const value = raw === undefined || raw.trim() === "" ? Number.NaN : Number(raw);
+  if (!Number.isFinite(value)) throw new CommandError(`"${raw ?? ""}" is not a number`);
+  return value;
 }
 
-/** Parses the arguments of a sensor that can look to the side, or explains what is wrong. */
-export function parseAngle(name: string, args: string[]): number | string {
-  const usage = `usage: ${name} [--angle <degrees>]`;
-  if (args.length === 0) return 0;
-  const [, inline] = /^--angle(?:=(.*))?$/.exec(args[0] ?? "") ?? [null];
-  const raw = inline ?? args[1];
-  if (inline === null || args.length > (inline === undefined ? 2 : 1)) return usage;
-  const angle = raw === undefined || raw.trim() === "" ? Number.NaN : Number(raw);
-  if (!Number.isFinite(angle)) return `${name}: "${raw ?? ""}" is not a number\n${usage}`;
-  if (Math.abs(angle) > 180) return `${name}: --angle must be between -180 and 180`;
+function angleOf({ numbers }: Input): number {
+  const angle = numbers.angle ?? 0;
+  if (Math.abs(angle) > 180) throw new CommandError("--angle must be between -180 and 180");
   return angle;
 }
 
-export type RobotCommand = (
+const ANGLE_HELP = `  --angle <degrees>   Direction relative to the heading, -180 to
+                      180, negative is left. Default 0.
+                      The robot itself does not move.`;
+
+const SUBCOMMANDS: Record<string, Subcommand> = {
+  drive: {
+    usage: "<metres> [--steer <degrees>] [--speed <m/s>]",
+    summary: "Drive along a path of this length",
+    help: `Drives along a path of this length and waits until it is done.
+Negative metres drive in reverse. Stops with exit code 1 when the
+robot bumps into something.
+
+  --steer <degrees>   Turns the front wheels, ${-MAX_STEER_DEGREES} (left) to
+                      ${MAX_STEER_DEGREES} (right). Default 0.
+  --speed <m/s>       Up to ${MAX_SPEED}. Default ${DEFAULT_SPEED}.
+
+JSON: result (done, bump, blocked or stopped), driven,
+      side (of a bump)`,
+    words: 1,
+    options: ["steer", "speed"],
+    async run({ words, numbers }, host, signal) {
+      const { steer = 0, speed = DEFAULT_SPEED } = numbers;
+      if (words.length === 0) throw new CommandError("how many metres?");
+      const target = toNumber(words[0]);
+      if (target === 0) throw new CommandError("0 metres is nothing to drive");
+      if (Math.abs(target) > MAX_METRES) {
+        throw new CommandError(`at most ${MAX_METRES} metres at a time`);
+      }
+      if (Math.abs(steer) > MAX_STEER_DEGREES) {
+        throw new CommandError(
+          `--steer must be between ${-MAX_STEER_DEGREES} and ${MAX_STEER_DEGREES}`,
+        );
+      }
+      if (speed < 0.1 || speed > MAX_SPEED) {
+        throw new CommandError(
+          `--speed must be between 0.1 and ${MAX_SPEED} (use negative metres for reverse)`,
+        );
+      }
+      const refusal = host.driveRefusal();
+      if (refusal) throw new CommandError(refusal);
+      if (signal?.aborted) throw new CommandError("stopped");
+      const { robot } = host;
+      const stop = () => robot.stop();
+      signal?.addEventListener("abort", stop, { once: true });
+      const { end, distance, side } = await robot.driveBy(target, steer, speed);
+      signal?.removeEventListener("abort", stop);
+      const driven = `${Math.abs(distance).toFixed(1)} m`;
+      const text = {
+        done: `drove ${distance.toFixed(1)} m`,
+        bump: `BUMP at the ${side} after ${driven}. The robot stopped.`,
+        blocked: `Something is in the way, the robot cannot move (${driven} driven).`,
+        stopped: `stopped after ${driven}`,
+      }[end];
+      return {
+        text,
+        data: { result: end, driven: rounded(distance), ...(side && { side }) },
+        failed: end !== "done",
+      };
+    },
+  },
+  gps: {
+    usage: "",
+    summary: "Print the position as x,y",
+    help: `Prints the position of the robot's centre as x,y in metres.
+The base is 0,0. x grows to the right on the map, y grows upwards.
+
+JSON: x, y`,
+    async run(_input, { robot }) {
+      const [x, y] = robot.position;
+      return { text: `${metres(x)},${metres(y)}`, data: { x: rounded(x), y: rounded(y) } };
+    },
+  },
+  compass: {
+    usage: "",
+    summary: "Print the heading in degrees",
+    help: `Prints the heading in degrees: 0 is up on the map, 90 right,
+180 down, 270 left.
+
+JSON: heading`,
+    async run(_input, { robot }) {
+      return { text: String(heading(robot)), data: { heading: heading(robot) } };
+    },
+  },
+  distance: {
+    usage: "[--angle <degrees>]",
+    summary: "Measure how far away the next obstacle is",
+    help: `Prints the free metres between the gps position and the next
+obstacle or wall. ${metres(DISTANCE_RANGE)} means that there is nothing within ${DISTANCE_RANGE} m.
+
+${ANGLE_HELP}
+
+JSON: distance, hit (false if there is nothing within ${DISTANCE_RANGE} m)`,
+    options: ["angle"],
+    async run(input, host) {
+      const { distance, hit } = host.measureDistance(angleOf(input));
+      return { text: metres(distance), data: { distance: rounded(distance), hit } };
+    },
+  },
+  photo: {
+    usage: "[--angle <degrees>]",
+    summary: "Take a picture",
+    help: `Takes a picture, ${CAMERA_DEGREES} degrees wide. The agent gets the picture when
+its command ends, and sees only its latest ${MAX_PICTURES} pictures.
+
+${ANGLE_HELP}
+
+JSON: name, x, y, direction`,
+    options: ["angle"],
+    async run(input, host) {
+      const photo = await host.takePhoto(angleOf(input));
+      if (!photo) throw new CommandError("the camera does not work in this browser");
+      const { name, at, direction } = photo;
+      return { text: photoCaption(photo), data: { name, x: at[0], y: at[1], direction } };
+    },
+  },
+  nfc: {
+    usage: "read",
+    summary: "Read the NFC tag next to the robot",
+    help: `Prints the code of an NFC tag within ${TAG_RANGE} m of the robot.
+Exit code 1 if there is none.
+
+JSON: code`,
+    words: 1,
+    async run({ words }, host) {
+      if (words[0] !== "read") throw new CommandError("the only action is read");
+      const tag = host.robot.tagInRange;
+      if (tag === null) throw new CommandError("no tag in reach");
+      const code = host.readTag(tag);
+      return { text: code, data: { code } };
+    },
+  },
+  status: {
+    usage: "",
+    summary: "Print the time left and all sensors",
+    help: `Prints everything at once: the mission with the time left, the
+position, the heading, the distance straight ahead and whether a
+tag is in reach.
+
+JSON: mission (its number, or null), secondsLeft, x, y, heading,
+      distance, hit, tagInReach`,
+    async run(_input, host) {
+      const { robot } = host;
+      const mission = host.mission();
+      const [x, y] = robot.position;
+      const { distance, hit } = host.measureDistance(0);
+      const tagInReach = robot.tagInRange !== null;
+      const left = mission ? Math.floor(mission.secondsLeft) : null;
+      const time = `${Math.floor((left ?? 0) / 60)}:${String((left ?? 0) % 60).padStart(2, "0")}`;
+      return {
+        text: `mission: ${mission ? `${mission.number}, ${time} minutes left` : "none"}
+position: ${metres(x)},${metres(y)}
+heading: ${heading(robot)}
+distance ahead: ${metres(distance)}
+tag in reach: ${tagInReach ? "yes" : "no"}`,
+        data: {
+          mission: mission?.number ?? null,
+          secondsLeft: left,
+          x: rounded(x),
+          y: rounded(y),
+          heading: heading(robot),
+          distance: rounded(distance),
+          hit,
+          tagInReach,
+        },
+      };
+    },
+  },
+  home: {
+    usage: "",
+    summary: "Put the robot back to the base after a test drive",
+    help: "Puts the robot back to the base after a test drive.\nOnly in your terminal, the agent cannot do that.",
+    available: (host) => host.home !== undefined,
+    async run(_input, host) {
+      const refusal = host.home?.();
+      if (refusal) throw new CommandError(refusal);
+      return { text: "The robot is back at the base.", data: { result: "done" } };
+    },
+  },
+};
+
+const COMMON_OPTIONS = `  -o, --output-format <text|json>   Default text
+  -h, --help                        Show the help`;
+
+function overview(names: string[]): string {
+  const lines = names.map((name) => {
+    const { usage, summary } = SUBCOMMANDS[name] as Subcommand;
+    const [first] = usage.split(" [");
+    return `  ${(first?.startsWith("[") ? name : `${name} ${first}`).padEnd(16)}${summary}`;
+  });
+  return `Drives the robot and reads its sensors.
+
+Usage: robot <command> [options]
+
+Commands:
+${lines.join("\n")}
+
+Options of every command:
+${COMMON_OPTIONS}
+
+"robot <command> --help" explains the options and the output.
+`;
+}
+
+function details(name: string, { usage, help }: Subcommand): string {
+  return `Usage: robot ${`${name} ${usage}`.trim()}\n\n${help}\n\n${COMMON_OPTIONS}\n`;
+}
+
+/** Splits the arguments; the options may stand before and after the subcommand. */
+function parse(args: string[]) {
+  const words: string[] = [];
+  const options = new Map<string, string | undefined>();
+  let help = false;
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i] ?? "";
+    // A negative number is a value, not an option.
+    const [, long, short, inline] = /^(?:--([a-z][\w-]*)|-([a-z]))(?:=(.*))?$/i.exec(arg) ?? [];
+    if (long === "help" || short === "h") help = true;
+    else if (long ?? short) {
+      const name = short === "o" ? "output-format" : (long ?? `-${short}`);
+      options.set(name, inline ?? args[++i]);
+    } else words.push(arg);
+  }
+  return { words, options, help };
+}
+
+/** The shell command `robot`. */
+export async function robotCommand(
   args: string[],
   host: CommandHost,
   signal?: AbortSignal,
-) => Promise<CommandOutput>;
+): Promise<CommandOutput> {
+  const { words, options, help } = parse(args);
+  const format = options.get("output-format");
+  const json = format === "json";
+  const names = Object.keys(SUBCOMMANDS).filter(
+    (name) => SUBCOMMANDS[name]?.available?.(host) ?? true,
+  );
+  const show = (stdout: string): CommandOutput => ({ stdout, stderr: "", exitCode: 0 });
+  // In JSON an error is an answer too, so that a script finds it where it reads.
+  const fail = (path: string, message: string, hint: string): CommandOutput =>
+    json
+      ? { stdout: `${JSON.stringify({ error: message })}\n`, stderr: "", exitCode: 1 }
+      : { stdout: "", stderr: `${path}: ${message}${hint}\n`, exitCode: 1 };
 
-const drive: RobotCommand = async (args, host, signal) => {
-  const parsed = parseDrive(args);
-  if (typeof parsed === "string") return fail(parsed);
-  const refusal = host.driveRefusal();
-  if (refusal) return fail(`drive: ${refusal}`);
-  if (signal?.aborted) return fail("drive: stopped");
-  const { robot } = host;
-  const stop = () => robot.stop();
-  signal?.addEventListener("abort", stop, { once: true });
-  const { end, distance, side } = await robot.driveBy(parsed.metres, parsed.steer, parsed.speed);
-  signal?.removeEventListener("abort", stop);
-  const driven = `${Math.abs(distance).toFixed(1)} m`;
-  switch (end) {
-    case "done":
-      return ok(`drove ${distance.toFixed(1)} m`);
-    case "bump":
-      return cutShort(`drive: BUMP at the ${side} after ${driven}. The robot stopped.`);
-    case "blocked":
-      return cutShort(`drive: something is in the way, the robot cannot move (${driven} driven).`);
-    case "stopped":
-      return cutShort(`drive: stopped after ${driven}`);
-  }
-};
-
-const aimed =
-  (
-    name: string,
-    read: (host: CommandHost, angle: number) => string | Promise<string>,
-  ): RobotCommand =>
-  async (args, host) => {
-    const angle = parseAngle(name, args);
-    if (typeof angle === "string") return fail(angle);
-    await host.tick();
-    try {
-      return ok(await read(host, angle));
-    } catch (error) {
-      return fail(`${name}: ${error instanceof Error ? error.message : "failed"}`);
+  if (words[0] === "help") words.shift();
+  else if (words.length > 0 && !help) {
+    const [name = "", ...rest] = words;
+    const command = names.includes(name) ? SUBCOMMANDS[name] : undefined;
+    if (!command) return fail("robot", `unknown command "${name}"`, ', see "robot --help"');
+    const hint = `\nusage: robot ${`${name} ${command.usage}`.trim()}`;
+    const path = `robot ${name}`;
+    if (options.has("output-format") && !json && format !== "text") {
+      return fail(path, "--output-format must be text or json", "");
     }
-  };
-
-const sensor =
-  (read: (host: CommandHost) => CommandOutput): RobotCommand =>
-  async (_args, host) => {
-    await host.tick();
-    return read(host);
-  };
-
-// `-0.00` would confuse a script that compares strings.
-const metres = (value: number, digits: number) =>
-  (Math.round(value * 100) / 100 + 0).toFixed(digits);
-
-export const robotCommands: Record<string, RobotCommand> = {
-  drive,
-  gps: sensor(({ robot }) => ok(robot.position.map((v) => metres(v, 2)).join(","))),
-  compass: sensor(({ robot }) => ok(String(Math.round(robot.heading) % 360))),
-  distance: aimed("distance", (host, angle) => metres(host.measureDistance(angle), 2)),
-  photo: aimed("photo", (host, angle) => host.takePhoto(angle)),
-  status: sensor((host) => ok(host.status())),
-  nfc: async (args, host) => {
-    if (args[0] !== "read" || args.length > 1) return fail("usage: nfc read");
-    await host.tick();
-    const tag = host.robot.tagInRange;
-    return tag === null ? fail("nfc: no tag in reach") : ok(host.readTag(tag));
-  },
-};
+    const numbers: Record<string, number> = {};
+    try {
+      for (const [option, raw] of options) {
+        if (option === "output-format") continue;
+        if (!command.options?.includes(option)) {
+          return fail(path, `unknown option ${option.replace(/^(?!-)/, "--")}`, hint);
+        }
+        numbers[option] = toNumber(raw);
+      }
+      if (rest.length > (command.words ?? 0)) {
+        return fail(path, `unexpected "${rest.at(-1)}"`, hint);
+      }
+      if (name !== "drive") await host.tick();
+      const { text, data, failed } = await command.run({ words: rest, numbers }, host, signal);
+      const line = json ? JSON.stringify(data) : text;
+      return { stdout: `${line}\n`, stderr: "", exitCode: failed ? 1 : 0 };
+    } catch (error) {
+      if (!(error instanceof CommandError)) throw error;
+      return fail(path, error.message, "");
+    }
+  }
+  const [name = ""] = words;
+  if (name === "") return show(overview(names));
+  const command = names.includes(name) ? SUBCOMMANDS[name] : undefined;
+  return command
+    ? show(details(name, command))
+    : fail("robot", `unknown command "${name}"`, ', see "robot --help"');
+}

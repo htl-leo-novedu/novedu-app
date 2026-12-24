@@ -9,7 +9,7 @@ This is an experiment. Everything lives in `lib/robot/` so that it can be remove
 | Folder | What |
 | --- | --- |
 | `activity/` | The YAML schema with its validation, and the loader. Bundled by the CLI: no React, no database |
-| `core/` | The physics (Rapier), the sensors, the shell commands and the goal check. No React, no AI |
+| `core/` | The physics (Rapier), the sensors, the shell command `robot` and the goal check. No React, no AI |
 | `server/` | One step of the agent (`actions.ts`), its system prompt, the module's registry entry |
 | `ui/` | The page: terminal with vim, conversation, map, the camera (three.js), and the session that runs the world and the agent's loop |
 | `example/` | An activity to start from |
@@ -19,8 +19,9 @@ This is an experiment. Everything lives in `lib/robot/` so that it can be remove
 - **The agent's loop runs in the browser**, because the shell and the world are there. `robotStep` does one model call per step. It re-checks the code each time, pins the model and the one tool `bash`, bounds and rebuilds the conversation, and screens a new message together with `AGENTS.md` (youth protection, surface `coding`).
 - **Nothing about a student is stored on the server.** Files, chat and the last path are in `localStorage`, per user and code. The activity is always anonymous. Only token usage is metered.
 - **Results can be forged**, since the simulation runs on the student's computer. That is fine for practice, not for grades.
-- **The system prompt holds facts, never advice.** Working out how to solve a mission is the student's task. `help` in the terminal shows the same command descriptions the agent gets (`lib/robot/core/command-docs.ts`).
-- **The map never shows obstacles.** Students find them with the robot: the map keeps a dot for every place where the command `distance` hit something, over missions, test drives and reloads, until they clear them.
+- **The system prompt holds facts, never advice.** Working out how to solve a mission is the student's task. It names the command `robot` and nothing of what it can do: the agent finds that out with `robot --help`, on every mission again, unless the student wrote it into `AGENTS.md`. A new subcommand (`lib/robot/core/commands.ts`) therefore needs no change of the prompt.
+- **Every subcommand answers as text and with `-o json`**, errors included, which then stand on stdout with exit code 1.
+- **The map never shows obstacles.** Students find them with the robot: the map keeps a dot for every place where `robot distance` hit something, over missions, test drives and reloads, until they clear them.
 - **The camera shows them, and nothing that is not there.** Only boxes and walls are solid, so everything else in `lib/robot/ui/camera.ts` that looks like an obstacle stands outside the walls. The whole scene is made in code; no picture is downloaded.
 - **What the agent sees, the student sees.** Every picture appears in the chat. The agent gets its own pictures after the outputs of the step, as a user message, because a tool result cannot hold an image with every provider. It sees only the latest `MAX_PICTURES`; the browser sends no older ones. The chat keeps the latest 20.
 - `gps`, `distance` and `photo` all start at the centre of the robot, so a reading is a point on the map with one sine and one cosine.
@@ -31,7 +32,7 @@ This is an experiment. Everything lives in `lib/robot/` so that it can be remove
 
 ## Notes on the libraries
 
-- **just-bash** collects stdout and stderr separately and returns them when the command line ends. The agent's commands therefore start with `exec 2>&1`, and `drive` reports a bump on stdout, so that the output stands in the order it happened; the terminal does the same. Inside a script (`bash x.sh`) errors still come after the normal output, and merging them there would put error texts into `$(…)`. Nothing can be shown while a command runs, and an aborted `exec` returns no output at all.
+- **just-bash** collects stdout and stderr separately and returns them when the command line ends. The agent's commands therefore start with `exec 2>&1`, and `robot drive` reports a bump on stdout, so that the output stands in the order it happened; the terminal does the same. Inside a script (`bash x.sh`) errors still come after the normal output, and merging them there would put error texts into `$(…)`. Nothing can be shown while a command runs, and an aborted `exec` returns no output at all.
 - A redirection into a file fails like in a real shell only for `EACCES`. Any other error thrown by the file system ends the whole command line. That is how a full disk behaves.
 - Its awk ignores calls of unknown functions. `lib/robot/ui/shell-fixes.ts` makes them fail like in a real awk, and gives `python3` a normal "command not found".
 - `BashShell` drops keys while a command runs. The terminal queues them, and splits pasted lines.
@@ -45,7 +46,7 @@ This is an experiment. Everything lives in `lib/robot/` so that it can be remove
 ## Known gaps
 
 - Youth protection screens a turn only when it ends with a user message. A student who changes the page's code can put text into an earlier message or a command output, which reaches the model unscreened. The same is true for a picture: nothing checks that it comes from the simulated camera.
-- The model of an activity has to read images. With one that does not, the step after a `photo` fails.
+- The model of an activity has to read images. With one that does not, the step after a `robot photo` fails.
 - Pictures are not files on the robot's disk.
 - Answers of the model are not streamed, one step arrives at once.
 - Editing a file the page imports reloads it under `next dev` and ends a running mission.

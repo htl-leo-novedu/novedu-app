@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import type { Goal } from "../activity/schema";
-import { parseDrive } from "./commands";
 import { checkGoals, randomTagCode } from "./goal";
 
 const GOALS: Goal[] = [{ file: "codes.json", array_contains: ["$tags.A", "$tags.B", 7] }];
@@ -28,23 +27,5 @@ describe("checkGoals", () => {
 
   it("makes different codes", () => {
     expect(new Set(Array.from({ length: 50 }, () => randomTagCode())).size).toBe(50);
-  });
-});
-
-describe("parseDrive", () => {
-  it("reads metres and options in any order", () => {
-    expect(parseDrive(["--steer", "-20", "3.5"])).toEqual({ metres: 3.5, steer: -20, speed: 1 });
-    expect(parseDrive(["-2", "--speed=0.5"])).toEqual({ metres: -2, steer: 0, speed: 0.5 });
-  });
-
-  it.each([
-    [[]],
-    [["abc"]],
-    [["5", "6"]],
-    [["5", "--steer", "45"]],
-    [["5", "--steer"]],
-    [["5", "--speed", "-1"]],
-  ])("explains %j", (args) => {
-    expect(parseDrive(args)).toBeTypeOf("string");
   });
 });

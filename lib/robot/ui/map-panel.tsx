@@ -321,7 +321,7 @@ function Readings({ session }: { session: RobotSession }) {
     ["Position", robot.position.map((v) => (Math.round(v * 10) / 10 + 0).toFixed(1)).join(", ")],
     ["Heading", `${Math.round(robot.heading) % 360}°`],
     ["Speed", `${Math.abs(robot.speed).toFixed(1)} m/s`],
-    ["Distance ahead", ahead.hit ? `${ahead.distance.toFixed(1)} m` : `over ${DISTANCE_RANGE} m`],
+    ["Distance", ahead.hit ? `${ahead.distance.toFixed(1)} m` : `over ${DISTANCE_RANGE} m`],
   ];
   return (
     <dl className="grid shrink-0 grid-cols-4 px-1.5 py-2.5 tabular-nums">

@@ -32,8 +32,8 @@ it("shows the agent its latest pictures after the outputs of the step", async ()
   const step = (input: RobotStepInput): Promise<RobotStepResult> => {
     steps.push(structuredClone(input));
     const calls = [
-      { id: "1", command: "for a in 0 10 20 30 40 50; do photo --angle $a; done" },
-      { id: "2", command: "photo --angle -90; photo --angle x" },
+      { id: "1", command: "for a in 0 10 20 30 40 50; do robot photo --angle $a; done" },
+      { id: "2", command: "robot photo --angle -90; robot photo --angle x" },
     ];
     return Promise.resolve({ ok: true, text: "", calls: steps.length === 1 ? calls : [] });
   };
@@ -42,7 +42,7 @@ it("shows the agent its latest pictures after the outputs of the step", async ()
     `data:image/jpeg;base64,${btoa(String((Math.round(heading) + 360) % 360))}`;
   Object.assign(session, { camera: Promise.resolve({ shoot }) });
   const stop = fastClock(session);
-  await session.runInTerminal("photo");
+  await session.runInTerminal("robot photo");
   await session.send("What do you see?");
   stop();
 
@@ -67,7 +67,7 @@ it("stops a command that never ends, so the agent hears of the bump", async () =
   const step = (input: RobotStepInput): Promise<RobotStepResult> => {
     steps.push(structuredClone(input));
     secondsAtLastStep = session.mission?.seconds ?? 0;
-    const command = "drive -10; while true; do sleep 1; gps; done";
+    const command = "robot drive -10; while true; do sleep 1; robot gps; done";
     // The second step is never answered: it shows what the agent gets to see.
     return steps.length === 1
       ? Promise.resolve({ ok: true, text: "", calls: [{ id: "1", command }] })

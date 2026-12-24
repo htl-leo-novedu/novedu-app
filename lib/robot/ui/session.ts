@@ -5,14 +5,8 @@
 import RAPIER from "@dimforge/rapier3d-compat";
 import { Bash, defineCommand } from "just-bash/browser";
 import { BASE_HALF_SIZE, MISSION_FILE, type Point, type RobotPublic } from "../activity/schema";
-import {
-  CAR_FACTS,
-  COMMAND_LIMIT,
-  MAX_COMMAND_SECONDS,
-  MAX_PICTURES,
-  ROBOT_COMMANDS_HELP,
-} from "../core/command-docs";
-import { type CommandHost, robotCommands } from "../core/commands";
+import { CAR_FACTS, COMMAND_LIMIT, MAX_COMMAND_SECONDS, MAX_PICTURES } from "../core/command-docs";
+import { type CommandHost, type Photo, photoCaption, robotCommand } from "../core/commands";
 import { checkGoals, type GoalResult, randomTagCode } from "../core/goal";
 import { type Beam, Robot, STEP_SECONDS } from "../core/robot";
 import type { RobotStepResult } from "../server/actions";
@@ -215,7 +209,7 @@ export class RobotSession {
 
     const shell = (
       by: "agent" | "student",
-      host: Pick<CommandHost, "driveRefusal">,
+      host: Pick<CommandHost, "driveRefusal" | "home">,
       locked: () => string | null,
       onRun?: (command: string) => void,
     ) => {
@@ -223,7 +217,8 @@ export class RobotSession {
         ...host,
         robot: this.robot,
         tick: () => this.sleep(0),
-        status: () => this.status(),
+        mission: () =>
+          this.mission && { number: this.mission.number, secondsLeft: this.secondsLeft },
         readTag: (name) => this.readTag(name),
         measureDistance: (angle) => this.measureDistance(angle),
         takePhoto: (angle) => this.takePhoto(angle, by),
@@ -235,12 +230,12 @@ export class RobotSession {
         defenseInDepth: false,
         sleep: (ms) => this.sleep(ms / 1000),
         executionLimits: { maxCommandCount: 20_000, maxLoopIterations: 20_000 },
-        customCommands: Object.entries(robotCommands).map(([name, run]) =>
-          defineCommand(name, (args, ctx) => {
-            onRun?.([name, ...args].join(" "));
-            return run(args, full, ctx.signal);
+        customCommands: [
+          defineCommand("robot", (args, ctx) => {
+            onRun?.(["robot", ...args].join(" "));
+            return robotCommand(args, full, ctx.signal);
           }),
-        ),
+        ],
       });
       fixShell(bash);
       return bash;
@@ -258,23 +253,20 @@ export class RobotSession {
           this.startTestDrive();
           return null;
         },
+        home: () => {
+          if (this.mission) return "the robot is on a mission";
+          this.robot.home();
+          this.testDrive = false;
+          this.clearPath();
+          return null;
+        },
       },
       () => (this.mission ? LOCKED : null),
       (command) => {
-        if (!command.startsWith("drive") || command === this.terminalDrive) return;
+        if (!command.startsWith("robot drive") || command === this.terminalDrive) return;
         this.terminalDrive = command;
         this.changed();
       },
-    );
-    this.terminal.registerCommand(
-      defineCommand("home", async () => {
-        if (this.mission)
-          return { stdout: "", stderr: "home: the robot is on a mission\n", exitCode: 1 };
-        this.robot.home();
-        this.testDrive = false;
-        this.clearPath();
-        return { stdout: "The robot is back at the base.\n", stderr: "", exitCode: 0 };
-      }),
     );
     this.terminal.registerCommand(
       defineCommand("restore", async () => {
@@ -432,13 +424,7 @@ export class RobotSession {
     return Math.min(1, conversationChars(this.messages) / MAX_CONVERSATION_CHARS);
   }
 
-  private status(): string {
-    return this.mission
-      ? `on mission ${this.mission.number}, ${clock(this.secondsLeft)} minutes left`
-      : `not on a mission; a mission may take ${clock(this.missionSeconds)} minutes`;
-  }
-
-  private measureDistance(angle: number): number {
+  private measureDistance(angle: number): Beam {
     const beam = this.robot.measure(angle);
     this.beam = { ...beam, until: this.simulated + BEAM_SECONDS };
     const at: Point = [round(beam.to[0]), round(beam.to[1])];
@@ -447,11 +433,11 @@ export class RobotSession {
       this.readings = [...this.readings, at].slice(-MAX_READINGS);
       this.changed();
     }
-    return beam.distance;
+    return beam;
   }
 
   /** Takes a picture for the chat, and for the agent when it is the one who asked. */
-  private async takePhoto(angle: number, by: "agent" | "student"): Promise<string> {
+  private async takePhoto(angle: number, by: "agent" | "student"): Promise<Photo | null> {
     this.camera ??= import("./camera").then(({ Camera }) => new Camera(this.activity.world));
     const at: Point = [0, 0];
     let direction = 0;
@@ -467,7 +453,7 @@ export class RobotSession {
     } catch (error) {
       console.error("robot: no picture", error);
       this.camera = null;
-      throw new Error("the camera does not work in this browser");
+      return null;
     } finally {
       this.exposing = false;
       this.lastTick = performance.now();
@@ -476,10 +462,10 @@ export class RobotSession {
     const kept = Object.entries(this.pictures).slice(1 - KEPT_PICTURES);
     this.pictures = { ...Object.fromEntries(kept), [name]: image };
     this.look = { from: at, direction, until: this.simulated + LOOK_SECONDS };
-    const caption = `${name}, taken at ${at.join(",")} looking to ${direction}`;
-    this.add({ kind: "photo", name, caption, by });
-    if (by === "agent") this.pendingPhotos.push({ role: "photo", name, at, direction });
-    return caption;
+    const photo = { name, at, direction };
+    this.add({ kind: "photo", name, caption: photoCaption(photo), by });
+    if (by === "agent") this.pendingPhotos.push({ role: "photo", ...photo });
+    return photo;
   }
 
   clearReadings() {
@@ -779,7 +765,7 @@ export class RobotSession {
     if (conversationChars(this.messages) < MAX_CONVERSATION_CHARS) return;
     this.add({ kind: "fresh", why: "full" });
     const start = this.mission
-      ? `${this.missionStart(this.mission)}\n[This is a new conversation, the old one was full. The mission is running: ${this.status()}. You know only what is in your files.]`
+      ? `${this.missionStart(this.mission)}\n[This is a new conversation, the old one was full. The mission is running, ${clock(this.secondsLeft)} minutes are left. You know only what is in your files.]`
       : text;
     this.messages = [{ role: "user", text: start }];
   }
@@ -942,9 +928,8 @@ Run a script:               bash scripts/goto.sh
 Save a file on your PC:     download <file>
 First version of the files: restore
 
-Commands of the robot. The agent uses the same ones:
-
-${ROBOT_COMMANDS_HELP}
+Drive and read the sensors:  robot --help
+The agent uses the same command "robot".
 
 ${wrap(CAR_FACTS)}
 
@@ -955,8 +940,7 @@ the distance sensor hit something, whoever took the reading.
 Pictures appear in the chat. The agent sees only its own.
 
 Here you can drive for a test. Tags then answer with a test code.
-home
-    Puts the robot back to the base after a test drive.
+"robot home" puts the robot back to the base after a test drive.
 
 Ctrl+C stops a running command.
 `;
