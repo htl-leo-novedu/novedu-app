@@ -101,6 +101,26 @@ describe("a mission", () => {
     });
   });
 
+  it("lets the robot stand still when the student wrote no message", async () => {
+    const { session, steps } = await openSession({
+      activity: { files: {} },
+      replies: ["Nothing to do.", "Nothing.", "Nothing."],
+    });
+    void session.startMission("");
+    // Woken once because it stands still, then only by the clock.
+    await vi.waitFor(() => expect(steps.length).toBeGreaterThanOrEqual(3));
+    expect(steps[0]).toMatchObject({
+      agentsMd: "",
+      messages: [
+        { role: "user", text: expect.stringMatching(/The student wrote no message\.\]$/) },
+      ],
+    });
+    expect(steps[2]?.messages.at(-1)).toMatchObject({
+      text: expect.stringMatching(/^\[sensor\] 2:00 2 minutes have passed/),
+    });
+    expect(session.robot.position[1]).toBeCloseTo(0, 1);
+  });
+
   it("wakes an agent that ends its turn away from the base", async () => {
     const { session, steps } = await openSession({
       replies: [bash("robot drive 3"), "Where am I?", "never"],

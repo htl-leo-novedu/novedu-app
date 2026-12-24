@@ -27,7 +27,6 @@ describe("at the base", () => {
     const { steps } = await open({ replies: ["I have **four** wheels."] });
     await expect.element(log).toMatchTextContent("Prepare the files in the terminal");
     await expect.element(button("Send message")).toBeDisabled();
-    await expect.element(button("Start mission")).toBeDisabled();
 
     await message.fill("What are you?");
     await userEvent.keyboard("{Enter}");
@@ -113,6 +112,13 @@ describe("a mission", () => {
     await expect.element(page.getByText(/^You can.t reach the robot/)).toBeVisible();
     await expect.element(message).not.toBeInTheDocument();
     await expect.element(button("Stop")).not.toBeInTheDocument();
+  });
+
+  it("can start without a message", async () => {
+    const { steps } = await open({ replies: ["I have nothing to do.", "never"] });
+    await button("Start mission").click();
+    await expect.element(log).toMatchTextContent("Mission 1No messageI have nothing to do.");
+    expect(JSON.stringify(steps[0])).toContain("The student wrote no message.");
   });
 
   it("ends with the result of every goal", async () => {

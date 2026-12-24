@@ -29,6 +29,14 @@ it("knows whether the robot can turn on the spot", () => {
   expect(names(agentTools(settings(true)))).toContain("turn");
 });
 
+it("gives the agent no task of its own, and does not name the file with the mission", () => {
+  const without = robotSystemPrompt("", robot("tools", "cli", "node"));
+  expect(without).toContain("You do only what the student tells you, in a message.");
+  expect(without).toContain("say in one short sentence that you have nothing to do");
+  expect(without).not.toMatch(/MISSION\.md|AGENTS\.md/);
+  expect(robotSystemPrompt("Hurry.", robot("cli"))).toContain("or in the AGENTS.md below");
+});
+
 it("ends with the student's AGENTS.md, and leaves the heading out without one", () => {
   expect(robotSystemPrompt("\nAlways turn left.\n", robot("cli"))).toMatch(
     /# AGENTS\.md\n.*\n\nAlways turn left\.$/,

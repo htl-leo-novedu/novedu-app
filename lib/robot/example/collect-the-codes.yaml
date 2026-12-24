@@ -46,13 +46,9 @@ world:
     B: [28, 28]
     C: [26, 4]
 
-# What students find in the terminal at the start.
+# What students find in the terminal at the start. Leave AGENTS.md out: the agent does only
+# what it is told, and students find out that they can write this file themselves.
 files:
-  AGENTS.md: |
-    # Rules for every mission
-
-    (The agent reads this file with every step. Write down what it should
-    always know or do.)
   scripts/goto.sh: |
     # Drives to a point: bash scripts/goto.sh <x> <y>
     # TODO: this script does nothing yet

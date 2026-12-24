@@ -19,7 +19,7 @@ export const terminalHelp = ({
   turnOnSpot,
 }: RobotPublic) => `The goal of your mission:   cat ${MISSION_FILE}
 Files and folders:          ls, cat, mkdir, cp, mv, rm
-Edit a file:                vim AGENTS.md
+Create or edit a file:      vim AGENTS.md
 Run a script:               bash scripts/goto.sh
 Save a file on your PC:     download <file>
 First version of the files: restore

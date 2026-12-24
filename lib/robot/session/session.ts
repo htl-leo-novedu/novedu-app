@@ -144,6 +144,8 @@ export class RobotSession {
   /** Ends the running loop of the agent. */
   private abort: AbortController | null = null;
   private openCalls: RobotCall[] = [];
+  /** Whether the agent already heard that the robot stands still, and did nothing since. */
+  private idleTold = false;
   private pendingEvents: string[] = [];
   /** Pictures of the running step; the agent gets them after the outputs of its commands. */
   private pendingPhotos: RobotMessage[] = [];
@@ -505,7 +507,10 @@ export class RobotSession {
   }
 
   private missionStart(mission: Mission): string {
-    return `[Mission ${mission.number} starts. You are at the base, 0,0, heading 0. Time: ${clock(this.missionSeconds)} minutes. The student's instructions:]\n${mission.text}`;
+    const start = `Mission ${mission.number} starts. You are at the base, 0,0, heading 0. Time: ${clock(this.missionSeconds)} minutes.`;
+    return mission.text
+      ? `[${start} The student's instructions:]\n${mission.text}`
+      : `[${start} The student wrote no message.]`;
   }
 
   cancelMission() {
@@ -552,6 +557,7 @@ export class RobotSession {
     // What the last command of an earlier turn left behind.
     this.pendingEvents = [];
     this.pendingPhotos = [];
+    this.idleTold = false;
     this.messages.push({ role: "user", text });
     this.changed();
     let failures = 0;
@@ -592,7 +598,10 @@ export class RobotSession {
         this.changed();
       }
       this.messages.push(...this.pendingPhotos.splice(0));
-      if (answer.calls.length > 0) continue;
+      if (answer.calls.length > 0) {
+        this.idleTold = false;
+        continue;
+      }
 
       if (!this.mission) {
         this.finishTurn();
@@ -695,12 +704,16 @@ export class RobotSession {
         });
   }
 
-  /** The agent sleeps away from the base (or before leaving it) until something happens. */
+  /**
+   * The agent sleeps away from the base (or before leaving it) until something happens. That
+   * the robot stands still wakes it only once: an agent that then does nothing has nothing to do.
+   */
   private async waitForEvent(signal: AbortSignal): Promise<string | null> {
     this.changed();
     const start = this.clock.now;
     while (!signal.aborted && this.pendingEvents.length === 0) {
-      if (this.clock.now - start >= IDLE_WAKE_SECONDS) {
+      if (!this.idleTold && this.clock.now - start >= IDLE_WAKE_SECONDS) {
+        this.idleTold = true;
         this.sense("info", `The robot has not moved for ${IDLE_WAKE_SECONDS} seconds`);
         if (this.atBase && this.mission && !this.mission.hasLeft) {
           this.pendingEvents.push("You are still at the base. The mission is not over.");

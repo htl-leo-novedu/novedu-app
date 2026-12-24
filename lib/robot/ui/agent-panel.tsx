@@ -109,8 +109,12 @@ function Log({ session }: { session: RobotSession }) {
             mission and start it.
           </p>
           <p className="mt-2">
-            The agent reads <code>AGENTS.md</code> with every step. It cannot see the map. It knows
-            only your messages, its files and what its sensors and its camera tell.
+            The agent does only what you tell it. Instructions that should always apply can go into
+            a file <code>AGENTS.md</code> that you create: the agent reads it with every step.
+          </p>
+          <p className="mt-2">
+            It cannot see the map. It knows only your messages, its files and what its sensors and
+            its camera tell.
           </p>
           <p className="mt-2">
             Every mission starts with a new conversation. What the agent should still know then has
@@ -173,7 +177,11 @@ function Entry({ item, picture }: { item: ChatItem; picture?: string }) {
       return (
         <div className="max-w-[85%] self-end rounded-2xl bg-foreground/10 px-4 py-2">
           <h3 className="text-xs font-semibold">Mission {item.mission}</h3>
-          <p className="whitespace-pre-wrap">{item.text}</p>
+          {item.text ? (
+            <p className="whitespace-pre-wrap">{item.text}</p>
+          ) : (
+            <p className="text-foreground/70">No message</p>
+          )}
         </div>
       );
     case "agent":
@@ -324,7 +332,7 @@ function Composer({ session }: { session: RobotSession }) {
   const empty = text.trim() === "";
 
   function submit(run: (text: string) => Promise<void>) {
-    if (empty || busy) return;
+    if (busy) return;
     setText("");
     void run(text.trim());
   }
@@ -332,7 +340,7 @@ function Composer({ session }: { session: RobotSession }) {
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
     event.preventDefault();
-    submit((message) => session.send(message));
+    if (!empty) submit((message) => session.send(message));
   }
 
   return (
@@ -360,10 +368,7 @@ function Composer({ session }: { session: RobotSession }) {
             >
               Send message
             </Button>
-            <Button
-              disabled={empty}
-              onClick={() => submit((mission) => session.startMission(mission))}
-            >
+            <Button onClick={() => submit((mission) => session.startMission(mission))}>
               Start mission
             </Button>
           </>
