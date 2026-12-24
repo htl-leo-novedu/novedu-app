@@ -8,9 +8,9 @@ import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { MISSION_FILE } from "../activity/schema";
-import { DISK_BYTES, HOME } from "./disk";
+import { DISK_BYTES, HOME } from "../session/disk";
+import type { RobotSession } from "../session/session";
 import { FoldingPanel, Meter, useSession } from "./panel";
-import type { RobotSession } from "./session";
 import { VimEditor } from "./vim-editor";
 
 // The student's terminal: @wterm draws it and edits the line, just-bash runs the command

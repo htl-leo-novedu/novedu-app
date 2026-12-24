@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { KEY_PATTERN } from "../lib/coding-key";
 import { TEACHER_STORAGE_STATE } from "./auth.constants";
-import { mintCode, VALID_CODING_URL, VALID_QUIZ_URL } from "./code.utils";
+import { mintCode, VALID_CODING_URL, VALID_QUIZ_URL, VALID_ROBOT_URL } from "./code.utils";
 
 // Renders every module's teacher detail page (/codes/<code>) end-to-end through
 // the REAL server rendering pipeline. Component tests run without React Server
@@ -51,6 +51,16 @@ test.describe("teacher code detail pages", { tag: ["@live", "@live-db"] }, () =>
     await expect(
       page.getByText("Nothing yet — a student appears here once they save their text."),
     ).toBeVisible();
+    await expectNoRscArtifacts(page);
+  });
+
+  test("robot: the settings render", async ({ page }) => {
+    const code = await mintCode({ module: "robot", file: VALID_ROBOT_URL });
+    await page.goto(`/codes/${code}`);
+
+    await expect(page.getByText(code)).toBeVisible();
+    await expect(page.getByText("test-model")).toBeVisible();
+    await expect(page.getByText("can turn on the spot")).toBeVisible();
     await expectNoRscArtifacts(page);
   });
 

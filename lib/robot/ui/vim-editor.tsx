@@ -6,7 +6,7 @@ import { shell } from "@codemirror/legacy-modes/mode/shell";
 import { getCM, Vim, type CodeMirror as VimEditorHandle, vim } from "@replit/codemirror-vim";
 import CodeMirror, { EditorView, Prec, type ReactCodeMirrorRef } from "@uiw/react-codemirror";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { OpenEditor } from "./session";
+import type { OpenEditor } from "../session/session";
 
 // CodeMirror with vim keys, opened by `vim <file>` in place of the terminal. The ex
 // commands are global in the vim package, so they act on the one open editor.

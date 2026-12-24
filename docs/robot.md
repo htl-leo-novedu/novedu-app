@@ -9,9 +9,10 @@ This is an experiment. Everything lives in `lib/robot/` and `robot-package/` so 
 | Folder | What |
 | --- | --- |
 | `activity/` | The YAML schema with its validation, and the loader. Bundled by the CLI: no React, no database |
-| `core/` | The goal check and the texts about the commands. No React, no AI |
+| `core/` | The goal check, the texts about the commands, and the messages between the page and the server. No React, no AI |
 | `server/` | One step of the agent (`actions.ts`), its system prompt, the module's registry entry |
-| `ui/` | The page: terminal with vim, conversation, map, the camera (three.js), the session that runs the world and the agent's loop, and `node` |
+| `session/` | What happens in the browser, without React: `session.ts` runs the world, the missions and the agent's loop; beside it the disk, the shells, the camera (three.js) and `node` |
+| `ui/` | The page in React: terminal with vim, conversation and map. It only shows a session |
 | `example/` | An activity to start from |
 
 ## The package `@novedu/robot`
@@ -34,12 +35,15 @@ This is an experiment. Everything lives in `lib/robot/` and `robot-package/` so 
 - **The system prompt holds facts, never advice.** Working out how to solve a mission is the student's task. With `node` it names the library and the file with its types, `/usr/share/robot/robot.d.ts`, which exists only then. With `cli` it names the command `robot` and nothing of what it can do: the agent finds that out with `robot --help`, on every mission again, unless the student wrote it into `AGENTS.md`. A new subcommand (`robot-package/src/core/commands.ts`) therefore needs no change of the prompt, and the tool definitions are made from the same words as `--help`.
 - **Every subcommand answers as text and with `-o json`**, errors included, which then stand on stdout with exit code 1.
 - **The map never shows obstacles.** Students find them with the robot: the map keeps a dot for every place where `robot distance` hit something, over missions, test drives and reloads, until they clear them.
-- **The camera shows them, and nothing that is not there.** Only boxes and walls are solid, so everything else in `lib/robot/ui/camera.ts` that looks like an obstacle stands outside the walls. The whole scene is made in code; no picture is downloaded.
+- **The camera shows them, and nothing that is not there.** Only boxes and walls are solid, so everything else in `lib/robot/session/camera.ts` that looks like an obstacle stands outside the walls. The whole scene is made in code; no picture is downloaded.
 - **What the agent sees, the student sees.** Every picture appears in the chat. The agent gets its own pictures after the outputs of the step, as a user message, because a tool result cannot hold an image with every provider. It sees only the latest `MAX_PICTURES`; the browser sends no older ones. The chat keeps the latest 20.
 - `gps`, `distance` and `photo` all start at the centre of the robot, so a reading is a point on the map with one sine and one cosine.
+- **Nothing deletes the robot's home, and nothing gets past `DISK_BYTES`.** `disk.ts` checks both for every way a file can get there, `cp` and `mv` included.
+- **A student cannot reach the robot on a mission**, not to stop it either. That includes a script that still runs in the terminal.
+- **A conversation always stays below what the server accepts** (`core/messages.ts`). The page starts a new one before that, so no student gets stuck in a full one.
 - **Files are never reset** when a mission ends, whatever the reason. Only the student resets them: Reset puts the disk back to its first state and deletes new files, the command `restore` rewrites the original files and keeps new ones.
 - **One command of the agent ends after `MAX_COMMAND_SECONDS`.** Sensor messages reach the agent only between commands, so a script in an endless loop would otherwise use up the mission. `node` ends its script at the limit and hands over what it printed; any other command loses its output.
-- **A script never runs in the page's own JavaScript.** Scripts come from students and from a model, and the page has the student's sign-in. `node` runs them in QuickJS inside WebAssembly (`lib/robot/ui/node.ts`), which has no DOM and no network. Memory is limited, and a script that calculates too long without waiting is stopped, because the page stands still meanwhile.
+- **A script never runs in the page's own JavaScript.** Scripts come from students and from a model, and the page has the student's sign-in. `node` runs them in QuickJS inside WebAssembly (`lib/robot/session/node.ts`), which has no DOM and no network. Memory is limited, and a script that calculates too long without waiting is stopped, because the page stands still meanwhile.
 - **Every mission starts with a new conversation.** The agent gets the mission text, `AGENTS.md` and its files, nothing said before. The student still sees the old chat. After the mission the conversation goes on, so the student can ask what went wrong.
 - Time on a mission is simulated time (`STEP_SECONDS` per step). The student can run it up to four times faster, but not while the model thinks: thinking always costs its real seconds, so a mission is equally hard at every speed. The world stands still while a picture is drawn, which takes seconds on a slow computer.
 
@@ -47,11 +51,11 @@ This is an experiment. Everything lives in `lib/robot/` and `robot-package/` so 
 
 - **just-bash** collects stdout and stderr separately and returns them when the command line ends. The agent's commands therefore start with `exec 2>&1`, and `robot drive` reports a bump on stdout, so that the output stands in the order it happened; the terminal does the same. Inside a script (`bash x.sh`) errors still come after the normal output, and merging them there would put error texts into `$(…)`. Nothing can be shown while a command runs, and an aborted `exec` returns no output at all.
 - A redirection into a file fails like in a real shell only for `EACCES`. Any other error thrown by the file system ends the whole command line. That is how a full disk behaves.
-- Its awk ignores calls of unknown functions. `lib/robot/ui/shell-fixes.ts` makes them fail like in a real awk, and gives `python3` a normal "command not found".
+- Its awk ignores calls of unknown functions. `lib/robot/session/shell-fixes.ts` makes them fail like in a real awk, and gives `python3` a normal "command not found".
 - `BashShell` drops keys while a command runs. The terminal queues them, and splits pasted lines.
 - `help` is a builtin that a custom command cannot replace. The terminal maps it to `robot-help`.
 - `BashShell` of `@wterm/just-bash` always creates its own shell. The terminal replaces the private field `_bash`, so check that before a version bump.
-- just-bash imports `node:zlib` even in its browser build. `next.config.ts` maps it to `lib/robot/ui/zlib-stub.ts`.
+- just-bash imports `node:zlib` even in its browser build. `next.config.ts` maps it to `lib/robot/session/zlib-stub.ts`.
 - Rapier's ground plane is x/z with y as the height. Map coordinates and compass headings are converted only in `robot-package/src/core/robot.ts`.
 - A graphics driver may draw garbage when a corner lies exactly beside the camera, as at 0,0. The camera therefore stands a hair off.
 - **quickjs-wasi**: `vm.dump()` of an array leaves an exception behind that a later call throws, so values cross as JSON strings. Its `resolvePromise` rejects when the engine is disposed. `clock_time_get` is replaced, so `Date` shows the robot's time.
@@ -65,6 +69,21 @@ This is an experiment. Everything lives in `lib/robot/` and `robot-package/` so 
 - Pictures are not files on the robot's disk.
 - Answers of the model are not streamed, one step arrives at once.
 - Editing a file the page imports reloads it under `next dev` and ends a running mission.
+
+## Tests
+
+| What | Where |
+| --- | --- |
+| Physics, sensors, subcommands, the library | `robot-package/src/**/*.unit.test.ts` |
+| Missions, the agent's loop, terminal, disk, `node` | `lib/robot/session/*.unit.test.ts` |
+| The code gate, screening, the request to the model, metering | `lib/robot/server/actions.unit.test.ts` |
+| The panels, and the camera with WebGL | `*.browser.test.tsx` and `camera.browser.test.ts` |
+| The real page and server with the fake LLM | `e2e/robot.spec.ts` |
+
+- `openSession` in `lib/robot/session/test-session.ts` opens a session with a scripted model, a clock that runs much faster and a camera that draws nothing. The physics, the shell and the disk stay real.
+- `lib/robot/test-fixtures.ts` holds the activity of these tests; `test-fixtures/activities/robot/` holds the files for the CLI and the e2e tests. No test reads `lib/robot/example/` or `activities/`.
+- In the e2e test the mission text holds a `[tool:bash …]` marker. The fake LLM calls the shell once and then answers with a text.
+- How good a picture of the camera looks, and whether a model can solve a mission, no test says. Play a mission after a change to the camera, the prompt or the tools.
 
 ## Hooks outside the folder
 
@@ -85,9 +104,12 @@ This is an experiment. Everything lives in `lib/robot/` and `robot-package/` so 
 - `app/files/new/create-file-form.tsx`: the option in the form
 - `next.config.ts`: the alias for `node:zlib`
 - `package.json`: `just-bash`, `@wterm/dom`, `@wterm/just-bash`, `@dimforge/rapier3d-compat`, `quickjs-wasi`, `three`, `@types/three`, `@replit/codemirror-vim`, `@codemirror/legacy-modes`, `fflate`
-- `lib/file-name.unit.test.ts`, `tests/unit/server-action-gates.unit.test.ts`: the kind and the gate of `robotStep`
+- `lib/file-name.unit.test.ts`, `lib/file-validators.unit.test.ts`, `lib/achievements/teacher.unit.test.ts`, `tests/unit/server-action-gates.unit.test.ts`: the kind and the gate of `robotStep`
+- `app/[code]/page.unit.test.tsx`: the student page is chosen
+- `cli/test/validate.integration.test.ts`, `cli/src/commands/prompts.unit.test.ts`: the CLI
+- `e2e/robot.spec.ts`, `e2e/code-detail-pages.spec.ts`, `e2e/code.utils.ts`, `test-fixtures/activities/robot/`: the e2e tests and their files
 - `docs/codes.md`, `AGENTS.md`: a sentence about the robot, and this file
 
 ## Removing it
 
-Delete the robot files in the app first; that deletes their codes too. A code left behind counts as an unknown code. Then delete `lib/robot/`, `robot-package/`, `activities/robot/` and this file, take `robot` out of `FILE_KINDS` and `CODE_MODULES`, fix what `npm run typecheck` reports, and go through the list above for the rest (the form option, `next.config.ts`, `package.json`, `ROBOT_SCHEMA_ERROR`, the docs). There is no database change to undo.
+Delete the robot files in the app first; that deletes their codes too. A code left behind counts as an unknown code. Then delete `lib/robot/`, `robot-package/`, `activities/robot/`, `test-fixtures/activities/robot/`, `e2e/robot.spec.ts` and this file, take `robot` out of `FILE_KINDS` and `CODE_MODULES`, fix what `npm run typecheck` reports, and go through the list above for the rest (the form option, `next.config.ts`, `package.json`, `ROBOT_SCHEMA_ERROR`, the docs). There is no database change to undo.

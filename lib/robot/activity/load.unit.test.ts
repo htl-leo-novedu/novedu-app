@@ -1,8 +1,8 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { loadAndCheckRobot } from "./load";
+import { robotYaml, testRobot } from "../test-fixtures";
+import { loadAndCheckRobot, parseRobot } from "./load";
+import { robotPublic } from "./schema";
 
-const EXAMPLE = readFileSync("lib/robot/example/collect-the-codes.yaml", "utf8");
 const check = (text: string) =>
   loadAndCheckRobot("https://example.com/robot.yaml", async () => ({
     ok: true,
@@ -10,27 +10,91 @@ const check = (text: string) =>
     text: async () => text,
   }));
 
+const AREA = { from: [-5, -5], to: [15, 15] };
+
 describe("loadAndCheckRobot", () => {
-  it("accepts the example", async () => {
-    expect(await check(EXAMPLE)).toMatchObject({
+  it("accepts a valid activity, which is always anonymous", async () => {
+    expect(await check(robotYaml())).toEqual({
       ok: true,
-      robotId: "collect-the-codes",
-      title: "Collect the codes",
+      robotId: "test-robot",
+      title: "Test robot",
+      model: "test-model",
       provider: "OpenRouter",
       anonymous: true,
+      warnings: [],
     });
   });
 
   it.each([
-    ["a tag inside a box", "A: [3, 25]", "A: [15, 25]", "inside a box"],
-    ["a tag outside of the site", "A: [3, 25]", "A: [3, 45]", "outside of the site"],
-    ["a box on the base", "from: [14, 23]", "from: [1, 1]", "on the base"],
-    ["an unknown tag in the goal", "$tags.C]", "$tags.X]", 'no tag "X"'],
-    ["the mission as a file", "AGENTS.md: |", "MISSION.md: |", "becomes this file"],
-    ["a path out of the home directory", "scripts/goto.sh: |", "../goto.sh: |", "relative path"],
-  ])("rejects %s", async (_name, from, to, message) => {
-    const result = await check(EXAMPLE.replace(from, to));
-    expect(result.ok).toBe(false);
+    ["an unknown field", { missions: 3 }, "missions"],
+    ["an unknown way to the robot", { robot_access: ["ssh"] }, "robot_access"],
+    ["no way to the robot", { robot_access: [] }, "robot_access"],
+    ["a way named twice", { robot_access: ["cli", "cli"] }, "only once"],
+    ["no goal", { goal: [] }, "goal"],
+    ["an endless mission", { mission_minutes: 61 }, "mission_minutes"],
+    ["a site upside down", { world: { area: { from: [5, 5], to: [-5, -5] } } }, "lower left"],
+    ["a huge site", { world: { area: { from: [-5, -5], to: [300, 5] } } }, "at most 200"],
+    ["a site without room for the base", { world: { area: { from: [0, 0], to: [9, 9] } } }, "fit"],
+    [
+      "a box upside down",
+      { world: { area: AREA, boxes: [{ from: [5, 5], to: [4, 4] }] } },
+      "lower left",
+    ],
+    [
+      "a box on the base",
+      { world: { area: AREA, boxes: [{ from: [1, 1], to: [4, 4] }] } },
+      "on the base",
+    ],
+    [
+      "a box outside of the site",
+      { world: { area: AREA, boxes: [{ from: [9, 9], to: [16, 16] }] } },
+      "inside the site",
+    ],
+    ["a tag outside of the site", { world: { area: AREA, tags: { A: [0, 40] } } }, "outside"],
+    [
+      "a tag inside a box",
+      { world: { area: AREA, boxes: [{ from: [3, 3], to: [5, 5] }], tags: { A: [4, 4] } } },
+      "inside a box",
+    ],
+    [
+      "an unknown tag in the goal",
+      { goal: [{ file: "a.json", array_contains: ["$tags.X"] }] },
+      'no tag "X"',
+    ],
+    ["the mission as a file", { files: { "MISSION.md": "x" } }, "becomes this file"],
+    ["a path out of the home directory", { files: { "../a.sh": "x" } }, "relative path"],
+    ["an absolute path", { files: { "/etc/a": "x" } }, "relative path"],
+    [
+      "a goal file out of the home directory",
+      { goal: [{ file: "a/../../b", array_contains: [1] }] },
+      "relative path",
+    ],
+  ])("rejects %s", async (_name, fields, message) => {
+    const result = await check(robotYaml(fields));
+    expect(result).toMatchObject({ ok: false, errors: [{ code: "ROBOT_SCHEMA_ERROR" }] });
     expect(JSON.stringify(result)).toContain(message.replaceAll('"', '\\"'));
   });
+});
+
+describe("parseRobot", () => {
+  it("fills in what the teacher left out", () => {
+    const { mission_minutes: _, ...rest } = testRobot();
+    expect(testRobot()).toMatchObject({ robot_access: ["cli"], turn_on_spot: false });
+    expect(parseRobot(JSON.stringify({ ...rest, files: undefined }))).toMatchObject({
+      ok: true,
+      robot: { mission_minutes: 10, files: {} },
+    });
+  });
+
+  it.each([
+    ["a: [", "its YAML is not valid"],
+    ["id: x", "Ask your teacher"],
+  ])("explains to a student why %j does not work", (text, message) => {
+    expect(parseRobot(text)).toEqual({ ok: false, message: expect.stringContaining(message) });
+  });
+});
+
+it("keeps the model from the browser", () => {
+  const robot = testRobot({ llm: { model: "SECRET-MODEL", provider: "SCCH" } });
+  expect(JSON.stringify(robotPublic(robot))).not.toMatch(/SECRET-MODEL|SCCH|llm/);
 });

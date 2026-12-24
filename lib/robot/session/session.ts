@@ -3,35 +3,19 @@
 // chat and the last path are kept in the browser (localStorage), nothing on the server.
 
 import RAPIER from "@dimforge/rapier3d-compat";
-import { Bash, defineCommand } from "just-bash/browser";
+import type { Bash } from "just-bash/browser";
 import {
   type CommandHost,
   MAX_PICTURES,
   type Photo,
   photoCaption,
-  robotCommand,
   robotTool,
-  robotTools,
 } from "@/robot-package/src/core/commands";
 import { type Beam, RobotPhysics, STEP_SECONDS } from "@/robot-package/src/core/robot";
 import { ROBOT_DTS } from "@/robot-package/src/on-robot.generated";
-import {
-  BASE_HALF_SIZE,
-  MISSION_FILE,
-  type Point,
-  ROBOT_ACCESS,
-  type RobotAccess,
-  type RobotPublic,
-} from "../activity/schema";
-import {
-  COMMAND_LIMIT,
-  MAX_COMMAND_SECONDS,
-  NODE_LIMIT,
-  ROBOT_DTS_PATH,
-  robotFacts,
-} from "../core/command-docs";
-import { checkGoals, type GoalResult, randomTagCode } from "../core/goal";
-import type { RobotStepResult } from "../server/actions";
+import { BASE_HALF_SIZE, MISSION_FILE, type Point, type RobotPublic } from "../activity/schema";
+import { MAX_COMMAND_SECONDS, ROBOT_DTS_PATH } from "../core/command-docs";
+import { checkGoals, randomTagCode } from "../core/goal";
 import {
   conversationChars,
   MAX_AGENTS_MD_CHARS,
@@ -40,37 +24,21 @@ import {
   type RobotCall,
   type RobotMessage,
   type RobotStepInput,
-} from "../server/messages";
+} from "../core/messages";
+import type { RobotStepResult } from "../server/actions";
 import type { Camera } from "./camera";
+import {
+  type ChatItem,
+  clock,
+  type EventIcon,
+  minutes,
+  type NewChatItem,
+  writtenCall,
+} from "./chat";
 import { DISK_BYTES, Disk, HOME } from "./disk";
-import { fixShell } from "./shell-fixes";
-
-export type EventIcon = "bump" | "clock" | "tag" | "info";
-
-export type ChatItem = { id: number; at?: number } & (
-  | { kind: "student" | "agent" | "blocked" | "error"; text: string }
-  | { kind: "mission"; text: string; mission: number }
-  /** A command in the shell, or a tool call written like `drive(metres: 2)`. */
-  | { kind: "command"; command: string; tool?: boolean; output?: string; failed?: boolean }
-  | { kind: "event"; icon: EventIcon; text: string }
-  /** The picture itself is in `RobotSession.pictures`. */
-  | { kind: "photo"; name: string; caption: string; by: "agent" | "student" }
-  /** Here the agent forgot everything but its files. */
-  | { kind: "fresh"; why: "full" | "mission" }
-  | {
-      kind: "result";
-      mission: number;
-      passed: boolean;
-      reason: string;
-      seconds: number;
-      goals: GoalResult[];
-    }
-);
-type NewItem = ChatItem extends infer T
-  ? T extends ChatItem
-    ? Omit<T, "id" | "at">
-    : never
-  : never;
+import { addStudentCommands, createShell } from "./shells";
+import { loadSaved, store } from "./storage";
+import { WorldClock } from "./world-clock";
 
 interface Mission {
   number: number;
@@ -78,23 +46,25 @@ interface Mission {
   seconds: number;
   codes: Record<string, string>;
   hasLeft: boolean;
-  /** Simulated seconds of the last movement, for the wake-up of an idle robot. */
-  movedAt: number;
   abort: AbortController;
 }
 
-interface Saved {
-  version: 1;
-  files: Record<string, string>;
-  items: ChatItem[];
-  messages: RobotMessage[];
-  missions: number;
-  path: Point[];
-  readings?: Point[];
-  pictures?: Record<string, string>;
-  photos?: number;
-  running: string | null;
+type Shooter = Pick<Camera, "shoot">;
+
+export interface SessionOptions {
+  activity: RobotPublic;
+  code: string;
+  storageKey: string;
+  step: (input: RobotStepInput) => Promise<RobotStepResult>;
+  /** The camera of the page unless a test brings its own. */
+  camera?: (activity: RobotPublic) => Promise<Shooter>;
 }
+
+/** Loaded with the first picture, since three.js is large. */
+const pageCamera = async ({ world }: RobotPublic): Promise<Shooter> => {
+  const { Camera } = await import("./camera");
+  return new Camera(world);
+};
 
 /** A file open in the terminal's editor. */
 export interface OpenEditor {
@@ -124,14 +94,7 @@ const KEPT_PICTURES = 20;
 /** just-bash collects two outputs; in one, errors stand where they happened. */
 const ONE_STREAM = "exec 2>&1\n";
 const LOCKED = "read-only until the robot is back at the base";
-
-export function clock(seconds: number): string {
-  const whole = Math.max(0, Math.floor(seconds));
-  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
-}
-
-const minutes = (seconds: number) =>
-  seconds === 60 ? "1 minute" : `${Math.round((seconds / 60) * 10) / 10} minutes`;
+const AGENT_DRIVES = "the agent is driving, wait until the robot is back";
 
 export class RobotSession {
   readonly activity: RobotPublic;
@@ -185,9 +148,7 @@ export class RobotSession {
   private timer: ReturnType<typeof setInterval> | null = null;
   private lastTick = 0;
   private lastFrame = 0;
-  private owed = 0;
-  private simulated = 0;
-  private sleepers: { until: number; wake: () => void }[] = [];
+  private readonly clock = new WorldClock(() => this.stepWorld());
   /** Counts up whenever a running loop of the agent has to give up. */
   private turn = 0;
   private openCalls: RobotCall[] = [];
@@ -197,34 +158,25 @@ export class RobotSession {
   private photos = 0;
   /** The world stands still for a picture: a slow computer must not cost mission time. */
   private exposing = false;
-  private camera: Promise<Pick<Camera, "shoot">> | null = null;
-  private wakeAgent: (() => void) | null = null;
+  private readonly openCamera: NonNullable<SessionOptions["camera"]>;
+  private camera: Promise<Shooter> | null = null;
   private tagSeen: string | null = null;
   private testCodes: Record<string, string> = {};
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
 
-  static async open(options: {
-    activity: RobotPublic;
-    code: string;
-    storageKey: string;
-    step: (input: RobotStepInput) => Promise<RobotStepResult>;
-  }): Promise<RobotSession> {
+  static async open(options: SessionOptions): Promise<RobotSession> {
     await RAPIER.init();
     const session = new RobotSession(options);
     await session.load();
     return session;
   }
 
-  private constructor({
-    activity,
-    code,
-    storageKey,
-    step,
-  }: Parameters<typeof RobotSession.open>[0]) {
+  private constructor({ activity, code, storageKey, step, camera = pageCamera }: SessionOptions) {
     this.activity = activity;
     this.code = code;
     this.storageKey = storageKey;
     this.step = step;
+    this.openCamera = camera;
     this.robot = new RobotPhysics(RAPIER, activity.world);
     this.robot.onBump = (side) => {
       if (this.mission) this.sense("bump", `Bump at the ${side}`);
@@ -234,78 +186,24 @@ export class RobotSession {
       this.testCodes[name] = `TEST-${name}`;
     }
 
-    const shell = (
-      by: "agent" | "student",
-      host: Pick<CommandHost, "driveRefusal" | "home">,
-      locked: () => string | null,
-      hasCommand: boolean,
-      onRun?: (command: string) => void,
-    ) => {
-      const full: CommandHost = {
-        ...host,
-        robot: this.robot,
-        turnOnSpot: activity.turnOnSpot,
-        tick: () => this.sleep(0),
-        mission: () =>
-          this.mission && { number: this.mission.number, secondsLeft: this.secondsLeft },
-        readTag: (name) => this.readTag(name),
-        measureDistance: (angle) => this.measureDistance(angle),
-        takePhoto: (angle) => this.takePhoto(angle, by),
-      };
-      const bash = new Bash({
-        fs: this.disk.view(locked),
-        cwd: HOME,
-        env: { HOME, USER: "robot", SHELL: "/bin/bash", TERM: "xterm-256color" },
-        defenseInDepth: false,
-        sleep: (ms) => this.sleep(ms / 1000),
-        executionLimits: { maxCommandCount: 20_000, maxLoopIterations: 20_000 },
-        customCommands: hasCommand
-          ? [
-              defineCommand("robot", (args, ctx) => {
-                onRun?.(["robot", ...args].join(" "));
-                return robotCommand(args, full, ctx.signal);
-              }),
-            ]
-          : [],
-      });
-      if (activity.access.includes("node")) {
-        bash.registerCommand(
-          defineCommand("node", async (args, ctx) => {
-            // The engine loads with the first script.
-            const { runNode } = await import("./node");
-            return runNode(args, ctx, {
-              now: () => this.simulated,
-              sleep: (seconds) => this.sleep(seconds),
-              limit: by === "agent" ? this.commandLimit : undefined,
-              call: async (command, signal) => {
-                if (command[0] === "stop") {
-                  this.robot.stop();
-                  return {};
-                }
-                onRun?.(["robot", ...command].join(" "));
-                const json = [...command, "--output-format=json"];
-                return JSON.parse((await robotCommand(json, full, signal)).stdout) as object;
-              },
-            });
-          }),
-        );
-      }
-      fixShell(bash);
-      return { bash, host: full };
-    };
-    const agent = shell(
-      "agent",
-      { driveRefusal: () => (this.mission ? null : "you can drive only on a mission") },
-      () => null,
-      activity.access.includes("cli"),
-    );
-    this.agent = agent.bash;
-    this.agentHost = agent.host;
-    const { bash: terminal } = shell(
-      "student",
-      {
+    const node = activity.access.includes("node");
+    this.agentHost = this.hostFor("agent", {
+      driveRefusal: () => (this.mission ? null : "you can drive only on a mission"),
+    });
+    this.agent = createShell({
+      fs: this.disk.view(() => null),
+      host: this.agentHost,
+      clock: this.clock,
+      robot: activity.access.includes("cli"),
+      node,
+      stopRefusal: () => (this.mission ? null : "you can drive only on a mission"),
+      scriptLimit: () => this.commandLimit,
+    });
+    this.terminal = createShell({
+      fs: this.disk.view(() => (this.mission ? LOCKED : null)),
+      host: this.hostFor("student", {
         driveRefusal: () => {
-          if (this.mission) return "the agent is driving, wait until the robot is back";
+          if (this.mission) return AGENT_DRIVES;
           this.startTestDrive();
           return null;
         },
@@ -316,41 +214,40 @@ export class RobotSession {
           this.clearPath();
           return null;
         },
-      },
-      () => (this.mission ? LOCKED : null),
+      }),
+      clock: this.clock,
       // Students can always try the robot, whatever their agent may use.
-      true,
-      (command) => {
+      robot: true,
+      node,
+      stopRefusal: () => (this.mission ? AGENT_DRIVES : null),
+      onRun: (command) => {
         if (!/^robot (drive|turn)\b/.test(command) || command === this.terminalDrive) return;
         this.terminalDrive = command;
         this.changed();
       },
-    );
-    this.terminal = terminal;
-    this.terminal.registerCommand(
-      defineCommand("restore", async () => {
-        if (this.mission) return { stdout: "", stderr: `restore: ${LOCKED}\n`, exitCode: 1 };
-        await this.disk.fill(activity.files);
-        const names = Object.keys(activity.files).join(", ") || "none";
-        return { stdout: `Back to their first version: ${names}\n`, stderr: "", exitCode: 0 };
-      }),
-    );
-    this.terminal.registerCommand(
-      defineCommand("robot-help", async () => ({
-        stdout: help(activity),
-        stderr: "",
-        exitCode: 0,
-      })),
-    );
-    if (activity.access.includes("tools")) {
-      this.terminal.registerCommand(
-        defineCommand("tools", async () => ({
-          stdout: `${JSON.stringify(robotTools(activity.turnOnSpot), null, 2)}\n`,
-          stderr: "",
-          exitCode: 0,
-        })),
-      );
-    }
+    });
+    addStudentCommands(this.terminal, activity, async () => {
+      if (this.mission) return LOCKED;
+      await this.disk.fill(activity.files);
+      return null;
+    });
+  }
+
+  /** The robot as the commands of the agent or of the student reach it. */
+  private hostFor(
+    by: "agent" | "student",
+    rules: Pick<CommandHost, "driveRefusal" | "home">,
+  ): CommandHost {
+    return {
+      ...rules,
+      robot: this.robot,
+      turnOnSpot: this.activity.turnOnSpot,
+      tick: () => this.clock.sleep(0),
+      mission: () => this.mission && { number: this.mission.number, secondsLeft: this.secondsLeft },
+      readTag: (name) => this.readTag(name),
+      measureDistance: (angle) => this.measureDistance(angle),
+      takePhoto: (angle) => this.takePhoto(angle, by),
+    };
   }
 
   /** Runs a line of the student's terminal. */
@@ -396,7 +293,7 @@ export class RobotSession {
   /** Starts the world's clock; the returned function stops it. */
   run() {
     this.lastTick = performance.now();
-    this.timer = setInterval(() => this.advance(), CLOCK_MS);
+    this.timer = setInterval(() => this.tick(), CLOCK_MS);
     const saveNow = () => void this.save();
     window.addEventListener("pagehide", saveNow);
     return () => {
@@ -406,22 +303,23 @@ export class RobotSession {
     };
   }
 
-  private advance() {
+  private tick() {
     const now = performance.now();
-    // A hidden tab gets few ticks; it catches up, at most two minutes at once.
     // While the agent thinks, time runs normally at every speed. Its thinking would
     // otherwise use up more of the mission, and a faster mission would be a harder one.
     const speed = this.exposing ? 0 : this.thinking ? 1 : this.speed;
-    this.owed = Math.min(120, this.owed + ((now - this.lastTick) / 1000) * speed);
+    const seconds = (now - this.lastTick) / 1000;
     this.lastTick = now;
-    while (this.owed >= STEP_SECONDS) {
-      this.owed -= STEP_SECONDS;
-      this.stepWorld();
-    }
+    this.advance(seconds * speed);
     if (now - this.lastFrame < FRAME_MS) return;
     this.lastFrame = now;
     this.frame++;
     for (const listener of this.frameListeners) listener();
+  }
+
+  /** Lets simulated time pass. The page does it through `run`, a test directly. */
+  advance(seconds: number) {
+    this.clock.advance(seconds);
   }
 
   setSpeed(speed: number) {
@@ -432,14 +330,8 @@ export class RobotSession {
   private stepWorld() {
     const { robot, mission } = this;
     robot.step();
-    this.simulated += STEP_SECONDS;
-    const due = this.sleepers.filter((sleeper) => sleeper.until <= this.simulated);
-    if (due.length > 0) {
-      this.sleepers = this.sleepers.filter((sleeper) => sleeper.until > this.simulated);
-      for (const sleeper of due) sleeper.wake();
-    }
-    if (this.beam && this.beam.until < this.simulated) this.beam = null;
-    if (this.look && this.look.until < this.simulated) this.look = null;
+    if (this.beam && this.beam.until < this.clock.now) this.beam = null;
+    if (this.look && this.look.until < this.clock.now) this.look = null;
     const at = robot.position;
     const last = this.path.at(-1);
     if (!last || Math.hypot(at[0] - last[0], at[1] - last[1]) > 0.2) {
@@ -449,7 +341,6 @@ export class RobotSession {
 
     const before = mission.seconds;
     mission.seconds += STEP_SECONDS;
-    if (robot.driving) mission.movedAt = mission.seconds;
     if (!this.atBase) mission.hasLeft = true;
     const total = this.missionSeconds;
     if (mission.seconds >= total) {
@@ -472,13 +363,6 @@ export class RobotSession {
     }
   }
 
-  /** Waits in simulated time; 0 waits for the next step of the world. */
-  private sleep(seconds: number): Promise<void> {
-    return new Promise((wake) => {
-      this.sleepers.push({ until: this.simulated + seconds, wake });
-    });
-  }
-
   // ---- the world as the screen shows it ---------------------------------------------
 
   get missionSeconds() {
@@ -498,7 +382,7 @@ export class RobotSession {
 
   private measureDistance(angle: number): Beam {
     const beam = this.robot.measure(angle);
-    this.beam = { ...beam, until: this.simulated + BEAM_SECONDS };
+    this.beam = { ...beam, until: this.clock.now + BEAM_SECONDS };
     const at: Point = [round(beam.to[0]), round(beam.to[1])];
     const known = ([x, y]: Point) => Math.hypot(x - at[0], y - at[1]) < READING_GAP;
     if (beam.hit && !this.readings.some(known)) {
@@ -510,7 +394,7 @@ export class RobotSession {
 
   /** Takes a picture for the chat, and for the agent when it is the one who asked. */
   private async takePhoto(angle: number, by: "agent" | "student"): Promise<Photo | null> {
-    this.camera ??= import("./camera").then(({ Camera }) => new Camera(this.activity.world));
+    this.camera ??= this.openCamera(this.activity);
     const at: Point = [0, 0];
     let direction = 0;
     let image: string;
@@ -533,7 +417,7 @@ export class RobotSession {
     const name = `photo-${++this.photos}`;
     const kept = Object.entries(this.pictures).slice(1 - KEPT_PICTURES);
     this.pictures = { ...Object.fromEntries(kept), [name]: image };
-    this.look = { from: at, direction, until: this.simulated + LOOK_SECONDS };
+    this.look = { from: at, direction, until: this.clock.now + LOOK_SECONDS };
     const photo = { name, at, direction };
     this.add({ kind: "photo", name, caption: photoCaption(photo), by });
     if (by === "agent") this.pendingPhotos.push({ role: "photo", ...photo });
@@ -566,7 +450,7 @@ export class RobotSession {
 
   // ---- chat ------------------------------------------------------------------------
 
-  private add(item: NewItem): number {
+  private add(item: NewChatItem): number {
     const id = this.nextId++;
     const at = this.mission ? this.mission.seconds : undefined;
     this.items = [...this.items, { ...item, id, at } as ChatItem].slice(-MAX_ITEMS);
@@ -579,7 +463,6 @@ export class RobotSession {
     if (!this.mission) return;
     this.add({ kind: "event", icon, text });
     this.pendingEvents.push(`[sensor] ${clock(this.mission.seconds)} ${text}`);
-    this.wakeAgent?.();
   }
 
   private takeEvents(): string {
@@ -617,7 +500,6 @@ export class RobotSession {
     );
     this.busy = false;
     this.thinking = false;
-    this.wakeAgent = null;
   }
   private atBaseAbort: AbortController | null = null;
 
@@ -640,7 +522,6 @@ export class RobotSession {
       seconds: 0,
       codes,
       hasLeft: false,
-      movedAt: 0,
       abort: new AbortController(),
     };
     this.mission = mission;
@@ -681,7 +562,7 @@ export class RobotSession {
     });
     mission.abort.abort();
     this.mission = null;
-    for (const sleeper of this.sleepers.splice(0)) sleeper.wake();
+    this.clock.wakeAll();
     const checks = goals.map((goal) => ` ${goal.label}: ${goal.passed ? "yes" : goal.detail}`);
     this.breakOff(
       `Mission ${mission.number} ended after ${clock(mission.seconds)}: ${passed ? "success" : "failed"}. ${failure ?? ""}${checks.join("")} You are at the base again.`,
@@ -714,7 +595,7 @@ export class RobotSession {
       if (!answer.ok) {
         const final = answer.reason !== "failed" || ++failures > 2;
         if (!final) {
-          await this.sleep(2);
+          await this.clock.sleep(2);
           continue;
         }
         this.add({ kind: answer.reason === "blocked" ? "blocked" : "error", text: answer.message });
@@ -725,8 +606,12 @@ export class RobotSession {
       }
 
       failures = 0;
-      this.messages.push({ role: "agent", text: answer.text, calls: answer.calls });
-      if (answer.text.trim()) this.add({ kind: "agent", text: answer.text });
+      // Providers refuse a conversation with an empty message, and this one says nothing.
+      const said = answer.text.trim() !== "";
+      if (said || answer.calls.length > 0) {
+        this.messages.push({ role: "agent", text: answer.text, calls: answer.calls });
+      }
+      if (said) this.add({ kind: "agent", text: answer.text });
       this.openCalls = [...answer.calls];
       for (const call of answer.calls) {
         const output = await this.execute(call, signal, turn);
@@ -780,7 +665,7 @@ export class RobotSession {
   private async execute(call: RobotCall, signal: AbortSignal, turn: number) {
     const id = this.add({
       kind: "command",
-      ...("tool" in call ? { command: written(call), tool: true } : { command: call.command }),
+      ...("tool" in call ? { command: writtenCall(call), tool: true } : { command: call.command }),
     });
     let output: string;
     let failed = false;
@@ -789,10 +674,11 @@ export class RobotSession {
     let running = true;
     const early = new AbortController();
     this.commandLimit = early.signal;
-    void this.sleep(MAX_COMMAND_SECONDS)
+    void this.clock
+      .sleep(MAX_COMMAND_SECONDS)
       .then(() => {
         early.abort();
-        return this.sleep(1);
+        return this.clock.sleep(1);
       })
       .then(() => running && limit.abort());
     const ends = AbortSignal.any([signal, limit.signal]);
@@ -841,16 +727,16 @@ export class RobotSession {
   /** The agent sleeps away from the base (or before leaving it) until something happens. */
   private async waitForEvent(turn: number): Promise<string | null> {
     this.changed();
-    const start = this.simulated;
+    const start = this.clock.now;
     while (turn === this.turn && this.pendingEvents.length === 0) {
-      if (this.simulated - start >= IDLE_WAKE_SECONDS) {
+      if (this.clock.now - start >= IDLE_WAKE_SECONDS) {
         this.sense("info", `The robot has not moved for ${IDLE_WAKE_SECONDS} seconds`);
         if (this.atBase && this.mission && !this.mission.hasLeft) {
           this.pendingEvents.push("You are still at the base. The mission is not over.");
         }
         break;
       }
-      await this.sleep(0.5);
+      await this.clock.sleep(0.5);
     }
     return turn === this.turn ? this.takeEvents() : null;
   }
@@ -950,13 +836,7 @@ export class RobotSession {
   }
 
   private async load() {
-    let saved: Saved | null = null;
-    try {
-      const raw = JSON.parse(localStorage.getItem(this.storageKey) ?? "null") as Saved | null;
-      if (raw?.version === 1) saved = raw;
-    } catch {
-      // Unreadable or blocked storage: the student starts with the original files.
-    }
+    const saved = loadSaved(this.storageKey);
     await this.fillDisk(saved?.files ?? this.activity.files);
     if (!saved) return;
     this.items = saved.items;
@@ -994,7 +874,7 @@ export class RobotSession {
   }
 
   private async save() {
-    const saved: Saved = {
+    store(this.storageKey, {
       version: 1,
       files: await this.disk.files(),
       items: this.items,
@@ -1005,61 +885,10 @@ export class RobotSession {
       pictures: this.pictures,
       photos: this.photos,
       running: this.mission ? "the page was closed or reloaded" : null,
-    };
-    try {
-      localStorage.setItem(this.storageKey, JSON.stringify(saved));
-    } catch {
-      // Storage is full or blocked: the session goes on, it is just not kept.
-    }
+    });
   }
 }
 
 const dirname = (path: string) => path.slice(0, path.lastIndexOf("/"));
 const exitCodeLine = (code: number) => `(exit code ${code})`;
 const round = (value: number) => Math.round(value * 100) / 100 + 0;
-
-/** Breaks a text into lines for the terminal. */
-const wrap = (text: string) => text.replace(/(?![^\n]{1,68}$)([^\n]{1,68})\s/g, "$1\n");
-
-/** A tool call as students read it: `drive(metres: 2, steer: 10)`. */
-const written = ({ tool, args }: { tool: string; args: Record<string, unknown> }) =>
-  `${tool}(${Object.entries(args)
-    .map(([name, value]) => `${name}: ${JSON.stringify(value)}`)
-    .join(", ")})`;
-
-const AGENT_ACCESS: Record<RobotAccess, string> = {
-  tools: 'The agent can call tools. "tools" shows them as the model sees them.',
-  cli: 'The agent can use the same command "robot".',
-  node: `The agent can run JavaScript: node script.js. You can do the same. The library @novedu/robot is described in ${ROBOT_DTS_PATH}`,
-};
-const agentAccess = (access: RobotAccess[]) =>
-  ROBOT_ACCESS.filter((way) => access.includes(way))
-    .map((way) => wrap(AGENT_ACCESS[way]))
-    .join("\n");
-
-const help = ({
-  access,
-  turnOnSpot,
-}: RobotPublic) => `The goal of your mission:   cat ${MISSION_FILE}
-Files and folders:          ls, cat, mkdir, cp, mv, rm
-Edit a file:                vim AGENTS.md
-Run a script:               bash scripts/goto.sh
-Save a file on your PC:     download <file>
-First version of the files: restore
-
-Drive and read the sensors:  robot --help
-${agentAccess(access)}
-
-${wrap(robotFacts(turnOnSpot))}
-
-${wrap(access.includes("node") ? `${COMMAND_LIMIT} ${NODE_LIMIT.replaceAll("`", "")}` : COMMAND_LIMIT)}
-
-The map does not show obstacles. It keeps a dot for each place where
-the distance sensor hit something, whoever took the reading.
-Pictures appear in the chat. The agent sees only its own.
-
-Here you can drive for a test. Tags then answer with a test code.
-"robot home" puts the robot back to the base after a test drive.
-
-Ctrl+C stops a running command.
-`;

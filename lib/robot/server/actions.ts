@@ -8,7 +8,6 @@ import { resolveChatEndpoint } from "@/lib/llm/endpoint";
 import { recordError } from "@/lib/telemetry";
 import { recordLlmUsage, recordUserMessage } from "@/lib/usage-store";
 import { blockMessageOf, screen } from "@/lib/youth-protection/screen";
-import { loadRobot } from "./fetch";
 import {
   conversationChars,
   fromCompletion,
@@ -17,7 +16,8 @@ import {
   type RobotCall,
   RobotStepInput,
   toChatMessage,
-} from "./messages";
+} from "../core/messages";
+import { loadRobot } from "./fetch";
 import { agentTools, robotSystemPrompt } from "./prompt";
 
 // One step of the agent in the robot: the conversation goes to the model, its text and

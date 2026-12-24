@@ -10,10 +10,11 @@ import { SEGMENTED_NAV, segmentedItemVariants } from "@/components/ui/segmented-
 import { cn } from "@/lib/utils";
 import type { RobotPublic } from "../activity/schema";
 import { robotStep } from "../server/actions";
+import { clock } from "../session/chat";
+import { RobotSession, SPEEDS } from "../session/session";
 import { AgentPanel } from "./agent-panel";
 import { MapPanel } from "./map-panel";
 import { useSession, useSessionFrame } from "./panel";
-import { clock, RobotSession, SPEEDS } from "./session";
 import { TerminalPanel } from "./terminal-panel";
 
 // The robot page: terminal, agent and map next to each other (docs/robot.md). Made

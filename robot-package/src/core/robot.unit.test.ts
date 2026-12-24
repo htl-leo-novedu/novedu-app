@@ -86,6 +86,17 @@ describe("RobotPhysics", () => {
     expect(robot.position[1]).toBeLessThan(7);
   });
 
+  it.each([
+    ["back", { from: [-2, -4], to: [2, -2] }, -5],
+    ["left", { from: [-2, -4], to: [-0.4, 6] }, 0.5],
+    ["right", { from: [0.4, -4], to: [2, 6] }, 0.5],
+  ] as const)("names the side of a bump: %s", async (side, { from, to }, metres) => {
+    const boxes: World["boxes"] = [{ from: [...from], to: [...to] }];
+    const robot = new RobotPhysics(RAPIER, { ...WORLD, boxes });
+    const steer = side === "back" ? 0 : side === "left" ? -30 : 30;
+    expect(await run(robot, robot.driveBy(metres, steer, 1))).toMatchObject({ end: "bump", side });
+  });
+
   it("tells where on the map its distance sensor hit something, at any angle", () => {
     const boxes: World["boxes"] = [
       { from: [2, -1], to: [3, 1] },

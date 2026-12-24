@@ -40,6 +40,33 @@ export class Disk {
     this.used = used;
   }
 
+  /** The size of a file, or of everything in a folder. */
+  private async sizeOf(path: string) {
+    let size = 0;
+    for (const one of this.raw.getAllPaths()) {
+      if (one !== path && !one.startsWith(`${path}/`)) continue;
+      const stat = await this.raw.stat(one).catch(() => null);
+      if (stat?.isFile) size += stat.size;
+    }
+    return size;
+  }
+
+  /** How many bytes a call adds to the home directory. */
+  private async growth(name: string, args: unknown[]) {
+    const [path, second] = args as [string, unknown];
+    if (name === "cp" || name === "mv") {
+      const target = second as string;
+      const moved = name === "mv" && path.startsWith(`${HOME}/`);
+      return moved ? 0 : (await this.sizeOf(path)) - (await this.sizeOf(target));
+    }
+    if (name !== "writeFile" && name !== "appendFile") return 0;
+    const added =
+      typeof second === "string"
+        ? new TextEncoder().encode(second).length
+        : (second as Uint8Array).length;
+    return name === "writeFile" ? added - (await this.sizeOf(path)) : added;
+  }
+
   /** The file system as one shell sees it. `locked` says why it may not write, or null. */
   view(locked: () => string | null): IFileSystem {
     const guard =
@@ -53,22 +80,17 @@ export class Disk {
         if (written.includes(`${HOME}/${MISSION_FILE}`)) {
           throw new Error(`EACCES: ${MISSION_FILE} is read-only`);
         }
-        if ((name === "rm" || name === "mv") && written.includes(HOME)) {
+        // A folder above it would take the home directory along.
+        const holdsHome = (path: string) => `${HOME}/`.startsWith(path === "/" ? path : `${path}/`);
+        if ((name === "rm" || name === "mv") && written.some(holdsHome)) {
           throw new Error("EACCES: the home directory cannot be removed");
         }
         // The shell knows EACCES ("Permission denied"); other codes end the whole command line.
         const refusal = inHome ? locked() : null;
         if (refusal) throw new Error(`EACCES: ${refusal}`);
-        if ((name === "writeFile" || name === "appendFile") && inHome) {
-          const added =
-            typeof args[1] === "string"
-              ? new TextEncoder().encode(args[1]).length
-              : (args[1] as Uint8Array).length;
-          const before = await this.raw.stat(paths[0] ?? "").catch(() => null);
-          const replaced = name === "writeFile" ? (before?.size ?? 0) : 0;
-          if (this.used - replaced + added > DISK_BYTES) {
-            throw new Error("ENOSPC: the robot's disk is full");
-          }
+        const growth = inHome ? await this.growth(name, args) : 0;
+        if (growth > 0 && this.used + growth > DISK_BYTES) {
+          throw new Error("ENOSPC: the robot's disk is full");
         }
         const result = await method.apply(this.raw, args);
         if (inHome) {

@@ -11,6 +11,13 @@ export const MAX_COMMAND_OUTPUT_CHARS = 4_000;
 const MAX_IMAGE_CHARS = 250_000;
 /** What a picture counts in the length of a conversation. */
 const PICTURE_CHARS = 1_500;
+/**
+ * What every message counts besides its text, so that a conversation of very short ones is
+ * full long before it has MAX_MESSAGES.
+ */
+const MESSAGE_CHARS = 75;
+const MAX_MESSAGES = 1_000;
+const MAX_CALLS = 20;
 
 const CallId = z.string().min(1).max(200);
 const Call = z.union([
@@ -25,7 +32,7 @@ const Call = z.union([
 ]);
 const Message = z.discriminatedUnion("role", [
   z.object({ role: z.literal("user"), text: z.string() }),
-  z.object({ role: z.literal("agent"), text: z.string(), calls: z.array(Call).max(20) }),
+  z.object({ role: z.literal("agent"), text: z.string(), calls: z.array(Call).max(MAX_CALLS) }),
   z.object({ role: z.literal("output"), id: z.string().min(1).max(200), text: z.string() }),
   z.object({
     role: z.literal("photo"),
@@ -49,14 +56,14 @@ export const RobotStepInput = z.object({
   messages: z
     .array(Message)
     .min(1)
-    .max(1_000)
+    .max(MAX_MESSAGES)
     .refine((all) => all.filter((m) => m.role === "photo" && m.image).length <= MAX_PICTURES),
 });
 export type RobotStepInput = z.infer<typeof RobotStepInput>;
 
 export function conversationChars(messages: RobotMessage[]): number {
   let photos = 0;
-  let chars = 0;
+  let chars = messages.length * MESSAGE_CHARS;
   for (const m of messages) {
     if (m.role === "photo") photos++;
     else chars += m.text.length;
@@ -136,20 +143,23 @@ export function fromCompletion(body: string): { text: string; calls: RobotCall[]
   const parsed = Completion.safeParse(json);
   if (!parsed.success) return null;
   const { content, tool_calls } = parsed.data.choices[0]?.message ?? {};
-  const calls = (tool_calls ?? []).map(({ id, function: { name, arguments: raw } }): RobotCall => {
-    // Unreadable arguments count as none; the model sees what is missing and tries again.
-    let args: unknown;
-    try {
-      args = JSON.parse(raw);
-    } catch {
-      args = {};
-    }
-    if (name === "bash") {
-      const { command } = (args ?? {}) as { command?: unknown };
-      return { id, command: typeof command === "string" ? command : "" };
-    }
-    const call = Call.safeParse({ id, tool: name, args });
-    return call.success ? call.data : { id, tool: "unknown", args: {} };
-  });
+  // More than MAX_CALLS could not be sent back; the model repeats what is missing.
+  const calls = (tool_calls ?? [])
+    .slice(0, MAX_CALLS)
+    .map(({ id, function: { name, arguments: raw } }): RobotCall => {
+      // Unreadable arguments count as none; the model sees what is missing and tries again.
+      let args: unknown;
+      try {
+        args = JSON.parse(raw);
+      } catch {
+        args = {};
+      }
+      if (name === "bash") {
+        const { command } = (args ?? {}) as { command?: unknown };
+        return { id, command: typeof command === "string" ? command : "" };
+      }
+      const call = Call.safeParse({ id, tool: name, args });
+      return call.success ? call.data : { id, tool: "unknown", args: {} };
+    });
   return { text: content ?? "", calls };
 }

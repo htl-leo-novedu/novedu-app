@@ -1,0 +1,11 @@
+id: broken-robot
+title: Broken Test Robot
+mission: Nothing.
+llm:
+  model: test-model
+# The goal names a tag that is not in the world → ROBOT_SCHEMA_ERROR.
+world:
+  area: { from: [-5, -5], to: [15, 15] }
+goal:
+  - file: codes.json
+    array_contains: [$tags.Z]

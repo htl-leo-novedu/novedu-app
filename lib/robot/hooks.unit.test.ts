@@ -11,7 +11,7 @@ it("is imported only by the files docs/robot.md lists", () => {
       "grep",
       "--untracked",
       "-lE",
-      "lib/robot/|/robot/(activity|core|server|ui)/",
+      "lib/robot/|/robot/(activity|core|server|session|ui)/",
       "--",
       "*.ts",
       "*.tsx",

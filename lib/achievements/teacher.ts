@@ -283,7 +283,7 @@ export function kindsReached(codes: readonly TeacherCode[]): LocalDate[] {
   return [...first.values()].sort();
 }
 
-/** How many module kinds Full Toolkit asks for: all but the robot (lib/robot/README.md). */
+/** How many module kinds Full Toolkit asks for: all but the robot (docs/robot.md). */
 export const KIND_COUNT = CODE_MODULES.filter((module) => module !== "robot").length;
 
 /** The earliest reach over all codes, and the best progress. */

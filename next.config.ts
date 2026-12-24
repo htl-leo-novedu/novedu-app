@@ -38,7 +38,7 @@ const nextConfig: NextConfig = {
   // The robot activity's shell (just-bash) imports `node:zlib` for gzip, which no
   // browser has (docs/robot.md).
   turbopack: {
-    resolveAlias: { "node:zlib": { browser: "./lib/robot/ui/zlib-stub.ts" } },
+    resolveAlias: { "node:zlib": { browser: "./lib/robot/session/zlib-stub.ts" } },
   },
   // A quiz answer may carry up to 3 photos of 5 MB each as base64 data URLs
   // (~20 MB inflated) through the quiz server actions — raise the default 1 MB

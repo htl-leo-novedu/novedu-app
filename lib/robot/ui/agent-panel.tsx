@@ -7,8 +7,9 @@ import { ClockIcon, InfoIcon, LockIcon, StopIcon, ZapIcon } from "@/components/i
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { cn } from "@/lib/utils";
+import { type ChatItem, clock, type EventIcon } from "../session/chat";
+import type { RobotSession } from "../session/session";
 import { Meter, PANEL, PANEL_HEAD, useSession } from "./panel";
-import { type ChatItem, clock, type EventIcon, type RobotSession } from "./session";
 
 // The conversation with the agent: messages at the base, only watching on a mission.
 

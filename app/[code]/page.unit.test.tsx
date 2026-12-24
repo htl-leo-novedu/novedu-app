@@ -35,6 +35,13 @@ vi.mock("./render-coding", () => ({
     </div>
   ),
 }));
+vi.mock("@/lib/robot/ui/render-robot", () => ({
+  RenderRobot: ({ code, userId }: { code: string; userId: string }) => (
+    <div data-testid="render-robot">
+      robot {code} {userId}
+    </div>
+  ),
+}));
 // after() schedules the recents mutation; run it inline so the call is observable.
 vi.mock("next/server", () => ({ after: (fn: () => void) => fn() }));
 
@@ -136,6 +143,17 @@ describe("module dispatch (valid code)", () => {
     const html = await renderPage();
     expect(html).toContain('data-testid="render-coding"');
     expect(html).toContain(`coding ${CODE} ${USER_ID}`);
+    expect(recordRecentCode).toHaveBeenCalledWith(USER_ID, CODE);
+  });
+
+  it("module=robot → records a recent and renders the robot module with the session userId", async () => {
+    checkCode.mockResolvedValue({
+      ok: true,
+      entry: { module: "robot", fileUrl: "https://example.com/api/files/r" },
+    });
+    const html = await renderPage();
+    expect(html).toContain('data-testid="render-robot"');
+    expect(html).toContain(`robot ${CODE} ${USER_ID}`);
     expect(recordRecentCode).toHaveBeenCalledWith(USER_ID, CODE);
   });
 });

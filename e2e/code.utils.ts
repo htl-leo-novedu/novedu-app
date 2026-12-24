@@ -36,6 +36,8 @@ export const BOARD_TUTOR_URL = `${FIXTURES_BASE}/tutors/board-tutor.yaml`;
 export const VALID_CODING_URL = `${FIXTURES_BASE}/coding/test-coding.yaml`;
 // A coding activity with a real model id for the pi-agent spec (coding-agent.spec.ts).
 export const LIVE_CODING_URL = `${FIXTURES_BASE}/coding/live-coding.yaml`;
+// A robot activity whose one tag stands straight ahead of the base.
+export const VALID_ROBOT_URL = `${FIXTURES_BASE}/robot/test-robot.yaml`;
 // A valid QUIZ activity URL, used by the teacher quiz-detail page.
 export const VALID_QUIZ_URL = `${FIXTURES_BASE}/quizzes/test-quiz.yaml`;
 // A real-model quiz with photo answers enabled for the @live-llm image round-trip.

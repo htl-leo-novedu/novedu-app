@@ -10,8 +10,8 @@ import {
   TAG_RANGE,
 } from "@/robot-package/src/core/robot";
 import { BASE_HALF_SIZE, type Point, type World } from "../activity/schema";
+import type { RobotSession } from "../session/session";
 import { FoldingPanel, useSession, useSessionFrame } from "./panel";
-import type { RobotSession } from "./session";
 
 // The site from above. One SVG unit is one metre; SVG's y grows downwards, so map
 // coordinates are drawn with a negated y.

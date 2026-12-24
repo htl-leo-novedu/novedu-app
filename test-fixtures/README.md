@@ -66,6 +66,7 @@ activities/
   writings/  test-writing.yaml [real model id], broken-writing.yaml, fragments-writing.yaml
   coding/    test-coding.yaml, broken-coding.yaml, fragments-coding.yaml,
              live-coding.yaml [real model id]
+  robot/     test-robot.yaml, broken-robot.yaml
   evals/     quiz evals (→ quizzes/test-quiz.yaml): test-eval.yaml, mismatch-eval.yaml,
              judge-eval.yaml, broken-eval.yaml; comprehension-eval.yaml
              (→ quizzes/comprehension-quiz.yaml);

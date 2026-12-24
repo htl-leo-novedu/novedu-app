@@ -2,7 +2,7 @@
 
 import { type ReactNode, useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
-import type { RobotSession } from "./session";
+import type { RobotSession } from "../session/session";
 
 // What the three panels of the robot page share.
 

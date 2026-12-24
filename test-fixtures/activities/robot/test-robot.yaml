@@ -1,0 +1,21 @@
+id: test-robot
+title: Test Robot
+mission: |
+  ROBOT-MISSION-MARKER: bring the code of tag A in codes.json.
+llm:
+  model: test-model
+robot_access: [tools, cli, node]
+turn_on_spot: true
+mission_minutes: 5
+world:
+  area: { from: [-5, -5], to: [15, 15] }
+  boxes:
+    - { from: [-2, 9], to: [2, 11] }
+  tags:
+    A: [0, 4]
+files:
+  AGENTS.md: |
+    ROBOT-AGENTS-MARKER
+goal:
+  - file: codes.json
+    array_contains: [$tags.A]
