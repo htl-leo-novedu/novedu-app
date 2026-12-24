@@ -51,6 +51,16 @@ it("repeats a run exactly", async () => {
   expect(await run()).toEqual(await run());
 });
 
+it("runs several robots at once, each in its own world", async () => {
+  const drive = async (metres: number) => {
+    const robot = await simulate();
+    await robot.drive(metres);
+    return (await robot.gps()).y;
+  };
+  const ends = await Promise.all([drive(3), drive(2), drive(1)]);
+  expect(ends.map(Math.round)).toEqual([3, 2, 1]);
+});
+
 it("turns on the spot only when it is allowed to", async () => {
   const robot = await simulate({ turnOnSpot: true });
   expect(await robot.turn(90)).toEqual({ result: "done", turned: 90 });

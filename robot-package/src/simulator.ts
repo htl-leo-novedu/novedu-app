@@ -25,6 +25,9 @@ export interface SimulatedRobot extends Robot {
   readonly path: readonly Point[];
 }
 
+/** Loaded once: loading it again while a robot starts would mix up their worlds. */
+let engine: Promise<void> | undefined;
+
 /**
  * Starts a simulated robot. Without `area`, walls stand 40 metres away on every side.
  * The code of a tag is `TEST-` and its name. Time passes only while a script waits for the
@@ -34,7 +37,8 @@ export async function simulate({
   turnOnSpot = false,
   ...world
 }: SimulatedWorld = {}): Promise<SimulatedRobot> {
-  await RAPIER.init();
+  engine ??= RAPIER.init();
+  await engine;
   const physics = new RobotPhysics(RAPIER, {
     area: { from: [-40, -40], to: [40, 40] },
     boxes: [],
