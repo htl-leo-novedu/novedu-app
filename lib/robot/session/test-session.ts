@@ -48,6 +48,8 @@ export async function openSession({
   stopped?: boolean;
 } = {}) {
   const steps: RobotStepInput[] = [];
+  /** Where the light pointed on each picture, or null. */
+  const lights: (number | null)[] = [];
   const session = await RobotSession.open({
     activity: testActivity(activity),
     code: "a1b2c3d4e5",
@@ -58,14 +60,17 @@ export async function openSession({
       return reply === "never" ? new Promise(() => {}) : toResult(reply);
     },
     camera: async () => ({
-      shoot: (_at, heading) => shotAt((Math.round(heading) + 360) % 360),
+      shoot: (_at, heading, light) => {
+        lights.push(light === null ? null : (Math.round(light) + 360) % 360);
+        return shotAt((Math.round(heading) + 360) % 360);
+      },
     }),
   });
   if (!stopped) {
     const timer = setInterval(() => session.advance(5), 0);
     onTestFinished(() => clearInterval(timer));
   }
-  return { session, steps };
+  return { session, steps, lights };
 }
 
 /** The outputs that the model saw in a step. */

@@ -21,6 +21,8 @@ export const TAG_RANGE = 1.5;
 export const DISTANCE_RANGE = 5;
 /** How wide a picture of the camera is, in degrees. */
 export const CAMERA_DEGREES = 70;
+/** How wide the beam of the light is, in degrees. */
+export const LIGHT_DEGREES = 30;
 
 export const ROBOT_LENGTH = 1.2;
 export const ROBOT_WIDTH = 0.7;
@@ -77,6 +79,8 @@ export class RobotPhysics {
   private readonly hull: RAPIER.Collider;
   private readonly car: RAPIER.DynamicRayCastVehicleController;
   private readonly solids: RAPIER.Collider[] = [];
+  /** Where the light points, in degrees relative to the heading; null when it is off. */
+  light: number | null = null;
   private drive: Drive | null = null;
   private sinceContact = Number.POSITIVE_INFINITY;
   /** Called for every new contact with a wall or a box. */

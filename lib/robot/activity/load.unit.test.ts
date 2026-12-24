@@ -143,7 +143,7 @@ describe("models at an angle", () => {
 describe("parseRobot", () => {
   it("fills in what the teacher left out", () => {
     const { mission_minutes: _, ...rest } = testRobot();
-    expect(testRobot()).toMatchObject({ robot_access: ["cli"], turn_on_spot: false });
+    expect(testRobot()).toMatchObject({ robot_access: ["cli"], turn_on_spot: false, night: false });
     expect(parseRobot(JSON.stringify({ ...rest, files: undefined }))).toMatchObject({
       ok: true,
       robot: { mission_minutes: 10, files: {} },

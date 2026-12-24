@@ -47,6 +47,11 @@
       "description": "Whether the robot can also turn on the spot, with the command `turn`. Without it the robot only steers like a car, which is much harder in tight places.",
       "type": "boolean"
     },
+    "night": {
+      "default": false,
+      "description": "Whether it is night on the site. The pictures of the robot are dark then, and it has a light with the command `light`. Without its light on it, an obstacle is only a dark shape and a text on it cannot be read.",
+      "type": "boolean"
+    },
     "mission_minutes": {
       "default": 10,
       "description": "How long the robot may be away from the base on each mission.",

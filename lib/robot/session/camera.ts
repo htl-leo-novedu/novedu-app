@@ -9,36 +9,45 @@
 
 import {
   ACESFilmicToneMapping,
+  AdditiveBlending,
+  BackSide,
   Box3,
   BoxGeometry,
+  BufferGeometry,
   CanvasTexture,
   Color,
   type ColorRepresentation,
   CylinderGeometry,
   DirectionalLight,
   DodecahedronGeometry,
+  Float32BufferAttribute,
   FogExp2,
   Group,
   InstancedMesh,
   MathUtils,
   Matrix4,
   Mesh,
+  MeshBasicMaterial,
   MeshStandardMaterial,
   type Object3D,
   PCFShadowMap,
   PerspectiveCamera,
   PlaneGeometry,
   PMREMGenerator,
+  Points,
+  PointsMaterial,
   Quaternion,
   RepeatWrapping,
   Scene,
+  SphereGeometry,
+  SpotLight,
   SRGBColorSpace,
   Vector3,
   WebGLRenderer,
 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { Sky } from "three/addons/objects/Sky.js";
-import { CAMERA_DEGREES, WALL_HEIGHT } from "@/robot-package/src/core/robot";
+import { CAMERA_DEGREES, LIGHT_DEGREES, WALL_HEIGHT } from "@/robot-package/src/core/robot";
 import { type Body, boxBody, type Model } from "@/robot-package/src/world";
 import { BASE_HALF_SIZE, type Point, type World } from "../activity/schema";
 
@@ -51,6 +60,15 @@ const BOX_HEIGHT = 1.9;
 const MODEL_TIMEOUT_MS = 20_000;
 const SUN = new Vector3().setFromSphericalCoords(1, MathUtils.degToRad(62), MathUtils.degToRad(35));
 const HAZE = "#d8c6ab";
+/** Where the moon stands: behind the site, low enough to be in a picture. */
+const MOON = new Vector3().setFromSphericalCoords(
+  1,
+  MathUtils.degToRad(74),
+  MathUtils.degToRad(155),
+);
+/** How bright each of the two lamps is. */
+const LAMP = 42;
+const NIGHT_HAZE = "#0a1020";
 const CONTAINER_COLOURS = ["#b4532a", "#2f5f86", "#5c7a3a", "#a8872b", "#7a3b4f"];
 
 /** Random numbers that are the same on every visit, so the site always looks the same. */
@@ -115,6 +133,75 @@ const sand = (random: () => number, base: string, light: string, dark: string) =
     spots(c, random, { count: 2600, radius: 9, light, dark, alpha: 0.1 });
     spots(c, random, { count: 16000, radius: 1.8, light, dark, alpha: 0.35 });
   });
+
+/** A dark sky with stars, a milky way and the moon. */
+function nightSky() {
+  const random = seeded(23);
+  // A scene of its own, because the light from the sky is made from it, too.
+  const sky = new Scene();
+  const dome = canvasTexture(512, (c) => {
+    const down = c.createLinearGradient(0, 0, 0, 512);
+    down.addColorStop(0, "#03050d");
+    down.addColorStop(0.36, "#0a1228");
+    down.addColorStop(0.5, "#2a3554");
+    down.addColorStop(1, "#0a1020");
+    c.fillStyle = down;
+    c.fillRect(0, 0, 512, 512);
+  });
+  sky.add(
+    new Mesh(
+      new SphereGeometry(600, 32, 32),
+      new MeshBasicMaterial({ map: dome, side: BackSide, fog: false, depthWrite: false }),
+    ),
+  );
+
+  // Small, middle and bright stars; half of the small ones lie along the milky way.
+  const pole = new Vector3(0.55, 0.45, 0.7).normalize();
+  for (const { count, size, band } of [
+    { count: 5000, size: 1.3, band: 0.6 },
+    { count: 900, size: 2.2, band: 0.2 },
+    { count: 130, size: 3.6, band: 0 },
+  ]) {
+    const [at, colours]: [number[], number[]] = [[], []];
+    for (let i = 0; i < count; i++) {
+      const star = new Vector3(random() - 0.5, random() - 0.5, random() - 0.5).normalize();
+      if (random() < band) {
+        star.addScaledVector(pole, -star.dot(pole) * (0.75 + random() * 0.25)).normalize();
+      }
+      star.y = Math.abs(star.y);
+      at.push(...star.multiplyScalar(560).toArray());
+      const colour = new Color().setHSL(random() > 0.7 ? 0.09 : 0.6, 0.5, 0.75 + random() * 0.2);
+      colours.push(...colour.multiplyScalar(0.35 + random() * 1.4).toArray());
+    }
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new Float32BufferAttribute(at, 3));
+    geometry.setAttribute("color", new Float32BufferAttribute(colours, 3));
+    const material = new PointsMaterial({
+      size,
+      sizeAttenuation: false,
+      vertexColors: true,
+      transparent: true,
+      blending: AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+    });
+    sky.add(new Points(geometry, material));
+  }
+
+  const face = canvasTexture(256, (c) => {
+    c.fillStyle = "#f4f1e4";
+    c.fillRect(0, 0, 256, 256);
+    spots(c, random, { count: 60, radius: 26, light: "#ffffff", dark: "#8d8c88", alpha: 0.25 });
+  });
+  const moon = new Mesh(
+    new SphereGeometry(14, 32, 32),
+    new MeshBasicMaterial({ map: face, fog: false }),
+  );
+  moon.material.color.setScalar(2.2);
+  moon.position.copy(MOON).multiplyScalar(520);
+  sky.add(moon);
+  return sky;
+}
 
 /** Dunes outside of the walls; the site itself is flat, as it is for the physics. */
 function dune(x: number, z: number, world: World): number {
@@ -343,16 +430,21 @@ export class Camera {
   private readonly renderer: WebGLRenderer;
   private readonly scene = new Scene();
   private readonly sun = new DirectionalLight("#ffe9c9", 5);
+  private readonly lamps: SpotLight[] = [];
+  private readonly sky: Object3D;
   private readonly lens = new PerspectiveCamera(50, WIDTH / HEIGHT, 0.05, 900);
 
   /** Throws when the browser has no WebGL. `modelUrls` belong to `world.models`. */
-  static async open(world: World, modelUrls: (string | null)[]): Promise<Camera> {
-    const camera = new Camera(world);
+  static async open(world: World, modelUrls: (string | null)[], night: boolean): Promise<Camera> {
+    const camera = new Camera(world, night);
     await camera.addModels(world.models, modelUrls);
     return camera;
   }
 
-  private constructor(world: World) {
+  private constructor(
+    world: World,
+    private readonly night: boolean,
+  ) {
     const { scene, sun, lens } = this;
     const renderer = new WebGLRenderer({ antialias: true });
     this.renderer = renderer;
@@ -366,6 +458,22 @@ export class Camera {
     lens.fov = MathUtils.radToDeg(2 * Math.atan((halfWidth * HEIGHT) / WIDTH));
     lens.updateProjectionMatrix();
 
+    this.sky = night ? this.nightLight() : this.dayLight();
+    scene.add(this.sky);
+    if (night) this.addLamps();
+
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, far: 120 });
+    sun.shadow.bias = -0.0005;
+    sun.shadow.normalBias = 0.03;
+    scene.add(sun, sun.target);
+
+    this.build(world);
+  }
+
+  private dayLight() {
+    const { renderer, scene } = this;
     const sky = new Sky();
     sky.scale.setScalar(800);
     const { uniforms } = sky.material;
@@ -377,17 +485,39 @@ export class Camera {
     skyScene.add(sky);
     scene.environment = new PMREMGenerator(renderer).fromScene(skyScene).texture;
     scene.environmentIntensity = 0.14;
-    scene.add(sky);
     scene.fog = new FogExp2(HAZE, 0.0045);
+    return sky;
+  }
 
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
-    Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, far: 120 });
-    sun.shadow.bias = -0.0005;
-    sun.shadow.normalBias = 0.03;
-    scene.add(sun, sun.target);
+  private nightLight() {
+    const { renderer, scene, sun } = this;
+    const sky = nightSky();
+    scene.environment = new PMREMGenerator(renderer).fromScene(sky).texture;
+    scene.environmentIntensity = 5;
+    scene.fog = new FogExp2(NIGHT_HAZE, 0.009);
+    sun.color.set("#9db8ff");
+    sun.intensity = 1.1;
+    return sky;
+  }
 
-    this.build(world);
+  private addLamps() {
+    for (let i = 0; i < 2; i++) {
+      const lamp = new SpotLight(
+        "#fff1d6",
+        LAMP,
+        45,
+        MathUtils.degToRad(LIGHT_DEGREES / 2),
+        0.6,
+        1,
+      );
+      lamp.castShadow = true;
+      lamp.shadow.mapSize.set(1024, 1024);
+      lamp.shadow.camera.near = 0.2;
+      lamp.shadow.bias = -0.002;
+      lamp.shadow.normalBias = 0.02;
+      this.lamps.push(lamp);
+      this.scene.add(lamp, lamp.target);
+    }
   }
 
   private build(world: World) {
@@ -407,7 +537,9 @@ export class Camera {
     const map = sand(random, "#c49a63", "#ecd0a0", "#7d5a35");
     const bumpMap = sand(random, "#808080", "#ffffff", "#000000");
     for (const texture of [map, bumpMap]) texture.repeat.set(size / 7, size / 7);
-    this.scene.add(new Mesh(ground, new MeshStandardMaterial({ map, bumpMap, bumpScale: 4 })));
+    this.scene.add(
+      new Mesh(ground, new MeshStandardMaterial({ map, bumpMap, bumpScale: this.night ? 1 : 4 })),
+    );
 
     this.scene.add(walls(world), baseCamp());
     world.boxes.forEach((box, i) => {
@@ -477,8 +609,11 @@ export class Camera {
     );
   }
 
-  /** A picture from this position in this compass direction, as a data URL. */
-  shoot([x, y]: Point, heading: number): string {
+  /**
+   * A picture from this position in this compass direction, as a data URL. The lamps can
+   * point in another direction than the camera; null turns them off.
+   */
+  shoot([x, y]: Point, heading: number, light: number | null): string {
     const { lens, sun, renderer, scene } = this;
     // A hair off: some graphics drivers draw garbage for a corner exactly beside the camera,
     // as the ones of the base are at 0,0.
@@ -488,6 +623,27 @@ export class Camera {
     // The shadows are drawn around what the camera sees, not on the whole site.
     sun.target.position.set(x + 16 * Math.sin(angle), 0, -y - 16 * Math.cos(angle));
     sun.position.copy(SUN).multiplyScalar(60).add(sun.target.position);
+
+    if (this.night) {
+      this.sky.position.set(x, 0, -y);
+      // From straight above, not from the moon in the picture: the sides of obstacles then
+      // stay dark all around, so that a text on them needs the light of the robot.
+      sun.position.copy(sun.target.position).setY(60);
+    }
+    const beam = MathUtils.degToRad(light ?? heading);
+    const [ahead, right] = [
+      new Vector3(Math.sin(beam), 0, -Math.cos(beam)),
+      new Vector3(Math.cos(beam), 0, Math.sin(beam)),
+    ];
+    this.lamps.forEach((lamp, i) => {
+      // Not `visible`: another number of lights would compile every shader again.
+      lamp.intensity = light === null ? 0 : LAMP;
+      const side = i === 0 ? -0.15 : 0.15;
+      lamp.position.copy(lens.position).addScaledVector(right, side);
+      lamp.position.y = 0.45;
+      lamp.target.position.copy(lamp.position).addScaledVector(ahead, 10);
+      lamp.target.position.y = 1.6;
+    });
     renderer.render(scene, lens);
     return renderer.domElement.toDataURL("image/jpeg", JPEG_QUALITY);
   }

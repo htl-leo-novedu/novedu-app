@@ -68,6 +68,14 @@ it("turns on the spot only when it is allowed to", async () => {
   await expect((await simulate()).turn(90)).rejects.toThrow("cannot turn on the spot");
 });
 
+it("has a light only at night", async () => {
+  const robot = await simulate({ night: true });
+  await robot.light(-45);
+  await robot.light("off");
+  await expect(robot.light(400)).rejects.toThrow("between -360 and 360");
+  await expect((await simulate()).light(0)).rejects.toThrow("this robot has no light");
+});
+
 it("explains a wrong use", async () => {
   const robot = await simulate();
   await expect(robot.drive(1, { steer: 90 })).rejects.toThrow("--steer must be between");

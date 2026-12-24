@@ -53,9 +53,9 @@ export interface SessionOptions {
 }
 
 /** Loaded with the first picture, since three.js is large. */
-const pageCamera = async ({ world, modelUrls }: RobotPublic): Promise<Shooter> => {
+const pageCamera = async ({ world, modelUrls, night }: RobotPublic): Promise<Shooter> => {
   const { Camera } = await import("./camera");
-  return Camera.open(world, modelUrls);
+  return Camera.open(world, modelUrls, night);
 };
 
 /** A file open in the terminal's editor. */
@@ -191,6 +191,7 @@ export class RobotSession {
       host: this.hostFor("student", {
         driveRefusal: () => (this.mission ? AGENT_DRIVES : null),
         beforeDrive: () => this.startTestDrive(),
+        lightRefusal: () => (this.mission ? AGENT_DRIVES : null),
         home: () => {
           if (this.mission) return "the robot is on a mission";
           this.robot.home();
@@ -219,12 +220,13 @@ export class RobotSession {
   /** The robot as the commands of the agent or of the student reach it. */
   private hostFor(
     by: "agent" | "student",
-    rules: Pick<CommandHost, "driveRefusal" | "beforeDrive" | "home">,
+    rules: Pick<CommandHost, "driveRefusal" | "beforeDrive" | "lightRefusal" | "home">,
   ): CommandHost {
     return {
       ...rules,
       robot: this.robot,
       turnOnSpot: this.activity.turnOnSpot,
+      night: this.activity.night,
       sleep: (seconds) => this.clock.sleep(seconds),
       mission: () => this.mission && { number: this.mission.number, secondsLeft: this.secondsLeft },
       readTag: (name) => this.readTag(name),
@@ -381,10 +383,14 @@ export class RobotSession {
     try {
       this.camera ??= this.openCamera(this.activity);
       const camera = await this.camera;
-      const { position, heading } = this.robot;
+      const { position, heading, light } = this.robot;
       const at: Point = [round(position[0]), round(position[1])];
       const direction = Math.round(heading + angle + 360) % 360;
-      const image = camera.shoot(position, heading + angle);
+      const image = camera.shoot(
+        position,
+        heading + angle,
+        light === null ? null : heading + light,
+      );
       const name = `photo-${++this.photos}`;
       const kept = Object.entries(this.pictures).slice(1 - KEPT_PICTURES);
       this.pictures = { ...Object.fromEntries(kept), [name]: image };
@@ -485,6 +491,8 @@ export class RobotSession {
     if (this.busy || this.mission) return;
     this.missions++;
     this.robot.home();
+    // Every mission starts in the same state, whatever the student tried before.
+    this.robot.light = null;
     this.testDrive = false;
     this.clearPath();
     this.tagSeen = this.robot.tagInRange;
@@ -544,6 +552,7 @@ export class RobotSession {
     );
     // The map keeps the path up to where the robot stopped.
     this.robot.home();
+    this.robot.light = null;
     this.changed();
   }
 

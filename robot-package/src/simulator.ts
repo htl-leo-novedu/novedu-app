@@ -15,6 +15,8 @@ export type { Box, Cylinder, Model, Point } from "./world";
 export interface SimulatedWorld extends Partial<World> {
   /** Whether the robot can `turn`, like `turn_on_spot` in the activity. Default false. */
   turnOnSpot?: boolean;
+  /** Whether the robot has a `light`, like with `night` in the activity. Default false. */
+  night?: boolean;
 }
 
 export interface SimulatedRobot extends Robot {
@@ -36,6 +38,7 @@ let engine: Promise<void> | undefined;
  */
 export async function simulate({
   turnOnSpot = false,
+  night = false,
   ...world
 }: SimulatedWorld = {}): Promise<SimulatedRobot> {
   engine ??= RAPIER.init();
@@ -77,6 +80,7 @@ export async function simulate({
   const host: CommandHost = {
     robot: physics,
     turnOnSpot,
+    night,
     driveRefusal: () => null,
     measureDistance: (angle) => physics.measure(angle),
     takePhoto: async () => null,

@@ -27,6 +27,10 @@ robot_access: [cli]
 # true: the robot can also turn on the spot. false: it only steers like a car (harder).
 turn_on_spot: false
 
+# true: it is dark on the site, and the robot gets a light with the command `robot light`.
+# A text on an obstacle can then be read only where the light points.
+night: false
+
 mission_minutes: 10
 
 # Metres. x points right, y points up, the base is at 0,0.

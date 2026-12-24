@@ -51,6 +51,16 @@ it("keeps a dot where a measurement hit something until the student clears them"
   await expect.poll(dot).toBeNull();
 });
 
+it("shows where the light points until it is off", async () => {
+  const { session } = await open({ activity: { night: true } });
+  const cone = () => map.element().querySelector('path[class*="fill-chart-3"]');
+  expect(cone()).toBeNull();
+  await session.runInTerminal("robot light 90; robot drive 0.5");
+  await expect.poll(() => cone()?.getAttribute("transform")).toMatch(/rotate\((89\.|90|449\.|450)/);
+  await session.runInTerminal("robot light off; robot drive 0");
+  await expect.poll(cone).toBeNull();
+});
+
 it("names a test drive and shows the readings of the moving robot", async () => {
   const { session } = await open();
   await session.runInTerminal("robot drive 1");

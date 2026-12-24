@@ -37,7 +37,7 @@ export async function RobotDetail({ entry }: { entry: CodeEntry }) {
         {robot.turn_on_spot
           ? "can turn on the spot"
           : "steers like a car and cannot turn on the spot"}
-        .
+        .{robot.night ? " It is night on the site, and the robot has a light." : null}
       </p>
       {missing.length > 0 ? (
         <Notice heading="3D model missing">

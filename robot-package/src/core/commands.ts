@@ -10,6 +10,7 @@ import {
   CORNER_RADIUS,
   DEFAULT_SPEED,
   DISTANCE_RANGE,
+  LIGHT_DEGREES,
   MAX_SPEED,
   MAX_STEER_DEGREES,
   TAG_RANGE,
@@ -29,14 +30,22 @@ export interface Photo {
   direction: number;
 }
 
-export interface CommandHost {
-  robot: RobotPhysics;
-  /** Whether the activity lets the robot turn on the spot; the command `turn` exists only then. */
+/** What the activity decides about the robot and its site. */
+export interface RobotKind {
+  /** Whether the robot can turn on the spot; the command `turn` exists only then. */
   turnOnSpot: boolean;
+  /** Whether it is dark on the site; the robot has a light and the command `light` only then. */
+  night: boolean;
+}
+
+export interface CommandHost extends RobotKind {
+  robot: RobotPhysics;
   /** Why this caller may not drive now, or null. */
   driveRefusal(): string | null;
   /** Called when a drive or turn is about to start. */
   beforeDrive?(): void;
+  /** Why this caller may not switch the light now, or null. */
+  lightRefusal?(): string | null;
   /** Measures the free metres in this direction and notes the reading. */
   measureDistance(angle: number): Beam;
   /** Takes a picture; null when the camera does not work. */
@@ -69,11 +78,11 @@ interface Subcommand {
   exit?: string;
   /** The fields of the JSON answer. */
   json: string;
-  /** The word after the name: a number the tool asks for, or a fixed one. */
-  word?: { number: string; about: string } | { fixed: string };
+  /** The word after the name: a number the tool asks for (`or` a word instead), or a fixed one. */
+  word?: { number: string; about: string; or?: string } | { fixed: string };
   /** Options that take a number, besides the ones every command has. */
   options?: Record<string, { unit: string; about: string }>;
-  available?(host: Pick<CommandHost, "turnOnSpot" | "home">): boolean;
+  available?(host: RobotKind & Pick<CommandHost, "home">): boolean;
   /** What a caller hears who tries it although it is not available. */
   unavailable?: string;
   run(input: Input, host: CommandHost, signal?: AbortSignal): Promise<Answer>;
@@ -272,6 +281,32 @@ const SUBCOMMANDS: Record<string, Subcommand> = {
       return { text: photoCaption(photo), data: { name, x: at[0], y: at[1], direction } };
     },
   },
+  light: {
+    usage: "<degrees|off>",
+    summary: "Point the light, or switch it off",
+    about: `Switches the light on and points it in a direction. The beam is ${LIGHT_DEGREES} degrees wide. It stays on and moves with the robot until it is switched off.`,
+    json: "light (degrees, or null when it is off)",
+    word: {
+      number: "degrees",
+      or: "off",
+      about:
+        "Direction relative to the heading: 0 is ahead, 90 right, 180 behind, -90 or 270 left. The word off switches the light off.",
+    },
+    available: (host) => host.night,
+    unavailable: "this robot has no light",
+    async run(input, host) {
+      const light =
+        input.words[0] === "off" ? null : amountOf(input, "how many degrees? Or the word off");
+      if (light !== null && Math.abs(light) > 360) {
+        throw new CommandError("the degrees must be between -360 and 360");
+      }
+      const refusal = host.lightRefusal?.();
+      if (refusal) throw new CommandError(refusal);
+      host.robot.light = light;
+      const text = light === null ? "light off" : `light on, pointing to ${light} degrees`;
+      return { text, data: { light } };
+    },
+  },
   nfc: {
     usage: "read",
     summary: "Read the NFC tag next to the robot",
@@ -320,7 +355,7 @@ tag in reach: ${tagInReach ? "yes" : "no"}`,
   },
   home: {
     usage: "",
-    summary: "Put the robot back to the base after a test drive",
+    summary: "Put the robot back to the base",
     about:
       "Puts the robot back to the base after a test drive. Only in your terminal, the agent cannot do that.",
     json: "result",
@@ -338,14 +373,16 @@ const COMMON_OPTIONS = `  -o, --output-format <text|json>   Default text
   -h, --help                        Show the help`;
 
 /** The subcommands that this caller has, with their names. */
-const commandsOf = (host: Pick<CommandHost, "turnOnSpot" | "home">) =>
+const commandsOf = (host: RobotKind & Pick<CommandHost, "home">) =>
   Object.entries(SUBCOMMANDS).filter(([, command]) => command.available?.(host) ?? true);
 
 function overview(commands: [string, Subcommand][]): string {
-  const lines = commands.map(([name, { usage, summary }]) => {
+  const rows = commands.map(([name, { usage, summary }]) => {
     const [first] = usage.split(" [");
-    return `  ${(first?.startsWith("[") ? name : `${name} ${first}`).padEnd(16)}${summary}`;
+    return { call: first?.startsWith("[") ? name : `${name} ${first}`, summary };
   });
+  const width = Math.max(...rows.map(({ call }) => call.length)) + 2;
+  const lines = rows.map(({ call, summary }) => `  ${call.padEnd(width)}${summary}`);
   return `Drives the robot and reads its sensors.
 
 Usage: robot <command> [options]
@@ -380,7 +417,8 @@ function details(name: string, { usage, about, exit, json, word, options }: Subc
   const rows = Object.entries(options ?? {}).map(([option, { unit, about }]) =>
     row(`--${option} <${unit}>`, about),
   );
-  if (word && "number" in word) rows.unshift(row(`<${word.number}>`, word.about));
+  if (word && "number" in word)
+    rows.unshift(row(`<${[word.number, word.or].filter(Boolean).join("|")}>`, word.about));
   return `${[
     `Usage: robot ${`${name} ${usage}`.trim()}`,
     wrapped(exit ? `${about} ${exit}` : about),
@@ -401,19 +439,19 @@ export interface ToolDefinition {
 const toolName = (name: string, { word }: Subcommand) =>
   word && "fixed" in word ? `${name}_${word.fixed}` : name;
 
-const toolsOf = (turnOnSpot: boolean) =>
-  commandsOf({ turnOnSpot }).map(([name, command]) => ({
+const toolsOf = ({ turnOnSpot, night }: RobotKind) =>
+  commandsOf({ turnOnSpot, night }).map(([name, command]) => ({
     name,
     command,
     tool: toolName(name, command),
   }));
 
 /** The agent's subcommands as tools, described in the same words as in `--help`. */
-export const robotTools = (turnOnSpot: boolean): ToolDefinition[] =>
-  toolsOf(turnOnSpot).map(({ command, tool }) => {
+export const robotTools = (kind: RobotKind): ToolDefinition[] =>
+  toolsOf(kind).map(({ command, tool }) => {
     const { about, json, word, options = {} } = command;
     const number = word && "number" in word ? word : null;
-    const parameter = (description: string) => ({ type: "number", description });
+    const parameter = (description: string, type = "number") => ({ type, description });
     return {
       type: "function",
       function: {
@@ -422,7 +460,7 @@ export const robotTools = (turnOnSpot: boolean): ToolDefinition[] =>
         parameters: {
           type: "object",
           properties: {
-            ...(number && { [number.number]: parameter(number.about) }),
+            ...(number && { [number.number]: parameter(number.about, number.or && "string") }),
             ...Object.fromEntries(
               Object.entries(options).map(([option, { unit, about }]) => [
                 option,
@@ -444,7 +482,7 @@ export async function robotTool(
   host: CommandHost,
   signal?: AbortSignal,
 ): Promise<CommandOutput> {
-  const tools = toolsOf(host.turnOnSpot);
+  const tools = toolsOf(host);
   const found = tools.find(({ tool }) => tool === name);
   if (!found) {
     const names = tools.map(({ tool }) => tool).join(", ");

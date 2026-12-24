@@ -28,6 +28,9 @@ export function createRobot(send: Transport): Robot {
     gps: () => call("gps"),
     compass: async () => (await call<{ heading: number }>("compass")).heading,
     distance: (options) => call("distance", ...flags(options)),
+    light: async (direction) => {
+      await call("light", String(direction));
+    },
     nfc: {
       read: async () => {
         const { code, error } = (await send("nfc", ["read"])) as { code?: string; error?: string };

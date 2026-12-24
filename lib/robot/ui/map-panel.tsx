@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import {
   CAMERA_DEGREES,
   DISTANCE_RANGE,
+  LIGHT_DEGREES,
   ROBOT_LENGTH,
   ROBOT_WIDTH,
   TAG_RANGE,
@@ -151,7 +152,24 @@ function Site({
         strokeDasharray={mission ? undefined : `${0.8 * unit} ${0.7 * unit}`}
         className={mission ? "stroke-chart-1" : "stroke-foreground/50"}
       />
-      {look ? <View {...look} length={9 * unit} /> : null}
+      {robot.light !== null ? (
+        <Cone
+          from={[x, y]}
+          direction={robot.heading + robot.light}
+          degrees={LIGHT_DEGREES}
+          length={9 * unit}
+          className="fill-chart-3/40"
+        />
+      ) : null}
+      {look ? (
+        <Cone
+          from={look.from}
+          direction={look.direction}
+          degrees={CAMERA_DEGREES}
+          length={9 * unit}
+          className="fill-brand-deep/25"
+        />
+      ) : null}
       {beam ? (
         <line
           x1={beam.from[0]}
@@ -250,15 +268,27 @@ function Ground({ world, unit }: { world: World; unit: number }) {
   );
 }
 
-/** What a picture shows; how far the camera sees is not limited. */
-function View({ from, direction, length }: { from: Point; direction: number; length: number }) {
-  const half = ((CAMERA_DEGREES / 2) * Math.PI) / 180;
+/** What a picture shows, or where the light points; how far they reach is not drawn. */
+function Cone({
+  from,
+  direction,
+  degrees,
+  length,
+  className,
+}: {
+  from: Point;
+  direction: number;
+  degrees: number;
+  length: number;
+  className: string;
+}) {
+  const half = ((degrees / 2) * Math.PI) / 180;
   const [x, y] = [length * Math.sin(half), -length * Math.cos(half)];
   return (
     <path
       d={`M0 0 ${-x} ${y}A${length} ${length} 0 0 1 ${x} ${y}z`}
       transform={`translate(${from[0]} ${-from[1]}) rotate(${direction})`}
-      className="fill-brand-deep/25"
+      className={className}
     />
   );
 }

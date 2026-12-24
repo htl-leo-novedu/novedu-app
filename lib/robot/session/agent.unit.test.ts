@@ -169,6 +169,34 @@ it("shows the agent its latest pictures after the outputs of the step", async ()
   expect(session.items.filter((item) => item.kind === "photo")).toHaveLength(8);
 });
 
+describe("the light", () => {
+  it("shines in its own direction until it is off, and turns with the robot", async () => {
+    const { session, lights } = await openSession({
+      activity: { night: true, turn_on_spot: true },
+    });
+    await session.runInTerminal(
+      "robot photo; robot light 30; robot photo --angle -90; robot turn 90; robot photo; robot light off; robot photo",
+    );
+    expect(lights).toEqual([null, 30, 120, null]);
+  });
+
+  it("is off when a mission starts, and out of the student's reach then", async () => {
+    const { session, lights } = await openSession({
+      activity: { night: true },
+      replies: [bash("robot photo; robot light 10; robot photo"), "never"],
+    });
+    await session.runInTerminal("robot light 50");
+    void session.startMission("Look.");
+    await vi.waitFor(() => expect(lights).toEqual([null, 10]));
+    expect((await session.runInTerminal("robot light off")).stdout).toContain(
+      "the agent is driving",
+    );
+    expect(session.robot.light).toBe(10);
+    session.cancelMission();
+    await vi.waitFor(() => expect(session.robot.light).toBeNull());
+  });
+});
+
 it("says so when the camera does not work", async () => {
   const { session } = await openSession();
   vi.spyOn(console, "error").mockImplementationOnce(() => {});

@@ -30,6 +30,12 @@ export interface Robot {
   compass(): Promise<number>;
   /** The free metres between the gps position and the next obstacle or wall. */
   distance(options?: DistanceOptions): Promise<DistanceResult>;
+  /**
+   * Switches the light on and points it: degrees relative to the heading, 0 is ahead, 90
+   * right, -90 left. It stays on and moves with the robot until "off". Only the robot of an
+   * activity at night has a light. With any other robot it is an error.
+   */
+  light(direction: number | "off"): Promise<void>;
   nfc: {
     /** The code of an NFC tag within 1.5 m of the robot, or null. */
     read(): Promise<string | null>;

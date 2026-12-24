@@ -7,7 +7,10 @@ import { Camera } from "./camera";
 // The camera draws with WebGL, so it needs a real browser. How good a picture looks is for
 // people to judge; this checks that it shows the site from the right side.
 
-/** The size of a picture, and how much redder than blue its middle is, -255 to 255. */
+/**
+ * The size of a picture, how much redder than blue its middle is (-255 to 255), and the
+ * brightest colour value there.
+ */
 async function look(url: string) {
   const bitmap = await createImageBitmap(await (await fetch(url)).blob());
   const { width, height } = bitmap;
@@ -15,9 +18,12 @@ async function look(url: string) {
   if (!context) throw new Error("no 2D canvas");
   context.drawImage(bitmap, 0, 0);
   const { data } = context.getImageData(width / 2 - 60, height / 2 - 40, 120, 80);
-  let sum = 0;
-  for (let at = 0; at < data.length; at += 4) sum += (data[at] ?? 0) - (data[at + 2] ?? 0);
-  return { width, height, red: sum / (data.length / 4) };
+  let [sum, brightest] = [0, 0];
+  for (let at = 0; at < data.length; at += 4) {
+    sum += (data[at] ?? 0) - (data[at + 2] ?? 0);
+    brightest = Math.max(brightest, data[at] ?? 0, data[at + 1] ?? 0, data[at + 2] ?? 0);
+  }
+  return { width, height, red: sum / (data.length / 4), brightest };
 }
 
 it("draws the obstacles where the world has them", async () => {
@@ -32,12 +38,12 @@ it("draws the obstacles where the world has them", async () => {
       tags: { A: [0, 10] },
     },
   });
-  const camera = await Camera.open(world, []);
-  const east = camera.shoot([0, 0], 90);
+  const camera = await Camera.open(world, [], false);
+  const east = camera.shoot([0, 0], 90, null);
   expect(east).toMatch(/^data:image\/jpeg;base64,/);
-  expect(camera.shoot([0, 0], 90)).toBe(east);
+  expect(camera.shoot([0, 0], 90, null)).toBe(east);
 
-  const [red, blue] = [await look(east), await look(camera.shoot([0, 0], 270))];
+  const [red, blue] = [await look(east), await look(camera.shoot([0, 0], 270, null))];
   expect(red).toMatchObject({ width: 768, height: 480 });
   expect(red.red).toBeGreaterThan(40);
   expect(blue.red).toBeLessThan(-10);
@@ -72,12 +78,36 @@ it("shows a 3D model with its texture, and a plain obstacle when it cannot be lo
   });
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   const url = await blueModel();
-  const camera = await Camera.open(world, [url, url, null]);
+  const camera = await Camera.open(world, [url, url, null], false);
   expect(warn).toHaveBeenCalledOnce();
   warn.mockRestore();
-  const red = async (heading: number) => (await look(camera.shoot([0, 0], heading))).red;
+  const red = async (heading: number) => (await look(camera.shoot([0, 0], heading, null))).red;
   expect(await red(90)).toBeLessThan(-40);
   expect(await red(0)).toBeLessThan(-40);
   // The plain obstacle is red, like the first container.
   expect(await red(270)).toBeGreaterThan(40);
+}, 60_000);
+
+it("shows the sides of an obstacle at night only in the light", async () => {
+  const { world } = testActivity({
+    world: {
+      area: { from: [-15, -15], to: [15, 15] },
+      boxes: [
+        { from: [6, -3], to: [8, 3] },
+        { from: [-8, -3], to: [-6, 3] },
+        { from: [-3, 6], to: [3, 8] },
+        { from: [-3, -8], to: [3, -6] },
+      ],
+      tags: { A: [12, 12] },
+    },
+  });
+  const camera = await Camera.open(world, [], true);
+  // Every direction counts: the moon must not light one side.
+  for (const heading of [0, 90, 180, 270]) {
+    const seen = async (light: number | null) =>
+      (await look(camera.shoot([0, 0], heading, light))).brightest;
+    expect(await seen(heading)).toBeGreaterThan(120);
+    expect(await seen(null)).toBeLessThan(25);
+    expect(await seen(heading + 60)).toBeLessThan(25);
+  }
 }, 60_000);

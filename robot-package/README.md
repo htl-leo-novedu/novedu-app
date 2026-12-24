@@ -66,7 +66,9 @@ it("stops in front of a wall", async () => {
 Round obstacles go into `cylinders`: `[{ at: [4, 6], radius: 1 }]`.
 
 If the robot of your activity can turn on the spot, start the simulation with
-`turnOnSpot: true`. Then `robot.turn(90)` works in the test, too.
+`turnOnSpot: true`. Then `robot.turn(90)` works in the test, too. For an activity at
+night use `night: true`, which gives the robot its light: `robot.light(45)` points it,
+`robot.light("off")` switches it off.
 
 A simulated robot also knows `seconds`, `bumps` and `path`. A tag answers with
 `TEST-` and its name. Simulated time passes as fast as your computer allows.

@@ -16,7 +16,7 @@ const agentAccess = (access: RobotAccess[]) =>
 
 export const terminalHelp = ({
   access,
-  turnOnSpot,
+  ...kind
 }: RobotPublic) => `The goal of your mission:   cat ${MISSION_FILE}
 Files and folders:          ls, cat, mkdir, cp, mv, rm
 Create or edit a file:      vim AGENTS.md
@@ -27,7 +27,7 @@ First version of the files: restore
 Drive and read the sensors:  robot --help
 ${agentAccess(access)}
 
-${wrapped(robotFacts(turnOnSpot))}
+${wrapped(robotFacts(kind))}
 
 ${wrapped(access.includes("node") ? `${COMMAND_LIMIT} ${NODE_LIMIT.replaceAll("`", "")}` : COMMAND_LIMIT)}
 

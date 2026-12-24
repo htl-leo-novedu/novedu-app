@@ -90,7 +90,7 @@ export function addStudentCommands(
   );
   bash.registerCommand(defineCommand("robot-help", async () => says(terminalHelp(activity))));
   if (activity.access.includes("tools")) {
-    const tools = `${JSON.stringify(robotTools(activity.turnOnSpot), null, 2)}\n`;
+    const tools = `${JSON.stringify(robotTools(activity), null, 2)}\n`;
     bash.registerCommand(defineCommand("tools", async () => says(tools)));
   }
 }

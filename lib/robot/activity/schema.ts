@@ -191,6 +191,10 @@ export const RobotYamlSchema = z
       description:
         "Whether the robot can also turn on the spot, with the command `turn`. Without it the robot only steers like a car, which is much harder in tight places.",
     }),
+    night: z.boolean().default(false).meta({
+      description:
+        "Whether it is night on the site. The pictures of the robot are dark then, and it has a light with the command `light`. Without its light on it, an obstacle is only a dark shape and a text on it cannot be read.",
+    }),
     mission_minutes: z
       .number()
       .min(1)
@@ -240,6 +244,7 @@ export interface RobotPublic {
   mission: string;
   access: RobotAccess[];
   turnOnSpot: boolean;
+  night: boolean;
   missionMinutes: number;
   world: World;
   /** Where the browser loads each of `world.models`; null when there is no such model. */
@@ -254,6 +259,7 @@ export function robotPublic(robot: RobotYaml, modelUrls: (string | null)[] = [])
     mission: robot.mission,
     access: robot.robot_access,
     turnOnSpot: robot.turn_on_spot,
+    night: robot.night,
     missionMinutes: robot.mission_minutes,
     world: robot.world,
     modelUrls,

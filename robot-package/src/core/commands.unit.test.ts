@@ -7,6 +7,7 @@ function fakeHost(host: Partial<CommandHost> = {}, robot: Partial<RobotPhysics> 
   return {
     robot: { position: [1.234, -0.001], heading: 359.7, tagInRange: null, driveBy, ...robot },
     turnOnSpot: false,
+    night: false,
     driveRefusal: () => null,
     measureDistance: () => ({ from: [0, 0], to: [0, 5], distance: 5, hit: false }),
     takePhoto: async () => null,
@@ -45,9 +46,14 @@ describe("robot", () => {
       "status",
       "home",
       "turn",
+      "light",
     ];
     for (const name of names) {
-      const { stdout } = await run(`${name} --help`, { home: () => null, turnOnSpot: true });
+      const { stdout } = await run(`${name} --help`, {
+        home: () => null,
+        turnOnSpot: true,
+        night: true,
+      });
       expect(stdout).toContain("Usage: robot");
       expect(Math.max(...stdout.split("\n").map((line) => line.length))).toBeLessThanOrEqual(68);
     }
@@ -134,7 +140,8 @@ describe("turn", () => {
       expect((await run(line)).stderr).toContain("this robot cannot turn on the spot");
     }
     expect((await run("--help", turning)).stdout).toContain("turn <degrees>");
-    const names = (on: boolean) => robotTools(on).map((tool) => tool.function.name);
+    const names = (on: boolean) =>
+      robotTools({ turnOnSpot: on, night: false }).map((tool) => tool.function.name);
     expect(names(false)).not.toContain("turn");
     expect(names(true)).toContain("turn");
     expect(names(true)).not.toContain("home");
@@ -161,6 +168,49 @@ describe("turn", () => {
   });
 });
 
+describe("light", () => {
+  const night = { night: true };
+
+  it("exists only at night", async () => {
+    expect((await run("--help")).stdout).not.toContain("light");
+    expect((await run("light 0")).stderr).toContain("this robot has no light");
+    expect((await run("--help", night)).stdout).toMatch(/light <degrees\|off> +Point the light/);
+    const light = robotTools({ turnOnSpot: false, night: true }).find(
+      (tool) => tool.function.name === "light",
+    );
+    // A string, so that the model can also say "off".
+    expect(light?.function.parameters).toMatchObject({
+      properties: { degrees: { type: "string" } },
+      required: ["degrees"],
+    });
+  });
+
+  it("points, and goes off, as a command and as a tool", async () => {
+    const host = fakeHost(night, { light: null });
+    const line = async (args: string) => (await robotCommand(args.split(" "), host)).stdout;
+    expect(await line("light -30")).toBe("light on, pointing to -30 degrees\n");
+    expect(host.robot.light).toBe(-30);
+    expect(await line("light off")).toBe("light off\n");
+    expect(host.robot.light).toBeNull();
+    for (const degrees of [90, "90"]) {
+      expect(JSON.parse((await robotTool("light", { degrees }, host)).stdout)).toEqual({
+        light: 90,
+      });
+    }
+    expect(JSON.parse((await robotTool("light", { degrees: "off" }, host)).stdout)).toEqual({
+      light: null,
+    });
+  });
+
+  it.each([
+    ["light", "how many degrees"],
+    ["light on", '"on" is not a number'],
+    ["light 400", "between -360 and 360"],
+  ])("explains what is wrong with %s", async (line, why) => {
+    expect((await run(line, night)).stderr).toContain(why);
+  });
+});
+
 it("0 metres and 0 degrees succeed as a command and as a tool", async () => {
   const nothing = async () => ({ end: "done" as const, distance: 0 });
   const host = fakeHost({ turnOnSpot: true }, { driveBy: nothing, turnBy: nothing });
@@ -175,8 +225,10 @@ it("0 metres and 0 degrees succeed as a command and as a tool", async () => {
 });
 
 describe("the tools", () => {
+  const plain = { turnOnSpot: false, night: false };
+
   it("offer every command of the agent in the words of --help", async () => {
-    expect(robotTools(false).map((tool) => tool.function.name)).toEqual([
+    expect(robotTools(plain).map((tool) => tool.function.name)).toEqual([
       "drive",
       "gps",
       "compass",
@@ -185,7 +237,7 @@ describe("the tools", () => {
       "nfc_read",
       "status",
     ]);
-    const [drive] = robotTools(false);
+    const [drive] = robotTools(plain);
     expect(drive?.function.parameters).toMatchObject({
       properties: { metres: {}, steer: {}, speed: {} },
       required: ["metres"],

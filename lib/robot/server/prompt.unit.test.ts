@@ -3,7 +3,11 @@ import type { RobotAccess } from "../activity/schema";
 import { agentTools, robotSystemPrompt } from "./prompt";
 
 const names = (tools: ReturnType<typeof agentTools>) => tools.map((tool) => tool.function.name);
-const robot = (...robot_access: RobotAccess[]) => ({ robot_access, turn_on_spot: false });
+const robot = (...robot_access: RobotAccess[]) => ({
+  robot_access,
+  turn_on_spot: false,
+  night: false,
+});
 
 it("tells the model only about the ways the teacher allows", () => {
   expect(names(agentTools(robot("cli")))).toEqual(["bash"]);
@@ -22,11 +26,20 @@ it("knows whether the robot can turn on the spot", () => {
   const settings = (turn_on_spot: boolean) => ({
     robot_access: ["tools"] satisfies RobotAccess[],
     turn_on_spot,
+    night: false,
   });
   expect(robotSystemPrompt("", settings(false))).toContain("It cannot turn on the spot.");
   expect(robotSystemPrompt("", settings(true))).toContain("It can also turn on the spot.");
   expect(names(agentTools(settings(false)))).not.toContain("turn");
   expect(names(agentTools(settings(true)))).toContain("turn");
+});
+
+it("knows that it is night, and leaves it to the agent to find out about the light", () => {
+  const night = { ...robot("cli"), night: true };
+  expect(robotSystemPrompt("", night)).toContain("It is night on the site.");
+  expect(robotSystemPrompt("", night)).not.toContain("robot light");
+  expect(robotSystemPrompt("", robot("cli"))).not.toContain("night");
+  expect(names(agentTools({ ...night, robot_access: ["tools"] }))).toContain("light");
 });
 
 it("gives the agent no task of its own, and does not name the file with the mission", () => {
