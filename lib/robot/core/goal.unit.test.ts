@@ -25,6 +25,13 @@ describe("checkGoals", () => {
     expect(result?.detail).not.toContain("BBB");
   });
 
+  it("speaks of one value in the singular", async () => {
+    const one: Goal[] = [{ file: "code.json", array_contains: ["$tags.A"] }];
+    const [result] = await checkGoals(one, { A: "AAA" }, async () => "[]");
+    expect(result?.label).toBe("code.json is a JSON array with the value");
+    expect(result?.detail).toBe("0 of 1 value is correct.");
+  });
+
   it("makes different codes", () => {
     expect(new Set(Array.from({ length: 50 }, () => randomTagCode())).size).toBe(50);
   });

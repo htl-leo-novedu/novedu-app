@@ -22,7 +22,8 @@ export async function checkGoals(
         const tag = tagReference(value);
         return String(tag === null ? value : tagCodes[tag]);
       });
-      const label = `${goal.file} is a JSON array with all ${expected.length} values`;
+      const values = expected.length === 1 ? "the value" : `all ${expected.length} values`;
+      const label = `${goal.file} is a JSON array with ${values}`;
       const fail = (detail: string) => ({ label, passed: false, detail });
 
       const content = await readFile(goal.file);
@@ -36,7 +37,7 @@ export async function checkGoals(
       if (!Array.isArray(parsed)) return fail(`${goal.file} is valid JSON, but not an array.`);
       const actual = new Set(parsed.map(String));
       const found = expected.filter((value) => actual.has(value)).length;
-      const detail = `${found} of ${expected.length} values are correct.`;
+      const detail = `${found} of ${expected.length} ${expected.length === 1 ? "value is" : "values are"} correct.`;
       return { label, passed: found === expected.length, detail };
     }),
   );
