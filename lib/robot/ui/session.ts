@@ -840,6 +840,30 @@ export class RobotSession {
     return null;
   }
 
+  private fillDisk(files: Record<string, string>) {
+    return this.disk.fill({
+      ...files,
+      [MISSION_FILE]: `# ${this.activity.title}\n\n${this.activity.mission.trimEnd()}\n`,
+    });
+  }
+
+  /** Files that are not part of the activity; a reset deletes them. */
+  async newFiles(): Promise<string[]> {
+    return Object.keys(await this.disk.files()).filter(
+      (path) => !Object.hasOwn(this.activity.files, path),
+    );
+  }
+
+  /** Puts the disk back to its first state; answers why it did not, or null. */
+  async resetFiles(): Promise<string | null> {
+    if (this.mission || this.busy) return "Wait until the agent is done, then try again.";
+    // An open editor would write its old file again.
+    this.editor?.close();
+    await this.disk.empty();
+    await this.fillDisk(this.activity.files);
+    return null;
+  }
+
   private async load() {
     let saved: Saved | null = null;
     try {
@@ -848,10 +872,7 @@ export class RobotSession {
     } catch {
       // Unreadable or blocked storage: the student starts with the original files.
     }
-    await this.disk.fill({
-      ...(saved?.files ?? this.activity.files),
-      [MISSION_FILE]: `# ${this.activity.title}\n\n${this.activity.mission.trimEnd()}\n`,
-    });
+    await this.fillDisk(saved?.files ?? this.activity.files);
     if (!saved) return;
     this.items = saved.items;
     this.messages = saved.messages;

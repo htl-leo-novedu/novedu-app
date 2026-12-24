@@ -6,6 +6,7 @@ import { strToU8, zipSync } from "fflate";
 import { type Bash, defineCommand } from "just-bash/browser";
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { MISSION_FILE } from "../activity/schema";
 import { DISK_BYTES, HOME } from "./disk";
 import { FoldingPanel, Meter, useSession } from "./panel";
@@ -71,6 +72,9 @@ export function TerminalPanel({
   const [notice, setNotice] = useState<string | null>(null);
   const [dropping, setDropping] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
+  /** The files a reset deletes, while the dialog asks about it. */
+  const [doomed, setDoomed] = useState<string[]>([]);
+  const [resetting, setResetting] = useState(false);
   const { mission, editor } = session;
 
   useEffect(() => {
@@ -84,6 +88,11 @@ export function TerminalPanel({
     const problem = await session.upload(files);
     const names = files.map((file) => file.name).join(", ");
     setNotice(problem ?? `Uploaded: ${names}`);
+  }
+
+  async function askReset() {
+    setDoomed(await session.newFiles());
+    setResetting(true);
   }
 
   async function downloadAll() {
@@ -112,9 +121,19 @@ export function TerminalPanel({
       actions={
         <>
           {mission ? null : (
-            <Button variant="outline" size="sm" onClick={() => picker.current?.click()}>
-              Upload
-            </Button>
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={session.busy}
+                onClick={() => void askReset()}
+              >
+                Reset
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => picker.current?.click()}>
+                Upload
+              </Button>
+            </>
           )}
           <Button variant="outline" size="sm" onClick={() => void downloadAll()}>
             Download
@@ -166,6 +185,39 @@ export function TerminalPanel({
                 : "help shows all commands. Ctrl+C stops a running one.")}
         </p>
       </div>
+      <ConfirmDialog
+        open={resetting && mission === null}
+        onClose={() => setResetting(false)}
+        title="Reset all files?"
+        confirmLabel="Reset files"
+        pendingLabel="Resetting"
+        destructive
+        onConfirm={async () => {
+          const problem = await session.resetFiles();
+          if (problem) return { ok: false, message: problem };
+          setNotice("All files are back in their original state.");
+          return { ok: true };
+        }}
+      >
+        <p>
+          All files on the robot go back to their original state. Everything you or the agent
+          changed is lost.
+        </p>
+        {doomed.length > 0 ? (
+          <>
+            <p className="mt-2">These new files are deleted:</p>
+            <ul className="mt-1 max-h-40 overflow-y-auto font-mono text-[13px] break-all">
+              {doomed.map((path) => (
+                <li key={path}>{path}</li>
+              ))}
+            </ul>
+          </>
+        ) : null}
+        <p className="mt-2">
+          This can&apos;t be undone. To keep a copy, cancel and use Download first. The chat and the
+          map stay as they are.
+        </p>
+      </ConfirmDialog>
     </FoldingPanel>
   );
 }

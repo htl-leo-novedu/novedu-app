@@ -107,6 +107,15 @@ export class Disk {
     return files;
   }
 
+  /** Deletes everything the student and the agent may have written, past the guards. */
+  async empty() {
+    for (const folder of [HOME, "/tmp"]) {
+      for (const name of await this.raw.readdir(folder).catch(() => [])) {
+        await this.raw.rm(`${folder}/${name}`, { recursive: true, force: true });
+      }
+    }
+  }
+
   /** Writes past the guards: the start content and the restored files. */
   async fill(files: Record<string, string>) {
     await this.raw.mkdir(HOME, { recursive: true });

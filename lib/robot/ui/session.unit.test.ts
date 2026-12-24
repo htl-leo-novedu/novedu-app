@@ -140,3 +140,24 @@ it("runs time faster, but not while the agent thinks", async () => {
     vi.useRealTimers();
   }
 });
+
+it("resets the files to their first state, but not while the agent works", async () => {
+  const step = () => new Promise<RobotStepResult>(() => {});
+  const session = await RobotSession.open({ activity, code: "x", storageKey: "x", step });
+  const first = await session.disk.files();
+  await session.runInTerminal(
+    "echo x > AGENTS.md; rm -r scripts; mkdir -p a/b; echo y > a/b/c.txt; echo z > .hidden",
+  );
+  expect(await session.newFiles()).toEqual([".hidden", "a/b/c.txt"]);
+  expect(await session.resetFiles()).toBeNull();
+  expect(await session.disk.files()).toEqual(first);
+  expect((await session.runInTerminal("ls -A; cat MISSION.md")).stdout).toMatch(
+    /^AGENTS.md\nMISSION.md\nscripts\n# Collect the codes/,
+  );
+
+  await session.runInTerminal("echo x > new.txt");
+  void session.send("Hi");
+  expect(await session.resetFiles()).toContain("Wait");
+  expect(await session.newFiles()).toEqual(["new.txt"]);
+  session.stopAgent();
+});
