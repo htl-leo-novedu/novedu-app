@@ -1,6 +1,6 @@
 import type { Robot } from "./api";
 
-export type { DistanceOptions, DistanceResult, DriveOptions, DriveResult, Robot } from "./api";
+export type * from "./api";
 
 /** Connects to the robot this script runs on. */
 export async function connect(): Promise<Robot> {

@@ -1,9 +1,10 @@
-// Where the obstacles that are not plain boxes stand on the map: circles, and rectangles
-// that may stand at an angle. Bundled by the CLI: no React, no database.
+// Where the obstacles stand on the map: circles, and rectangles that may stand at an angle.
+// Bundled by the CLI: no React, no database.
 
-import type { Model, Point } from "@/robot-package/src/world";
+import type { Body, Point } from "@/robot-package/src/world";
 
-type Body = Pick<Model, "at" | "size" | "radius" | "rotation">;
+/** Metres; obstacles may touch the base and the walls, whatever the rounding makes of it. */
+export const TOLERANCE = 1e-6;
 
 const turned = ({ rotation = 0 }: Body) => {
   const angle = (rotation * Math.PI) / 180;
@@ -34,8 +35,9 @@ export function blocks(body: Body, point: Point): boolean {
   return Math.abs(x) <= size[0] / 2 && Math.abs(y) <= size[1] / 2;
 }
 
-/** Whether the body overlaps the square around 0,0 that goes `half` metres to every side. */
-export function touchesSquare(body: Body, half: number): boolean {
+/** Whether the body overlaps the square around 0,0 that goes `side` metres to every side. */
+export function touchesSquare(body: Body, side: number): boolean {
+  const half = side - TOLERANCE;
   const { at, size, radius = 0 } = body;
   const [ax, ay] = [Math.abs(at[0]), Math.abs(at[1])];
   if (!size) return Math.hypot(Math.max(0, ax - half), Math.max(0, ay - half)) < radius;

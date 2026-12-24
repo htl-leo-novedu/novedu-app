@@ -17,21 +17,20 @@ export async function RenderRobot({
   userId: string;
 }) {
   const loaded = await loadRobot(entry.fileUrl);
-  const activity = loaded.ok
-    ? robotPublic(loaded.robot, await modelUrls(loaded.robot, entry.fileUrl))
-    : null;
+  if (!loaded.ok) {
+    return (
+      <Main>
+        <Notice heading="Activity unavailable">
+          <p>{loaded.message}</p>
+        </Notice>
+        <ProblemButton code={code} className="self-center" />
+      </Main>
+    );
+  }
+  const activity = robotPublic(loaded.robot, await modelUrls(loaded.robot, entry.fileUrl));
   return (
     <Main>
-      {activity ? (
-        <RobotLoader activity={activity} code={code} userId={userId} />
-      ) : (
-        <>
-          <Notice heading="Activity unavailable">
-            <p>{loaded.ok ? null : loaded.message}</p>
-          </Notice>
-          <ProblemButton code={code} className="self-center" />
-        </>
-      )}
+      <RobotLoader activity={activity} code={code} userId={userId} />
     </Main>
   );
 }

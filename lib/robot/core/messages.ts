@@ -2,7 +2,7 @@
 // Completions shape, checked field by field and rebuilt, never forwarded as it came.
 
 import { z } from "zod";
-import { MAX_PICTURES } from "@/robot-package/src/core/commands";
+import { MAX_PICTURES, photoCaption } from "@/robot-package/src/core/commands";
 
 /** A conversation longer than this has been replaced by a new one in the browser. */
 export const MAX_CONVERSATION_CHARS = 60_000;
@@ -33,7 +33,7 @@ const Call = z.union([
 const Message = z.discriminatedUnion("role", [
   z.object({ role: z.literal("user"), text: z.string() }),
   z.object({ role: z.literal("agent"), text: z.string(), calls: z.array(Call).max(MAX_CALLS) }),
-  z.object({ role: z.literal("output"), id: z.string().min(1).max(200), text: z.string() }),
+  z.object({ role: z.literal("output"), id: CallId, text: z.string() }),
   z.object({
     role: z.literal("photo"),
     name: z.string().regex(/^photo-\d{1,6}$/),
@@ -81,8 +81,8 @@ export function toChatMessage(message: RobotMessage): Record<string, unknown> {
     case "user":
       return { role: "user", content: message.text };
     case "photo": {
-      const { name, at, direction, image } = message;
-      const text = `[camera] ${name}, taken at ${at.join(",")} looking to ${direction} degrees`;
+      const { image } = message;
+      const text = `[camera] ${photoCaption(message)} degrees`;
       if (!image) return { role: "user", content: `${text}: too old, no longer visible` };
       return {
         role: "user",

@@ -7,7 +7,7 @@
 // and the car's nose is its local +z.
 
 import type RAPIER from "@dimforge/rapier3d-compat";
-import type { Box, Model, Point, World } from "../world";
+import { type Body, boxBody, type Point, type World } from "../world";
 
 type Rapier = typeof RAPIER;
 
@@ -29,7 +29,7 @@ export const CORNER_RADIUS = Math.hypot(ROBOT_LENGTH, ROBOT_WIDTH) / 2;
 const WHEELBASE = 0.8;
 const TRACK = 0.6;
 const WHEEL_RADIUS = 0.15;
-const WALL_HEIGHT = 1;
+export const WALL_HEIGHT = 1;
 
 const ACCELERATION = 1.5;
 /** Turning on the spot: radians per second, and the most force of one wheel. */
@@ -87,15 +87,21 @@ export class RobotPhysics {
     this.world = world;
     this.physics = new rapier.World({ x: 0, y: -9.81, z: 0 });
     this.physics.timestep = STEP_SECONDS;
-    const { from, to } = world.area;
-    this.addSolid({ from: [from[0] - 5, from[1] - 5], to: [to[0] + 5, to[1] + 5] }, -1, 0, false);
-    const wall = 1;
-    this.addSolid({ from: [from[0] - wall, from[1] - wall], to: [to[0] + wall, from[1]] });
-    this.addSolid({ from: [from[0] - wall, to[1]], to: [to[0] + wall, to[1] + wall] });
-    this.addSolid({ from: [from[0] - wall, from[1]], to: [from[0], to[1]] });
-    this.addSolid({ from: [to[0], from[1]], to: [to[0] + wall, to[1]] });
-    for (const box of world.boxes) this.addSolid(box);
-    for (const body of [...world.cylinders, ...world.models]) this.addBody(body);
+    const area = boxBody(world.area);
+    const [x, y] = area.at;
+    const [width, height] = area.size;
+    this.physics.createCollider(
+      rapier.ColliderDesc.cuboid(width / 2 + 5, 0.5, height / 2 + 5)
+        .setTranslation(x, -0.5, -y)
+        .setFriction(1),
+    );
+    // Walls around the site, 1 m thick.
+    for (const side of [-1, 1]) {
+      this.addSolid({ at: [x, y + (side * (height + 1)) / 2], size: [width + 2, 1] });
+      this.addSolid({ at: [x + (side * (width + 1)) / 2, y], size: [1, height] });
+    }
+    const boxes = world.boxes.map(boxBody);
+    for (const body of [...boxes, ...world.cylinders, ...world.models]) this.addSolid(body);
 
     this.body = this.physics.createRigidBody(
       rapier.RigidBodyDesc.dynamic().setCanSleep(false).setAngularDamping(0.5),
@@ -128,19 +134,8 @@ export class RobotPhysics {
     this.home();
   }
 
-  private addSolid(box: Box, bottom = 0, top = WALL_HEIGHT, bumps = true) {
-    const [x1, y1] = box.from;
-    const [x2, y2] = box.to;
-    const collider = this.physics.createCollider(
-      this.rapier.ColliderDesc.cuboid((x2 - x1) / 2, (top - bottom) / 2, (y2 - y1) / 2)
-        .setTranslation((x1 + x2) / 2, (top + bottom) / 2, -(y1 + y2) / 2)
-        .setFriction(bumps ? 0.2 : 1),
-    );
-    if (bumps) this.solids.push(collider);
-  }
-
-  /** A cylinder or a rectangle that may stand at an angle, as high as the boxes. */
-  private addBody({ at: [x, y], size, radius, rotation = 0 }: Model) {
+  /** Something the robot bumps into: a cylinder, or a rectangle that may stand at an angle. */
+  private addSolid({ at: [x, y], size, radius, rotation = 0 }: Body) {
     const half = WALL_HEIGHT / 2;
     const { ColliderDesc } = this.rapier;
     const shape = size

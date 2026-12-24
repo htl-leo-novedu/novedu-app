@@ -143,6 +143,17 @@ describe("the end of a mission", () => {
     expect(session.robot.driving).toBe(false);
   });
 
+  it("leaves no sensor message for the talk after it", async () => {
+    const { session, steps } = await openSession({
+      replies: [bash("robot drive 3; sleep 60"), bash("ls")],
+    });
+    void session.startMission("Go!");
+    await vi.waitFor(() => expect(session.items.some(({ kind }) => kind === "event")).toBe(true));
+    session.cancelMission();
+    await session.send("What did you see?");
+    expect(outputs(steps.at(-1)).at(-1)).toBe("AGENTS.md\nMISSION.md\nscripts");
+  });
+
   it("comes when the model does not work", async () => {
     const refused = { ok: false, reason: "refused", message: "No." } as const;
     const { session } = await openSession({ replies: [refused] });
@@ -161,6 +172,19 @@ it("tells the agent of a bump, even in a command that never ends", async () => {
   await vi.waitFor(() => expect(steps).toHaveLength(2), { timeout: 4000 });
   expect(outputs(steps[1])[0]).toMatch(/stopped after 2 minutes[\s\S]*Bump at the back/);
   expect(session.mission?.seconds).toBeGreaterThan(119);
+});
+
+it("says how far a tool call got when it takes too long", async () => {
+  const { session, steps } = await openSession({
+    activity: {
+      robot_access: ["tools"],
+      world: { area: { from: [-5, -5], to: [5, 100] }, tags: { A: [0, 4] } },
+    },
+    replies: [[{ id: "1", tool: "drive", args: { metres: 90, speed: 0.5 } }], "never"],
+  });
+  void session.startMission("Go!");
+  await vi.waitFor(() => expect(steps).toHaveLength(2), { timeout: 4000 });
+  expect(outputs(steps[1])[0]).toMatch(/^\{"result":"stopped","driven":6\d/);
 });
 
 it("tells the running mission to a new conversation when the old one is full", async () => {

@@ -3,17 +3,22 @@
 
 import { z } from "zod";
 import { providerSchema, reasoningLevelSchema, withDefaultProvider } from "@/lib/llm/provider";
-import type { Box, Point, World } from "@/robot-package/src/world";
-import { blocks, reach, touchesSquare } from "./bodies";
+import { type Box, boxBody, type Point, type World } from "@/robot-package/src/world";
+import { blocks, reach, TOLERANCE, touchesSquare } from "./bodies";
 
 export type { Box, Point, World };
 
 const PointSchema = z.tuple([z.number(), z.number()]);
 
-const BoxSchema = z.strictObject({
-  from: PointSchema.meta({ description: "Lower left corner [x, y] in metres." }),
-  to: PointSchema.meta({ description: "Upper right corner [x, y] in metres." }),
-});
+const BoxSchema = z
+  .strictObject({
+    from: PointSchema.meta({ description: "Lower left corner [x, y] in metres." }),
+    to: PointSchema.meta({ description: "Upper right corner [x, y] in metres." }),
+  })
+  .refine(({ from, to }) => from[0] < to[0] && from[1] < to[1], {
+    message: "`from` must be the lower left corner of `to`.",
+    abort: true,
+  });
 
 const RadiusSchema = z.number().min(0.05).max(50);
 const SideSchema = z.number().min(0.1).max(100);
@@ -82,17 +87,13 @@ const GoalSchema = z.strictObject({
 export type Goal = z.infer<typeof GoalSchema>;
 
 function inside([x, y]: Point, box: Box): boolean {
-  return x >= box.from[0] && x <= box.to[0] && y >= box.from[1] && y <= box.to[1];
+  return (
+    x >= box.from[0] - TOLERANCE &&
+    x <= box.to[0] + TOLERANCE &&
+    y >= box.from[1] - TOLERANCE &&
+    y <= box.to[1] + TOLERANCE
+  );
 }
-
-function overlaps(a: Box, b: Box): boolean {
-  return a.from[0] < b.to[0] && b.from[0] < a.to[0] && a.from[1] < b.to[1] && b.from[1] < a.to[1];
-}
-
-const BASE: Box = {
-  from: [-BASE_HALF_SIZE, -BASE_HALF_SIZE],
-  to: [BASE_HALF_SIZE, BASE_HALF_SIZE],
-};
 
 const WorldSchema = z
   .strictObject({
@@ -121,40 +122,30 @@ const WorldSchema = z
     const fail = (path: (string | number)[], message: string) =>
       ctx.addIssue({ code: "custom", path, message });
     const { area } = world;
-    const ordered = (box: Box) => box.from[0] < box.to[0] && box.from[1] < box.to[1];
-    if (!ordered(area)) return fail(["area"], "`from` must be the lower left corner of `to`.");
     if (area.to[0] - area.from[0] > 200 || area.to[1] - area.from[1] > 200) {
       fail(["area"], "The site can be at most 200 metres wide and high.");
     }
-    if (!inside(BASE.from, area) || !inside(BASE.to, area)) {
+    const half = BASE_HALF_SIZE;
+    if (!inside([-half, -half], area) || !inside([half, half], area)) {
       fail(
         ["area"],
-        `The base around 0,0 (${BASE_HALF_SIZE * 2} x ${BASE_HALF_SIZE * 2} metres) must fit into the site.`,
+        `The base around 0,0 (${half * 2} x ${half * 2} metres) must fit into the site.`,
       );
     }
-    world.boxes.forEach((box, i) => {
-      if (!ordered(box)) fail(["boxes", i], "`from` must be the lower left corner of `to`.");
-      else if (overlaps(box, BASE)) fail(["boxes", i], "A box must not stand on the base.");
-      else if (!inside(box.from, area) || !inside(box.to, area)) {
-        fail(["boxes", i], "A box must be inside the site.");
-      }
-    });
     const bodies = [
+      ...world.boxes.map((box, i) => ({ body: boxBody(box), path: ["boxes", i], noun: "box" })),
       ...world.cylinders.map((body, i) => ({ body, path: ["cylinders", i], noun: "cylinder" })),
       ...world.models.map((body, i) => ({ body, path: ["models", i], noun: "model" })),
     ];
     for (const { body, path, noun } of bodies) {
       const [[x, y], [dx, dy]] = [body.at, reach(body)];
-      if (touchesSquare(body, BASE_HALF_SIZE)) fail(path, `A ${noun} must not stand on the base.`);
+      if (touchesSquare(body, half)) fail(path, `A ${noun} must not stand on the base.`);
       else if (!inside([x - dx, y - dy], area) || !inside([x + dx, y + dy], area)) {
         fail(path, `A ${noun} must be inside the site.`);
       }
     }
     for (const [name, at] of Object.entries(world.tags)) {
       if (!inside(at, area)) fail(["tags", name], "The tag is outside of the site.");
-      if (world.boxes.some((box) => inside(at, box))) {
-        fail(["tags", name], "The tag is inside a box, the robot cannot reach it.");
-      }
       const blocker = bodies.find(({ body }) => blocks(body, at));
       if (blocker) {
         fail(["tags", name], `The tag is inside a ${blocker.noun}, the robot cannot reach it.`);

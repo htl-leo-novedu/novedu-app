@@ -31,13 +31,7 @@ export class Disk {
   }
 
   private async measure() {
-    let used = 0;
-    for (const path of this.raw.getAllPaths()) {
-      if (!this.isUserFile(path)) continue;
-      const stat = await this.raw.stat(path).catch(() => null);
-      if (stat?.isFile) used += stat.size;
-    }
-    this.used = used;
+    this.used = (await this.sizeOf(HOME)) - (await this.sizeOf(`${HOME}/${MISSION_FILE}`));
   }
 
   /** The size of a file, or of everything in a folder. */

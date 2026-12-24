@@ -12,7 +12,7 @@ function fakeHost(host: Partial<CommandHost> = {}, robot: Partial<RobotPhysics> 
     takePhoto: async () => null,
     readTag: () => "CODE",
     mission: () => null,
-    tick: async () => {},
+    sleep: async () => {},
     ...host,
   } as CommandHost;
 }
@@ -130,7 +130,9 @@ describe("turn", () => {
 
   it("exists only when the activity allows it", async () => {
     expect((await run("--help")).stdout).not.toContain("turn <degrees>");
-    expect((await run("turn 90")).stderr).toContain("this robot cannot turn on the spot");
+    for (const line of ["turn 90", "turn --help", "help turn"]) {
+      expect((await run(line)).stderr).toContain("this robot cannot turn on the spot");
+    }
     expect((await run("--help", turning)).stdout).toContain("turn <degrees>");
     const names = (on: boolean) => robotTools(on).map((tool) => tool.function.name);
     expect(names(false)).not.toContain("turn");

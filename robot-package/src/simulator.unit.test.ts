@@ -72,6 +72,7 @@ it("explains a wrong use", async () => {
   const robot = await simulate();
   await expect(robot.drive(1, { steer: 90 })).rejects.toThrow("--steer must be between");
   await expect(robot.drive(Number.NaN)).rejects.toThrow("not a number");
+  await expect(robot.sleep(Number.NaN)).rejects.toThrow("not a number");
   expect(() => (robot as unknown as { fly: () => void }).fly()).toThrow(
     "There is: drive, turn, stop",
   );

@@ -19,15 +19,15 @@ async function run(
 ) {
   let seconds = 0;
   const robot: NodeHost = {
-    call: async ([name]) => {
+    call: async ([name, argument]) => {
       await wait(1);
+      if (name === "sleep") {
+        seconds += Number(argument);
+        return {};
+      }
       return name === "gps" ? { x: 1, y: 2 } : { error: `cannot ${name}` };
     },
     now: () => seconds,
-    sleep: async (time) => {
-      await wait(1);
-      seconds += time;
-    },
     ...host,
   };
   const bash = new Bash({

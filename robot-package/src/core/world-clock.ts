@@ -1,13 +1,13 @@
 // The robot's time. It passes in fixed steps, and only when `advance` is called: the page
-// calls it with the real time that went by, a test with as much as it likes.
+// calls it with the real time that went by, the simulator and tests with as much as they like.
 
-import { STEP_SECONDS } from "@/robot-package/src/core/robot";
+import { STEP_SECONDS } from "./robot";
 
 /** A hidden tab gets few ticks; it catches up, at most this much at once. */
 const MAX_OWED_SECONDS = 120;
 
 export class WorldClock {
-  /** Simulated seconds since the page was opened. */
+  /** Simulated seconds since the start. */
   now = 0;
   private owed = 0;
   private sleepers: { until: number; wake: () => void }[] = [];
@@ -38,9 +38,10 @@ export class WorldClock {
       this.sleepers.push({ until: this.now + seconds, wake });
     });
   }
+}
 
-  /** Ends every sleep at once. */
-  wakeAll() {
-    for (const sleeper of this.sleepers.splice(0)) sleeper.wake();
-  }
+/** Seconds as `2:05`. */
+export function clock(seconds: number): string {
+  const whole = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
 }

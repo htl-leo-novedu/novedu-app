@@ -7,7 +7,8 @@ import { ClockIcon, InfoIcon, LockIcon, StopIcon, ZapIcon } from "@/components/i
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { cn } from "@/lib/utils";
-import { type ChatItem, clock, type EventIcon } from "../session/chat";
+import { clock } from "@/robot-package/src/core/world-clock";
+import type { ChatItem, EventIcon } from "../session/chat";
 import type { RobotSession } from "../session/session";
 import { Meter, PANEL, PANEL_HEAD, useSession } from "./panel";
 

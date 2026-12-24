@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { clock, minutes, writtenCall } from "./chat";
+import { clock } from "@/robot-package/src/core/world-clock";
+import { minutes, writtenCall } from "./chat";
 import { bash, fakeStorage, lastResult, openSession } from "./test-session";
 
 // The student's side of a session: test drives, files, and what a reload keeps.

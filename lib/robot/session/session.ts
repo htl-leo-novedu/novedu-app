@@ -12,6 +12,7 @@ import {
   robotTool,
 } from "@/robot-package/src/core/commands";
 import { type Beam, RobotPhysics, STEP_SECONDS } from "@/robot-package/src/core/robot";
+import { clock, WorldClock } from "@/robot-package/src/core/world-clock";
 import { ROBOT_DTS } from "@/robot-package/src/on-robot.generated";
 import { BASE_HALF_SIZE, MISSION_FILE, type Point, type RobotPublic } from "../activity/schema";
 import { MAX_COMMAND_SECONDS, ROBOT_DTS_PATH } from "../core/command-docs";
@@ -27,18 +28,10 @@ import {
 } from "../core/messages";
 import type { RobotStepResult } from "../server/actions";
 import type { Camera } from "./camera";
-import {
-  type ChatItem,
-  clock,
-  type EventIcon,
-  minutes,
-  type NewChatItem,
-  writtenCall,
-} from "./chat";
+import { type ChatItem, type EventIcon, minutes, type NewChatItem, writtenCall } from "./chat";
 import { DISK_BYTES, Disk, HOME } from "./disk";
 import { addStudentCommands, createShell } from "./shells";
 import { loadSaved, store } from "./storage";
-import { WorldClock } from "./world-clock";
 
 interface Mission {
   number: number;
@@ -46,7 +39,6 @@ interface Mission {
   seconds: number;
   codes: Record<string, string>;
   hasLeft: boolean;
-  abort: AbortController;
 }
 
 type Shooter = Pick<Camera, "shoot">;
@@ -103,7 +95,7 @@ export class RobotSession {
   /** The student's shell; the terminal adds its own commands. */
   readonly terminal: Bash;
   private readonly agent: Bash;
-  /** Ends a script of the agent early enough that its output survives. */
+  /** Ends a script or tool call of the agent early enough that its output survives. */
   private commandLimit: AbortSignal | undefined;
   /** The robot as the agent's tool calls reach it. */
   private readonly agentHost: CommandHost;
@@ -149,8 +141,8 @@ export class RobotSession {
   private lastTick = 0;
   private lastFrame = 0;
   private readonly clock = new WorldClock(() => this.stepWorld());
-  /** Counts up whenever a running loop of the agent has to give up. */
-  private turn = 0;
+  /** Ends the running loop of the agent. */
+  private abort: AbortController | null = null;
   private openCalls: RobotCall[] = [];
   private pendingEvents: string[] = [];
   /** Pictures of the running step; the agent gets them after the outputs of its commands. */
@@ -161,7 +153,6 @@ export class RobotSession {
   private readonly openCamera: NonNullable<SessionOptions["camera"]>;
   private camera: Promise<Shooter> | null = null;
   private tagSeen: string | null = null;
-  private testCodes: Record<string, string> = {};
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
 
   static async open(options: SessionOptions): Promise<RobotSession> {
@@ -178,13 +169,8 @@ export class RobotSession {
     this.step = step;
     this.openCamera = camera;
     this.robot = new RobotPhysics(RAPIER, activity.world);
-    this.robot.onBump = (side) => {
-      if (this.mission) this.sense("bump", `Bump at the ${side}`);
-    };
+    this.robot.onBump = (side) => this.sense("bump", `Bump at the ${side}`);
     this.disk.onChange = () => this.changed();
-    for (const name of Object.keys(activity.world.tags)) {
-      this.testCodes[name] = `TEST-${name}`;
-    }
 
     const node = activity.access.includes("node");
     this.agentHost = this.hostFor("agent", {
@@ -196,17 +182,13 @@ export class RobotSession {
       clock: this.clock,
       robot: activity.access.includes("cli"),
       node,
-      stopRefusal: () => (this.mission ? null : "you can drive only on a mission"),
       scriptLimit: () => this.commandLimit,
     });
     this.terminal = createShell({
       fs: this.disk.view(() => (this.mission ? LOCKED : null)),
       host: this.hostFor("student", {
-        driveRefusal: () => {
-          if (this.mission) return AGENT_DRIVES;
-          this.startTestDrive();
-          return null;
-        },
+        driveRefusal: () => (this.mission ? AGENT_DRIVES : null),
+        beforeDrive: () => this.startTestDrive(),
         home: () => {
           if (this.mission) return "the robot is on a mission";
           this.robot.home();
@@ -219,7 +201,6 @@ export class RobotSession {
       // Students can always try the robot, whatever their agent may use.
       robot: true,
       node,
-      stopRefusal: () => (this.mission ? AGENT_DRIVES : null),
       onRun: (command) => {
         if (!/^robot (drive|turn)\b/.test(command) || command === this.terminalDrive) return;
         this.terminalDrive = command;
@@ -236,13 +217,13 @@ export class RobotSession {
   /** The robot as the commands of the agent or of the student reach it. */
   private hostFor(
     by: "agent" | "student",
-    rules: Pick<CommandHost, "driveRefusal" | "home">,
+    rules: Pick<CommandHost, "driveRefusal" | "beforeDrive" | "home">,
   ): CommandHost {
     return {
       ...rules,
       robot: this.robot,
       turnOnSpot: this.activity.turnOnSpot,
-      tick: () => this.clock.sleep(0),
+      sleep: (seconds) => this.clock.sleep(seconds),
       mission: () => this.mission && { number: this.mission.number, secondsLeft: this.secondsLeft },
       readTag: (name) => this.readTag(name),
       measureDistance: (angle) => this.measureDistance(angle),
@@ -394,18 +375,22 @@ export class RobotSession {
 
   /** Takes a picture for the chat, and for the agent when it is the one who asked. */
   private async takePhoto(angle: number, by: "agent" | "student"): Promise<Photo | null> {
-    this.camera ??= this.openCamera(this.activity);
-    const at: Point = [0, 0];
-    let direction = 0;
-    let image: string;
     this.exposing = true;
     try {
+      this.camera ??= this.openCamera(this.activity);
       const camera = await this.camera;
       const { position, heading } = this.robot;
-      at[0] = round(position[0]);
-      at[1] = round(position[1]);
-      direction = Math.round(heading + angle + 360) % 360;
-      image = camera.shoot(position, heading + angle);
+      const at: Point = [round(position[0]), round(position[1])];
+      const direction = Math.round(heading + angle + 360) % 360;
+      const image = camera.shoot(position, heading + angle);
+      const name = `photo-${++this.photos}`;
+      const kept = Object.entries(this.pictures).slice(1 - KEPT_PICTURES);
+      this.pictures = { ...Object.fromEntries(kept), [name]: image };
+      this.look = { from: at, direction, until: this.clock.now + LOOK_SECONDS };
+      const photo = { name, at, direction };
+      this.add({ kind: "photo", name, caption: photoCaption(photo), by });
+      if (by === "agent") this.pendingPhotos.push({ role: "photo", ...photo });
+      return photo;
     } catch (error) {
       console.error("robot: no picture", error);
       this.camera = null;
@@ -414,14 +399,6 @@ export class RobotSession {
       this.exposing = false;
       this.lastTick = performance.now();
     }
-    const name = `photo-${++this.photos}`;
-    const kept = Object.entries(this.pictures).slice(1 - KEPT_PICTURES);
-    this.pictures = { ...Object.fromEntries(kept), [name]: image };
-    this.look = { from: at, direction, until: this.clock.now + LOOK_SECONDS };
-    const photo = { name, at, direction };
-    this.add({ kind: "photo", name, caption: photoCaption(photo), by });
-    if (by === "agent") this.pendingPhotos.push({ role: "photo", ...photo });
-    return photo;
   }
 
   clearReadings() {
@@ -432,7 +409,7 @@ export class RobotSession {
   private readTag(name: string): string {
     this.readTags.add(name);
     this.changed();
-    return (this.mission?.codes ?? this.testCodes)[name] ?? "";
+    return this.mission?.codes[name] ?? `TEST-${name}`;
   }
 
   private clearPath() {
@@ -485,9 +462,7 @@ export class RobotSession {
 
   /** Ends a running loop and leaves a conversation the model can continue. */
   private breakOff(note: string) {
-    this.turn++;
-    this.atBaseAbort?.abort();
-    this.atBaseAbort = null;
+    this.abort?.abort();
     for (const call of this.openCalls.splice(0)) {
       this.messages.push({ role: "output", id: call.id, text: "(stopped)" });
     }
@@ -501,7 +476,6 @@ export class RobotSession {
     this.busy = false;
     this.thinking = false;
   }
-  private atBaseAbort: AbortController | null = null;
 
   // ---- missions --------------------------------------------------------------------
 
@@ -511,7 +485,6 @@ export class RobotSession {
     this.robot.home();
     this.testDrive = false;
     this.clearPath();
-    this.pendingEvents = [];
     this.tagSeen = this.robot.tagInRange;
     const codes = Object.fromEntries(
       Object.keys(this.activity.world.tags).map((name) => [name, randomTagCode()]),
@@ -522,7 +495,6 @@ export class RobotSession {
       seconds: 0,
       codes,
       hasLeft: false,
-      abort: new AbortController(),
     };
     this.mission = mission;
     // Every mission starts from the prompt and the files alone, so it can be repeated.
@@ -560,9 +532,7 @@ export class RobotSession {
       seconds: mission.seconds,
       goals,
     });
-    mission.abort.abort();
     this.mission = null;
-    this.clock.wakeAll();
     const checks = goals.map((goal) => ` ${goal.label}: ${goal.passed ? "yes" : goal.detail}`);
     this.breakOff(
       `Mission ${mission.number} ended after ${clock(mission.seconds)}: ${passed ? "success" : "failed"}. ${failure ?? ""}${checks.join("")} You are at the base again.`,
@@ -576,20 +546,21 @@ export class RobotSession {
 
   /** Runs the agent from a new message until its turn (at the base) or the mission ends. */
   private async converse(text: string) {
-    const turn = ++this.turn;
     this.busy = true;
-    const abort = this.mission?.abort ?? new AbortController();
-    if (!this.mission) this.atBaseAbort = abort;
-    const { signal } = abort;
+    this.abort = new AbortController();
+    const { signal } = this.abort;
+    // What the last command of an earlier turn left behind.
+    this.pendingEvents = [];
+    this.pendingPhotos = [];
     this.messages.push({ role: "user", text });
     this.changed();
     let failures = 0;
-    while (turn === this.turn) {
+    while (!signal.aborted) {
       this.makeRoom(text);
       this.thinking = true;
       this.changed();
       const answer = await this.ask();
-      if (turn !== this.turn) return;
+      if (signal.aborted) return;
       this.thinking = false;
 
       if (!answer.ok) {
@@ -614,7 +585,7 @@ export class RobotSession {
       if (said) this.add({ kind: "agent", text: answer.text });
       this.openCalls = [...answer.calls];
       for (const call of answer.calls) {
-        const output = await this.execute(call, signal, turn);
+        const output = await this.execute(call, signal);
         if (output === null) return;
         this.openCalls.shift();
         this.messages.push({ role: "output", id: call.id, text: output });
@@ -631,7 +602,7 @@ export class RobotSession {
         void this.endMission(null);
         return;
       }
-      const events = await this.waitForEvent(turn);
+      const events = await this.waitForEvent(signal);
       if (events === null) return;
       this.messages.push({ role: "user", text: events });
       this.changed();
@@ -662,7 +633,7 @@ export class RobotSession {
   }
 
   /** Runs one call of the agent; null when the turn ended in the meantime. */
-  private async execute(call: RobotCall, signal: AbortSignal, turn: number) {
+  private async execute(call: RobotCall, signal: AbortSignal) {
     const id = this.add({
       kind: "command",
       ...("tool" in call ? { command: writtenCall(call), tool: true } : { command: call.command }),
@@ -685,10 +656,10 @@ export class RobotSession {
     try {
       const result =
         "tool" in call
-          ? await this.callTool(call.tool, call.args, ends)
+          ? await this.callTool(call.tool, call.args, AbortSignal.any([signal, early.signal]))
           : await this.agent.exec(ONE_STREAM + call.command, { cwd: HOME, signal: ends });
       failed = result.exitCode !== 0;
-      const exitCode = failed && !("tool" in call) ? exitCodeLine(result.exitCode) : "";
+      const exitCode = failed && !("tool" in call) ? `(exit code ${result.exitCode})` : "";
       output = [result.stdout, result.stderr, exitCode]
         .map((part) => part.trimEnd())
         .filter(Boolean)
@@ -702,7 +673,7 @@ export class RobotSession {
       failed = true;
       output = `(stopped after ${MAX_COMMAND_SECONDS / 60} minutes, its output is lost)`;
     }
-    if (turn !== this.turn) return null;
+    if (signal.aborted) return null;
     if (output.length > MAX_COMMAND_OUTPUT_CHARS) {
       output = `${output.slice(0, MAX_COMMAND_OUTPUT_CHARS)}\n(cut off after ${MAX_COMMAND_OUTPUT_CHARS} characters)`;
     }
@@ -725,10 +696,10 @@ export class RobotSession {
   }
 
   /** The agent sleeps away from the base (or before leaving it) until something happens. */
-  private async waitForEvent(turn: number): Promise<string | null> {
+  private async waitForEvent(signal: AbortSignal): Promise<string | null> {
     this.changed();
     const start = this.clock.now;
-    while (turn === this.turn && this.pendingEvents.length === 0) {
+    while (!signal.aborted && this.pendingEvents.length === 0) {
       if (this.clock.now - start >= IDLE_WAKE_SECONDS) {
         this.sense("info", `The robot has not moved for ${IDLE_WAKE_SECONDS} seconds`);
         if (this.atBase && this.mission && !this.mission.hasLeft) {
@@ -738,7 +709,7 @@ export class RobotSession {
       }
       await this.clock.sleep(0.5);
     }
-    return turn === this.turn ? this.takeEvents() : null;
+    return signal.aborted ? null : this.takeEvents();
   }
 
   /** A full conversation is replaced by a new one that knows only the mission and the files. */
@@ -856,7 +827,7 @@ export class RobotSession {
       );
       this.openCalls = last.calls.filter((call) => !answered.has(call.id));
     }
-    if (saved.running !== null) {
+    if (saved.running) {
       this.add({
         kind: "result",
         mission: this.missions,
@@ -866,7 +837,7 @@ export class RobotSession {
         goals: [],
       });
       this.breakOff(
-        `Mission ${this.missions} failed: ${saved.running}. You are at the base again.`,
+        `Mission ${this.missions} failed: the page was closed or reloaded. You are at the base again.`,
       );
     } else if (this.openCalls.length > 0) {
       this.breakOff("You were interrupted.");
@@ -884,11 +855,10 @@ export class RobotSession {
       readings: this.readings,
       pictures: this.pictures,
       photos: this.photos,
-      running: this.mission ? "the page was closed or reloaded" : null,
+      running: this.mission !== null,
     });
   }
 }
 
 const dirname = (path: string) => path.slice(0, path.lastIndexOf("/"));
-const exitCodeLine = (code: number) => `(exit code ${code})`;
 const round = (value: number) => Math.round(value * 100) / 100 + 0;

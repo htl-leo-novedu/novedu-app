@@ -2,12 +2,17 @@
 // what their caller may do; the commands are the same.
 
 import { Bash, defineCommand, type IFileSystem } from "just-bash/browser";
-import { type CommandHost, robotCommand, robotTools } from "@/robot-package/src/core/commands";
+import {
+  type CommandHost,
+  robotCommand,
+  robotTools,
+  scriptCall,
+} from "@/robot-package/src/core/commands";
+import type { WorldClock } from "@/robot-package/src/core/world-clock";
 import type { RobotPublic } from "../activity/schema";
 import { HOME } from "./disk";
 import { terminalHelp } from "./help";
 import { fixShell } from "./shell-fixes";
-import type { WorldClock } from "./world-clock";
 
 export interface ShellOptions {
   fs: IFileSystem;
@@ -17,8 +22,6 @@ export interface ShellOptions {
   robot: boolean;
   /** Whether the shell knows the command `node`. */
   node: boolean;
-  /** Why a script may not stop the robot now, or null. */
-  stopRefusal: () => string | null;
   /** Ends a script but keeps its output. */
   scriptLimit?: () => AbortSignal | undefined;
   /** Hears of every command to the robot, also of those in a script. */
@@ -31,7 +34,6 @@ export function createShell({
   clock,
   robot,
   node,
-  stopRefusal,
   scriptLimit,
   onRun,
 }: ShellOptions): Bash {
@@ -58,18 +60,10 @@ export function createShell({
         const { runNode } = await import("./node");
         return runNode(args, ctx, {
           now: () => clock.now,
-          sleep: (seconds) => clock.sleep(seconds),
           limit: scriptLimit?.(),
-          call: async (command, signal) => {
-            if (command[0] === "stop") {
-              const error = stopRefusal();
-              if (error) return { error };
-              host.robot.stop();
-              return {};
-            }
+          call: (command, signal) => {
             onRun?.(["robot", ...command].join(" "));
-            const json = [...command, "--output-format=json"];
-            return JSON.parse((await robotCommand(json, host, signal)).stdout) as object;
+            return scriptCall(command, host, signal);
           },
         });
       }),

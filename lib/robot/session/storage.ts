@@ -16,7 +16,7 @@ export interface Saved {
   pictures?: Record<string, string>;
   photos?: number;
   /** Whether a mission was running, which a reload ends. */
-  running: string | null;
+  running: boolean;
 }
 
 /** Null when there is nothing, or nothing that can be read: the student then starts anew. */

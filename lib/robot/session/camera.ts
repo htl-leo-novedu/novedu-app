@@ -38,27 +38,20 @@ import {
 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { Sky } from "three/addons/objects/Sky.js";
-import { CAMERA_DEGREES } from "@/robot-package/src/core/robot";
-import type { Model } from "@/robot-package/src/world";
+import { CAMERA_DEGREES, WALL_HEIGHT } from "@/robot-package/src/core/robot";
+import { type Body, boxBody, type Model } from "@/robot-package/src/world";
 import { BASE_HALF_SIZE, type Point, type World } from "../activity/schema";
 
 const WIDTH = 768;
 const HEIGHT = 480;
 const JPEG_QUALITY = 0.8;
 const CAMERA_HEIGHT = 0.6;
-const WALL_HEIGHT = 1;
 const BOX_HEIGHT = 1.9;
 /** A mission waits this long for the 3D models, then plain obstacles stand there. */
 const MODEL_TIMEOUT_MS = 20_000;
 const SUN = new Vector3().setFromSphericalCoords(1, MathUtils.degToRad(62), MathUtils.degToRad(35));
 const HAZE = "#d8c6ab";
-const CONTAINER_COLOURS: [string, ...string[]] = [
-  "#b4532a",
-  "#2f5f86",
-  "#5c7a3a",
-  "#a8872b",
-  "#7a3b4f",
-];
+const CONTAINER_COLOURS = ["#b4532a", "#2f5f86", "#5c7a3a", "#a8872b", "#7a3b4f"];
 
 /** Random numbers that are the same on every visit, so the site always looks the same. */
 function seeded(seed: number) {
@@ -180,8 +173,8 @@ function tank(radius: number, colour: string, random: () => number) {
   return new Mesh(new CylinderGeometry(radius, radius, BOX_HEIGHT, 48), [side, top, top]);
 }
 
-/** Puts an object on the ground where the model's body stands, as large as fits into it. */
-function fitted(object: Object3D, { at: [x, y], size, radius = 0, rotation = 0 }: Model) {
+/** Puts an object on the ground where the body stands, as large as fits into it. */
+function fitted(object: Object3D, { at: [x, y], size, radius = 0, rotation = 0 }: Body) {
   const bounds = new Box3().setFromObject(object);
   const [is, middle] = [bounds.getSize(new Vector3()), bounds.getCenter(new Vector3())];
   const [width, depth] = size ?? [2 * radius, 2 * radius];
@@ -193,6 +186,16 @@ function fitted(object: Object3D, { at: [x, y], size, radius = 0, rotation = 0 }
   group.rotation.y = -MathUtils.degToRad(rotation);
   group.position.set(x, 0, -y);
   return group;
+}
+
+/** An obstacle without a model: a container or a tank. */
+function plain(body: Body, colour: number, random: () => number) {
+  const { size, radius = 0 } = body;
+  const paint = CONTAINER_COLOURS[colour % CONTAINER_COLOURS.length] ?? "#b4532a";
+  return fitted(
+    size ? container(size[0], size[1], paint, random) : tank(radius, paint, random),
+    body,
+  );
 }
 
 async function loadModel(url: string): Promise<Object3D> {
@@ -350,12 +353,8 @@ export class Camera {
   }
 
   private constructor(world: World) {
-    const { renderer, scene, sun, lens } = {
-      renderer: new WebGLRenderer({ antialias: true }),
-      scene: this.scene,
-      sun: this.sun,
-      lens: this.lens,
-    };
+    const { scene, sun, lens } = this;
+    const renderer = new WebGLRenderer({ antialias: true });
     this.renderer = renderer;
     renderer.setPixelRatio(1);
     renderer.setSize(WIDTH, HEIGHT, false);
@@ -411,18 +410,12 @@ export class Camera {
     this.scene.add(new Mesh(ground, new MeshStandardMaterial({ map, bumpMap, bumpScale: 4 })));
 
     this.scene.add(walls(world), baseCamp());
-    world.boxes.forEach(({ from, to }, i) => {
-      const colour = CONTAINER_COLOURS[i % CONTAINER_COLOURS.length] ?? "#b4532a";
-      const box = container(to[0] - from[0], to[1] - from[1], colour, random);
-      box.position.set((from[0] + to[0]) / 2, BOX_HEIGHT / 2, -(from[1] + to[1]) / 2);
-      this.scene.add(box);
+    world.boxes.forEach((box, i) => {
+      this.scene.add(plain(boxBody(box), i, random));
     });
-    world.cylinders.forEach(({ at: [x, y], radius }, i) => {
+    world.cylinders.forEach((cylinder, i) => {
       // Not the colours of the first boxes.
-      const colour = CONTAINER_COLOURS[(i + 2) % CONTAINER_COLOURS.length] ?? "#5c7a3a";
-      const round = tank(radius, colour, random);
-      round.position.set(x, BOX_HEIGHT / 2, -y);
-      this.scene.add(round);
+      this.scene.add(plain(cylinder, i + 2, random));
     });
     for (const [name, [x, y]] of Object.entries(world.tags)) {
       const sign = tagSign(name);
@@ -467,7 +460,6 @@ export class Camera {
     const random = seeded(11);
     await Promise.all(
       models.map(async (model, i) => {
-        const { size, radius = 0 } = model;
         let object: Object3D;
         try {
           const url = urls[i];
@@ -477,11 +469,7 @@ export class Camera {
           object = fitted((await file).clone(), model);
         } catch (error) {
           console.warn(`robot: the 3D model ${model.src} could not be loaded`, error);
-          const [colour] = CONTAINER_COLOURS;
-          const plain = size
-            ? container(size[0], size[1], colour, random)
-            : tank(radius, colour, random);
-          object = fitted(plain, model);
+          object = plain(model, 0, random);
         }
         castShadows(object);
         this.scene.add(object);

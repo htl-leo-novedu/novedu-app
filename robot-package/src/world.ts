@@ -29,6 +29,15 @@ export interface Model {
   hosted?: boolean;
 }
 
+/** What an obstacle is for the physics and for the checks of an activity. */
+export type Body = Pick<Model, "at" | "size" | "radius" | "rotation">;
+
+/** A box in the form of the other obstacles: its centre and its size. */
+export const boxBody = ({ from, to }: Box): Body & { size: Point } => ({
+  at: [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2],
+  size: [to[0] - from[0], to[1] - from[1]],
+});
+
 export interface World {
   /** The site. Walls surround it. */
   area: Box;

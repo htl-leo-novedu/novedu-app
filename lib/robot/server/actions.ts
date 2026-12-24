@@ -11,7 +11,6 @@ import { blockMessageOf, screen } from "@/lib/youth-protection/screen";
 import {
   conversationChars,
   fromCompletion,
-  MAX_COMMAND_OUTPUT_CHARS,
   MAX_CONVERSATION_CHARS,
   type RobotCall,
   RobotStepInput,
@@ -31,14 +30,12 @@ export type RobotStepResult =
 
 const TIMEOUT_MS = 90_000;
 const MAX_OUTPUT_TOKENS = 6_000;
-/** Room for the last answer and its command outputs above the browser's own limit. */
-const HARD_LIMIT_CHARS = MAX_CONVERSATION_CHARS + 25 * MAX_COMMAND_OUTPUT_CHARS;
 
 const failed = (message: string): RobotStepResult => ({ ok: false, reason: "failed", message });
 
 export async function robotStep(input: RobotStepInput): Promise<RobotStepResult> {
   const parsed = RobotStepInput.safeParse(input);
-  if (!parsed.success || conversationChars(parsed.data.messages) > HARD_LIMIT_CHARS) {
+  if (!parsed.success || conversationChars(parsed.data.messages) > MAX_CONVERSATION_CHARS) {
     return { ok: false, reason: "refused", message: "This message cannot be sent." };
   }
   const { messages, agentsMd } = parsed.data;

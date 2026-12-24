@@ -4,8 +4,9 @@
 import RAPIER from "@dimforge/rapier3d-compat";
 import type { Robot } from "./api";
 import { createRobot } from "./client";
-import { type CommandHost, robotCommand } from "./core/commands";
+import { type CommandHost, scriptCall } from "./core/commands";
 import { RobotPhysics, STEP_SECONDS } from "./core/robot";
+import { WorldClock } from "./core/world-clock";
 import type { Point, World } from "./world";
 
 export type { Box, Cylinder, Model, Point } from "./world";
@@ -48,42 +49,31 @@ export async function simulate({
     ...world,
   });
   const path: Point[] = [physics.position];
-  let seconds = 0;
   let bumps = 0;
   let waiting = 0;
   let pumping = false;
-  let sleepers: { until: number; wake: () => void }[] = [];
   physics.onBump = () => {
     bumps++;
   };
 
-  function step() {
+  const clock = new WorldClock(() => {
     physics.step();
-    seconds += STEP_SECONDS;
     const [x, y] = physics.position;
     const [lastX, lastY] = path.at(-1) ?? [0, 0];
     if (Math.hypot(x - lastX, y - lastY) > 0.2) path.push([x, y]);
-    const due = sleepers.filter((sleeper) => sleeper.until <= seconds);
-    if (due.length === 0) return;
-    sleepers = sleepers.filter((sleeper) => sleeper.until > seconds);
-    for (const sleeper of due) sleeper.wake();
-  }
+  });
 
   async function pump() {
     if (pumping) return;
     pumping = true;
     while (waiting > 0) {
-      step();
+      clock.advance(STEP_SECONDS);
       // The script gets its turn between two steps, as on the robot.
       await new Promise((next) => setImmediate(next));
     }
     pumping = false;
   }
 
-  const sleep = (time: number) =>
-    new Promise<void>((wake) => {
-      sleepers.push({ until: seconds + time, wake });
-    });
   const host: CommandHost = {
     robot: physics,
     turnOnSpot,
@@ -92,30 +82,22 @@ export async function simulate({
     takePhoto: async () => null,
     readTag: (name) => `TEST-${name}`,
     mission: () => null,
-    tick: () => sleep(0),
+    sleep: (seconds) => clock.sleep(seconds),
   };
 
   const robot = createRobot(async (name, args) => {
-    if (name === "stop") {
-      physics.stop();
-      return {};
-    }
     waiting++;
-    void pump();
     try {
-      if (name === "sleep") {
-        await sleep(Number(args[0]));
-        return {};
-      }
-      const { stdout } = await robotCommand([name, ...args, "--output-format=json"], host);
-      return JSON.parse(stdout) as object;
+      const answer = scriptCall([name, ...args], host);
+      void pump();
+      return await answer;
     } finally {
       waiting--;
     }
   });
   const extras = {
     get seconds() {
-      return seconds;
+      return clock.now;
     },
     get bumps() {
       return bumps;

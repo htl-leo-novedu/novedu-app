@@ -30,12 +30,6 @@ export type NewChatItem = ChatItem extends infer T
     : never
   : never;
 
-/** Seconds as `2:05`. */
-export function clock(seconds: number): string {
-  const whole = Math.max(0, Math.floor(seconds));
-  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
-}
-
 /** Seconds in words: `1 minute`, `2.5 minutes`. */
 export const minutes = (seconds: number) =>
   seconds === 60 ? "1 minute" : `${Math.round((seconds / 60) * 10) / 10} minutes`;

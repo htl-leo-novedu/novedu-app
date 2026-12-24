@@ -5,6 +5,7 @@
 import type { CommandContext } from "just-bash/browser";
 import { EvalFlags, type JSValueHandle, QuickJS } from "quickjs-wasi";
 import { version } from "@/robot-package/package.json";
+import type { CommandOutput } from "@/robot-package/src/core/commands";
 import { LIBRARY_JS } from "@/robot-package/src/on-robot.generated";
 import { compileQuickJs } from "./quickjs";
 
@@ -14,19 +15,12 @@ const MEMORY_BYTES = 32 * 1024 * 1024;
 const MAX_OUTPUT_CHARS = 1_000_000;
 
 export interface NodeHost {
-  /** Runs a subcommand of `robot` and answers its JSON. */
+  /** Runs a call of the library (`scriptCall`). */
   call(command: string[], signal: AbortSignal): Promise<object>;
   /** The robot's time in seconds. */
   now(): number;
-  sleep(seconds: number): Promise<void>;
   /** Ends the script but keeps its output. */
   limit?: AbortSignal;
-}
-
-interface NodeResult {
-  stdout: string;
-  stderr: string;
-  exitCode: number;
 }
 
 const ROBOT = "@novedu/robot";
@@ -90,7 +84,7 @@ export async function runNode(
   args: string[],
   ctx: CommandContext,
   host: NodeHost,
-): Promise<NodeResult> {
+): Promise<CommandOutput> {
   const [first, ...rest] = args.filter((arg) => arg !== "--input-type=module");
   if (first === "-e" || first === "--eval") {
     return run(rest[0] ?? "", `${ctx.cwd}/[eval]`, rest.slice(1), ctx, host);
@@ -117,7 +111,7 @@ async function run(
   args: string[],
   ctx: CommandContext,
   host: NodeHost,
-): Promise<NodeResult> {
+): Promise<CommandOutput> {
   engine ??= compileQuickJs();
   const wasm = await engine.catch((error) => {
     engine = null;
@@ -220,12 +214,6 @@ async function run(
 
   async function answer(command: string[]): Promise<object> {
     const [name, ...rest] = command;
-    if (name === "sleep") {
-      const seconds = Number(rest[0]);
-      if (!Number.isFinite(seconds)) return { error: `"${rest[0]}" is not a number` };
-      await host.sleep(seconds);
-      return {};
-    }
     if (name !== "fs") return host.call(command, signal);
     const [op, path = "", text = ""] = rest;
     const target = ctx.fs.resolvePath(ctx.cwd, path);

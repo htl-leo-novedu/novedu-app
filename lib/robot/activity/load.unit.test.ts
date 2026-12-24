@@ -107,6 +107,18 @@ describe("loadAndCheckRobot", () => {
   });
 });
 
+it("lets obstacles touch the base, the walls and each other", async () => {
+  const area = { from: [-5, -5], to: [9.3, 9.3] };
+  const boxes = [
+    { from: [2, -1.1], to: [2.7, 0.2] },
+    { from: [2.7, 0.2], to: [9.3, 9.3] },
+  ];
+  const cylinders = [{ at: [-2.1, 0], radius: 0.1 }];
+  expect(
+    await check(robotYaml({ world: { area, boxes, cylinders, tags: { A: [0, 4] } } })),
+  ).toEqual(expect.objectContaining({ ok: true }));
+});
+
 describe("models at an angle", () => {
   const world = (rotation: number) => ({
     world: {
