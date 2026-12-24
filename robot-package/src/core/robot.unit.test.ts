@@ -97,6 +97,13 @@ describe("RobotPhysics", () => {
     expect(await run(robot, robot.driveBy(metres, steer, 1))).toMatchObject({ end: "bump", side });
   });
 
+  it("is done at once with a drive or turn of 0", async () => {
+    const robot = new RobotPhysics(RAPIER, WORLD);
+    expect(await robot.driveBy(0, 20, 1)).toEqual({ end: "done", distance: 0 });
+    expect(await robot.turnBy(0)).toEqual({ end: "done", distance: 0 });
+    expect(robot.driving).toBe(false);
+  });
+
   it("tells where on the map its distance sensor hit something, at any angle", () => {
     const boxes: World["boxes"] = [
       { from: [2, -1], to: [3, 1] },

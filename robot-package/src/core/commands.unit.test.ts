@@ -153,11 +153,23 @@ describe("turn", () => {
   it.each([
     ["turn", "how many degrees"],
     ["turn 400", "between -360 and 360"],
-    ["turn 0", "nothing to turn"],
     ["turn 90 --speed 1", "unknown option --speed"],
   ])("explains what is wrong with %s", async (line, why) => {
     expect((await run(line, turning, { turnBy })).stderr).toContain(why);
   });
+});
+
+it("0 metres and 0 degrees succeed as a command and as a tool", async () => {
+  const nothing = async () => ({ end: "done" as const, distance: 0 });
+  const host = fakeHost({ turnOnSpot: true }, { driveBy: nothing, turnBy: nothing });
+  for (const [line, name, args, text, data] of [
+    ["drive 0", "drive", { metres: 0 }, "drove 0.0 m\n", { result: "done", driven: 0 }],
+    ["turn 0", "turn", { degrees: 0 }, "turned 0 degrees\n", { result: "done", turned: 0 }],
+  ] as const) {
+    expect(await robotCommand(line.split(" "), host)).toMatchObject({ stdout: text, exitCode: 0 });
+    const tool = await robotTool(name, args, host);
+    expect(JSON.parse(tool.stdout)).toEqual(data);
+  }
 });
 
 describe("the tools", () => {

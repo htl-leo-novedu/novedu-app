@@ -239,6 +239,8 @@ export class RobotPhysics {
 
   private start(drive: Pick<Drive, "turn" | "target" | "steer" | "speed">): Promise<DriveResult> {
     this.endDrive("stopped");
+    // A script that computes its way often gets 0. Nothing is left to do then.
+    if (drive.target === 0) return Promise.resolve({ end: "done", distance: 0 });
     return new Promise((resolve) => {
       this.drive = { ...drive, driven: 0, heading: this.heading, stalled: 0, resolve };
     });

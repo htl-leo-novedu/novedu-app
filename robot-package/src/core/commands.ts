@@ -155,7 +155,6 @@ const SUBCOMMANDS: Record<string, Subcommand> = {
       const { steer = 0, speed = DEFAULT_SPEED } = numbers;
       if (words.length === 0) throw new CommandError("how many metres?");
       const target = toNumber(words[0]);
-      if (target === 0) throw new CommandError("0 metres is nothing to drive");
       if (Math.abs(target) > MAX_METRES) {
         throw new CommandError(`at most ${MAX_METRES} metres at a time`);
       }
@@ -198,7 +197,6 @@ const SUBCOMMANDS: Record<string, Subcommand> = {
     async run({ words }, host, signal) {
       if (words.length === 0) throw new CommandError("how many degrees?");
       const target = toNumber(words[0]);
-      if (target === 0) throw new CommandError("0 degrees is nothing to turn");
       if (Math.abs(target) > 360) {
         throw new CommandError("the degrees must be between -360 and 360");
       }
