@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { type CommandHost, robotCommand } from "./commands";
+import { type CommandHost, ROBOT_TOOLS, robotCommand, robotTool } from "./commands";
 import type { Robot } from "./robot";
 
-function run(line: string, host: Partial<CommandHost> = {}, robot: Partial<Robot> = {}) {
+function fakeHost(host: Partial<CommandHost> = {}, robot: Partial<Robot> = {}) {
   const driveBy = async (metres: number) => ({ end: "done" as const, distance: metres });
-  return robotCommand(line.split(" ").filter(Boolean), {
+  return {
     robot: { position: [1.234, -0.001], heading: 359.7, tagInRange: null, driveBy, ...robot },
     driveRefusal: () => null,
     measureDistance: () => ({ from: [0, 0], to: [0, 5], distance: 5, hit: false }),
@@ -13,8 +13,11 @@ function run(line: string, host: Partial<CommandHost> = {}, robot: Partial<Robot
     mission: () => null,
     tick: async () => {},
     ...host,
-  } as CommandHost);
+  } as CommandHost;
 }
+
+const run = (line: string, host?: Partial<CommandHost>, robot?: Partial<Robot>) =>
+  robotCommand(line.split(" ").filter(Boolean), fakeHost(host, robot));
 
 describe("robot", () => {
   it("explains itself, and home only to the one who has it", async () => {
@@ -106,5 +109,51 @@ describe("robot", () => {
       stdout: '{"result":"bump","driven":3.21,"side":"front"}\n',
       exitCode: 1,
     });
+  });
+});
+
+describe("the tools", () => {
+  it("offer every command of the agent in the words of --help", async () => {
+    expect(ROBOT_TOOLS.map((tool) => tool.function.name)).toEqual([
+      "drive",
+      "gps",
+      "compass",
+      "distance",
+      "photo",
+      "nfc_read",
+      "status",
+    ]);
+    const [drive] = ROBOT_TOOLS;
+    expect(drive?.function.parameters).toMatchObject({
+      properties: { metres: {}, steer: {}, speed: {} },
+      required: ["metres"],
+    });
+    const help = (await run("drive --help")).stdout.replace(/\s+/g, " ");
+    expect(help).toContain(drive?.function.description.split(" Returns JSON")[0]);
+  });
+
+  it("do the same as the command and answer in JSON", async () => {
+    const driveBy = vi.fn(async () => ({ end: "done" as const, distance: -2 }));
+    const host = fakeHost({}, { driveBy, tagInRange: "A" });
+    const tool = async (name: string, args = {}) =>
+      JSON.parse((await robotTool(name, args, host)).stdout);
+    expect(await tool("drive", { metres: -2, steer: -10, speed: null })).toEqual({
+      result: "done",
+      driven: -2,
+    });
+    expect(driveBy).toHaveBeenCalledWith(-2, -10, 1);
+    expect(await tool("nfc_read")).toEqual({ code: "CODE" });
+  });
+
+  it.each([
+    ["drive", {}, "how many metres"],
+    ["drive", { metres: 1, steer: 90 }, "--steer must be"],
+    ["drive", { metres: 1, angle: 90 }, "unknown option --angle"],
+    ["distance", { angle: "left" }, '"left" is not a number'],
+    ["home", {}, 'no tool "home"'],
+  ])("explain what is wrong with %s %o", async (name, args, why) => {
+    const { stdout, exitCode } = await robotTool(name, args, fakeHost());
+    expect(exitCode).toBe(1);
+    expect(JSON.parse(stdout).error).toContain(why);
   });
 });

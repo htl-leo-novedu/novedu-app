@@ -4,9 +4,23 @@
 
 import RAPIER from "@dimforge/rapier3d-compat";
 import { Bash, defineCommand } from "just-bash/browser";
-import { BASE_HALF_SIZE, MISSION_FILE, type Point, type RobotPublic } from "../activity/schema";
+import {
+  BASE_HALF_SIZE,
+  MISSION_FILE,
+  type Point,
+  ROBOT_ACCESS,
+  type RobotAccess,
+  type RobotPublic,
+} from "../activity/schema";
 import { CAR_FACTS, COMMAND_LIMIT, MAX_COMMAND_SECONDS, MAX_PICTURES } from "../core/command-docs";
-import { type CommandHost, type Photo, photoCaption, robotCommand } from "../core/commands";
+import {
+  type CommandHost,
+  type Photo,
+  photoCaption,
+  ROBOT_TOOLS,
+  robotCommand,
+  robotTool,
+} from "../core/commands";
 import { checkGoals, type GoalResult, randomTagCode } from "../core/goal";
 import { type Beam, Robot, STEP_SECONDS } from "../core/robot";
 import type { RobotStepResult } from "../server/actions";
@@ -28,7 +42,8 @@ export type EventIcon = "bump" | "clock" | "tag" | "info";
 export type ChatItem = { id: number; at?: number } & (
   | { kind: "student" | "agent" | "blocked" | "error"; text: string }
   | { kind: "mission"; text: string; mission: number }
-  | { kind: "command"; command: string; output?: string; failed?: boolean }
+  /** A command in the shell, or a tool call written like `drive(metres: 2)`. */
+  | { kind: "command"; command: string; tool?: boolean; output?: string; failed?: boolean }
   | { kind: "event"; icon: EventIcon; text: string }
   /** The picture itself is in `RobotSession.pictures`. */
   | { kind: "photo"; name: string; caption: string; by: "agent" | "student" }
@@ -117,6 +132,8 @@ export class RobotSession {
   /** The student's shell; the terminal adds its own commands. */
   readonly terminal: Bash;
   private readonly agent: Bash;
+  /** The robot as the agent's tool calls reach it. */
+  private readonly agentHost: CommandHost;
 
   items: ChatItem[] = [];
   messages: RobotMessage[] = [];
@@ -211,6 +228,7 @@ export class RobotSession {
       by: "agent" | "student",
       host: Pick<CommandHost, "driveRefusal" | "home">,
       locked: () => string | null,
+      hasCommand: boolean,
       onRun?: (command: string) => void,
     ) => {
       const full: CommandHost = {
@@ -230,22 +248,27 @@ export class RobotSession {
         defenseInDepth: false,
         sleep: (ms) => this.sleep(ms / 1000),
         executionLimits: { maxCommandCount: 20_000, maxLoopIterations: 20_000 },
-        customCommands: [
-          defineCommand("robot", (args, ctx) => {
-            onRun?.(["robot", ...args].join(" "));
-            return robotCommand(args, full, ctx.signal);
-          }),
-        ],
+        customCommands: hasCommand
+          ? [
+              defineCommand("robot", (args, ctx) => {
+                onRun?.(["robot", ...args].join(" "));
+                return robotCommand(args, full, ctx.signal);
+              }),
+            ]
+          : [],
       });
       fixShell(bash);
-      return bash;
+      return { bash, host: full };
     };
-    this.agent = shell(
+    const agent = shell(
       "agent",
       { driveRefusal: () => (this.mission ? null : "you can drive only on a mission") },
       () => null,
+      activity.access.includes("cli"),
     );
-    this.terminal = shell(
+    this.agent = agent.bash;
+    this.agentHost = agent.host;
+    const { bash: terminal } = shell(
       "student",
       {
         driveRefusal: () => {
@@ -262,12 +285,15 @@ export class RobotSession {
         },
       },
       () => (this.mission ? LOCKED : null),
+      // Students can always try the robot, whatever their agent may use.
+      true,
       (command) => {
         if (!command.startsWith("robot drive") || command === this.terminalDrive) return;
         this.terminalDrive = command;
         this.changed();
       },
     );
+    this.terminal = terminal;
     this.terminal.registerCommand(
       defineCommand("restore", async () => {
         if (this.mission) return { stdout: "", stderr: `restore: ${LOCKED}\n`, exitCode: 1 };
@@ -277,8 +303,21 @@ export class RobotSession {
       }),
     );
     this.terminal.registerCommand(
-      defineCommand("robot-help", async () => ({ stdout: HELP, stderr: "", exitCode: 0 })),
+      defineCommand("robot-help", async () => ({
+        stdout: help(activity.access),
+        stderr: "",
+        exitCode: 0,
+      })),
     );
+    if (activity.access.includes("tools")) {
+      this.terminal.registerCommand(
+        defineCommand("tools", async () => ({
+          stdout: `${JSON.stringify(ROBOT_TOOLS, null, 2)}\n`,
+          stderr: "",
+          exitCode: 0,
+        })),
+      );
+    }
   }
 
   /** Runs a line of the student's terminal. */
@@ -657,7 +696,7 @@ export class RobotSession {
       if (answer.text.trim()) this.add({ kind: "agent", text: answer.text });
       this.openCalls = [...answer.calls];
       for (const call of answer.calls) {
-        const output = await this.execute(call.command, signal, turn);
+        const output = await this.execute(call, signal, turn);
         if (output === null) return;
         this.openCalls.shift();
         this.messages.push({ role: "output", id: call.id, text: output });
@@ -704,22 +743,27 @@ export class RobotSession {
     }
   }
 
-  /** Runs one command of the agent; null when the turn ended in the meantime. */
-  private async execute(command: string, signal: AbortSignal, turn: number) {
-    const id = this.add({ kind: "command", command });
+  /** Runs one call of the agent; null when the turn ended in the meantime. */
+  private async execute(call: RobotCall, signal: AbortSignal, turn: number) {
+    const id = this.add({
+      kind: "command",
+      ...("tool" in call ? { command: written(call), tool: true } : { command: call.command }),
+    });
     let output: string;
     let failed = false;
     // A script that loops forever must not keep the agent from its sensor messages.
     const limit = new AbortController();
     let running = true;
     void this.sleep(MAX_COMMAND_SECONDS).then(() => running && limit.abort());
+    const ends = AbortSignal.any([signal, limit.signal]);
     try {
-      const result = await this.agent.exec(ONE_STREAM + command, {
-        cwd: HOME,
-        signal: AbortSignal.any([signal, limit.signal]),
-      });
+      const result =
+        "tool" in call
+          ? await this.callTool(call.tool, call.args, ends)
+          : await this.agent.exec(ONE_STREAM + call.command, { cwd: HOME, signal: ends });
       failed = result.exitCode !== 0;
-      output = [result.stdout, result.stderr, failed ? exitCodeLine(result.exitCode) : ""]
+      const exitCode = failed && !("tool" in call) ? exitCodeLine(result.exitCode) : "";
+      output = [result.stdout, result.stderr, exitCode]
         .map((part) => part.trimEnd())
         .filter(Boolean)
         .join("\n");
@@ -741,6 +785,17 @@ export class RobotSession {
     );
     const events = this.takeEvents();
     return [output || "(no output)", events].filter(Boolean).join("\n");
+  }
+
+  private callTool(name: string, args: Record<string, unknown>, signal: AbortSignal) {
+    // The server offers no such tool then; this is for a model that tries it anyway.
+    return this.activity.access.includes("tools")
+      ? robotTool(name, args, this.agentHost, signal)
+      : Promise.resolve({
+          stdout: `{"error":"there is no tool ${name}"}`,
+          stderr: "",
+          exitCode: 1,
+        });
   }
 
   /** The agent sleeps away from the base (or before leaving it) until something happens. */
@@ -921,7 +976,21 @@ const round = (value: number) => Math.round(value * 100) / 100 + 0;
 /** Breaks a text into lines for the terminal. */
 const wrap = (text: string) => text.replace(/(?![^\n]{1,68}$)([^\n]{1,68})\s/g, "$1\n");
 
-const HELP = `The goal of your mission:   cat ${MISSION_FILE}
+/** A tool call as students read it: `drive(metres: 2, steer: 10)`. */
+const written = ({ tool, args }: { tool: string; args: Record<string, unknown> }) =>
+  `${tool}(${Object.entries(args)
+    .map(([name, value]) => `${name}: ${JSON.stringify(value)}`)
+    .join(", ")})`;
+
+const AGENT_ACCESS: Record<string, string> = {
+  cli: 'The agent uses the same command "robot".',
+  tools:
+    'The agent cannot use this command. It calls tools with the same functions. "tools" shows them as the model sees them.',
+  "tools,cli":
+    'The agent can use the same command, or call tools with the same functions. "tools" shows them as the model sees them.',
+};
+
+const help = (access: RobotAccess[]) => `The goal of your mission:   cat ${MISSION_FILE}
 Files and folders:          ls, cat, mkdir, cp, mv, rm
 Edit a file:                vim AGENTS.md
 Run a script:               bash scripts/goto.sh
@@ -929,7 +998,7 @@ Save a file on your PC:     download <file>
 First version of the files: restore
 
 Drive and read the sensors:  robot --help
-The agent uses the same command "robot".
+${wrap(AGENT_ACCESS[ROBOT_ACCESS.filter((way) => access.includes(way)).join()] ?? "")}
 
 ${wrap(CAR_FACTS)}
 

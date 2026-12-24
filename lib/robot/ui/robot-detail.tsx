@@ -1,6 +1,12 @@
 import { Notice } from "@/components/notice";
 import { type CodeEntry, effectiveLlm } from "@/lib/code-store";
+import type { RobotAccess } from "../activity/schema";
 import { loadRobot } from "../server/fetch";
+
+const ACCESS_LABELS: Record<RobotAccess, string> = {
+  tools: "tool calls",
+  cli: "the command robot in its shell",
+};
 
 // The teacher's body of /codes/[code]: the settings only. What students do stays in their
 // browsers, so there is nothing about them to show.
@@ -15,6 +21,7 @@ export async function RobotDetail({ entry }: { entry: CodeEntry }) {
   }
   const { robot } = loaded;
   const llm = effectiveLlm(entry, robot.llm);
+  const access = robot.robot_access.map((way) => ACCESS_LABELS[way]).join(" and ");
   return (
     <div className="flex flex-col gap-3 text-sm">
       <p>
@@ -22,6 +29,7 @@ export async function RobotDetail({ entry }: { entry: CodeEntry }) {
         {llm.reasoning ? ` with reasoning effort ${llm.reasoning}` : ""}. A mission may take{" "}
         {robot.mission_minutes} minutes.
       </p>
+      <p>The agent reaches the robot through {access}.</p>
       <p className="text-foreground/70">
         Students&apos; files, conversations and results stay in their own browser. Novedu does not
         store them, so there is nothing to review here.

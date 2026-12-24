@@ -26,7 +26,8 @@ import { type QuizVerdict, verdictLabel } from "@/lib/quiz-types";
 import { QUIZ_VERDICT_SCHEMA } from "@/lib/quiz-verdict-schema";
 import { effectiveImageInput } from "@/lib/quiz-yaml";
 import { parseRobot, ROBOT_NOUN } from "@/lib/robot/activity/load";
-import { robotSystemPrompt } from "@/lib/robot/server/prompt";
+import type { ToolDefinition } from "@/lib/robot/core/commands";
+import { agentTools, robotSystemPrompt } from "@/lib/robot/server/prompt";
 import { loadAndBuildTutorPrompt } from "@/lib/tutors";
 import { loadWritingFrom } from "@/lib/writing-resolve";
 
@@ -159,6 +160,8 @@ export interface RobotPromptDump extends PromptDumpBase {
   kind: "robot";
   /** The agent's system prompt with the file's own AGENTS.md; students change that part. */
   system: string;
+  /** The definitions of the agent's tools, which go on the wire with the system prompt. */
+  tools: ToolDefinition[];
 }
 
 export type PromptDump =
@@ -325,14 +328,15 @@ const robotDumper: PromptDumper = {
       opts.allowedSchemes,
     );
     if (!loaded.ok) return loadFailed(loaded.message, url);
-    const { id, llm, files } = loaded.robot;
+    const { id, llm, files, robot_access } = loaded.robot;
     return {
       ok: true,
       dump: {
         kind: "robot",
         id,
         llm: dumpLlm(llm),
-        system: robotSystemPrompt(files["AGENTS.md"] ?? ""),
+        system: robotSystemPrompt(files["AGENTS.md"] ?? "", robot_access),
+        tools: agentTools(robot_access),
       },
     };
   },

@@ -1,7 +1,7 @@
 // The shell command `robot` with its subcommands, for the agent's shell and the student's
-// terminal alike. Who may drive, and which codes the tags carry, is the host's business.
-// `--help` is all the agent gets to know about it, so a new subcommand needs no change
-// in the system prompt.
+// terminal alike, and the same subcommands as tools for the model. Who may drive, and which
+// codes the tags carry, is the host's business. `--help` and the tool definitions are all
+// the agent gets to know about them, so a new subcommand needs no change in the system prompt.
 
 import type { Point } from "../activity/schema";
 import { MAX_PICTURES } from "./command-docs";
@@ -58,11 +58,16 @@ interface Subcommand {
   /** What follows the name, as `--help` shows it. */
   usage: string;
   summary: string;
-  help: string;
-  /** How many words may follow the name; none unless given. */
-  words?: number;
+  /** What it does, for `--help` and for the tool alike. */
+  about: string;
+  /** What the exit code says; a tool has none. */
+  exit?: string;
+  /** The fields of the JSON answer. */
+  json: string;
+  /** The word after the name: a number the tool asks for, or a fixed one. */
+  word?: { number: string; about: string } | { fixed: string };
   /** Options that take a number, besides the ones every command has. */
-  options?: string[];
+  options?: Record<string, { unit: string; about: string }>;
   available?(host: CommandHost): boolean;
   run(input: Input, host: CommandHost, signal?: AbortSignal): Promise<Answer>;
 }
@@ -98,26 +103,30 @@ function angleOf({ numbers }: Input): number {
   return angle;
 }
 
-const ANGLE_HELP = `  --angle <degrees>   Direction relative to the heading, -180 to
-                      180, negative is left. Default 0.
-                      The robot itself does not move.`;
+const ANGLE = {
+  angle: {
+    unit: "degrees",
+    about:
+      "Direction relative to the heading, -180 to 180, negative is left. Default 0. The robot itself does not move.",
+  },
+};
 
 const SUBCOMMANDS: Record<string, Subcommand> = {
   drive: {
     usage: "<metres> [--steer <degrees>] [--speed <m/s>]",
     summary: "Drive along a path of this length",
-    help: `Drives along a path of this length and waits until it is done.
-Negative metres drive in reverse. Stops with exit code 1 when the
-robot bumps into something.
-
-  --steer <degrees>   Turns the front wheels, ${-MAX_STEER_DEGREES} (left) to
-                      ${MAX_STEER_DEGREES} (right). Default 0.
-  --speed <m/s>       Up to ${MAX_SPEED}. Default ${DEFAULT_SPEED}.
-
-JSON: result (done, bump, blocked or stopped), driven,
-      side (of a bump)`,
-    words: 1,
-    options: ["steer", "speed"],
+    about:
+      "Drives along a path of this length and waits until it is done. Stops when the robot bumps into something.",
+    exit: "The exit code is 1 when the robot did not get to the end.",
+    json: "result (done, bump, blocked or stopped), driven, side (of a bump)",
+    word: { number: "metres", about: "Length of the path. Negative metres drive in reverse." },
+    options: {
+      steer: {
+        unit: "degrees",
+        about: `Turns the front wheels, ${-MAX_STEER_DEGREES} (left) to ${MAX_STEER_DEGREES} (right). Default 0.`,
+      },
+      speed: { unit: "m/s", about: `Up to ${MAX_SPEED}. Default ${DEFAULT_SPEED}.` },
+    },
     async run({ words, numbers }, host, signal) {
       const { steer = 0, speed = DEFAULT_SPEED } = numbers;
       if (words.length === 0) throw new CommandError("how many metres?");
@@ -161,10 +170,9 @@ JSON: result (done, bump, blocked or stopped), driven,
   gps: {
     usage: "",
     summary: "Print the position as x,y",
-    help: `Prints the position of the robot's centre as x,y in metres.
-The base is 0,0. x grows to the right on the map, y grows upwards.
-
-JSON: x, y`,
+    about:
+      "The position of the robot's centre as x,y in metres. The base is 0,0. x grows to the right on the map, y grows upwards.",
+    json: "x, y",
     async run(_input, { robot }) {
       const [x, y] = robot.position;
       return { text: `${metres(x)},${metres(y)}`, data: { x: rounded(x), y: rounded(y) } };
@@ -173,10 +181,8 @@ JSON: x, y`,
   compass: {
     usage: "",
     summary: "Print the heading in degrees",
-    help: `Prints the heading in degrees: 0 is up on the map, 90 right,
-180 down, 270 left.
-
-JSON: heading`,
+    about: "The heading in degrees: 0 is up on the map, 90 right, 180 down, 270 left.",
+    json: "heading",
     async run(_input, { robot }) {
       return { text: String(heading(robot)), data: { heading: heading(robot) } };
     },
@@ -184,13 +190,9 @@ JSON: heading`,
   distance: {
     usage: "[--angle <degrees>]",
     summary: "Measure how far away the next obstacle is",
-    help: `Prints the free metres between the gps position and the next
-obstacle or wall. ${metres(DISTANCE_RANGE)} means that there is nothing within ${DISTANCE_RANGE} m.
-
-${ANGLE_HELP}
-
-JSON: distance, hit (false if there is nothing within ${DISTANCE_RANGE} m)`,
-    options: ["angle"],
+    about: `The free metres between the gps position and the next obstacle or wall. ${metres(DISTANCE_RANGE)} means that there is nothing within ${DISTANCE_RANGE} m.`,
+    json: `distance, hit (false if there is nothing within ${DISTANCE_RANGE} m)`,
+    options: ANGLE,
     async run(input, host) {
       const { distance, hit } = host.measureDistance(angleOf(input));
       return { text: metres(distance), data: { distance: rounded(distance), hit } };
@@ -199,13 +201,9 @@ JSON: distance, hit (false if there is nothing within ${DISTANCE_RANGE} m)`,
   photo: {
     usage: "[--angle <degrees>]",
     summary: "Take a picture",
-    help: `Takes a picture, ${CAMERA_DEGREES} degrees wide. The agent gets the picture when
-its command ends, and sees only its latest ${MAX_PICTURES} pictures.
-
-${ANGLE_HELP}
-
-JSON: name, x, y, direction`,
-    options: ["angle"],
+    about: `Takes a picture, ${CAMERA_DEGREES} degrees wide. The agent gets the picture when its command ends, and sees only its latest ${MAX_PICTURES} pictures.`,
+    json: "name, x, y, direction",
+    options: ANGLE,
     async run(input, host) {
       const photo = await host.takePhoto(angleOf(input));
       if (!photo) throw new CommandError("the camera does not work in this browser");
@@ -216,11 +214,10 @@ JSON: name, x, y, direction`,
   nfc: {
     usage: "read",
     summary: "Read the NFC tag next to the robot",
-    help: `Prints the code of an NFC tag within ${TAG_RANGE} m of the robot.
-Exit code 1 if there is none.
-
-JSON: code`,
-    words: 1,
+    about: `Reads the code of an NFC tag within ${TAG_RANGE} m of the robot. An error if there is none.`,
+    exit: "The exit code is then 1.",
+    json: "code",
+    word: { fixed: "read" },
     async run({ words }, host) {
       if (words[0] !== "read") throw new CommandError("the only action is read");
       const tag = host.robot.tagInRange;
@@ -232,12 +229,9 @@ JSON: code`,
   status: {
     usage: "",
     summary: "Print the time left and all sensors",
-    help: `Prints everything at once: the mission with the time left, the
-position, the heading, the distance straight ahead and whether a
-tag is in reach.
-
-JSON: mission (its number, or null), secondsLeft, x, y, heading,
-      distance, hit, tagInReach`,
+    about:
+      "Everything at once: the mission with the time left, the position, the heading, the distance straight ahead and whether a tag is in reach.",
+    json: "mission (its number, or null), secondsLeft, x, y, heading, distance, hit, tagInReach",
     async run(_input, host) {
       const { robot } = host;
       const mission = host.mission();
@@ -268,7 +262,9 @@ tag in reach: ${tagInReach ? "yes" : "no"}`,
   home: {
     usage: "",
     summary: "Put the robot back to the base after a test drive",
-    help: "Puts the robot back to the base after a test drive.\nOnly in your terminal, the agent cannot do that.",
+    about:
+      "Puts the robot back to the base after a test drive. Only in your terminal, the agent cannot do that.",
+    json: "result",
     available: (host) => host.home !== undefined,
     async run(_input, host) {
       const refusal = host.home?.();
@@ -301,8 +297,103 @@ ${COMMON_OPTIONS}
 `;
 }
 
-function details(name: string, { usage, help }: Subcommand): string {
-  return `Usage: robot ${`${name} ${usage}`.trim()}\n\n${help}\n\n${COMMON_OPTIONS}\n`;
+/** Breaks a text into lines for the terminal; further lines start below the first one. */
+function wrapped(text: string, first = "", width = 68): string {
+  const indent = " ".repeat(first.length);
+  const lines: string[] = [];
+  let line = first;
+  for (const word of text.split(" ")) {
+    if (line.trim() !== "" && line !== first && line.length + 1 + word.length > width) {
+      lines.push(line);
+      line = indent;
+    }
+    line += line === first || line === indent ? word : ` ${word}`;
+  }
+  return [...lines, line].join("\n");
+}
+
+function details(name: string, { usage, about, exit, json, word, options }: Subcommand): string {
+  const row = (left: string, text: string) => wrapped(text, `  ${left}`.padEnd(22));
+  const rows = Object.entries(options ?? {}).map(([option, { unit, about }]) =>
+    row(`--${option} <${unit}>`, about),
+  );
+  if (word && "number" in word) rows.unshift(row(`<${word.number}>`, word.about));
+  return `${[
+    `Usage: robot ${`${name} ${usage}`.trim()}`,
+    wrapped(exit ? `${about} ${exit}` : about),
+    rows.join("\n"),
+    wrapped(json, "JSON: "),
+    COMMON_OPTIONS,
+  ]
+    .filter(Boolean)
+    .join("\n\n")}\n`;
+}
+
+/** A function the model can call, as its provider expects it. */
+export interface ToolDefinition {
+  type: "function";
+  function: { name: string; description: string; parameters: Record<string, unknown> };
+}
+
+const toolName = (name: string, { word }: Subcommand) =>
+  word && "fixed" in word ? `${name}_${word.fixed}` : name;
+
+const TOOLS = Object.entries(SUBCOMMANDS)
+  .filter(([, command]) => command.available === undefined)
+  .map(([name, command]) => ({ name, command, tool: toolName(name, command) }));
+
+/** The subcommands as tools, described in the same words as in `--help`. */
+export const ROBOT_TOOLS: ToolDefinition[] = TOOLS.map(({ command, tool }) => {
+  const { about, json, word, options = {} } = command;
+  const number = word && "number" in word ? word : null;
+  const parameter = (description: string) => ({ type: "number", description });
+  return {
+    type: "function",
+    function: {
+      name: tool,
+      description: `${about} Returns JSON: ${json}.`,
+      parameters: {
+        type: "object",
+        properties: {
+          ...(number && { [number.number]: parameter(number.about) }),
+          ...Object.fromEntries(
+            Object.entries(options).map(([option, { unit, about }]) => [
+              option,
+              parameter(`${about} In ${unit}.`),
+            ]),
+          ),
+        },
+        required: number ? [number.number] : [],
+        additionalProperties: false,
+      },
+    },
+  };
+});
+
+/** Runs a tool call of the model: the same subcommand, always answering in JSON. */
+export async function robotTool(
+  name: string,
+  args: Record<string, unknown>,
+  host: CommandHost,
+  signal?: AbortSignal,
+): Promise<CommandOutput> {
+  const found = TOOLS.find(({ tool }) => tool === name);
+  if (!found) {
+    const names = TOOLS.map(({ tool }) => tool).join(", ");
+    const error = `there is no tool "${name}", only ${names}`;
+    return { stdout: `${JSON.stringify({ error })}\n`, stderr: "", exitCode: 1 };
+  }
+  const { word } = found.command;
+  const words = [found.name];
+  const options: string[] = [];
+  if (word && "fixed" in word) words.push(word.fixed);
+  for (const [key, value] of Object.entries(args)) {
+    // Some models fill in every parameter and mean "not given" with null.
+    if (value === null || value === undefined) continue;
+    if (word && "number" in word && key === word.number) words.push(String(value));
+    else options.push(`--${key}=${value}`);
+  }
+  return robotCommand([...words, ...options, "--output-format=json"], host, signal);
 }
 
 /** Splits the arguments; the options may stand before and after the subcommand. */
@@ -356,12 +447,12 @@ export async function robotCommand(
     try {
       for (const [option, raw] of options) {
         if (option === "output-format") continue;
-        if (!command.options?.includes(option)) {
+        if (!command.options || !Object.hasOwn(command.options, option)) {
           return fail(path, `unknown option ${option.replace(/^(?!-)/, "--")}`, hint);
         }
         numbers[option] = toNumber(raw);
       }
-      if (rest.length > (command.words ?? 0)) {
+      if (rest.length > (command.word ? 1 : 0)) {
         return fail(path, `unexpected "${rest.at(-1)}"`, hint);
       }
       if (name !== "drive") await host.tick();

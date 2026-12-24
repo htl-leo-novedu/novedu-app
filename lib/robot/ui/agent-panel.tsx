@@ -282,9 +282,13 @@ function CommandEntry({ item }: { item: ChatItem & { kind: "command" } }) {
   return (
     <div className="shrink-0 overflow-hidden rounded-lg border border-foreground/15 font-mono text-[13px]">
       <div className="flex items-baseline gap-2 px-3 py-1.5">
-        <span className="text-foreground/60" aria-hidden="true">
-          $
-        </span>
+        {item.tool ? (
+          <span className="shrink-0 font-sans text-xs text-foreground/70">Tool call</span>
+        ) : (
+          <span className="text-foreground/60" aria-hidden="true">
+            $
+          </span>
+        )}
         <pre className="max-h-40 min-w-0 overflow-y-auto font-mono break-words whitespace-pre-wrap">
           {item.command}
         </pre>

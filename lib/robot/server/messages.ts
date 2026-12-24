@@ -12,7 +12,17 @@ const MAX_IMAGE_CHARS = 250_000;
 /** What a picture counts in the length of a conversation. */
 const PICTURE_CHARS = 1_500;
 
-const Call = z.object({ id: z.string().min(1).max(200), command: z.string().max(40_000) });
+const CallId = z.string().min(1).max(200);
+const Call = z.union([
+  /** A command for the shell. */
+  z.strictObject({ id: CallId, command: z.string().max(40_000) }),
+  /** A tool that reaches the robot without the shell. */
+  z.strictObject({
+    id: CallId,
+    tool: z.string().regex(/^[\w-]{1,64}$/),
+    args: z.record(z.string().max(64), z.json()),
+  }),
+]);
 const Message = z.discriminatedUnion("role", [
   z.object({ role: z.literal("user"), text: z.string() }),
   z.object({ role: z.literal("agent"), text: z.string(), calls: z.array(Call).max(20) }),
@@ -50,7 +60,10 @@ export function conversationChars(messages: RobotMessage[]): number {
   for (const m of messages) {
     if (m.role === "photo") photos++;
     else chars += m.text.length;
-    if (m.role === "agent") for (const call of m.calls) chars += call.command.length;
+    if (m.role !== "agent") continue;
+    for (const call of m.calls) {
+      chars += "tool" in call ? JSON.stringify(call).length : call.command.length;
+    }
   }
   return chars + photos * 100 + Math.min(photos, MAX_PICTURES) * PICTURE_CHARS;
 }
@@ -79,10 +92,13 @@ export function toChatMessage(message: RobotMessage): Record<string, unknown> {
         role: "assistant",
         content: message.text || null,
         ...(message.calls.length > 0 && {
-          tool_calls: message.calls.map(({ id, command }) => ({
-            id,
+          tool_calls: message.calls.map((call) => ({
+            id: call.id,
             type: "function",
-            function: { name: "bash", arguments: JSON.stringify({ command }) },
+            function:
+              "tool" in call
+                ? { name: call.tool, arguments: JSON.stringify(call.args) }
+                : { name: "bash", arguments: JSON.stringify({ command: call.command }) },
           })),
         }),
       };
@@ -120,15 +136,20 @@ export function fromCompletion(body: string): { text: string; calls: RobotCall[]
   const parsed = Completion.safeParse(json);
   if (!parsed.success) return null;
   const { content, tool_calls } = parsed.data.choices[0]?.message ?? {};
-  const calls = (tool_calls ?? []).map((call) => {
-    let command = "";
+  const calls = (tool_calls ?? []).map(({ id, function: { name, arguments: raw } }): RobotCall => {
+    // Unreadable arguments count as none; the model sees what is missing and tries again.
+    let args: unknown;
     try {
-      const args = JSON.parse(call.function.arguments) as { command?: unknown };
-      if (typeof args.command === "string") command = args.command;
+      args = JSON.parse(raw);
     } catch {
-      // An unreadable call runs as an empty command; the model sees that and tries again.
+      args = {};
     }
-    return { id: call.id, command };
+    if (name === "bash") {
+      const { command } = (args ?? {}) as { command?: unknown };
+      return { id, command: typeof command === "string" ? command : "" };
+    }
+    const call = Call.safeParse({ id, tool: name, args });
+    return call.success ? call.data : { id, tool: "unknown", args: {} };
   });
   return { text: content ?? "", calls };
 }

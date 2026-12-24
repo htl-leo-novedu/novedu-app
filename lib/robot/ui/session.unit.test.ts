@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { beforeEach, expect, it, vi } from "vitest";
 import { parse } from "yaml";
-import { RobotYamlSchema, robotPublic } from "../activity/schema";
+import { type RobotAccess, RobotYamlSchema, robotPublic } from "../activity/schema";
 import type { RobotStepResult } from "../server/actions";
 import { RobotStepInput } from "../server/messages";
 import { RobotSession } from "./session";
@@ -160,4 +160,41 @@ it("resets the files to their first state, but not while the agent works", async
   expect(await session.resetFiles()).toContain("Wait");
   expect(await session.newFiles()).toEqual(["new.txt"]);
   session.stopAgent();
+});
+
+it("reaches the robot only in the ways that the teacher allows", async () => {
+  const ask = async (access: RobotAccess[]) => {
+    const steps: RobotStepInput[] = [];
+    const step = (input: RobotStepInput): Promise<RobotStepResult> => {
+      steps.push(structuredClone(input));
+      const calls = [
+        { id: "1", tool: "distance", args: { angle: 0 } },
+        { id: "2", command: "robot distance; ls" },
+      ];
+      return Promise.resolve({ ok: true, text: "", calls: steps.length === 1 ? calls : [] });
+    };
+    const session = await RobotSession.open({
+      activity: { ...activity, access },
+      code: "x",
+      storageKey: "x",
+      step,
+    });
+    const stop = fastClock(session);
+    await session.send("Measure!");
+    const student = await session.runInTerminal("robot distance");
+    stop();
+    expect(student.stdout).toBe("5.00\n");
+    const { messages } = RobotStepInput.parse(steps[1]);
+    return messages.flatMap((m) => (m.role === "output" ? [m.text] : []));
+  };
+  const works = '{"distance":5,"hit":false}';
+  expect(await ask(["tools"])).toEqual([
+    works,
+    expect.stringMatching(/robot: command not found[\s\S]*MISSION.md/),
+  ]);
+  expect(await ask(["cli"])).toEqual([
+    expect.stringContaining("there is no tool"),
+    expect.stringMatching(/^5\.00[\s\S]*MISSION.md/),
+  ]);
+  expect((await ask(["tools", "cli"]))[0]).toBe(works);
 });

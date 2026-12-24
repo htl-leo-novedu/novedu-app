@@ -26,6 +26,10 @@ export function tagReference(value: string | number): string | null {
   return typeof value === "string" ? (TAG_REFERENCE.exec(value)?.[1] ?? null) : null;
 }
 
+/** The ways in which the agent can reach the robot; a teacher picks at least one. */
+export const ROBOT_ACCESS = ["tools", "cli"] as const;
+export type RobotAccess = (typeof ROBOT_ACCESS)[number];
+
 const FILE_PATH = /^(?!.*(?:^|\/)\.{1,2}(?:\/|$))[A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)*$/;
 
 const GoalSchema = z.strictObject({
@@ -128,6 +132,15 @@ export const RobotYamlSchema = z
       })
       .meta({ id: "llm", description: "The model and provider that drive the robot." })
       .transform(withDefaultProvider),
+    robot_access: z
+      .array(z.enum(ROBOT_ACCESS))
+      .min(1)
+      .refine((ways) => new Set(ways).size === ways.length, "Name each way only once.")
+      .default(["cli"])
+      .meta({
+        description:
+          "How the agent can control the robot and read its sensors. `tools`: the model calls tools such as drive directly. `cli`: the command `robot` in the shell. The agent always has a shell for its files.",
+      }),
     mission_minutes: z
       .number()
       .min(1)
@@ -175,6 +188,7 @@ export type RobotYaml = z.infer<typeof RobotYamlSchema>;
 export interface RobotPublic {
   title: string;
   mission: string;
+  access: RobotAccess[];
   missionMinutes: number;
   world: World;
   files: Record<string, string>;
@@ -185,6 +199,7 @@ export function robotPublic(robot: RobotYaml): RobotPublic {
   return {
     title: robot.title,
     mission: robot.mission,
+    access: robot.robot_access,
     missionMinutes: robot.mission_minutes,
     world: robot.world,
     files: robot.files,

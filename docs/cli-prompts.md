@@ -91,6 +91,8 @@ show:
 
 - **tutor**: `tools` lists the opted-in built-in tools. Their definitions go on the
   wire with the system prompt (`docs/tutor-tools.md`).
+- **robot**: `tools` holds the full tool definitions, because `robot_access` decides
+  which ones the model gets (`docs/robot.md`).
 - **coding**: `upstreamSystemMessage` is what the proxy really sends, built by the
   proxy's own `buildUpstreamChatBody` over an empty client body. When the calling
   agent sends no system message, the proxy prepends one carrying exactly this text;

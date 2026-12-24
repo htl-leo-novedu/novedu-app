@@ -18,12 +18,12 @@ import {
   RobotStepInput,
   toChatMessage,
 } from "./messages";
-import { robotSystemPrompt } from "./prompt";
+import { agentTools, robotSystemPrompt } from "./prompt";
 
 // One step of the agent in the robot: the conversation goes to the model, its text and
-// its next shell commands come back. The commands run in the student's browser, which
-// then asks for the next step. The code is re-checked on every step, the model and the
-// one tool are fixed here, and nothing is stored.
+// its next calls come back. The calls run in the student's browser, which then asks for the
+// next step. The code is re-checked on every step, the model and its tools come from the
+// activity, and nothing is stored.
 
 export type RobotStepResult =
   | { ok: true; text: string; calls: RobotCall[] }
@@ -33,20 +33,6 @@ const TIMEOUT_MS = 90_000;
 const MAX_OUTPUT_TOKENS = 6_000;
 /** Room for the last answer and its command outputs above the browser's own limit. */
 const HARD_LIMIT_CHARS = MAX_CONVERSATION_CHARS + 25 * MAX_COMMAND_OUTPUT_CHARS;
-
-const BASH_TOOL = {
-  type: "function",
-  function: {
-    name: "bash",
-    description: "Runs a command in the robot's shell and returns its output.",
-    parameters: {
-      type: "object",
-      properties: { command: { type: "string", description: "The command or script to run." } },
-      required: ["command"],
-      additionalProperties: false,
-    },
-  },
-};
 
 const failed = (message: string): RobotStepResult => ({ ok: false, reason: "failed", message });
 
@@ -98,9 +84,9 @@ export async function robotStep(input: RobotStepInput): Promise<RobotStepResult>
           model: llm.model,
           ...(llm.reasoning && { reasoning_effort: llm.reasoning }),
           max_tokens: MAX_OUTPUT_TOKENS,
-          tools: [BASH_TOOL],
+          tools: agentTools(loaded.robot.robot_access),
           messages: [
-            { role: "system", content: robotSystemPrompt(agentsMd) },
+            { role: "system", content: robotSystemPrompt(agentsMd, loaded.robot.robot_access) },
             ...messages.map(toChatMessage),
           ],
         }),
