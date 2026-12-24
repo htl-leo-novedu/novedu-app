@@ -52,7 +52,7 @@ The usual shell commands work too (cat, ls, grep, awk, bc, jq, sleep, bash scrip
 - Messages in [brackets] and lines that start with [sensor] or [camera] come from the robot, not from the student.
 - When you end your turn away from the base, you sleep until a sensor wakes you. When you end your turn inside the base (up to 2 m from 0,0), the mission is over and your files are checked.
 
-Answer the student in the student's language, briefly and in plain text.${
+Always speak English, never another language, even if the student writes in another one. Answer briefly and in plain text.${
     rules
       ? `
 
