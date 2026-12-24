@@ -5,6 +5,17 @@
 import RAPIER from "@dimforge/rapier3d-compat";
 import { Bash, defineCommand } from "just-bash/browser";
 import {
+  type CommandHost,
+  MAX_PICTURES,
+  type Photo,
+  photoCaption,
+  ROBOT_TOOLS,
+  robotCommand,
+  robotTool,
+} from "@/robot-package/src/core/commands";
+import { type Beam, RobotPhysics, STEP_SECONDS } from "@/robot-package/src/core/robot";
+import { ROBOT_DTS } from "@/robot-package/src/on-robot.generated";
+import {
   BASE_HALF_SIZE,
   MISSION_FILE,
   type Point,
@@ -12,17 +23,14 @@ import {
   type RobotAccess,
   type RobotPublic,
 } from "../activity/schema";
-import { CAR_FACTS, COMMAND_LIMIT, MAX_COMMAND_SECONDS, MAX_PICTURES } from "../core/command-docs";
 import {
-  type CommandHost,
-  type Photo,
-  photoCaption,
-  ROBOT_TOOLS,
-  robotCommand,
-  robotTool,
-} from "../core/commands";
+  CAR_FACTS,
+  COMMAND_LIMIT,
+  MAX_COMMAND_SECONDS,
+  NODE_LIMIT,
+  ROBOT_DTS_PATH,
+} from "../core/command-docs";
 import { checkGoals, type GoalResult, randomTagCode } from "../core/goal";
-import { type Beam, Robot, STEP_SECONDS } from "../core/robot";
 import type { RobotStepResult } from "../server/actions";
 import {
   conversationChars,
@@ -128,10 +136,12 @@ const minutes = (seconds: number) =>
 export class RobotSession {
   readonly activity: RobotPublic;
   readonly disk = new Disk();
-  readonly robot: Robot;
+  readonly robot: RobotPhysics;
   /** The student's shell; the terminal adds its own commands. */
   readonly terminal: Bash;
   private readonly agent: Bash;
+  /** Ends a script of the agent early enough that its output survives. */
+  private commandLimit: AbortSignal | undefined;
   /** The robot as the agent's tool calls reach it. */
   private readonly agentHost: CommandHost;
 
@@ -215,7 +225,7 @@ export class RobotSession {
     this.code = code;
     this.storageKey = storageKey;
     this.step = step;
-    this.robot = new Robot(RAPIER, activity.world);
+    this.robot = new RobotPhysics(RAPIER, activity.world);
     this.robot.onBump = (side) => {
       if (this.mission) this.sense("bump", `Bump at the ${side}`);
     };
@@ -257,6 +267,28 @@ export class RobotSession {
             ]
           : [],
       });
+      if (activity.access.includes("node")) {
+        bash.registerCommand(
+          defineCommand("node", async (args, ctx) => {
+            // The engine loads with the first script.
+            const { runNode } = await import("./node");
+            return runNode(args, ctx, {
+              now: () => this.simulated,
+              sleep: (seconds) => this.sleep(seconds),
+              limit: by === "agent" ? this.commandLimit : undefined,
+              call: async (command, signal) => {
+                if (command[0] === "stop") {
+                  this.robot.stop();
+                  return {};
+                }
+                onRun?.(["robot", ...command].join(" "));
+                const json = [...command, "--output-format=json"];
+                return JSON.parse((await robotCommand(json, full, signal)).stdout) as object;
+              },
+            });
+          }),
+        );
+      }
       fixShell(bash);
       return { bash, host: full };
     };
@@ -754,7 +786,14 @@ export class RobotSession {
     // A script that loops forever must not keep the agent from its sensor messages.
     const limit = new AbortController();
     let running = true;
-    void this.sleep(MAX_COMMAND_SECONDS).then(() => running && limit.abort());
+    const early = new AbortController();
+    this.commandLimit = early.signal;
+    void this.sleep(MAX_COMMAND_SECONDS)
+      .then(() => {
+        early.abort();
+        return this.sleep(1);
+      })
+      .then(() => running && limit.abort());
     const ends = AbortSignal.any([signal, limit.signal]);
     try {
       const result =
@@ -881,7 +920,11 @@ export class RobotSession {
     return null;
   }
 
-  private fillDisk(files: Record<string, string>) {
+  private async fillDisk(files: Record<string, string>) {
+    if (this.activity.access.includes("node")) {
+      await this.disk.raw.mkdir(dirname(ROBOT_DTS_PATH), { recursive: true });
+      await this.disk.raw.writeFile(ROBOT_DTS_PATH, ROBOT_DTS);
+    }
     return this.disk.fill({
       ...files,
       [MISSION_FILE]: `# ${this.activity.title}\n\n${this.activity.mission.trimEnd()}\n`,
@@ -970,6 +1013,7 @@ export class RobotSession {
   }
 }
 
+const dirname = (path: string) => path.slice(0, path.lastIndexOf("/"));
 const exitCodeLine = (code: number) => `(exit code ${code})`;
 const round = (value: number) => Math.round(value * 100) / 100 + 0;
 
@@ -982,13 +1026,15 @@ const written = ({ tool, args }: { tool: string; args: Record<string, unknown> }
     .map(([name, value]) => `${name}: ${JSON.stringify(value)}`)
     .join(", ")})`;
 
-const AGENT_ACCESS: Record<string, string> = {
-  cli: 'The agent uses the same command "robot".',
-  tools:
-    'The agent cannot use this command. It calls tools with the same functions. "tools" shows them as the model sees them.',
-  "tools,cli":
-    'The agent can use the same command, or call tools with the same functions. "tools" shows them as the model sees them.',
+const AGENT_ACCESS: Record<RobotAccess, string> = {
+  tools: 'The agent can call tools. "tools" shows them as the model sees them.',
+  cli: 'The agent can use the same command "robot".',
+  node: `The agent can run JavaScript: node script.js. You can do the same. The library @novedu/robot is described in ${ROBOT_DTS_PATH}`,
 };
+const agentAccess = (access: RobotAccess[]) =>
+  ROBOT_ACCESS.filter((way) => access.includes(way))
+    .map((way) => wrap(AGENT_ACCESS[way]))
+    .join("\n");
 
 const help = (access: RobotAccess[]) => `The goal of your mission:   cat ${MISSION_FILE}
 Files and folders:          ls, cat, mkdir, cp, mv, rm
@@ -998,11 +1044,11 @@ Save a file on your PC:     download <file>
 First version of the files: restore
 
 Drive and read the sensors:  robot --help
-${wrap(AGENT_ACCESS[ROBOT_ACCESS.filter((way) => access.includes(way)).join()] ?? "")}
+${agentAccess(access)}
 
 ${wrap(CAR_FACTS)}
 
-${wrap(COMMAND_LIMIT)}
+${wrap(access.includes("node") ? `${COMMAND_LIMIT} ${NODE_LIMIT.replaceAll("`", "")}` : COMMAND_LIMIT)}
 
 The map does not show obstacles. It keeps a dot for each place where
 the distance sensor hit something, whoever took the reading.

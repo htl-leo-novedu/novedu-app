@@ -2,14 +2,14 @@
 
 import { type MouseEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { BASE_HALF_SIZE, type Point, type World } from "../activity/schema";
 import {
   CAMERA_DEGREES,
   DISTANCE_RANGE,
   ROBOT_LENGTH,
   ROBOT_WIDTH,
   TAG_RANGE,
-} from "../core/robot";
+} from "@/robot-package/src/core/robot";
+import { BASE_HALF_SIZE, type Point, type World } from "../activity/schema";
 import { FoldingPanel, useSession, useSessionFrame } from "./panel";
 import type { RobotSession } from "./session";
 

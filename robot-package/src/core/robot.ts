@@ -7,7 +7,7 @@
 // and the car's nose is its local +z.
 
 import type RAPIER from "@dimforge/rapier3d-compat";
-import type { Box, Point, World } from "../activity/schema";
+import type { Box, Point, World } from "../world";
 
 type Rapier = typeof RAPIER;
 
@@ -61,7 +61,7 @@ interface Drive {
   resolve: (result: DriveResult) => void;
 }
 
-export class Robot {
+export class RobotPhysics {
   readonly world: World;
   private readonly rapier: Rapier;
   private readonly physics: RAPIER.World;

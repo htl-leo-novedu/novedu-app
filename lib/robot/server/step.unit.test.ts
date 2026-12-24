@@ -46,5 +46,9 @@ it("tells the model only about the ways the teacher allows", () => {
   expect(robotSystemPrompt("", ["cli"])).toContain("robot --help");
   expect(robotSystemPrompt("", ["cli"])).not.toContain("other tools");
   expect(robotSystemPrompt("", ["tools"])).not.toContain("robot --help");
+  expect(robotSystemPrompt("", ["tools"])).toContain("No command in it reaches the robot");
+  expect(robotSystemPrompt("", ["node"])).toMatch(/robot\.d\.ts/);
+  expect(robotSystemPrompt("", ["node"])).not.toMatch(/robot --help|No command in it|no node/);
+  expect(robotSystemPrompt("", ["tools", "cli"])).not.toContain("robot.d.ts");
   expect(robotSystemPrompt("", ["tools", "cli"])).toMatch(/other tools[\s\S]*robot --help/);
 });

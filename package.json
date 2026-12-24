@@ -5,6 +5,7 @@
   "workspaces": [
     "cli",
     "pi-extension",
+    "robot-package",
     "teacher-docs"
   ],
   "scripts": {
@@ -18,6 +19,7 @@
     "typecheck": "tsc --noEmit && tsc -p cli --noEmit && npm run typecheck --workspace teacher-docs",
     "db:generate": "drizzle-kit generate",
     "generate:schemas": "tsx scripts/generate-activity-schemas.ts",
+    "generate:robot": "npm run generate --workspace @novedu/robot",
     "images:init-root": "node scripts/init-image-root.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -78,6 +80,7 @@
     "katex": "^0.19.1",
     "next": "^16.5.1",
     "pg": "^8.23.1",
+    "quickjs-wasi": "^3.10.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-markdown": "^10.1.0",

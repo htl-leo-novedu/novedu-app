@@ -23,6 +23,11 @@ function fastClock(session: RobotSession) {
   return () => clearInterval(timer);
 }
 
+vi.mock("./quickjs", async () => {
+  const wasm = await WebAssembly.compile(readFileSync("node_modules/quickjs-wasi/quickjs.wasm"));
+  return { compileQuickJs: async () => wasm };
+});
+
 beforeEach(() => {
   vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
 });
@@ -197,4 +202,59 @@ it("reaches the robot only in the ways that the teacher allows", async () => {
     expect.stringMatching(/^5\.00[\s\S]*MISSION.md/),
   ]);
   expect((await ask(["tools", "cli"]))[0]).toBe(works);
+});
+
+it("runs JavaScript with the robot library when the teacher allows it", async () => {
+  const run = async (access: RobotAccess[], line: string) => {
+    const session = await RobotSession.open({
+      activity: { ...activity, access },
+      code: "x",
+      storageKey: "x",
+      step: () => new Promise(() => {}),
+    });
+    const stop = fastClock(session);
+    const { stdout, stderr } = await session.runInTerminal(line);
+    stop();
+    return stdout + stderr;
+  };
+  const script = `cat > a.js <<'EOF'
+import { connect } from "@novedu/robot";
+const robot = await connect();
+const { result } = await robot.drive(1);
+console.log(result, await robot.distance({ angle: 90 }), await robot.nfc.read());
+EOF
+node a.js; grep -c "drive(metres" /usr/share/robot/robot.d.ts`;
+  expect(await run(["node"], script)).toBe('done {"distance":5,"hit":false} null\n1\n');
+  expect(await run(["cli"], script)).toMatch(/node: command not found[\s\S]*No such file/);
+});
+
+it("keeps what a script printed when it takes too long", async () => {
+  const steps: RobotStepInput[] = [];
+  const step = (input: RobotStepInput): Promise<RobotStepResult> => {
+    steps.push(structuredClone(input));
+    const command = `node - <<'EOF'
+import { connect } from "@novedu/robot";
+const robot = await connect();
+console.log("on my way");
+for (;;) await robot.sleep(1);
+EOF
+echo after`;
+    return Promise.resolve({
+      ok: true,
+      text: "",
+      calls: steps.length === 1 ? [{ id: "1", command }] : [],
+    });
+  };
+  const session = await RobotSession.open({
+    activity: { ...activity, access: ["node"] },
+    code: "x",
+    storageKey: "x",
+    step,
+  });
+  const stop = fastClock(session);
+  await session.send("Go!");
+  stop();
+  expect(steps[1]?.messages.at(-1)).toMatchObject({
+    text: "on my way\nnode: stopped, it took too long. This is what it printed until then\nafter",
+  });
 });

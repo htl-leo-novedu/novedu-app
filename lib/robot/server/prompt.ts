@@ -1,9 +1,9 @@
 // The agent's system prompt. Facts about the robot only: how to solve a mission is what
 // students have to work out, so no advice belongs here.
 
+import { ROBOT_TOOLS, type ToolDefinition } from "@/robot-package/src/core/commands";
 import { MISSION_FILE, type RobotAccess } from "../activity/schema";
-import { CAR_FACTS, COMMAND_LIMIT } from "../core/command-docs";
-import { ROBOT_TOOLS, type ToolDefinition } from "../core/commands";
+import { CAR_FACTS, COMMAND_LIMIT, NODE_LIMIT, ROBOT_DTS_PATH } from "../core/command-docs";
 
 const BASH_TOOL: ToolDefinition = {
   type: "function",
@@ -26,10 +26,13 @@ export function agentTools(access: RobotAccess[]): ToolDefinition[] {
 
 const COMMAND =
   "The command `robot` drives the robot and reads its sensors. `robot --help` explains it.";
+const LIBRARY = `\`node\` runs JavaScript files (ES modules, no npm packages). The library \`@novedu/robot\` drives the robot and reads its sensors. \`${ROBOT_DTS_PATH}\` describes it.`;
 const NO_COMMAND = "The shell is for files and calculations. No command in it reaches the robot.";
 
 export function robotSystemPrompt(agentsMd: string, access: RobotAccess[]): string {
   const rules = agentsMd.trim();
+  const node = access.includes("node");
+  const ways = [...(access.includes("cli") ? [COMMAND] : []), ...(node ? [LIBRARY] : [])];
   const act = access.includes("tools")
     ? "You act through tools: `bash` runs a command in the robot's shell, the other tools drive the robot and read its sensors directly."
     : "You act through the `bash` tool, which runs a command in the robot's shell.";
@@ -39,9 +42,9 @@ export function robotSystemPrompt(agentsMd: string, access: RobotAccess[]): stri
 ${CAR_FACTS}
 
 # The shell
-${access.includes("cli") ? COMMAND : NO_COMMAND}
+${ways.join("\n") || NO_COMMAND}
 
-The usual shell commands work too (cat, ls, grep, awk, bc, jq, sleep, bash scripts and so on). There is no python and no node. Every call starts in the home directory \`/home/robot\`; variables do not survive a call. Create files with a here-document. There is no interactive editor. ${COMMAND_LIMIT}
+The usual shell commands work too (cat, ls, grep, awk, bc, jq, sleep, bash scripts and so on). ${node ? "There is no python." : "There is no python and no node."} Every call starts in the home directory \`/home/robot\`; variables do not survive a call. Create files with a here-document. There is no interactive editor. ${COMMAND_LIMIT}${node ? ` ${NODE_LIMIT}` : ""}
 
 # How a mission works
 - The file ${MISSION_FILE} holds the goal. The student describes the mission when it starts.

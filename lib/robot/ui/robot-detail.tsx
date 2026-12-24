@@ -6,6 +6,7 @@ import { loadRobot } from "../server/fetch";
 const ACCESS_LABELS: Record<RobotAccess, string> = {
   tools: "tool calls",
   cli: "the command robot in its shell",
+  node: "JavaScript with the robot library",
 };
 
 // The teacher's body of /codes/[code]: the settings only. What students do stays in their
@@ -21,7 +22,7 @@ export async function RobotDetail({ entry }: { entry: CodeEntry }) {
   }
   const { robot } = loaded;
   const llm = effectiveLlm(entry, robot.llm);
-  const access = robot.robot_access.map((way) => ACCESS_LABELS[way]).join(" and ");
+  const access = robot.robot_access.map((way) => ACCESS_LABELS[way]).join(", ");
   return (
     <div className="flex flex-col gap-3 text-sm">
       <p>

@@ -21,7 +21,7 @@ llm:
   reasoning: low
 
 # How the agent controls the robot: tools (the model calls tools such as drive directly),
-# cli (the command robot in its shell), or both.
+# cli (the command robot in its shell), node (JavaScript with the library @novedu/robot).
 robot_access: [cli]
 
 mission_minutes: 10

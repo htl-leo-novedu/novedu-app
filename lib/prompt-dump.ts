@@ -26,10 +26,10 @@ import { type QuizVerdict, verdictLabel } from "@/lib/quiz-types";
 import { QUIZ_VERDICT_SCHEMA } from "@/lib/quiz-verdict-schema";
 import { effectiveImageInput } from "@/lib/quiz-yaml";
 import { parseRobot, ROBOT_NOUN } from "@/lib/robot/activity/load";
-import type { ToolDefinition } from "@/lib/robot/core/commands";
 import { agentTools, robotSystemPrompt } from "@/lib/robot/server/prompt";
 import { loadAndBuildTutorPrompt } from "@/lib/tutors";
 import { loadWritingFrom } from "@/lib/writing-resolve";
+import type { ToolDefinition } from "@/robot-package/src/core/commands";
 
 // The PROMPT-DUMP seam, keyed by `FileKind` — the read-only sibling of the validator
 // seam (`lib/file-validators.ts`, Layer 2 of the codes architecture). A dumper derives

@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { type CommandHost, ROBOT_TOOLS, robotCommand, robotTool } from "./commands";
-import type { Robot } from "./robot";
+import type { RobotPhysics } from "./robot";
 
-function fakeHost(host: Partial<CommandHost> = {}, robot: Partial<Robot> = {}) {
+function fakeHost(host: Partial<CommandHost> = {}, robot: Partial<RobotPhysics> = {}) {
   const driveBy = async (metres: number) => ({ end: "done" as const, distance: metres });
   return {
     robot: { position: [1.234, -0.001], heading: 359.7, tagInRange: null, driveBy, ...robot },
@@ -16,7 +16,7 @@ function fakeHost(host: Partial<CommandHost> = {}, robot: Partial<Robot> = {}) {
   } as CommandHost;
 }
 
-const run = (line: string, host?: Partial<CommandHost>, robot?: Partial<Robot>) =>
+const run = (line: string, host?: Partial<CommandHost>, robot?: Partial<RobotPhysics>) =>
   robotCommand(line.split(" ").filter(Boolean), fakeHost(host, robot));
 
 describe("robot", () => {
@@ -59,7 +59,7 @@ describe("robot", () => {
     ["drive 5 --steer", '"" is not a number'],
     ["drive 5 --speed -1", "--speed must be"],
     ["drive 5 --angle 3", "unknown option --angle"],
-    ["distance --angle 200", "--angle must be"],
+    ["distance --angle 400", "--angle must be"],
     ["gps -x 1", "unknown option -x"],
     ["gps -o xml", "text or json"],
     ["photo", "camera does not work"],

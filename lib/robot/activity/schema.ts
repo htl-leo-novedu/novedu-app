@@ -3,16 +3,16 @@
 
 import { z } from "zod";
 import { providerSchema, reasoningLevelSchema, withDefaultProvider } from "@/lib/llm/provider";
+import type { Box, Point, World } from "@/robot-package/src/world";
 
-/** Metres on the map: x points right, y points up, the base is 0,0. */
+export type { Box, Point, World };
+
 const PointSchema = z.tuple([z.number(), z.number()]);
-export type Point = z.infer<typeof PointSchema>;
 
 const BoxSchema = z.strictObject({
   from: PointSchema.meta({ description: "Lower left corner [x, y] in metres." }),
   to: PointSchema.meta({ description: "Upper right corner [x, y] in metres." }),
 });
-export type Box = z.infer<typeof BoxSchema>;
 
 /** The robot starts and ends inside this square around 0,0 (metres from the centre). */
 export const BASE_HALF_SIZE = 2;
@@ -27,7 +27,7 @@ export function tagReference(value: string | number): string | null {
 }
 
 /** The ways in which the agent can reach the robot; a teacher picks at least one. */
-export const ROBOT_ACCESS = ["tools", "cli"] as const;
+export const ROBOT_ACCESS = ["tools", "cli", "node"] as const;
 export type RobotAccess = (typeof ROBOT_ACCESS)[number];
 
 const FILE_PATH = /^(?!.*(?:^|\/)\.{1,2}(?:\/|$))[A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)*$/;
@@ -105,7 +105,6 @@ const WorldSchema = z
       }
     }
   });
-export type World = z.infer<typeof WorldSchema>;
 
 export const RobotYamlSchema = z
   .strictObject({
@@ -139,7 +138,7 @@ export const RobotYamlSchema = z
       .default(["cli"])
       .meta({
         description:
-          "How the agent can control the robot and read its sensors. `tools`: the model calls tools such as drive directly. `cli`: the command `robot` in the shell. The agent always has a shell for its files.",
+          "How the agent can control the robot and read its sensors. `tools`: the model calls tools such as drive directly. `cli`: the command `robot` in the shell. `node`: JavaScript with the library @novedu/robot. The agent always has a shell for its files.",
       }),
     mission_minutes: z
       .number()

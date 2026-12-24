@@ -3,9 +3,8 @@
 // codes the tags carry, is the host's business. `--help` and the tool definitions are all
 // the agent gets to know about them, so a new subcommand needs no change in the system prompt.
 
-import type { Point } from "../activity/schema";
-import { MAX_PICTURES } from "./command-docs";
-import type { Beam, Robot } from "./robot";
+import type { Point } from "../world";
+import type { Beam, RobotPhysics } from "./robot";
 import {
   CAMERA_DEGREES,
   DEFAULT_SPEED,
@@ -29,7 +28,7 @@ export interface Photo {
 }
 
 export interface CommandHost {
-  robot: Robot;
+  robot: RobotPhysics;
   /** Why this caller may not drive now, or null. */
   driveRefusal(): string | null;
   /** Measures the free metres in this direction and notes the reading. */
@@ -80,12 +79,15 @@ interface Input {
 /** A wrong use of the command, or something that cannot be done now. */
 class CommandError extends Error {}
 
+/** The agent sees only its latest pictures, each one costs as much as a page of text. */
+export const MAX_PICTURES = 6;
+
 const MAX_METRES = 100;
 
 // `-0.00` would confuse a script that compares strings.
 const rounded = (value: number) => Math.round(value * 100) / 100 + 0;
 const metres = (value: number) => rounded(value).toFixed(2);
-const heading = (robot: Robot) => Math.round(robot.heading) % 360;
+const heading = (robot: RobotPhysics) => Math.round(robot.heading) % 360;
 
 export function photoCaption({ name, at, direction }: Photo) {
   return `${name}, taken at ${at.join(",")} looking to ${direction}`;
@@ -99,7 +101,7 @@ function toNumber(raw: string | undefined): number {
 
 function angleOf({ numbers }: Input): number {
   const angle = numbers.angle ?? 0;
-  if (Math.abs(angle) > 180) throw new CommandError("--angle must be between -180 and 180");
+  if (Math.abs(angle) > 360) throw new CommandError("--angle must be between -360 and 360");
   return angle;
 }
 
@@ -107,7 +109,7 @@ const ANGLE = {
   angle: {
     unit: "degrees",
     about:
-      "Direction relative to the heading, -180 to 180, negative is left. Default 0. The robot itself does not move.",
+      "Direction relative to the heading: 90 is right, 180 behind, -90 or 270 left. Default 0. The robot itself does not move.",
   },
 };
 

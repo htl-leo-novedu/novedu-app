@@ -34,8 +34,8 @@ import {
   WebGLRenderer,
 } from "three";
 import { Sky } from "three/addons/objects/Sky.js";
+import { CAMERA_DEGREES } from "@/robot-package/src/core/robot";
 import { BASE_HALF_SIZE, type Point, type World } from "../activity/schema";
-import { CAMERA_DEGREES } from "../core/robot";
 
 const WIDTH = 768;
 const HEIGHT = 480;

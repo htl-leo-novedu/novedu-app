@@ -2,7 +2,7 @@
 // Completions shape, checked field by field and rebuilt, never forwarded as it came.
 
 import { z } from "zod";
-import { MAX_PICTURES } from "../core/command-docs";
+import { MAX_PICTURES } from "@/robot-package/src/core/commands";
 
 /** A conversation longer than this has been replaced by a new one in the browser. */
 export const MAX_CONVERSATION_CHARS = 60_000;
