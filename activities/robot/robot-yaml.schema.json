@@ -259,27 +259,116 @@
             "additionalProperties": false
           }
         },
+        "billboards": {
+          "default": [],
+          "description": "Boards with a text that the robot can read in a picture, e.g. where to go next. They are obstacles, hidden on the map like boxes.",
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2,
+                "description": "The centre [x, y] in metres."
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "description": "What stands on the front. Short texts are drawn larger. Line breaks are kept."
+              },
+              "width": {
+                "default": 3,
+                "description": "In metres.",
+                "type": "number",
+                "minimum": 1,
+                "maximum": 10
+              },
+              "rotation": {
+                "default": 0,
+                "description": "Degrees clockwise. With 0 the front looks down on the map.",
+                "type": "number",
+                "minimum": -360,
+                "maximum": 360
+              }
+            },
+            "required": [
+              "at",
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        },
         "tags": {
-          "default": {},
-          "description": "NFC tags by name with their position [x, y]. Each tag gets a new random code on every mission.",
+          "description": "NFC tags by name: the position [x, y], or an object with `at`, `hidden` and `text`. A tag without a `text` gets a new random code on every mission.",
           "type": "object",
           "propertyNames": {
             "type": "string",
             "pattern": "^[A-Za-z0-9_-]{1,20}$"
           },
           "additionalProperties": {
-            "type": "array",
-            "prefixItems": [
+            "anyOf": [
               {
-                "type": "number"
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2
               },
               {
-                "type": "number"
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "description": "The position [x, y] in metres."
+                  },
+                  "hidden": {
+                    "default": false,
+                    "description": "Whether the map leaves the tag out. The pictures of the robot still show it, and the robot still notices it when it is near.",
+                    "type": "boolean"
+                  },
+                  "text": {
+                    "description": "What the tag holds instead of a random code, e.g. where to go next. It is the same on every mission.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "at"
+                ],
+                "additionalProperties": false
               }
-            ],
-            "items": false,
-            "minItems": 2,
-            "maxItems": 2
+            ]
           }
         }
       },

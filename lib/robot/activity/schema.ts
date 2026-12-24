@@ -3,7 +3,7 @@
 
 import { z } from "zod";
 import { providerSchema, reasoningLevelSchema, withDefaultProvider } from "@/lib/llm/provider";
-import { type Box, boxBody, type Point, type World } from "@/robot-package/src/world";
+import { type Body, type Box, boxBody, type Point, type World } from "@/robot-package/src/world";
 import { blocks, reach, TOLERANCE, touchesSquare } from "./bodies";
 
 export type { Box, Point, World };
@@ -52,6 +52,53 @@ const ModelSchema = z
   .refine(({ size, radius }) => (size === undefined) !== (radius === undefined), {
     message: "Give the model either a `size` or a `radius`.",
   });
+
+/** How deep a billboard is for the physics, in metres. */
+const BILLBOARD_DEPTH = 0.3;
+
+const BillboardSchema = z.strictObject({
+  at: PointSchema.meta({ description: "The centre [x, y] in metres." }),
+  text: z.string().trim().min(1).max(120).meta({
+    description: "What stands on the front. Short texts are drawn larger. Line breaks are kept.",
+  }),
+  width: z.number().min(1).max(10).default(3).meta({ description: "In metres." }),
+  rotation: z.number().min(-360).max(360).default(0).meta({
+    description: "Degrees clockwise. With 0 the front looks down on the map.",
+  }),
+});
+
+/** An upright board with a text on its front: an obstacle like a model. */
+export interface Billboard extends Body {
+  size: Point;
+  text: string;
+}
+
+const billboardBody = ({
+  at,
+  text,
+  width,
+  rotation,
+}: z.infer<typeof BillboardSchema>): Billboard => ({
+  at,
+  text,
+  rotation,
+  size: [width, BILLBOARD_DEPTH],
+});
+
+const TagSchema = z.union([
+  PointSchema.transform((at) => ({ at, hidden: false, text: undefined })),
+  z.strictObject({
+    at: PointSchema.meta({ description: "The position [x, y] in metres." }),
+    hidden: z.boolean().default(false).meta({
+      description:
+        "Whether the map leaves the tag out. The pictures of the robot still show it, and the robot still notices it when it is near.",
+    }),
+    text: z.string().trim().min(1).max(500).optional().meta({
+      description:
+        "What the tag holds instead of a random code, e.g. where to go next. It is the same on every mission.",
+    }),
+  }),
+]);
 
 /** The robot starts and ends inside this square around 0,0 (metres from the centre). */
 export const BASE_HALF_SIZE = 2;
@@ -110,12 +157,16 @@ const WorldSchema = z
       description:
         "Obstacles that look like a 3D model in the pictures of the robot, hidden on the map like boxes.",
     }),
+    billboards: z.array(BillboardSchema).max(20).default([]).meta({
+      description:
+        "Boards with a text that the robot can read in a picture, e.g. where to go next. They are obstacles, hidden on the map like boxes.",
+    }),
     tags: z
-      .record(z.string().regex(/^[A-Za-z0-9_-]{1,20}$/), PointSchema)
+      .record(z.string().regex(/^[A-Za-z0-9_-]{1,20}$/), TagSchema)
       .default({})
       .meta({
         description:
-          "NFC tags by name with their position [x, y]. Each tag gets a new random code on every mission.",
+          "NFC tags by name: the position [x, y], or an object with `at`, `hidden` and `text`. A tag without a `text` gets a new random code on every mission.",
       }),
   })
   .superRefine((world, ctx) => {
@@ -136,6 +187,11 @@ const WorldSchema = z
       ...world.boxes.map((box, i) => ({ body: boxBody(box), path: ["boxes", i], noun: "box" })),
       ...world.cylinders.map((body, i) => ({ body, path: ["cylinders", i], noun: "cylinder" })),
       ...world.models.map((body, i) => ({ body, path: ["models", i], noun: "model" })),
+      ...world.billboards.map((board, i) => ({
+        body: billboardBody(board),
+        path: ["billboards", i],
+        noun: "billboard",
+      })),
     ];
     for (const { body, path, noun } of bodies) {
       const [[x, y], [dx, dy]] = [body.at, reach(body)];
@@ -144,7 +200,7 @@ const WorldSchema = z
         fail(path, `A ${noun} must be inside the site.`);
       }
     }
-    for (const [name, at] of Object.entries(world.tags)) {
+    for (const [name, { at }] of Object.entries(world.tags)) {
       if (!inside(at, area)) fail(["tags", name], "The tag is outside of the site.");
       const blocker = bodies.find(({ body }) => blocks(body, at));
       if (blocker) {
@@ -247,6 +303,11 @@ export interface RobotPublic {
   night: boolean;
   missionMinutes: number;
   world: World;
+  billboards: Billboard[];
+  /** Tags that the map leaves out. */
+  hiddenTags: string[];
+  /** What a tag holds instead of a random code, by its name. */
+  tagTexts: Record<string, string>;
   /** Where the browser loads each of `world.models`; null when there is no such model. */
   modelUrls: (string | null)[];
   files: Record<string, string>;
@@ -254,6 +315,8 @@ export interface RobotPublic {
 }
 
 export function robotPublic(robot: RobotYaml, modelUrls: (string | null)[] = []): RobotPublic {
+  const { billboards, tags, ...world } = robot.world;
+  const named = Object.entries(tags);
   return {
     title: robot.title,
     mission: robot.mission,
@@ -261,7 +324,12 @@ export function robotPublic(robot: RobotYaml, modelUrls: (string | null)[] = [])
     turnOnSpot: robot.turn_on_spot,
     night: robot.night,
     missionMinutes: robot.mission_minutes,
-    world: robot.world,
+    world: { ...world, tags: Object.fromEntries(named.map(([name, { at }]) => [name, at])) },
+    billboards: billboards.map(billboardBody),
+    hiddenTags: named.flatMap(([name, { hidden }]) => (hidden ? [name] : [])),
+    tagTexts: Object.fromEntries(
+      named.flatMap(([name, { text }]) => (text === undefined ? [] : [[name, text]])),
+    ),
     modelUrls,
     files: robot.files,
     goal: robot.goal,

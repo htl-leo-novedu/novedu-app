@@ -76,6 +76,23 @@ describe("a mission", () => {
     expect(session.missions).toBe(2);
   });
 
+  it("reads the text of a tag, and bumps into a billboard", async () => {
+    const world = {
+      area: { from: [-5, -5], to: [15, 15] },
+      tags: { A: { at: [0, 4], hidden: true, text: "Go to 10, 0" } },
+      billboards: [{ at: [0, 6], text: "x" }],
+    };
+    const { session, steps } = await openSession({
+      activity: { world },
+      replies: [bash("robot drive 3; robot nfc read; robot drive 5"), "never"],
+    });
+    void session.startMission("Go!");
+    await vi.waitFor(() => expect(steps).toHaveLength(2));
+    expect(outputs(steps[1])[0]).toMatch(/Go to 10, 0\nBUMP at the front/);
+    // The robot notices a hidden tag, but nothing tells its name or place.
+    expect(outputs(steps[1])[0]).toContain("An NFC tag is in reach");
+  });
+
   it("starts without the earlier conversation", async () => {
     const { session, steps } = await openSession({ replies: ["Hello!", "never"] });
     await session.send("The secret word is Tulip.");

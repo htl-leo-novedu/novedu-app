@@ -310,7 +310,7 @@ const SUBCOMMANDS: Record<string, Subcommand> = {
   nfc: {
     usage: "read",
     summary: "Read the NFC tag next to the robot",
-    about: `Reads the code of an NFC tag within ${TAG_RANGE} m of the robot. An error if there is none.`,
+    about: `Reads the code or text of an NFC tag within ${TAG_RANGE} m of the robot. An error if there is none.`,
     exit: "The exit code is then 1.",
     json: "code",
     word: { fixed: "read" },

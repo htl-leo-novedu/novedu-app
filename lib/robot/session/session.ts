@@ -53,9 +53,9 @@ export interface SessionOptions {
 }
 
 /** Loaded with the first picture, since three.js is large. */
-const pageCamera = async ({ world, modelUrls, night }: RobotPublic): Promise<Shooter> => {
+const pageCamera = async (activity: RobotPublic): Promise<Shooter> => {
   const { Camera } = await import("./camera");
-  return Camera.open(world, modelUrls, night);
+  return Camera.open(activity);
 };
 
 /** A file open in the terminal's editor. */
@@ -170,7 +170,10 @@ export class RobotSession {
     this.storageKey = storageKey;
     this.step = step;
     this.openCamera = camera;
-    this.robot = new RobotPhysics(RAPIER, activity.world);
+    this.robot = new RobotPhysics(RAPIER, {
+      ...activity.world,
+      models: [...activity.world.models, ...activity.billboards],
+    });
     this.robot.onBump = (side) => this.sense("bump", `Bump at the ${side}`);
     this.disk.onChange = () => this.changed();
 
@@ -496,8 +499,9 @@ export class RobotSession {
     this.testDrive = false;
     this.clearPath();
     this.tagSeen = this.robot.tagInRange;
+    const { world, tagTexts } = this.activity;
     const codes = Object.fromEntries(
-      Object.keys(this.activity.world.tags).map((name) => [name, randomTagCode()]),
+      Object.keys(world.tags).map((name) => [name, tagTexts[name] ?? randomTagCode()]),
     );
     const mission: Mission = {
       number: this.missions,

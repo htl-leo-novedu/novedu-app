@@ -88,6 +88,28 @@ describe("loadAndCheckRobot", () => {
       "inside a model",
     ],
     [
+      "a hidden tag outside of the site",
+      { world: { area: AREA, tags: { A: { at: [0, 40], hidden: true } } } },
+      "outside",
+    ],
+    [
+      "a billboard on the base",
+      { world: { area: AREA, billboards: [{ at: [3, 0], text: "x" }] } },
+      "on the base",
+    ],
+    [
+      "a billboard without a text",
+      { world: { area: AREA, billboards: [{ at: [5, 5], text: " " }] } },
+      "text",
+    ],
+    [
+      "a tag inside a billboard",
+      {
+        world: { area: AREA, billboards: [{ at: [6, 6], text: "x" }], tags: { A: [7, 6] } },
+      },
+      "inside a billboard",
+    ],
+    [
       "an unknown tag in the goal",
       { goal: [{ file: "a.json", array_contains: ["$tags.X"] }] },
       'no tag "X"',
@@ -155,6 +177,21 @@ describe("parseRobot", () => {
     ["id: x", "Ask your teacher"],
   ])("explains to a student why %j does not work", (text, message) => {
     expect(parseRobot(text)).toEqual({ ok: false, message: expect.stringContaining(message) });
+  });
+});
+
+it("takes a tag as a position or with its settings", () => {
+  const robot = testRobot({
+    world: {
+      area: AREA,
+      tags: { A: [0, 4], B: { at: [9, 9], hidden: true }, C: { at: [4, 9], text: "Go to 9, 9" } },
+    },
+    goal: [{ file: "a.json", array_contains: ["$tags.B"] }],
+  });
+  expect(robotPublic(robot)).toMatchObject({
+    world: { tags: { A: [0, 4], B: [9, 9], C: [4, 9] } },
+    hiddenTags: ["B"],
+    tagTexts: { C: "Go to 9, 9" },
   });
 });
 

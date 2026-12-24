@@ -87,7 +87,8 @@ function Site({
   onLeave: () => void;
 }) {
   useSessionFrame(session);
-  const { world } = session.activity;
+  const { world, hiddenTags } = session.activity;
+  const tags = Object.entries(world.tags).filter(([name]) => !hiddenTags.includes(name));
   const { robot, path, readTags, readings, beam, look, mission, testDrive } = session;
   const [x1, y1] = world.area.from;
   const [x2, y2] = world.area.to;
@@ -108,7 +109,7 @@ function Site({
       onMouseLeave={onLeave}
     >
       <Ground world={world} unit={unit} />
-      {Object.entries(world.tags).map(([name, [tagX, tagY]]) => (
+      {tags.map(([name, [tagX, tagY]]) => (
         <g key={name} transform={`translate(${tagX} ${-tagY})`}>
           <circle
             r={TAG_RANGE}

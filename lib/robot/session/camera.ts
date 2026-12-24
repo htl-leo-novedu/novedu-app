@@ -4,8 +4,8 @@
 // Loaded with the first picture (session.ts), since three.js is large.
 //
 // Map coordinates are metres with x right and y up; in the scene the height is y, so map
-// y is -z. Only walls, boxes, cylinders and models are obstacles in the physics (core/robot.ts); rocks
-// stand outside the walls and pebbles are flat, so that no picture shows a wrong obstacle.
+// y is -z. Only walls, boxes, cylinders, models and billboards are obstacles in the physics
+// (core/robot.ts); rocks stand outside the walls and pebbles are flat, so that no picture shows a wrong obstacle.
 
 import {
   ACESFilmicToneMapping,
@@ -49,7 +49,13 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { Sky } from "three/addons/objects/Sky.js";
 import { CAMERA_DEGREES, LIGHT_DEGREES, WALL_HEIGHT } from "@/robot-package/src/core/robot";
 import { type Body, boxBody, type Model } from "@/robot-package/src/world";
-import { BASE_HALF_SIZE, type Point, type World } from "../activity/schema";
+import {
+  BASE_HALF_SIZE,
+  type Billboard,
+  type Point,
+  type RobotPublic,
+  type World,
+} from "../activity/schema";
 
 const WIDTH = 768;
 const HEIGHT = 480;
@@ -285,6 +291,67 @@ function plain(body: Body, colour: number, random: () => number) {
   );
 }
 
+/** The text in the largest letters that fit onto the board, with the breaks between words. */
+function drawText(c: CanvasRenderingContext2D, text: string, width: number, height: number) {
+  let lines: string[] = [];
+  let size = height * 0.6;
+  for (; size > 4; size *= 0.94) {
+    c.font = `bold ${size}px sans-serif`;
+    lines = text.split("\n").flatMap((paragraph) => {
+      const rows: string[] = [];
+      for (const word of paragraph.split(/\s+/)) {
+        const row = rows.length > 0 ? `${rows.at(-1)} ${word}` : word;
+        if (rows.length > 0 && c.measureText(row).width <= width) rows[rows.length - 1] = row;
+        else rows.push(word);
+      }
+      return rows;
+    });
+    const widest = Math.max(...lines.map((line) => c.measureText(line).width));
+    if (widest <= width && lines.length * size * 1.15 <= height) break;
+  }
+  lines.forEach((line, i) => {
+    c.fillText(line, 0, (i - (lines.length - 1) / 2) * size * 1.15);
+  });
+}
+
+/** A white board on two posts; the text stands only on the front. */
+function billboard({ size: [width, depth], text }: Billboard) {
+  const height = 1.6;
+  const label = canvasTexture(1024, (c) => {
+    // The texture is stretched over the board, so draw in centimetres of the board.
+    const [w, h] = [width * 100, height * 100];
+    c.scale(1024 / w, 1024 / h);
+    c.fillStyle = "#f8fafc";
+    c.fillRect(0, 0, w, h);
+    c.strokeStyle = c.fillStyle = "#111827";
+    c.lineWidth = 4;
+    c.strokeRect(5, 5, w - 10, h - 10);
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.translate(w / 2, h / 2);
+    drawText(c, text, w - 50, h - 30);
+  });
+  const metal = new MeshStandardMaterial({ color: "#6b7280", roughness: 0.6, metalness: 0.4 });
+  const front = new MeshStandardMaterial({ map: label, roughness: 0.7 });
+  const board = new Mesh(new BoxGeometry(width, height, depth / 2), [
+    metal,
+    metal,
+    metal,
+    metal,
+    front,
+    metal,
+  ]);
+  board.position.y = BOX_HEIGHT - height / 2;
+  const group = new Group().add(board);
+  for (const side of [-1, 1]) {
+    const post = new Mesh(new BoxGeometry(0.12, BOX_HEIGHT, depth / 2), metal);
+    // Behind the board.
+    post.position.set(side * (width / 2 - 0.3), BOX_HEIGHT / 2, -depth / 2);
+    group.add(post);
+  }
+  return group;
+}
+
 async function loadModel(url: string): Promise<Object3D> {
   const response = await fetch(url, { signal: AbortSignal.timeout(MODEL_TIMEOUT_MS) });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -434,15 +501,21 @@ export class Camera {
   private readonly sky: Object3D;
   private readonly lens = new PerspectiveCamera(50, WIDTH / HEIGHT, 0.05, 900);
 
-  /** Throws when the browser has no WebGL. `modelUrls` belong to `world.models`. */
-  static async open(world: World, modelUrls: (string | null)[], night: boolean): Promise<Camera> {
-    const camera = new Camera(world, night);
+  /** Throws when the browser has no WebGL. */
+  static async open({
+    world,
+    billboards,
+    modelUrls,
+    night,
+  }: Pick<RobotPublic, "world" | "billboards" | "modelUrls" | "night">): Promise<Camera> {
+    const camera = new Camera(world, billboards, night);
     await camera.addModels(world.models, modelUrls);
     return camera;
   }
 
   private constructor(
     world: World,
+    billboards: Billboard[],
     private readonly night: boolean,
   ) {
     const { scene, sun, lens } = this;
@@ -469,7 +542,7 @@ export class Camera {
     sun.shadow.normalBias = 0.03;
     scene.add(sun, sun.target);
 
-    this.build(world);
+    this.build(world, billboards);
   }
 
   private dayLight() {
@@ -520,7 +593,7 @@ export class Camera {
     }
   }
 
-  private build(world: World) {
+  private build(world: World, billboards: Billboard[]) {
     const random = seeded(7);
     const [x1, y1] = world.area.from;
     const [x2, y2] = world.area.to;
@@ -549,6 +622,7 @@ export class Camera {
       // Not the colours of the first boxes.
       this.scene.add(plain(cylinder, i + 2, random));
     });
+    for (const board of billboards) this.scene.add(fitted(billboard(board), board));
     for (const [name, [x, y]] of Object.entries(world.tags)) {
       const sign = tagSign(name);
       sign.position.set(x, 0, -y);

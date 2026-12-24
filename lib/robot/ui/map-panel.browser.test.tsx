@@ -40,6 +40,20 @@ it("shows the base and the tags with their places, but no obstacle", async () =>
   expect(map.element().querySelectorAll("rect")).toHaveLength(3 + 5);
 });
 
+it("leaves out hidden tags, also after the robot read them", async () => {
+  const world = {
+    area: { from: [-5, -5], to: [15, 15] },
+    tags: { A: [10, 0], B: { at: [0, 4], hidden: true } },
+  };
+  const { session } = await open({ activity: { world } });
+  await session.runInTerminal("robot drive 3 && robot nfc read");
+  expect(session.readTags).toEqual(new Set(["B"]));
+  await expect.element(page.getByText(/^(-?0\.0), 3\.0$/)).toBeVisible();
+  await expect.element(map.getByText("A", { exact: true })).toBeInTheDocument();
+  expect(map.getByText("B", { exact: true }).query()).toBeNull();
+  expect(map.getByText("0, 4", { exact: true }).query()).toBeNull();
+});
+
 it("keeps a dot where a measurement hit something until the student clears them", async () => {
   const { session } = await open();
   await session.runInTerminal("robot drive 5 && robot distance");

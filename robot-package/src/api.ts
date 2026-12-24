@@ -37,7 +37,7 @@ export interface Robot {
    */
   light(direction: number | "off"): Promise<void>;
   nfc: {
-    /** The code of an NFC tag within 1.5 m of the robot, or null. */
+    /** The code or text of an NFC tag within 1.5 m of the robot, or null. */
     read(): Promise<string | null>;
   };
   /** The mission's number and the time left. Both are null without a mission. */

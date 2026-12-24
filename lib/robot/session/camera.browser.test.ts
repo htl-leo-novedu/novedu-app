@@ -27,7 +27,7 @@ async function look(url: string) {
 }
 
 it("draws the obstacles where the world has them", async () => {
-  const { world } = testActivity({
+  const activity = testActivity({
     world: {
       area: { from: [-15, -15], to: [15, 15] },
       // The first container is red, the second one blue.
@@ -38,7 +38,7 @@ it("draws the obstacles where the world has them", async () => {
       tags: { A: [0, 10] },
     },
   });
-  const camera = await Camera.open(world, [], false);
+  const camera = await Camera.open(activity);
   const east = camera.shoot([0, 0], 90, null);
   expect(east).toMatch(/^data:image\/jpeg;base64,/);
   expect(camera.shoot([0, 0], 90, null)).toBe(east);
@@ -65,7 +65,7 @@ async function blueModel() {
 }
 
 it("shows a 3D model with its texture, and a plain obstacle when it cannot be loaded", async () => {
-  const { world } = testActivity({
+  const activity = testActivity({
     world: {
       area: { from: [-15, -15], to: [15, 15] },
       models: [
@@ -78,7 +78,7 @@ it("shows a 3D model with its texture, and a plain obstacle when it cannot be lo
   });
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   const url = await blueModel();
-  const camera = await Camera.open(world, [url, url, null], false);
+  const camera = await Camera.open({ ...activity, modelUrls: [url, url, null] });
   expect(warn).toHaveBeenCalledOnce();
   warn.mockRestore();
   const red = async (heading: number) => (await look(camera.shoot([0, 0], heading, null))).red;
@@ -89,7 +89,7 @@ it("shows a 3D model with its texture, and a plain obstacle when it cannot be lo
 }, 60_000);
 
 it("shows the sides of an obstacle at night only in the light", async () => {
-  const { world } = testActivity({
+  const activity = testActivity({
     world: {
       area: { from: [-15, -15], to: [15, 15] },
       boxes: [
@@ -101,7 +101,7 @@ it("shows the sides of an obstacle at night only in the light", async () => {
       tags: { A: [12, 12] },
     },
   });
-  const camera = await Camera.open(world, [], true);
+  const camera = await Camera.open({ ...activity, night: true });
   // Every direction counts: the moon must not light one side.
   for (const heading of [0, 90, 180, 270]) {
     const seen = async (light: number | null) =>
@@ -110,4 +110,27 @@ it("shows the sides of an obstacle at night only in the light", async () => {
     expect(await seen(null)).toBeLessThan(25);
     expect(await seen(heading + 60)).toBeLessThan(25);
   }
+}, 60_000);
+
+it("shows a billboard with its text on the front only", async () => {
+  const board = (text: string) =>
+    testActivity({
+      world: {
+        area: { from: [-15, -15], to: [15, 15] },
+        billboards: [
+          { at: [0, 6], text },
+          { at: [0, -6], text },
+        ],
+        tags: { A: [12, 12] },
+      },
+    });
+  const pictures = async (text: string) => {
+    const camera = await Camera.open(board(text));
+    return [camera.shoot([0, 0], 0, null), camera.shoot([0, 0], 180, null)];
+  };
+  const [one, other] = [await pictures("GO TO 12, 12"), await pictures("STOP")];
+  // The front of the first one looks to the robot, the second one shows its back.
+  expect(one[0]).not.toBe(other[0]);
+  expect(one[1]).toBe(other[1]);
+  expect((await look(one[0] ?? "")).brightest).toBeGreaterThan(200);
 }, 60_000);
