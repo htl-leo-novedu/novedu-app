@@ -63,6 +63,9 @@ it("stops in front of a wall", async () => {
 });
 ```
 
+If the robot of your activity can turn on the spot, start the simulation with
+`turnOnSpot: true`. Then `robot.turn(90)` works in the test, too.
+
 A simulated robot also knows `seconds`, `bumps` and `path`. A tag answers with
 `TEST-` and its name. Simulated time passes as fast as your computer allows.
 

@@ -30,7 +30,13 @@ export async function RobotDetail({ entry }: { entry: CodeEntry }) {
         {llm.reasoning ? ` with reasoning effort ${llm.reasoning}` : ""}. A mission may take{" "}
         {robot.mission_minutes} minutes.
       </p>
-      <p>The agent reaches the robot through {access}.</p>
+      <p>
+        The agent reaches the robot through {access}. The robot{" "}
+        {robot.turn_on_spot
+          ? "can turn on the spot"
+          : "steers like a car and cannot turn on the spot"}
+        .
+      </p>
       <p className="text-foreground/70">
         Students&apos; files, conversations and results stay in their own browser. Novedu does not
         store them, so there is nothing to review here.

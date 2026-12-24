@@ -328,15 +328,16 @@ const robotDumper: PromptDumper = {
       opts.allowedSchemes,
     );
     if (!loaded.ok) return loadFailed(loaded.message, url);
-    const { id, llm, files, robot_access } = loaded.robot;
+    const { robot } = loaded;
+    const { id, llm, files } = robot;
     return {
       ok: true,
       dump: {
         kind: "robot",
         id,
         llm: dumpLlm(llm),
-        system: robotSystemPrompt(files["AGENTS.md"] ?? "", robot_access),
-        tools: agentTools(robot_access),
+        system: robotSystemPrompt(files["AGENTS.md"] ?? "", robot),
+        tools: agentTools(robot),
       },
     };
   },

@@ -9,9 +9,9 @@ import {
   MAX_PICTURES,
   type Photo,
   photoCaption,
-  ROBOT_TOOLS,
   robotCommand,
   robotTool,
+  robotTools,
 } from "@/robot-package/src/core/commands";
 import { type Beam, RobotPhysics, STEP_SECONDS } from "@/robot-package/src/core/robot";
 import { ROBOT_DTS } from "@/robot-package/src/on-robot.generated";
@@ -24,11 +24,11 @@ import {
   type RobotPublic,
 } from "../activity/schema";
 import {
-  CAR_FACTS,
   COMMAND_LIMIT,
   MAX_COMMAND_SECONDS,
   NODE_LIMIT,
   ROBOT_DTS_PATH,
+  robotFacts,
 } from "../core/command-docs";
 import { checkGoals, type GoalResult, randomTagCode } from "../core/goal";
 import type { RobotStepResult } from "../server/actions";
@@ -244,6 +244,7 @@ export class RobotSession {
       const full: CommandHost = {
         ...host,
         robot: this.robot,
+        turnOnSpot: activity.turnOnSpot,
         tick: () => this.sleep(0),
         mission: () =>
           this.mission && { number: this.mission.number, secondsLeft: this.secondsLeft },
@@ -320,7 +321,7 @@ export class RobotSession {
       // Students can always try the robot, whatever their agent may use.
       true,
       (command) => {
-        if (!command.startsWith("robot drive") || command === this.terminalDrive) return;
+        if (!/^robot (drive|turn)\b/.test(command) || command === this.terminalDrive) return;
         this.terminalDrive = command;
         this.changed();
       },
@@ -336,7 +337,7 @@ export class RobotSession {
     );
     this.terminal.registerCommand(
       defineCommand("robot-help", async () => ({
-        stdout: help(activity.access),
+        stdout: help(activity),
         stderr: "",
         exitCode: 0,
       })),
@@ -344,7 +345,7 @@ export class RobotSession {
     if (activity.access.includes("tools")) {
       this.terminal.registerCommand(
         defineCommand("tools", async () => ({
-          stdout: `${JSON.stringify(ROBOT_TOOLS, null, 2)}\n`,
+          stdout: `${JSON.stringify(robotTools(activity.turnOnSpot), null, 2)}\n`,
           stderr: "",
           exitCode: 0,
         })),
@@ -1036,7 +1037,10 @@ const agentAccess = (access: RobotAccess[]) =>
     .map((way) => wrap(AGENT_ACCESS[way]))
     .join("\n");
 
-const help = (access: RobotAccess[]) => `The goal of your mission:   cat ${MISSION_FILE}
+const help = ({
+  access,
+  turnOnSpot,
+}: RobotPublic) => `The goal of your mission:   cat ${MISSION_FILE}
 Files and folders:          ls, cat, mkdir, cp, mv, rm
 Edit a file:                vim AGENTS.md
 Run a script:               bash scripts/goto.sh
@@ -1046,7 +1050,7 @@ First version of the files: restore
 Drive and read the sensors:  robot --help
 ${agentAccess(access)}
 
-${wrap(CAR_FACTS)}
+${wrap(robotFacts(turnOnSpot))}
 
 ${wrap(access.includes("node") ? `${COMMAND_LIMIT} ${NODE_LIMIT.replaceAll("`", "")}` : COMMAND_LIMIT)}
 

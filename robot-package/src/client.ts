@@ -21,6 +21,7 @@ export function createRobot(send: Transport): Robot {
       .map(([name, value]) => `--${name}=${value}`);
   const robot: Robot = {
     drive: (metres, options) => call("drive", String(metres), ...flags(options)),
+    turn: (degrees) => call("turn", String(degrees)),
     stop: async () => {
       await call("stop");
     },

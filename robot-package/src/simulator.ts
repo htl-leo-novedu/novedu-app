@@ -11,7 +11,10 @@ import type { Point, World } from "./world";
 export type { Box, Point } from "./world";
 
 /** The site. x points right, y points up, the robot starts at 0,0 and looks up. */
-export type SimulatedWorld = Partial<World>;
+export interface SimulatedWorld extends Partial<World> {
+  /** Whether the robot can `turn`, like `turn_on_spot` in the activity. Default false. */
+  turnOnSpot?: boolean;
+}
 
 export interface SimulatedRobot extends Robot {
   /** Simulated seconds since the start. */
@@ -27,7 +30,10 @@ export interface SimulatedRobot extends Robot {
  * The code of a tag is `TEST-` and its name. Time passes only while a script waits for the
  * robot, and then as fast as the computer can.
  */
-export async function simulate(world: SimulatedWorld = {}): Promise<SimulatedRobot> {
+export async function simulate({
+  turnOnSpot = false,
+  ...world
+}: SimulatedWorld = {}): Promise<SimulatedRobot> {
   await RAPIER.init();
   const physics = new RobotPhysics(RAPIER, {
     area: { from: [-40, -40], to: [40, 40] },
@@ -74,6 +80,7 @@ export async function simulate(world: SimulatedWorld = {}): Promise<SimulatedRob
     });
   const host: CommandHost = {
     robot: physics,
+    turnOnSpot,
     driveRefusal: () => null,
     measureDistance: (angle) => physics.measure(angle),
     takePhoto: async () => null,

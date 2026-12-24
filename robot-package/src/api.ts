@@ -13,7 +13,13 @@ export interface Robot {
    * To measure while the robot drives, do not await the drive at once.
    */
   drive(metres: number, options?: DriveOptions): Promise<DriveResult>;
-  /** Ends a running drive. Its result is then "stopped". */
+  /**
+   * Turns on the spot and waits until it is done: positive degrees to the right, negative
+   * to the left, up to 360. A bump ends the turn. Only some activities have a robot that can
+   * do this. With any other robot it is an error.
+   */
+  turn(degrees: number): Promise<TurnResult>;
+  /** Ends a running drive or turn. Its result is then "stopped". */
   stop(): Promise<void>;
   /**
    * The position of the robot's centre in metres. The base is 0,0. x grows to the right on
@@ -46,6 +52,15 @@ export interface DriveResult {
   result: "done" | "bump" | "blocked" | "stopped";
   /** Metres driven, negative in reverse. */
   driven: number;
+  /** The side of a bump. */
+  side?: "front" | "back" | "left" | "right";
+}
+
+export interface TurnResult {
+  /** "blocked": something is in the way, the robot cannot turn. */
+  result: "done" | "bump" | "blocked" | "stopped";
+  /** Degrees turned, negative to the left. */
+  turned: number;
   /** The side of a bump. */
   side?: "front" | "back" | "left" | "right";
 }

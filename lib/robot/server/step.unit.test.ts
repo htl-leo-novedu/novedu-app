@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import type { RobotAccess } from "../activity/schema";
 import { fromCompletion, RobotStepInput, toChatMessage } from "./messages";
 import { agentTools, robotSystemPrompt } from "./prompt";
 
@@ -41,14 +42,22 @@ it("survives calls that cannot be read", () => {
 
 it("tells the model only about the ways the teacher allows", () => {
   const names = (tools: ReturnType<typeof agentTools>) => tools.map((tool) => tool.function.name);
-  expect(names(agentTools(["cli"]))).toEqual(["bash"]);
-  expect(names(agentTools(["tools"]))).toContain("drive");
-  expect(robotSystemPrompt("", ["cli"])).toContain("robot --help");
-  expect(robotSystemPrompt("", ["cli"])).not.toContain("other tools");
-  expect(robotSystemPrompt("", ["tools"])).not.toContain("robot --help");
-  expect(robotSystemPrompt("", ["tools"])).toContain("No command in it reaches the robot");
-  expect(robotSystemPrompt("", ["node"])).toMatch(/robot\.d\.ts/);
-  expect(robotSystemPrompt("", ["node"])).not.toMatch(/robot --help|No command in it|no node/);
-  expect(robotSystemPrompt("", ["tools", "cli"])).not.toContain("robot.d.ts");
-  expect(robotSystemPrompt("", ["tools", "cli"])).toMatch(/other tools[\s\S]*robot --help/);
+  const robot = (...robot_access: RobotAccess[]) => ({ robot_access, turn_on_spot: false });
+  expect(names(agentTools(robot("cli")))).toEqual(["bash"]);
+  expect(names(agentTools(robot("tools")))).toContain("drive");
+  expect(robotSystemPrompt("", robot("cli"))).toContain("robot --help");
+  expect(robotSystemPrompt("", robot("cli"))).not.toContain("other tools");
+  expect(robotSystemPrompt("", robot("tools"))).not.toContain("robot --help");
+  expect(robotSystemPrompt("", robot("tools"))).toContain("No command in it reaches the robot");
+  expect(robotSystemPrompt("", robot("node"))).toMatch(/robot\.d\.ts/);
+  expect(robotSystemPrompt("", robot("node"))).not.toMatch(/robot --help|No command in it|no node/);
+  expect(robotSystemPrompt("", robot("tools", "cli"))).not.toContain("robot.d.ts");
+  expect(robotSystemPrompt("", robot("tools", "cli"))).toMatch(/other tools[\s\S]*robot --help/);
+});
+
+it("knows whether the robot can turn on the spot", () => {
+  const prompt = (turn_on_spot: boolean) =>
+    robotSystemPrompt("", { robot_access: ["cli"], turn_on_spot });
+  expect(prompt(false)).toContain("It cannot turn on the spot.");
+  expect(prompt(true)).toContain("It can also turn on the spot.");
 });

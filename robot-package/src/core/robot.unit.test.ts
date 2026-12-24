@@ -51,6 +51,28 @@ describe("RobotPhysics", () => {
     expect(robot.position[0]).toBeLessThan(1.9);
   });
 
+  it.each([5, 90, -90, 360])("turns %s degrees on the spot", async (degrees) => {
+    const robot = new RobotPhysics(RAPIER, WORLD);
+    const { end, distance } = await run(robot, robot.turnBy(degrees));
+    expect(end).toBe("done");
+    expect(Math.abs(distance - degrees)).toBeLessThan(1);
+    const off = ((robot.heading - degrees + 900) % 360) - 180;
+    expect(Math.abs(off)).toBeLessThan(1);
+    expect(Math.hypot(...robot.position)).toBeLessThan(0.02);
+  });
+
+  it("stops a turn at a box, and turns after backing off", async () => {
+    const boxes: World["boxes"] = [{ from: [-3, 2], to: [3, 3] }];
+    const robot = new RobotPhysics(RAPIER, { ...WORLD, boxes });
+    await run(robot, robot.driveBy(1.36, 0, 1));
+    const hit = await run(robot, robot.turnBy(90));
+    expect(hit).toMatchObject({ end: "bump", side: "front" });
+    expect(hit.distance).toBeLessThan(60);
+    await run(robot, robot.driveBy(-0.3, 0, 1));
+    expect((await run(robot, robot.turnBy(90))).end).toBe("done");
+    expect((await run(robot, robot.driveBy(1, 0, 1))).end).toBe("done");
+  });
+
   it("stops at a box, reports the bump once and gets away in reverse", async () => {
     const robot = new RobotPhysics(RAPIER, WORLD);
     const bumps: Side[] = [];

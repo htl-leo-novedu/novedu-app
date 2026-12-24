@@ -140,6 +140,10 @@ export const RobotYamlSchema = z
         description:
           "How the agent can control the robot and read its sensors. `tools`: the model calls tools such as drive directly. `cli`: the command `robot` in the shell. `node`: JavaScript with the library @novedu/robot. The agent always has a shell for its files.",
       }),
+    turn_on_spot: z.boolean().default(false).meta({
+      description:
+        "Whether the robot can also turn on the spot, with the command `turn`. Without it the robot only steers like a car, which is much harder in tight places.",
+    }),
     mission_minutes: z
       .number()
       .min(1)
@@ -188,6 +192,7 @@ export interface RobotPublic {
   title: string;
   mission: string;
   access: RobotAccess[];
+  turnOnSpot: boolean;
   missionMinutes: number;
   world: World;
   files: Record<string, string>;
@@ -199,6 +204,7 @@ export function robotPublic(robot: RobotYaml): RobotPublic {
     title: robot.title,
     mission: robot.mission,
     access: robot.robot_access,
+    turnOnSpot: robot.turn_on_spot,
     missionMinutes: robot.mission_minutes,
     world: robot.world,
     files: robot.files,

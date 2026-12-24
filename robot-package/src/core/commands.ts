@@ -4,9 +4,10 @@
 // the agent gets to know about them, so a new subcommand needs no change in the system prompt.
 
 import type { Point } from "../world";
-import type { Beam, RobotPhysics } from "./robot";
+import type { Beam, DriveResult, RobotPhysics } from "./robot";
 import {
   CAMERA_DEGREES,
+  CORNER_RADIUS,
   DEFAULT_SPEED,
   DISTANCE_RANGE,
   MAX_SPEED,
@@ -29,6 +30,8 @@ export interface Photo {
 
 export interface CommandHost {
   robot: RobotPhysics;
+  /** Whether the activity lets the robot turn on the spot; the command `turn` exists only then. */
+  turnOnSpot: boolean;
   /** Why this caller may not drive now, or null. */
   driveRefusal(): string | null;
   /** Measures the free metres in this direction and notes the reading. */
@@ -67,7 +70,9 @@ interface Subcommand {
   word?: { number: string; about: string } | { fixed: string };
   /** Options that take a number, besides the ones every command has. */
   options?: Record<string, { unit: string; about: string }>;
-  available?(host: CommandHost): boolean;
+  available?(host: Pick<CommandHost, "turnOnSpot" | "home">): boolean;
+  /** What a caller hears who tries it although it is not available. */
+  unavailable?: string;
   run(input: Input, host: CommandHost, signal?: AbortSignal): Promise<Answer>;
 }
 
@@ -113,6 +118,23 @@ const ANGLE = {
   },
 };
 
+/** Runs a movement to its end, or until the caller is stopped. */
+async function move(
+  host: CommandHost,
+  signal: AbortSignal | undefined,
+  start: (robot: RobotPhysics) => Promise<DriveResult>,
+): Promise<DriveResult> {
+  const refusal = host.driveRefusal();
+  if (refusal) throw new CommandError(refusal);
+  if (signal?.aborted) throw new CommandError("stopped");
+  const { robot } = host;
+  const stop = () => robot.stop();
+  signal?.addEventListener("abort", stop, { once: true });
+  const result = await start(robot);
+  signal?.removeEventListener("abort", stop);
+  return result;
+}
+
 const SUBCOMMANDS: Record<string, Subcommand> = {
   drive: {
     usage: "<metres> [--steer <degrees>] [--speed <m/s>]",
@@ -147,14 +169,9 @@ const SUBCOMMANDS: Record<string, Subcommand> = {
           `--speed must be between 0.1 and ${MAX_SPEED} (use negative metres for reverse)`,
         );
       }
-      const refusal = host.driveRefusal();
-      if (refusal) throw new CommandError(refusal);
-      if (signal?.aborted) throw new CommandError("stopped");
-      const { robot } = host;
-      const stop = () => robot.stop();
-      signal?.addEventListener("abort", stop, { once: true });
-      const { end, distance, side } = await robot.driveBy(target, steer, speed);
-      signal?.removeEventListener("abort", stop);
+      const { end, distance, side } = await move(host, signal, (robot) =>
+        robot.driveBy(target, steer, speed),
+      );
       const driven = `${Math.abs(distance).toFixed(1)} m`;
       const text = {
         done: `drove ${distance.toFixed(1)} m`,
@@ -165,6 +182,38 @@ const SUBCOMMANDS: Record<string, Subcommand> = {
       return {
         text,
         data: { result: end, driven: rounded(distance), ...(side && { side }) },
+        failed: end !== "done",
+      };
+    },
+  },
+  turn: {
+    usage: "<degrees>",
+    summary: "Turn on the spot",
+    about: `Turns on the spot and waits until it is done. Stops when the robot bumps into something: its corners are ${CORNER_RADIUS.toFixed(1)} m away from the gps position.`,
+    exit: "The exit code is 1 when the robot did not get to the end.",
+    json: "result (done, bump, blocked or stopped), turned, side (of a bump)",
+    word: { number: "degrees", about: "How far, up to 360. Positive is right, negative left." },
+    available: (host) => host.turnOnSpot,
+    unavailable: "this robot cannot turn on the spot",
+    async run({ words }, host, signal) {
+      if (words.length === 0) throw new CommandError("how many degrees?");
+      const target = toNumber(words[0]);
+      if (target === 0) throw new CommandError("0 degrees is nothing to turn");
+      if (Math.abs(target) > 360) {
+        throw new CommandError("the degrees must be between -360 and 360");
+      }
+      const { end, distance, side } = await move(host, signal, (robot) => robot.turnBy(target));
+      const turned = Math.round(distance) + 0;
+      const amount = `${Math.abs(turned)} degrees`;
+      const text = {
+        done: `turned ${turned} degrees`,
+        bump: `BUMP at the ${side} after ${amount}. The robot stopped.`,
+        blocked: `Something is in the way, the robot cannot turn (${amount} turned).`,
+        stopped: `stopped after ${amount}`,
+      }[end];
+      return {
+        text,
+        data: { result: end, turned, ...(side && { side }) },
         failed: end !== "done",
       };
     },
@@ -340,37 +389,39 @@ export interface ToolDefinition {
 const toolName = (name: string, { word }: Subcommand) =>
   word && "fixed" in word ? `${name}_${word.fixed}` : name;
 
-const TOOLS = Object.entries(SUBCOMMANDS)
-  .filter(([, command]) => command.available === undefined)
-  .map(([name, command]) => ({ name, command, tool: toolName(name, command) }));
+const toolsOf = (turnOnSpot: boolean) =>
+  Object.entries(SUBCOMMANDS)
+    .filter(([, command]) => command.available?.({ turnOnSpot }) ?? true)
+    .map(([name, command]) => ({ name, command, tool: toolName(name, command) }));
 
-/** The subcommands as tools, described in the same words as in `--help`. */
-export const ROBOT_TOOLS: ToolDefinition[] = TOOLS.map(({ command, tool }) => {
-  const { about, json, word, options = {} } = command;
-  const number = word && "number" in word ? word : null;
-  const parameter = (description: string) => ({ type: "number", description });
-  return {
-    type: "function",
-    function: {
-      name: tool,
-      description: `${about} Returns JSON: ${json}.`,
-      parameters: {
-        type: "object",
-        properties: {
-          ...(number && { [number.number]: parameter(number.about) }),
-          ...Object.fromEntries(
-            Object.entries(options).map(([option, { unit, about }]) => [
-              option,
-              parameter(`${about} In ${unit}.`),
-            ]),
-          ),
+/** The agent's subcommands as tools, described in the same words as in `--help`. */
+export const robotTools = (turnOnSpot: boolean): ToolDefinition[] =>
+  toolsOf(turnOnSpot).map(({ command, tool }) => {
+    const { about, json, word, options = {} } = command;
+    const number = word && "number" in word ? word : null;
+    const parameter = (description: string) => ({ type: "number", description });
+    return {
+      type: "function",
+      function: {
+        name: tool,
+        description: `${about} Returns JSON: ${json}.`,
+        parameters: {
+          type: "object",
+          properties: {
+            ...(number && { [number.number]: parameter(number.about) }),
+            ...Object.fromEntries(
+              Object.entries(options).map(([option, { unit, about }]) => [
+                option,
+                parameter(`${about} In ${unit}.`),
+              ]),
+            ),
+          },
+          required: number ? [number.number] : [],
+          additionalProperties: false,
         },
-        required: number ? [number.number] : [],
-        additionalProperties: false,
       },
-    },
-  };
-});
+    };
+  });
 
 /** Runs a tool call of the model: the same subcommand, always answering in JSON. */
 export async function robotTool(
@@ -379,9 +430,10 @@ export async function robotTool(
   host: CommandHost,
   signal?: AbortSignal,
 ): Promise<CommandOutput> {
-  const found = TOOLS.find(({ tool }) => tool === name);
+  const tools = toolsOf(host.turnOnSpot);
+  const found = tools.find(({ tool }) => tool === name);
   if (!found) {
-    const names = TOOLS.map(({ tool }) => tool).join(", ");
+    const names = tools.map(({ tool }) => tool).join(", ");
     const error = `there is no tool "${name}", only ${names}`;
     return { stdout: `${JSON.stringify({ error })}\n`, stderr: "", exitCode: 1 };
   }
@@ -439,7 +491,10 @@ export async function robotCommand(
   else if (words.length > 0 && !help) {
     const [name = "", ...rest] = words;
     const command = names.includes(name) ? SUBCOMMANDS[name] : undefined;
-    if (!command) return fail("robot", `unknown command "${name}"`, ', see "robot --help"');
+    if (!command) {
+      const why = Object.hasOwn(SUBCOMMANDS, name) && SUBCOMMANDS[name]?.unavailable;
+      return fail("robot", why || `unknown command "${name}"`, ', see "robot --help"');
+    }
     const hint = `\nusage: robot ${`${name} ${command.usage}`.trim()}`;
     const path = `robot ${name}`;
     if (options.has("output-format") && !json && format !== "text") {
@@ -457,7 +512,7 @@ export async function robotCommand(
       if (rest.length > (command.word ? 1 : 0)) {
         return fail(path, `unexpected "${rest.at(-1)}"`, hint);
       }
-      if (name !== "drive") await host.tick();
+      if (name !== "drive" && name !== "turn") await host.tick();
       const { text, data, failed } = await command.run({ words: rest, numbers }, host, signal);
       const line = json ? JSON.stringify(data) : text;
       return { stdout: `${line}\n`, stderr: "", exitCode: failed ? 1 : 0 };

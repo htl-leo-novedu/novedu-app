@@ -24,12 +24,17 @@ export const CAMERA_DEGREES = 70;
 
 export const ROBOT_LENGTH = 1.2;
 export const ROBOT_WIDTH = 0.7;
+/** How far the corners are from the centre: the room it needs to turn on the spot. */
+export const CORNER_RADIUS = Math.hypot(ROBOT_LENGTH, ROBOT_WIDTH) / 2;
 const WHEELBASE = 0.8;
 const TRACK = 0.6;
 const WHEEL_RADIUS = 0.15;
 const WALL_HEIGHT = 1;
 
 const ACCELERATION = 1.5;
+/** Turning on the spot: radians per second, and the most force of one wheel. */
+const TURN_SPEED = Math.PI / 2;
+const TURN_FORCE = 60;
 const STALL_SECONDS = 1;
 /** A bump counts again only after this long without contact, so a scrape is one bump. */
 const BUMP_REARM_SECONDS = 0.7;
@@ -37,7 +42,7 @@ const BUMP_REARM_SECONDS = 0.7;
 export type DriveEnd = "done" | "bump" | "blocked" | "stopped";
 export interface DriveResult {
   end: DriveEnd;
-  /** Metres driven along the path; negative in reverse. */
+  /** Metres driven along the path, negative in reverse; for a turn degrees, negative to the left. */
   distance: number;
   /** The side of the robot that touched something, for `bump`. */
   side?: Side;
@@ -52,12 +57,15 @@ export interface Beam {
 export type Side = "front" | "back" | "left" | "right";
 
 interface Drive {
+  /** A turn on the spot counts in radians, positive to the right, and a drive in metres. */
+  turn: boolean;
   target: number;
   speed: number;
   steer: number;
   driven: number;
+  /** The heading at the last step: adding up the turning speed would be off by degrees. */
+  heading: number;
   stalled: number;
-  braking: boolean;
   resolve: (result: DriveResult) => void;
 }
 
@@ -168,6 +176,11 @@ export class RobotPhysics {
     return x * this.nose.x + z * this.nose.z;
   }
 
+  /** Radians per second, positive to the right. */
+  private get turning(): number {
+    return -this.body.angvel().y;
+  }
+
   get driving(): boolean {
     return this.drive !== null;
   }
@@ -214,9 +227,20 @@ export class RobotPhysics {
 
   /** Drives `metres` along the path with fixed steering; positive steering is right. */
   driveBy(metres: number, steer: number, speed: number): Promise<DriveResult> {
+    return this.start({ turn: false, target: metres, steer, speed });
+  }
+
+  /** Turns on the spot: the wheels of the two sides run against each other. Positive is right. */
+  async turnBy(degrees: number): Promise<DriveResult> {
+    const target = (degrees * Math.PI) / 180;
+    const result = await this.start({ turn: true, target, steer: 0, speed: TURN_SPEED });
+    return { ...result, distance: (result.distance * 180) / Math.PI };
+  }
+
+  private start(drive: Pick<Drive, "turn" | "target" | "steer" | "speed">): Promise<DriveResult> {
     this.endDrive("stopped");
     return new Promise((resolve) => {
-      this.drive = { target: metres, speed, steer, driven: 0, stalled: 0, braking: false, resolve };
+      this.drive = { ...drive, driven: 0, heading: this.heading, stalled: 0, resolve };
     });
   }
 
@@ -235,27 +259,38 @@ export class RobotPhysics {
   step() {
     const { drive } = this;
     const { speed } = this;
+    const turn = drive?.turn ?? false;
+    const rate = turn ? this.turning : speed;
     let wanted = 0;
     if (drive) {
-      drive.driven += speed * STEP_SECONDS;
+      if (turn) {
+        const { heading } = this;
+        const degrees = ((heading - drive.heading + 540) % 360) - 180;
+        drive.driven += (degrees * Math.PI) / 180;
+        drive.heading = heading;
+      } else drive.driven += speed * STEP_SECONDS;
       const direction = Math.sign(drive.target);
       const remaining = Math.abs(drive.target) - drive.driven * direction;
-      if (remaining <= 0.01) {
+      if (remaining <= (turn ? 0.005 : 0.01)) {
         this.endDrive("done");
       } else {
         // Slow down in time to stop on the spot.
-        wanted = direction * Math.min(drive.speed, Math.max(0.08, Math.sqrt(1.6 * remaining)));
-        drive.stalled = Math.abs(speed) < 0.03 ? drive.stalled + STEP_SECONDS : 0;
+        wanted =
+          direction *
+          Math.min(drive.speed, Math.max(0.08, Math.sqrt((turn ? 4 : 1.6) * remaining)));
+        drive.stalled = Math.abs(rate) < 0.03 ? drive.stalled + STEP_SECONDS : 0;
         if (drive.stalled > STALL_SECONDS) this.endDrive("blocked");
       }
     }
     const idle = this.drive === null;
     const limit = (20 * ACCELERATION * (idle ? 3 : 1)) / 4;
     const force = Math.max(-limit, Math.min(limit, (wanted - speed) * 60));
+    const spin = Math.max(-TURN_FORCE, Math.min(TURN_FORCE, (wanted - rate) * 54));
     // With this axle direction, a positive wheel angle turns the nose to the left.
     const angle = (-(this.drive?.steer ?? 0) * Math.PI) / 180;
     for (let i = 0; i < 4; i++) {
-      this.car.setWheelEngineForce(i, force);
+      // The even wheels are on the left.
+      this.car.setWheelEngineForce(i, this.drive?.turn ? (i % 2 === 0 ? spin : -spin) : force);
       this.car.setWheelBrake(i, idle && Math.abs(speed) < 0.05 ? 5 : 0);
       if (i < 2) this.car.setWheelSteering(i, angle);
     }

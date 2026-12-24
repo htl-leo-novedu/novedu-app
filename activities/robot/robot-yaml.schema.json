@@ -42,6 +42,11 @@
         ]
       }
     },
+    "turn_on_spot": {
+      "default": false,
+      "description": "Whether the robot can also turn on the spot, with the command `turn`. Without it the robot only steers like a car, which is much harder in tight places.",
+      "type": "boolean"
+    },
     "mission_minutes": {
       "default": 10,
       "description": "How long the robot may be away from the base on each mission.",

@@ -51,10 +51,19 @@ it("repeats a run exactly", async () => {
   expect(await run()).toEqual(await run());
 });
 
+it("turns on the spot only when it is allowed to", async () => {
+  const robot = await simulate({ turnOnSpot: true });
+  expect(await robot.turn(90)).toEqual({ result: "done", turned: 90 });
+  expect(await robot.compass()).toBe(90);
+  await expect((await simulate()).turn(90)).rejects.toThrow("cannot turn on the spot");
+});
+
 it("explains a wrong use", async () => {
   const robot = await simulate();
   await expect(robot.drive(1, { steer: 90 })).rejects.toThrow("--steer must be between");
   await expect(robot.drive(Number.NaN)).rejects.toThrow("not a number");
-  expect(() => (robot as unknown as { fly: () => void }).fly()).toThrow("There is: drive, stop");
+  expect(() => (robot as unknown as { fly: () => void }).fly()).toThrow(
+    "There is: drive, turn, stop",
+  );
   await expect(connect()).rejects.toThrow("only on the robot");
 });

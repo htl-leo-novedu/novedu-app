@@ -30,6 +30,7 @@ This is an experiment. Everything lives in `lib/robot/` and `robot-package/` so 
 - **Nothing about a student is stored on the server.** Files, chat and the last path are in `localStorage`, per user and code. The activity is always anonymous. Only token usage is metered.
 - **Results can be forged**, since the simulation runs on the student's computer. That is fine for practice, not for grades.
 - **The teacher picks how the agent reaches the robot** (`robot_access`), because comparing the ways is a lesson of its own: `tools` lets the model call `drive`, `distance` and so on directly, `cli` gives its shell the command `robot`, `node` lets it run JavaScript that uses `@novedu/robot`. What is off exists nowhere for the agent: the server offers no such tool, the shell does not know the command, the prompt does not mention it. `bash` always stays, the agent needs it for its files. The student's terminal always has `robot`, and with `tools` also the command `tools`, which prints the definitions the model gets. It has `node` only when the agent has it.
+- **The teacher picks how hard driving is** (`turn_on_spot`). With it the robot has the subcommand `turn` in addition; `drive` with its steering stays the same, so a script for the car runs with both. Without it, `turn` is in no help text and no tool list, and calling it says that this robot cannot turn on the spot. Only the library's types name it always.
 - **The system prompt holds facts, never advice.** Working out how to solve a mission is the student's task. With `node` it names the library and the file with its types, `/usr/share/robot/robot.d.ts`, which exists only then. With `cli` it names the command `robot` and nothing of what it can do: the agent finds that out with `robot --help`, on every mission again, unless the student wrote it into `AGENTS.md`. A new subcommand (`robot-package/src/core/commands.ts`) therefore needs no change of the prompt, and the tool definitions are made from the same words as `--help`.
 - **Every subcommand answers as text and with `-o json`**, errors included, which then stand on stdout with exit code 1.
 - **The map never shows obstacles.** Students find them with the robot: the map keeps a dot for every place where `robot distance` hit something, over missions, test drives and reloads, until they clear them.
@@ -54,7 +55,8 @@ This is an experiment. Everything lives in `lib/robot/` and `robot-package/` so 
 - Rapier's ground plane is x/z with y as the height. Map coordinates and compass headings are converted only in `robot-package/src/core/robot.ts`.
 - A graphics driver may draw garbage when a corner lies exactly beside the camera, as at 0,0. The camera therefore stands a hair off.
 - **quickjs-wasi**: `vm.dump()` of an array leaves an exception behind that a later call throws, so values cross as JSON strings. Its `resolvePromise` rejects when the engine is disposed. `clock_time_get` is replaced, so `Date` shows the robot's time.
-- The distance a car can turn in is the hard part: the radius at full steering is about 1.4 m, the base is 4 x 4 m.
+- The distance a car can turn in is the hard part: the radius at full steering is about 1.4 m, the base is 4 x 4 m. `turn_on_spot` takes this difficulty away.
+- A turn on the spot runs the wheels of the two sides against each other. One that starts in contact with a box pushes the robot off, and it slides up to a metre. That is accepted: students back off first.
 
 ## Known gaps
 

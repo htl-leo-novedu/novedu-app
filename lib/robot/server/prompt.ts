@@ -1,9 +1,9 @@
 // The agent's system prompt. Facts about the robot only: how to solve a mission is what
 // students have to work out, so no advice belongs here.
 
-import { ROBOT_TOOLS, type ToolDefinition } from "@/robot-package/src/core/commands";
-import { MISSION_FILE, type RobotAccess } from "../activity/schema";
-import { CAR_FACTS, COMMAND_LIMIT, NODE_LIMIT, ROBOT_DTS_PATH } from "../core/command-docs";
+import { robotTools, type ToolDefinition } from "@/robot-package/src/core/commands";
+import { MISSION_FILE, type RobotYaml } from "../activity/schema";
+import { COMMAND_LIMIT, NODE_LIMIT, ROBOT_DTS_PATH, robotFacts } from "../core/command-docs";
 
 const BASH_TOOL: ToolDefinition = {
   type: "function",
@@ -19,9 +19,14 @@ const BASH_TOOL: ToolDefinition = {
   },
 };
 
+/** What the teacher decides about the robot. */
+type RobotSettings = Pick<RobotYaml, "robot_access" | "turn_on_spot">;
+
 /** The tools of the model. The shell is always there, the agent needs it for its files. */
-export function agentTools(access: RobotAccess[]): ToolDefinition[] {
-  return access.includes("tools") ? [BASH_TOOL, ...ROBOT_TOOLS] : [BASH_TOOL];
+export function agentTools(robot: RobotSettings): ToolDefinition[] {
+  return robot.robot_access.includes("tools")
+    ? [BASH_TOOL, ...robotTools(robot.turn_on_spot)]
+    : [BASH_TOOL];
 }
 
 const COMMAND =
@@ -29,7 +34,8 @@ const COMMAND =
 const LIBRARY = `\`node\` runs JavaScript files (ES modules, no npm packages). The library \`@novedu/robot\` drives the robot and reads its sensors. \`${ROBOT_DTS_PATH}\` describes it.`;
 const NO_COMMAND = "The shell is for files and calculations. No command in it reaches the robot.";
 
-export function robotSystemPrompt(agentsMd: string, access: RobotAccess[]): string {
+export function robotSystemPrompt(agentsMd: string, robot: RobotSettings): string {
+  const access = robot.robot_access;
   const rules = agentsMd.trim();
   const node = access.includes("node");
   const ways = [...(access.includes("cli") ? [COMMAND] : []), ...(node ? [LIBRARY] : [])];
@@ -39,7 +45,7 @@ export function robotSystemPrompt(agentsMd: string, access: RobotAccess[]): stri
   return `You are the agent inside a small robot. A student gives you instructions. ${act} You talk to the student by writing text. One answer can hold both, a text for the student and the next command. Never use a command such as \`echo\` to say something.
 
 # The robot
-${CAR_FACTS}
+${robotFacts(robot.turn_on_spot)}
 
 # The shell
 ${ways.join("\n") || NO_COMMAND}

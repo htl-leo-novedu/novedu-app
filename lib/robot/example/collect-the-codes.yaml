@@ -24,6 +24,9 @@ llm:
 # cli (the command robot in its shell), node (JavaScript with the library @novedu/robot).
 robot_access: [cli]
 
+# true: the robot can also turn on the spot. false: it only steers like a car (harder).
+turn_on_spot: false
+
 mission_minutes: 10
 
 # Metres. x points right, y points up, the base is at 0,0.

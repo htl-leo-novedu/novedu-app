@@ -1,11 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import { type CommandHost, ROBOT_TOOLS, robotCommand, robotTool } from "./commands";
+import { type CommandHost, robotCommand, robotTool, robotTools } from "./commands";
 import type { RobotPhysics } from "./robot";
 
 function fakeHost(host: Partial<CommandHost> = {}, robot: Partial<RobotPhysics> = {}) {
   const driveBy = async (metres: number) => ({ end: "done" as const, distance: metres });
   return {
     robot: { position: [1.234, -0.001], heading: 359.7, tagInRange: null, driveBy, ...robot },
+    turnOnSpot: false,
     driveRefusal: () => null,
     measureDistance: () => ({ from: [0, 0], to: [0, 5], distance: 5, hit: false }),
     takePhoto: async () => null,
@@ -33,9 +34,20 @@ describe("robot", () => {
   });
 
   it("fits into the terminal of a small screen", async () => {
-    const names = ["", "drive", "gps", "compass", "distance", "photo", "nfc", "status", "home"];
+    const names = [
+      "",
+      "drive",
+      "gps",
+      "compass",
+      "distance",
+      "photo",
+      "nfc",
+      "status",
+      "home",
+      "turn",
+    ];
     for (const name of names) {
-      const { stdout } = await run(`${name} --help`, { home: () => null });
+      const { stdout } = await run(`${name} --help`, { home: () => null, turnOnSpot: true });
       expect(stdout).toContain("Usage: robot");
       expect(Math.max(...stdout.split("\n").map((line) => line.length))).toBeLessThanOrEqual(68);
     }
@@ -112,9 +124,45 @@ describe("robot", () => {
   });
 });
 
+describe("turn", () => {
+  const turnBy = vi.fn(async (degrees: number) => ({ end: "done" as const, distance: degrees }));
+  const turning = { turnOnSpot: true };
+
+  it("exists only when the activity allows it", async () => {
+    expect((await run("--help")).stdout).not.toContain("turn <degrees>");
+    expect((await run("turn 90")).stderr).toContain("this robot cannot turn on the spot");
+    expect((await run("--help", turning)).stdout).toContain("turn <degrees>");
+    const names = (on: boolean) => robotTools(on).map((tool) => tool.function.name);
+    expect(names(false)).not.toContain("turn");
+    expect(names(true)).toContain("turn");
+    expect(names(true)).not.toContain("home");
+  });
+
+  it("answers as text, as JSON and as a tool", async () => {
+    expect((await run("turn -45", turning, { turnBy })).stdout).toBe("turned -45 degrees\n");
+    const host = fakeHost(turning, { turnBy });
+    const { stdout } = await robotTool("turn", { degrees: 90 }, host);
+    expect(JSON.parse(stdout)).toEqual({ result: "done", turned: 90 });
+    const bump = async () => ({ end: "bump" as const, distance: -12.4, side: "left" as const });
+    expect(await run("turn -90", turning, { turnBy: bump })).toMatchObject({
+      stdout: "BUMP at the left after 12 degrees. The robot stopped.\n",
+      exitCode: 1,
+    });
+  });
+
+  it.each([
+    ["turn", "how many degrees"],
+    ["turn 400", "between -360 and 360"],
+    ["turn 0", "nothing to turn"],
+    ["turn 90 --speed 1", "unknown option --speed"],
+  ])("explains what is wrong with %s", async (line, why) => {
+    expect((await run(line, turning, { turnBy })).stderr).toContain(why);
+  });
+});
+
 describe("the tools", () => {
   it("offer every command of the agent in the words of --help", async () => {
-    expect(ROBOT_TOOLS.map((tool) => tool.function.name)).toEqual([
+    expect(robotTools(false).map((tool) => tool.function.name)).toEqual([
       "drive",
       "gps",
       "compass",
@@ -123,7 +171,7 @@ describe("the tools", () => {
       "nfc_read",
       "status",
     ]);
-    const [drive] = ROBOT_TOOLS;
+    const [drive] = robotTools(false);
     expect(drive?.function.parameters).toMatchObject({
       properties: { metres: {}, steer: {}, speed: {} },
       required: ["metres"],

@@ -84,9 +84,9 @@ export async function robotStep(input: RobotStepInput): Promise<RobotStepResult>
           model: llm.model,
           ...(llm.reasoning && { reasoning_effort: llm.reasoning }),
           max_tokens: MAX_OUTPUT_TOKENS,
-          tools: agentTools(loaded.robot.robot_access),
+          tools: agentTools(loaded.robot),
           messages: [
-            { role: "system", content: robotSystemPrompt(agentsMd, loaded.robot.robot_access) },
+            { role: "system", content: robotSystemPrompt(agentsMd, loaded.robot) },
             ...messages.map(toChatMessage),
           ],
         }),

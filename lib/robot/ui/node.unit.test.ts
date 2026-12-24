@@ -101,7 +101,7 @@ describe("node", () => {
     ['throw new Error("my own");', /^node: Error: my own\n.*a\.js:1/],
     ['const list = []; for (;;) list.push("x".repeat(1e5) + list.length);', /out of memory/],
     [`${CONNECT} await robot.drive(1);`, /robot\.drive: cannot drive/],
-    [`${CONNECT} await robot.fly(1);`, /robot\.fly does not exist\. There is: drive, stop/],
+    [`${CONNECT} await robot.fly(1);`, /robot\.fly does not exist\. There is: drive, turn, stop/],
     [`${CONNECT} robot.drive(1);`, /robot\.drive: cannot drive/],
     ['require("fs");', /write: import \.\.\. from "fs"/],
     ['import "lodash";', /Cannot find module "lodash"/],
