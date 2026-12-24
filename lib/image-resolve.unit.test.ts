@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/image-store", () => ({ getActiveImage: mocks.getActiveImage }));
 
-import { resolveImageRef } from "@/lib/image-resolve";
+import { resolveImageRef, resolveModelRef } from "@/lib/image-resolve";
 
 const BASE = "https://example.com/dir/quiz.yaml";
 
@@ -47,6 +47,16 @@ describe("resolveImageRef — hosted branch", () => {
   it("returns null when the store read fails transiently (undefined)", async () => {
     mocks.getActiveImage.mockResolvedValue(undefined);
     await expect(resolveImageRef({ hosted: true, src: "diagram" }, BASE)).resolves.toBeNull();
+  });
+
+  it("keeps images and 3D models apart", async () => {
+    const ref = { hosted: true, src: "diagram" };
+    await expect(resolveModelRef(ref, BASE)).resolves.toBeNull();
+    mocks.getActiveImage.mockResolvedValue({ id: "7", mimeType: "model/gltf-binary" });
+    await expect(resolveImageRef(ref, BASE)).resolves.toBeNull();
+    await expect(resolveModelRef(ref, BASE)).resolves.toMatchObject({
+      url: "/api/image-content/7",
+    });
   });
 
   it("builds the hosted URL from the row id regardless of the base URL", async () => {

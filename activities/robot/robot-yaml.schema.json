@@ -144,6 +144,116 @@
             "additionalProperties": false
           }
         },
+        "cylinders": {
+          "default": [],
+          "description": "Round obstacles, hidden on the map like boxes.",
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2,
+                "description": "The centre [x, y] in metres."
+              },
+              "radius": {
+                "type": "number",
+                "minimum": 0.05,
+                "maximum": 50,
+                "description": "In metres."
+              }
+            },
+            "required": [
+              "at",
+              "radius"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "models": {
+          "default": [],
+          "description": "Obstacles that look like a 3D model in the pictures of the robot, hidden on the map like boxes.",
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "src": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The GLB file: a URL or a path relative to this file (both must be public, e.g. on GitHub), or with `hosted: true` the name of a model uploaded under Images."
+              },
+              "hosted": {
+                "default": false,
+                "description": "Whether `src` is the name of a model uploaded to Novedu under Images.",
+                "type": "boolean"
+              },
+              "at": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2,
+                "description": "The centre [x, y] in metres."
+              },
+              "size": {
+                "description": "A rectangular body: width and depth in metres, before `rotation`. The model is scaled to fit into it and keeps its proportions.",
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number",
+                    "minimum": 0.1,
+                    "maximum": 100
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 0.1,
+                    "maximum": 100
+                  }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "radius": {
+                "description": "A round body instead of `size`, in metres. The model is scaled to fit.",
+                "type": "number",
+                "minimum": 0.05,
+                "maximum": 50
+              },
+              "rotation": {
+                "default": 0,
+                "description": "Degrees clockwise. With 0 the front of the model looks down on the map.",
+                "type": "number",
+                "minimum": -360,
+                "maximum": 360
+              }
+            },
+            "required": [
+              "src",
+              "at"
+            ],
+            "additionalProperties": false
+          }
+        },
         "tags": {
           "default": {},
           "description": "NFC tags by name with their position [x, y]. Each tag gets a new random code on every mission.",

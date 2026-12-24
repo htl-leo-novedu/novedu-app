@@ -1,7 +1,8 @@
 # App-hosted Images
 
-Teachers upload PNG, JPEG and SVG images in the app and reference them by name from
-quiz YAML (one optional image per question). The bytes live under a configured
+Teachers upload PNG, JPEG and SVG images, and 3D models as GLB, in the app and reference them by name from
+quiz YAML (one optional image per question) or, for a model, from robot YAML
+(`docs/robot.md`). A model is stored and served like an image. The bytes live under a configured
 filesystem root (`IMAGE_STORAGE_ROOT`) and the app serves them itself through the
 same-origin, cookie-session route `GET /api/image-content/<id>`. There is no
 direct-to-storage traffic and no signed URL of any kind. Read this before touching
@@ -104,7 +105,7 @@ Uploads are create-only (a taken name is `409`, no upsert, no PATCH), and the we
 list's bulk delete is the only way to delete (`deleteSelectedImagesAction`; no bearer
 delete route).
 
-Allowed are `image/png`, `image/jpeg` and `image/svg+xml` up to `MAX_IMAGE_BYTES`. The
+Allowed are `image/png`, `image/jpeg`, `image/svg+xml` and `model/gltf-binary` up to `MAX_IMAGE_BYTES`. The
 size is checked before a byte is written and again by the adapter while streaming. The
 upload form checks the same constant (`lib/file-name.ts`) before sending;
 `lib/answer-images.ts` has its own same-named constant for student photos,
@@ -151,7 +152,7 @@ route that serves image bytes; `<id>` is the immutable version row id.
   it hands out an image URL, and chat, grading and reports keep their own rules.
 - **No token in the URL.** A browser `<img>` sends the same-origin cookie by itself,
   which is why a plain authenticated route suffices. The only fetcher of a resolved
-  image URL is a browser `<img src>`: no server code, prompt builder, transcript or LLM
+  URL is a browser, through `<img src>` or, for a 3D model, the robot's camera: no server code, prompt builder, transcript or LLM
   provider ever fetches one. The absolute `url` that `GET /api/images` returns works
   only in a signed-in browser, so it is not a download endpoint.
 
@@ -168,10 +169,12 @@ path relative to the module's base URL. `resolveImageRef` turns it into a
 consumer simply omits the image. A hosted image's stored credit is the default; a
 per-ref `credit` overrides it. `ImageRef` carries no secret (unlike a quiz's
 `evaluation`), so a module's public projection may pass it to the browser unchanged and
-resolve it just before render.
+resolve it just before render. `resolveModelRef` does the same for a 3D model. Each answers
+`null` for a hosted name of the other type, so a quiz question that names a model has no
+image, and the quiz preview tells the teacher.
 
 `<ContentImage>` (`components/content-image.tsx`) renders the thumbnail that quiz
-images use; it and the `/images` list's **View image** action (`app/images/image-row-actions.tsx`)
+images use; it and the `/images` list's **View image** action (`app/images/image-row-actions.tsx`; not offered for a model)
 open the same `<ImageLightbox>` (`components/image-lightbox.tsx`).
 
 **SVG safety**: images render only via `<img src>`, never as inline SVG markup and

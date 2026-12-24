@@ -7,7 +7,7 @@
 // and the car's nose is its local +z.
 
 import type RAPIER from "@dimforge/rapier3d-compat";
-import type { Box, Point, World } from "../world";
+import type { Box, Model, Point, World } from "../world";
 
 type Rapier = typeof RAPIER;
 
@@ -95,6 +95,7 @@ export class RobotPhysics {
     this.addSolid({ from: [from[0] - wall, from[1]], to: [from[0], to[1]] });
     this.addSolid({ from: [to[0], from[1]], to: [to[0] + wall, to[1]] });
     for (const box of world.boxes) this.addSolid(box);
+    for (const body of [...world.cylinders, ...world.models]) this.addBody(body);
 
     this.body = this.physics.createRigidBody(
       rapier.RigidBodyDesc.dynamic().setCanSleep(false).setAngularDamping(0.5),
@@ -136,6 +137,25 @@ export class RobotPhysics {
         .setFriction(bumps ? 0.2 : 1),
     );
     if (bumps) this.solids.push(collider);
+  }
+
+  /** A cylinder or a rectangle that may stand at an angle, as high as the boxes. */
+  private addBody({ at: [x, y], size, radius, rotation = 0 }: Model) {
+    const half = WALL_HEIGHT / 2;
+    const { ColliderDesc } = this.rapier;
+    const shape = size
+      ? ColliderDesc.cuboid(size[0] / 2, half, size[1] / 2)
+      : ColliderDesc.cylinder(half, radius ?? 0);
+    // Rapier turns counterclockwise around the vertical axis.
+    const angle = (-rotation * Math.PI) / 360;
+    this.solids.push(
+      this.physics.createCollider(
+        shape
+          .setTranslation(x, half, -y)
+          .setRotation({ x: 0, y: Math.sin(angle), z: 0, w: Math.cos(angle) })
+          .setFriction(0.2),
+      ),
+    );
   }
 
   /** Puts the robot on 0,0, facing up on the map, and lets the wheels settle. */

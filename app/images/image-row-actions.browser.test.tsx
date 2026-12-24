@@ -56,6 +56,12 @@ describe("ImageRowActions", () => {
     await expect.element(trigger).toHaveFocus();
   });
 
+  test("offers no view of a 3D model", async () => {
+    const screen = await render(<ImageRowActions name="rover" url={null} credit={null} />);
+    await expect.element(screen.getByRole("button", { name: "Copy name" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "View image" }).query()).toBeNull();
+  });
+
   test("copies the plain name", async () => {
     const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
     try {

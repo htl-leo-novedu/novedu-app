@@ -57,6 +57,37 @@ describe("loadAndCheckRobot", () => {
       "inside a box",
     ],
     [
+      "a cylinder on the base",
+      { world: { area: AREA, cylinders: [{ at: [3, 0], radius: 1.5 }] } },
+      "on the base",
+    ],
+    [
+      "a cylinder in a wall",
+      { world: { area: AREA, cylinders: [{ at: [14, 5], radius: 2 }] } },
+      "inside the site",
+    ],
+    [
+      "a model without a body",
+      { world: { area: AREA, models: [{ src: "a.glb", at: [5, 5] }] } },
+      "either a `size` or a `radius`",
+    ],
+    [
+      "a model with two bodies",
+      { world: { area: AREA, models: [{ src: "a.glb", at: [5, 5], size: [1, 1], radius: 1 }] } },
+      "either a `size` or a `radius`",
+    ],
+    [
+      "a tag inside a model",
+      {
+        world: {
+          area: AREA,
+          models: [{ src: "a.glb", at: [8, 8], size: [6, 1], rotation: -45 }],
+          tags: { A: [9.5, 9.5] },
+        },
+      },
+      "inside a model",
+    ],
+    [
       "an unknown tag in the goal",
       { goal: [{ file: "a.json", array_contains: ["$tags.X"] }] },
       'no tag "X"',
@@ -73,6 +104,27 @@ describe("loadAndCheckRobot", () => {
     const result = await check(robotYaml(fields));
     expect(result).toMatchObject({ ok: false, errors: [{ code: "ROBOT_SCHEMA_ERROR" }] });
     expect(JSON.stringify(result)).toContain(message.replaceAll('"', '\\"'));
+  });
+});
+
+describe("models at an angle", () => {
+  const world = (rotation: number) => ({
+    world: {
+      area: AREA,
+      models: [{ src: "a.glb", at: [4, 4], size: [8, 1], rotation }],
+      tags: { A: [6, 2] },
+    },
+  });
+
+  it("may stand close to the base when they lie across", async () => {
+    // From the upper left to the lower right: past the base, but over the tag.
+    const across = JSON.stringify(await check(robotYaml(world(45))));
+    expect(across).toContain("inside a model");
+    expect(across).not.toContain("on the base");
+    // From the lower left to the upper right: onto the base, but past the tag.
+    const towards = JSON.stringify(await check(robotYaml(world(-45))));
+    expect(towards).toContain("on the base");
+    expect(towards).not.toContain("inside a model");
   });
 });
 

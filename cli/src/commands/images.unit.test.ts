@@ -126,7 +126,7 @@ describe("images upload", () => {
     expect(process.exitCode).toBe(1);
     expect(fetchMock).not.toHaveBeenCalled();
     const printed = JSON.parse(String(error.mock.calls[0]?.[0]));
-    expect(printed.message).toMatch(/\.png, \.jpg\/\.jpeg and \.svg/);
+    expect(printed.message).toMatch(/\.png, \.jpg\/\.jpeg, \.svg and \.glb/);
   });
 
   it("reports an unreadable --file path as JSON on stderr without fetching", async () => {

@@ -35,6 +35,12 @@ world:
   boxes:
     - { from: [14, 23], to: [17, 29] }
     - { from: [23, 14], to: [30, 17] }
+  # A 3D model as an obstacle, seen in the robot's photos. Upload space-capsule.glb (beside
+  # this file) under Images with the name space-capsule first. Without `hosted`, `src` is a
+  # URL or a path relative to this file. `radius` makes the body round, `size: [2, 3]`
+  # rectangular.
+  models:
+    - { src: space-capsule, hosted: true, at: [15, 15], radius: 1.5 }
   tags:
     A: [3, 25]
     B: [28, 28]

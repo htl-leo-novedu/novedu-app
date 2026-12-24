@@ -185,7 +185,8 @@ describe("POST /api/images/<name> body validation", () => {
     const res = await post("diagram", uploadForm({ mime: null }), mint());
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({
-      message: "mime must be sent exactly once (image/png, image/jpeg or image/svg+xml).",
+      message:
+        "mime must be sent exactly once (image/png, image/jpeg, image/svg+xml or model/gltf-binary).",
     });
   });
 

@@ -42,17 +42,25 @@ export function validateFileName(name: unknown): FileNameValidation {
 // same-named constant for STUDENT photos, a different subsystem.
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
-/** Image content types the app accepts for hosted images. */
-export type ImageMime = "image/png" | "image/jpeg" | "image/svg+xml";
+/** A 3D model (GLB). Hosted like an image; only the robot activity can show it. */
+export const MODEL_MIME = "model/gltf-binary";
+
+/** Content types the app accepts for hosted images. */
+export type ImageMime = "image/png" | "image/jpeg" | "image/svg+xml" | typeof MODEL_MIME;
 
 export function isImageMime(value: unknown): value is ImageMime {
-  return value === "image/png" || value === "image/jpeg" || value === "image/svg+xml";
+  return (
+    value === "image/png" ||
+    value === "image/jpeg" ||
+    value === "image/svg+xml" ||
+    value === MODEL_MIME
+  );
 }
 
 /**
  * Maps a filename or bare extension (with or without a leading dot, any case)
  * to an {@link ImageMime}; returns `null` for anything unrecognized. `jpg`/`jpeg`
- * both map to `image/jpeg`, `svg` to `image/svg+xml`.
+ * both map to `image/jpeg`, `svg` to `image/svg+xml`, `glb` to {@link MODEL_MIME}.
  */
 export function imageMimeFromExtension(filename: string): ImageMime | null {
   const lastDot = filename.lastIndexOf(".");
@@ -65,6 +73,8 @@ export function imageMimeFromExtension(filename: string): ImageMime | null {
       return "image/jpeg";
     case "svg":
       return "image/svg+xml";
+    case "glb":
+      return MODEL_MIME;
     default:
       return null;
   }
@@ -79,5 +89,7 @@ export function extensionForImageMime(mime: ImageMime): string {
       return "jpg";
     case "image/svg+xml":
       return "svg";
+    case MODEL_MIME:
+      return "glb";
   }
 }

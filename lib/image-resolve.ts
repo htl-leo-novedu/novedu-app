@@ -1,3 +1,4 @@
+import { MODEL_MIME } from "@/lib/file-name";
 import { type ImageRef, imageContentPath, type ResolvedImage } from "@/lib/image-ref";
 import { getActiveImage } from "@/lib/image-store";
 import { resolveRelativeUrl } from "@/lib/relative-url";
@@ -15,17 +16,33 @@ import { resolveRelativeUrl } from "@/lib/relative-url";
 // yields `null` so the consumer simply omits the image rather than erroring. No
 // storage call happens here at all — only the metadata lookup.
 //
+// A hosted 3D model is no image and the other way round: `resolveImageRef` answers
+// `null` for the name of a model, `resolveModelRef` for the name of an image.
+//
 // SERVER: reads the image store. Never import from client components.
 
-export async function resolveImageRef(
+export function resolveImageRef(
   ref: ImageRef | null | undefined,
   baseUrl: string,
+): Promise<ResolvedImage | null> {
+  return resolve(ref, baseUrl, false);
+}
+
+/** The same for a 3D model (GLB). */
+export function resolveModelRef(ref: ImageRef, baseUrl: string): Promise<ResolvedImage | null> {
+  return resolve(ref, baseUrl, true);
+}
+
+async function resolve(
+  ref: ImageRef | null | undefined,
+  baseUrl: string,
+  model: boolean,
 ): Promise<ResolvedImage | null> {
   if (!ref?.src) return null;
 
   if (ref.hosted === true) {
     const active = await getActiveImage(ref.src);
-    if (!active) return null;
+    if (!active || (active.mimeType === MODEL_MIME) !== model) return null;
     // A per-ref credit overrides the image's stored attribution.
     return {
       url: imageContentPath(active.id),

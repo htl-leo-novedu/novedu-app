@@ -4,6 +4,7 @@
 import { z } from "zod";
 import { providerSchema, reasoningLevelSchema, withDefaultProvider } from "@/lib/llm/provider";
 import type { Box, Point, World } from "@/robot-package/src/world";
+import { blocks, reach, touchesSquare } from "./bodies";
 
 export type { Box, Point, World };
 
@@ -13,6 +14,39 @@ const BoxSchema = z.strictObject({
   from: PointSchema.meta({ description: "Lower left corner [x, y] in metres." }),
   to: PointSchema.meta({ description: "Upper right corner [x, y] in metres." }),
 });
+
+const RadiusSchema = z.number().min(0.05).max(50);
+const SideSchema = z.number().min(0.1).max(100);
+
+const CylinderSchema = z.strictObject({
+  at: PointSchema.meta({ description: "The centre [x, y] in metres." }),
+  radius: RadiusSchema.meta({ description: "In metres." }),
+});
+
+const ModelSchema = z
+  .strictObject({
+    src: z.string().min(1).meta({
+      description:
+        "The GLB file: a URL or a path relative to this file (both must be public, e.g. on GitHub), or with `hosted: true` the name of a model uploaded under Images.",
+    }),
+    hosted: z.boolean().default(false).meta({
+      description: "Whether `src` is the name of a model uploaded to Novedu under Images.",
+    }),
+    at: PointSchema.meta({ description: "The centre [x, y] in metres." }),
+    size: z.tuple([SideSchema, SideSchema]).optional().meta({
+      description:
+        "A rectangular body: width and depth in metres, before `rotation`. The model is scaled to fit into it and keeps its proportions.",
+    }),
+    radius: RadiusSchema.optional().meta({
+      description: "A round body instead of `size`, in metres. The model is scaled to fit.",
+    }),
+    rotation: z.number().min(-360).max(360).default(0).meta({
+      description: "Degrees clockwise. With 0 the front of the model looks down on the map.",
+    }),
+  })
+  .refine(({ size, radius }) => (size === undefined) !== (radius === undefined), {
+    message: "Give the model either a `size` or a `radius`.",
+  });
 
 /** The robot starts and ends inside this square around 0,0 (metres from the centre). */
 export const BASE_HALF_SIZE = 2;
@@ -68,6 +102,13 @@ const WorldSchema = z
     boxes: z.array(BoxSchema).max(50).default([]).meta({
       description: "Obstacles. The map does not show them, students find them with the robot.",
     }),
+    cylinders: z.array(CylinderSchema).max(50).default([]).meta({
+      description: "Round obstacles, hidden on the map like boxes.",
+    }),
+    models: z.array(ModelSchema).max(20).default([]).meta({
+      description:
+        "Obstacles that look like a 3D model in the pictures of the robot, hidden on the map like boxes.",
+    }),
     tags: z
       .record(z.string().regex(/^[A-Za-z0-9_-]{1,20}$/), PointSchema)
       .default({})
@@ -98,10 +139,25 @@ const WorldSchema = z
         fail(["boxes", i], "A box must be inside the site.");
       }
     });
+    const bodies = [
+      ...world.cylinders.map((body, i) => ({ body, path: ["cylinders", i], noun: "cylinder" })),
+      ...world.models.map((body, i) => ({ body, path: ["models", i], noun: "model" })),
+    ];
+    for (const { body, path, noun } of bodies) {
+      const [[x, y], [dx, dy]] = [body.at, reach(body)];
+      if (touchesSquare(body, BASE_HALF_SIZE)) fail(path, `A ${noun} must not stand on the base.`);
+      else if (!inside([x - dx, y - dy], area) || !inside([x + dx, y + dy], area)) {
+        fail(path, `A ${noun} must be inside the site.`);
+      }
+    }
     for (const [name, at] of Object.entries(world.tags)) {
       if (!inside(at, area)) fail(["tags", name], "The tag is outside of the site.");
       if (world.boxes.some((box) => inside(at, box))) {
         fail(["tags", name], "The tag is inside a box, the robot cannot reach it.");
+      }
+      const blocker = bodies.find(({ body }) => blocks(body, at));
+      if (blocker) {
+        fail(["tags", name], `The tag is inside a ${blocker.noun}, the robot cannot reach it.`);
       }
     }
   });
@@ -195,11 +251,13 @@ export interface RobotPublic {
   turnOnSpot: boolean;
   missionMinutes: number;
   world: World;
+  /** Where the browser loads each of `world.models`; null when there is no such model. */
+  modelUrls: (string | null)[];
   files: Record<string, string>;
   goal: Goal[];
 }
 
-export function robotPublic(robot: RobotYaml): RobotPublic {
+export function robotPublic(robot: RobotYaml, modelUrls: (string | null)[] = []): RobotPublic {
   return {
     title: robot.title,
     mission: robot.mission,
@@ -207,6 +265,7 @@ export function robotPublic(robot: RobotYaml): RobotPublic {
     turnOnSpot: robot.turn_on_spot,
     missionMinutes: robot.mission_minutes,
     world: robot.world,
+    modelUrls,
     files: robot.files,
     goal: robot.goal,
   };

@@ -6,7 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // where nothing renders them.
 
 const loadRobot = vi.hoisted(() => vi.fn());
-vi.mock("../server/fetch", () => ({ loadRobot }));
+const modelUrls = vi.hoisted(() => vi.fn());
+vi.mock("../server/fetch", () => ({ loadRobot, modelUrls }));
 vi.mock("./robot-loader", () => ({
   RobotLoader: (props: object) => <div data-testid="robot" data-props={JSON.stringify(props)} />,
 }));
@@ -29,7 +30,17 @@ const entry = {
 
 beforeEach(() => {
   loadRobot.mockResolvedValue({ ok: true, robot: testRobot() });
+  modelUrls.mockResolvedValue([]);
 });
+
+const world = {
+  area: { from: [-5, -5], to: [15, 15] },
+  models: [
+    { src: "capsule", hosted: true, at: [8, 8], radius: 1 },
+    { src: "ghost", hosted: true, at: [12, 12], radius: 1 },
+  ],
+  tags: { A: [0, 4] },
+};
 
 describe("the student page", () => {
   const render = async () =>
@@ -46,6 +57,14 @@ describe("the student page", () => {
     expect(html).toContain("a1b2c3d4e5");
     expect(html).toContain("u1");
     expect(html).not.toMatch(/SECRET-MODEL|Azure Foundry/);
+  });
+
+  it("tells the browser where the 3D models are", async () => {
+    const robot = testRobot({ world });
+    loadRobot.mockResolvedValue({ ok: true, robot });
+    modelUrls.mockResolvedValue(["/api/image-content/7", null]);
+    expect(await render()).toContain("/api/image-content/7");
+    expect(modelUrls).toHaveBeenCalledWith(robot, entry.fileUrl);
   });
 
   it("offers the technical problem button when the activity cannot be loaded", async () => {
@@ -82,6 +101,14 @@ describe("the module", () => {
     const html = await detail({ llm: { provider: "SCCH", model: "other-model" } });
     expect(html).toContain("other-model");
     expect(html).not.toContain("test-model");
+  });
+
+  it("names the 3D models that are not under Images", async () => {
+    loadRobot.mockResolvedValue({ ok: true, robot: testRobot({ world }) });
+    modelUrls.mockResolvedValue(["/api/image-content/7", null]);
+    const html = await detail();
+    expect(html).toContain("with the name ghost");
+    expect(html).not.toContain("capsule");
   });
 
   it("says why an activity cannot be loaded", async () => {

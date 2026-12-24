@@ -7,11 +7,35 @@ export interface Box {
   to: Point;
 }
 
+/** A round obstacle. */
+export interface Cylinder {
+  at: Point;
+  radius: number;
+}
+
+/**
+ * An obstacle that looks like a 3D model. The robot bumps into its body: a cylinder with
+ * `radius`, or a rectangle of `size` around `at`.
+ */
+export interface Model {
+  at: Point;
+  /** Width and depth of the rectangle in metres. */
+  size?: Point;
+  radius?: number;
+  /** Degrees clockwise, like a compass. */
+  rotation?: number;
+  /** The file with the model. Only the camera in Novedu uses it. */
+  src?: string;
+  hosted?: boolean;
+}
+
 export interface World {
   /** The site. Walls surround it. */
   area: Box;
-  /** Obstacles. */
+  /** Rectangular obstacles. */
   boxes: Box[];
+  cylinders: Cylinder[];
+  models: Model[];
   /** NFC tags by name. */
   tags: Record<string, Point>;
 }

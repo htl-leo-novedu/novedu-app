@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { chmod, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -63,6 +64,7 @@ vi.mock("node:fs/promises", async (importOriginal) => {
   };
 });
 
+import { extensionForImageMime } from "@/lib/file-name";
 import {
   deleteObject,
   inspectObject,
@@ -122,6 +124,13 @@ afterEach(async () => {
   for (const root of roots.splice(0)) {
     await chmod(root, 0o700).catch(() => {});
     await rm(root, { recursive: true, force: true }).catch(() => {});
+  }
+});
+
+it("knows the key of every type that can be uploaded", () => {
+  const types = ["image/png", "image/jpeg", "image/svg+xml", "model/gltf-binary"] as const;
+  for (const type of types) {
+    expect(`${randomUUID()}.${extensionForImageMime(type)}`).toMatch(OBJECT_KEY_PATTERN);
   }
 });
 

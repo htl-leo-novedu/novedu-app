@@ -13,7 +13,7 @@ This is an experiment. Everything lives in `lib/robot/` and `robot-package/` so 
 | `server/` | One step of the agent (`actions.ts`), its system prompt, the module's registry entry |
 | `session/` | What happens in the browser, without React: `session.ts` runs the world, the missions and the agent's loop; beside it the disk, the shells, the camera (three.js) and `node` |
 | `ui/` | The page in React: terminal with vim, conversation and map. It only shows a session |
-| `example/` | An activity to start from |
+| `example/` | An activity to start from, with its 3D model |
 
 ## The package `@novedu/robot`
 
@@ -35,7 +35,10 @@ This is an experiment. Everything lives in `lib/robot/` and `robot-package/` so 
 - **The system prompt holds facts, never advice.** Working out how to solve a mission is the student's task. With `node` it names the library and the file with its types, `/usr/share/robot/robot.d.ts`, which exists only then. With `cli` it names the command `robot` and nothing of what it can do: the agent finds that out with `robot --help`, on every mission again, unless the student wrote it into `AGENTS.md`. A new subcommand (`robot-package/src/core/commands.ts`) therefore needs no change of the prompt, and the tool definitions are made from the same words as `--help`.
 - **Every subcommand answers as text and with `-o json`**, errors included, which then stand on stdout with exit code 1.
 - **The map never shows obstacles.** Students find them with the robot: the map keeps a dot for every place where `robot distance` hit something, over missions, test drives and reloads, until they clear them.
-- **The camera shows them, and nothing that is not there.** Only boxes and walls are solid, so everything else in `lib/robot/session/camera.ts` that looks like an obstacle stands outside the walls. The whole scene is made in code; no picture is downloaded.
+- **The camera shows them, and nothing that is not there.** Only walls, boxes, cylinders and models are solid, so everything else in `lib/robot/session/camera.ts` that looks like an obstacle stands outside the walls. The whole scene is made in code; only models are downloaded.
+- **A model is an obstacle with a simple body** (`world.models`): a cylinder with `radius` or a rectangle with `size` and `rotation`, 1 m high for the physics like every obstacle. The GLB is scaled to fit into the body, so gaps in a model are solid too, and a flat model still blocks. The YAML has to name the body because the physics, the CLI's checks and the simulator never read the GLB.
+- **A model that cannot be loaded becomes a plain obstacle in the picture**, never nothing: the robot would bump into something invisible. The teacher's page of the code names hosted models that are missing. `src` works like a quiz image (`resolveModelRef`, `docs/images.md`): a public URL, a path relative to the YAML, or with `hosted: true` a name under Images. The student's browser loads it, so another server has to allow that (CORS), as raw.githubusercontent.com does.
+- A GLB has to be uncompressed: the camera has no decoder for Draco or Meshopt geometry.
 - **What the agent sees, the student sees.** Every picture appears in the chat. The agent gets its own pictures after the outputs of the step, as a user message, because a tool result cannot hold an image with every provider. It sees only the latest `MAX_PICTURES`; the browser sends no older ones. The chat keeps the latest 20.
 - `gps`, `distance` and `photo` all start at the centre of the robot, so a reading is a point on the map with one sine and one cosine.
 - **Nothing deletes the robot's home, and nothing gets past `DISK_BYTES`.** `disk.ts` checks both for every way a file can get there, `cp` and `mv` included.
@@ -77,7 +80,7 @@ This is an experiment. Everything lives in `lib/robot/` and `robot-package/` so 
 | Physics, sensors, subcommands, the library | `robot-package/src/**/*.unit.test.ts` |
 | Missions, the agent's loop, terminal, disk, `node` | `lib/robot/session/*.unit.test.ts` |
 | The code gate, screening, the request to the model, metering | `lib/robot/server/actions.unit.test.ts` |
-| The panels, and the camera with WebGL | `*.browser.test.tsx` and `camera.browser.test.ts` |
+| The panels, and the camera with WebGL and a 3D model | `*.browser.test.tsx` and `camera.browser.test.ts` |
 | The real page and server with the fake LLM | `e2e/robot.spec.ts` |
 
 - `openSession` in `lib/robot/session/test-session.ts` opens a session with a scripted model, a clock that runs much faster and a camera that draws nothing. The physics, the shell and the disk stay real.
@@ -103,6 +106,7 @@ This is an experiment. Everything lives in `lib/robot/` and `robot-package/` so 
 - `app/codes/_list/columns.tsx`, `app/files/columns.tsx`, `components/module-badge.tsx`: colour and icon
 - `app/files/new/create-file-form.tsx`: the option in the form
 - `next.config.ts`: the alias for `node:zlib`
+- 3D models under Images: `MODEL_MIME` in `lib/file-name.ts`, `resolveModelRef` in `lib/image-resolve.ts`, the key pattern in `lib/image-fs.ts`, the upload form, list and API of images, `cli/src/commands/images.ts`
 - `package.json`: `just-bash`, `@wterm/dom`, `@wterm/just-bash`, `@dimforge/rapier3d-compat`, `quickjs-wasi`, `three`, `@types/three`, `@replit/codemirror-vim`, `@codemirror/legacy-modes`, `fflate`
 - `lib/file-name.unit.test.ts`, `lib/file-validators.unit.test.ts`, `lib/achievements/teacher.unit.test.ts`, `tests/unit/server-action-gates.unit.test.ts`: the kind and the gate of `robotStep`
 - `app/[code]/page.unit.test.tsx`: the student page is chosen

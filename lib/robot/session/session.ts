@@ -61,9 +61,9 @@ export interface SessionOptions {
 }
 
 /** Loaded with the first picture, since three.js is large. */
-const pageCamera = async ({ world }: RobotPublic): Promise<Shooter> => {
+const pageCamera = async ({ world, modelUrls }: RobotPublic): Promise<Shooter> => {
   const { Camera } = await import("./camera");
-  return new Camera(world);
+  return Camera.open(world, modelUrls);
 };
 
 /** A file open in the terminal's editor. */

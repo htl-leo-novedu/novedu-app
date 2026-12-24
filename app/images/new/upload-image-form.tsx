@@ -46,7 +46,7 @@ export function UploadImageForm() {
     // the browser-reported type only when it is one we accept.
     const mime = imageMimeFromExtension(file.name) ?? (isImageMime(file.type) ? file.type : null);
     if (!mime) {
-      setMessage("Only PNG, JPEG and SVG images are allowed.");
+      setMessage("Only PNG, JPEG, SVG and GLB files are allowed.");
       return;
     }
 
@@ -79,8 +79,8 @@ export function UploadImageForm() {
     <PageBody>
       <BackLink href="/images">Back to images</BackLink>
       <FieldHint>
-        Upload a PNG, JPEG or SVG (max 5 MB); reference the image by its name from your YAML
-        content.
+        Upload a PNG, JPEG or SVG, or a 3D model as GLB (max 5 MB); reference it by its name from
+        your YAML content.
       </FieldHint>
 
       <form className="flex shrink-0 flex-col items-stretch gap-3.5" onSubmit={onSubmit}>
@@ -111,7 +111,7 @@ export function UploadImageForm() {
               ref={fileInputRef}
               type="file"
               required
-              accept="image/png,image/jpeg,image/svg+xml"
+              accept="image/png,image/jpeg,image/svg+xml,.glb"
               onChange={(event) => {
                 setFileName(event.target.files?.[0]?.name ?? "");
                 setMessage(null);

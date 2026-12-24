@@ -8,7 +8,7 @@ import { type CommandHost, robotCommand } from "./core/commands";
 import { RobotPhysics, STEP_SECONDS } from "./core/robot";
 import type { Point, World } from "./world";
 
-export type { Box, Point } from "./world";
+export type { Box, Cylinder, Model, Point } from "./world";
 
 /** The site. x points right, y points up, the robot starts at 0,0 and looks up. */
 export interface SimulatedWorld extends Partial<World> {
@@ -42,6 +42,8 @@ export async function simulate({
   const physics = new RobotPhysics(RAPIER, {
     area: { from: [-40, -40], to: [40, 40] },
     boxes: [],
+    cylinders: [],
+    models: [],
     tags: {},
     ...world,
   });

@@ -63,6 +63,8 @@ it("stops in front of a wall", async () => {
 });
 ```
 
+Round obstacles go into `cylinders`: `[{ at: [4, 6], radius: 1 }]`.
+
 If the robot of your activity can turn on the spot, start the simulation with
 `turnOnSpot: true`. Then `robot.turn(90)` works in the test, too.
 

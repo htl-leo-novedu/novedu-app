@@ -6,6 +6,8 @@ import { type DriveResult, RobotPhysics, type Side } from "./robot";
 const WORLD: World = {
   area: { from: [-5, -5], to: [35, 35] },
   boxes: [{ from: [-1, 10], to: [1, 12] }],
+  cylinders: [],
+  models: [],
   tags: { A: [5, 0], B: [30, 30] },
 };
 
@@ -118,6 +120,32 @@ describe("RobotPhysics", () => {
     expect(robot.measure(-90).distance).toBeCloseTo(5, 1);
     // The box ahead is too far away.
     expect(robot.measure()).toMatchObject({ hit: false, distance: 5 });
+  });
+
+  it("bumps into cylinders and models, and measures their real shape", async () => {
+    const robot = new RobotPhysics(RAPIER, {
+      ...WORLD,
+      cylinders: [{ at: [3, 0], radius: 1 }],
+      models: [
+        { at: [0, 5], radius: 1 },
+        // Turned by 90 degrees, it is 1 metre wide and 4 metres deep.
+        { at: [-3, 0], size: [4, 1], rotation: 90 },
+      ],
+    });
+    expect(robot.measure(90).distance).toBeCloseTo(2, 1);
+    expect(robot.measure(-90).distance).toBeCloseTo(2.5, 1);
+    expect(robot.measure(0).distance).toBeCloseTo(4, 1);
+    // Past the round one, where a square one would still be.
+    expect(robot.measure(16)).toMatchObject({ hit: false });
+    expect(await run(robot, robot.driveBy(9, 0, 1))).toMatchObject({ end: "bump", side: "front" });
+  });
+
+  it("turns a model clockwise, like a compass", () => {
+    const models: World["models"] = [{ at: [0, 3], size: [6, 0.2], rotation: 45 }];
+    const robot = new RobotPhysics(RAPIER, { ...WORLD, boxes: [], models });
+    // Its right end comes towards the robot, its left end goes away.
+    expect(robot.measure(30).distance).toBeLessThan(2.5);
+    expect(robot.measure(-30).distance).toBeGreaterThan(4);
   });
 
   it("notices a tag only when it is near", async () => {

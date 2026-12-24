@@ -22,7 +22,7 @@ import { recordError } from "@/lib/telemetry";
 // the metadata row go in. There is no upload slot and no confirm step. Never
 // `revalidatePath` here — cache invalidation belongs to the web action channel.
 //
-// The MIME is the DECLARED one, checked against the PNG/JPEG/SVG allowlist and
+// The MIME is the DECLARED one, checked against the PNG/JPEG/SVG/GLB allowlist and
 // stored beside the MEASURED byte length; no signature sniffing is promised.
 //
 // SERVER-ONLY: uses the database and the filesystem. Never import from client
@@ -84,7 +84,7 @@ export async function createImageForUser(
   const cleanName = nameValidation.name;
 
   if (!isImageMime(input.mime)) {
-    return invalid("Only PNG, JPEG and SVG images are allowed.");
+    return invalid("Only PNG, JPEG, SVG and GLB files are allowed.");
   }
   const mime: ImageMime = input.mime;
 

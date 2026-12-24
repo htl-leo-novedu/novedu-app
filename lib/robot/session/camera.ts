@@ -1,13 +1,15 @@
 // The robot's camera: draws the site in 3D with three.js, without a screen of its own,
-// and returns a JPEG. Everything in the picture is made in code, nothing is downloaded.
+// and returns a JPEG. Everything in the picture is made in code, except the 3D models that
+// the activity names.
 // Loaded with the first picture (session.ts), since three.js is large.
 //
 // Map coordinates are metres with x right and y up; in the scene the height is y, so map
-// y is -z. Only boxes and walls are obstacles in the physics (core/robot.ts); rocks
+// y is -z. Only walls, boxes, cylinders and models are obstacles in the physics (core/robot.ts); rocks
 // stand outside the walls and pebbles are flat, so that no picture shows a wrong obstacle.
 
 import {
   ACESFilmicToneMapping,
+  Box3,
   BoxGeometry,
   CanvasTexture,
   Color,
@@ -22,6 +24,7 @@ import {
   Matrix4,
   Mesh,
   MeshStandardMaterial,
+  type Object3D,
   PCFShadowMap,
   PerspectiveCamera,
   PlaneGeometry,
@@ -33,8 +36,10 @@ import {
   Vector3,
   WebGLRenderer,
 } from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { Sky } from "three/addons/objects/Sky.js";
 import { CAMERA_DEGREES } from "@/robot-package/src/core/robot";
+import type { Model } from "@/robot-package/src/world";
 import { BASE_HALF_SIZE, type Point, type World } from "../activity/schema";
 
 const WIDTH = 768;
@@ -43,9 +48,17 @@ const JPEG_QUALITY = 0.8;
 const CAMERA_HEIGHT = 0.6;
 const WALL_HEIGHT = 1;
 const BOX_HEIGHT = 1.9;
+/** A mission waits this long for the 3D models, then plain obstacles stand there. */
+const MODEL_TIMEOUT_MS = 20_000;
 const SUN = new Vector3().setFromSphericalCoords(1, MathUtils.degToRad(62), MathUtils.degToRad(35));
 const HAZE = "#d8c6ab";
-const CONTAINER_COLOURS = ["#b4532a", "#2f5f86", "#5c7a3a", "#a8872b", "#7a3b4f"];
+const CONTAINER_COLOURS: [string, ...string[]] = [
+  "#b4532a",
+  "#2f5f86",
+  "#5c7a3a",
+  "#a8872b",
+  "#7a3b4f",
+];
 
 /** Random numbers that are the same on every visit, so the site always looks the same. */
 function seeded(seed: number) {
@@ -123,39 +136,77 @@ function dune(x: number, z: number, world: World): number {
   return rise * (1.2 + waves) + Math.max(0, hills);
 }
 
+/** Corrugated metal for a side that is `length` metres long. */
+function corrugated(length: number, colour: string, random: () => number) {
+  const ribs = Math.max(4, Math.round(length * 4));
+  const map = canvasTexture(512, (c) => {
+    c.fillStyle = colour;
+    c.fillRect(0, 0, 512, 512);
+    // Rust and dust, heavier towards the ground.
+    spots(c, random, { count: 500, radius: 16, light: "#e8c9a0", dark: "#3a1d10", alpha: 0.05 });
+    const dust = c.createLinearGradient(0, 300, 0, 512);
+    dust.addColorStop(0, "rgba(200,170,125,0)");
+    dust.addColorStop(1, "rgba(200,170,125,.55)");
+    c.fillStyle = dust;
+    c.fillRect(0, 0, 512, 512);
+    c.fillStyle = "rgba(0,0,0,.35)";
+    c.fillRect(0, 0, 512, 14);
+    c.fillRect(0, 494, 512, 18);
+  });
+  const bumpMap = canvasTexture(
+    512,
+    (c) => {
+      for (let i = 0; i < 512; i++) {
+        const wave = Math.sin((i / 512) * ribs * 2 * Math.PI);
+        c.fillStyle = `hsl(0 0% ${50 + 50 * MathUtils.clamp(wave * 2, -1, 1)}%)`;
+        c.fillRect(i, 14, 1, 480);
+      }
+    },
+    false,
+  );
+  return new MeshStandardMaterial({ map, bumpMap, bumpScale: 6, roughness: 0.6, metalness: 0.2 });
+}
+
 function container(width: number, depth: number, colour: string, random: () => number) {
-  const side = (length: number) => {
-    const ribs = Math.max(4, Math.round(length * 4));
-    const map = canvasTexture(512, (c) => {
-      c.fillStyle = colour;
-      c.fillRect(0, 0, 512, 512);
-      // Rust and dust, heavier towards the ground.
-      spots(c, random, { count: 500, radius: 16, light: "#e8c9a0", dark: "#3a1d10", alpha: 0.05 });
-      const dust = c.createLinearGradient(0, 300, 0, 512);
-      dust.addColorStop(0, "rgba(200,170,125,0)");
-      dust.addColorStop(1, "rgba(200,170,125,.55)");
-      c.fillStyle = dust;
-      c.fillRect(0, 0, 512, 512);
-      c.fillStyle = "rgba(0,0,0,.35)";
-      c.fillRect(0, 0, 512, 14);
-      c.fillRect(0, 494, 512, 18);
-    });
-    const bumpMap = canvasTexture(
-      512,
-      (c) => {
-        for (let i = 0; i < 512; i++) {
-          const wave = Math.sin((i / 512) * ribs * 2 * Math.PI);
-          c.fillStyle = `hsl(0 0% ${50 + 50 * MathUtils.clamp(wave * 2, -1, 1)}%)`;
-          c.fillRect(i, 14, 1, 480);
-        }
-      },
-      false,
-    );
-    return new MeshStandardMaterial({ map, bumpMap, bumpScale: 6, roughness: 0.6, metalness: 0.2 });
-  };
+  const side = (length: number) => corrugated(length, colour, random);
   const top = new MeshStandardMaterial({ color: colour, roughness: 0.8 });
   const [x, z] = [side(depth), side(width)];
   return new Mesh(new BoxGeometry(width, BOX_HEIGHT, depth), [x, x, top, top, z, z]);
+}
+
+function tank(radius: number, colour: string, random: () => number) {
+  const side = corrugated(2 * Math.PI * radius, colour, random);
+  const top = new MeshStandardMaterial({ color: colour, roughness: 0.8 });
+  return new Mesh(new CylinderGeometry(radius, radius, BOX_HEIGHT, 48), [side, top, top]);
+}
+
+/** Puts an object on the ground where the model's body stands, as large as fits into it. */
+function fitted(object: Object3D, { at: [x, y], size, radius = 0, rotation = 0 }: Model) {
+  const bounds = new Box3().setFromObject(object);
+  const [is, middle] = [bounds.getSize(new Vector3()), bounds.getCenter(new Vector3())];
+  const [width, depth] = size ?? [2 * radius, 2 * radius];
+  const scale = Math.min(width / is.x, depth / is.z);
+  if (!Number.isFinite(scale) || scale <= 0) throw new Error("the model is empty");
+  object.position.sub(new Vector3(middle.x, bounds.min.y, middle.z));
+  const group = new Group().add(object);
+  group.scale.setScalar(scale);
+  group.rotation.y = -MathUtils.degToRad(rotation);
+  group.position.set(x, 0, -y);
+  return group;
+}
+
+async function loadModel(url: string): Promise<Object3D> {
+  const response = await fetch(url, { signal: AbortSignal.timeout(MODEL_TIMEOUT_MS) });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return (await new GLTFLoader().parseAsync(await response.arrayBuffer(), "")).scene;
+}
+
+function castShadows(object: Object3D) {
+  object.traverse((part) => {
+    if (part instanceof Mesh && !(part instanceof Sky)) {
+      part.castShadow = part.receiveShadow = true;
+    }
+  });
 }
 
 function tagSign(name: string) {
@@ -291,8 +342,14 @@ export class Camera {
   private readonly sun = new DirectionalLight("#ffe9c9", 5);
   private readonly lens = new PerspectiveCamera(50, WIDTH / HEIGHT, 0.05, 900);
 
-  /** Throws when the browser has no WebGL. */
-  constructor(world: World) {
+  /** Throws when the browser has no WebGL. `modelUrls` belong to `world.models`. */
+  static async open(world: World, modelUrls: (string | null)[]): Promise<Camera> {
+    const camera = new Camera(world);
+    await camera.addModels(world.models, modelUrls);
+    return camera;
+  }
+
+  private constructor(world: World) {
     const { renderer, scene, sun, lens } = {
       renderer: new WebGLRenderer({ antialias: true }),
       scene: this.scene,
@@ -360,6 +417,13 @@ export class Camera {
       box.position.set((from[0] + to[0]) / 2, BOX_HEIGHT / 2, -(from[1] + to[1]) / 2);
       this.scene.add(box);
     });
+    world.cylinders.forEach(({ at: [x, y], radius }, i) => {
+      // Not the colours of the first boxes.
+      const colour = CONTAINER_COLOURS[(i + 2) % CONTAINER_COLOURS.length] ?? "#5c7a3a";
+      const round = tank(radius, colour, random);
+      round.position.set(x, BOX_HEIGHT / 2, -y);
+      this.scene.add(round);
+    });
     for (const [name, [x, y]] of Object.entries(world.tags)) {
       const sign = tagSign(name);
       sign.position.set(x, 0, -y);
@@ -391,11 +455,38 @@ export class Camera {
       },
     });
     this.scene.add(pebbles, rocks);
-    this.scene.traverse((part) => {
-      if (part instanceof Mesh && !(part instanceof Sky)) {
-        part.castShadow = part.receiveShadow = true;
-      }
-    });
+    castShadows(this.scene);
+  }
+
+  /**
+   * One that cannot be loaded becomes a plain obstacle: the robot bumps into it, so the
+   * picture has to show something there.
+   */
+  private async addModels(models: Model[], urls: (string | null)[]) {
+    const files = new Map<string, Promise<Object3D>>();
+    const random = seeded(11);
+    await Promise.all(
+      models.map(async (model, i) => {
+        const { size, radius = 0 } = model;
+        let object: Object3D;
+        try {
+          const url = urls[i];
+          if (!url) throw new Error("unknown name");
+          const file = files.get(url) ?? loadModel(url);
+          files.set(url, file);
+          object = fitted((await file).clone(), model);
+        } catch (error) {
+          console.warn(`robot: the 3D model ${model.src} could not be loaded`, error);
+          const [colour] = CONTAINER_COLOURS;
+          const plain = size
+            ? container(size[0], size[1], colour, random)
+            : tank(radius, colour, random);
+          object = fitted(plain, model);
+        }
+        castShadows(object);
+        this.scene.add(object);
+      }),
+    );
   }
 
   /** A picture from this position in this compass direction, as a data URL. */

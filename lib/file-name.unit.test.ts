@@ -49,10 +49,11 @@ describe("isFileKind", () => {
 // picks a blob extension, so pin their branches (they are otherwise only
 // exercised by the CI-excluded @live-storage e2e).
 describe("isImageMime", () => {
-  it("accepts exactly png, jpeg and svg+xml", () => {
+  it("accepts exactly png, jpeg, svg+xml and GLB models", () => {
     expect(isImageMime("image/png")).toBe(true);
     expect(isImageMime("image/jpeg")).toBe(true);
     expect(isImageMime("image/svg+xml")).toBe(true);
+    expect(isImageMime("model/gltf-binary")).toBe(true);
   });
 
   it("rejects other types, casing and non-strings", () => {
@@ -76,6 +77,7 @@ describe("imageMimeFromExtension", () => {
     expect(imageMimeFromExtension("png")).toBe("image/png");
     expect(imageMimeFromExtension("PNG")).toBe("image/png");
     expect(imageMimeFromExtension("svg")).toBe("image/svg+xml");
+    expect(imageMimeFromExtension("rover.glb")).toBe("model/gltf-binary");
   });
 
   it("maps jpg and jpeg both to image/jpeg", () => {
@@ -102,6 +104,7 @@ describe("extensionForImageMime", () => {
     expect(extensionForImageMime("image/png")).toBe("png");
     expect(extensionForImageMime("image/jpeg")).toBe("jpg");
     expect(extensionForImageMime("image/svg+xml")).toBe("svg");
+    expect(extensionForImageMime("model/gltf-binary")).toBe("glb");
     expect(imageMimeFromExtension(extensionForImageMime("image/png"))).toBe("image/png");
     expect(imageMimeFromExtension(extensionForImageMime("image/svg+xml"))).toBe("image/svg+xml");
   });
