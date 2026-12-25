@@ -1,6 +1,5 @@
 import { getSession } from "@/lib/session";
 import { getTeacherView } from "@/lib/student-mode";
-import { FestiveDecor } from "./festive/decor";
 import { NavMenu } from "./nav-menu";
 import { UserMenu } from "./user-menu";
 
@@ -16,8 +15,7 @@ export async function StatusBar() {
   const { studentMode, effectiveTeacher } = await getTeacherView();
 
   return (
-    <header className="relative flex shrink-0 items-center justify-between gap-4 bg-slate-900 px-5 py-2 text-white dark:border-b dark:border-white/10 christmas:bg-emerald-950 christmas:pb-3">
-      <FestiveDecor />
+    <header className="flex shrink-0 items-center justify-between gap-4 bg-slate-900 px-5 py-2 text-white dark:border-b dark:border-white/10">
       <NavMenu isTeacher={effectiveTeacher} />
       <UserMenu
         user={session?.user ? { ...session.user, isTeacher: effectiveTeacher } : null}

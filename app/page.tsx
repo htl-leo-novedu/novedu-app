@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import { AdventSection } from "@/components/festive/advent-card";
 import { Main, PageBody } from "@/components/page-main";
 import { getSession } from "@/lib/session";
 import { effectiveTeacherForSession } from "@/lib/student-mode";
@@ -102,9 +101,6 @@ export default async function Home() {
         </Suspense>
         <Suspense fallback={<ProgressSkeleton />}>
           <ProgressSection userId={userId} />
-        </Suspense>
-        <Suspense fallback={null}>
-          <AdventSection userId={userId} />
         </Suspense>
         <Suspense fallback={<CalendarSkeleton />}>
           <CalendarSection userId={userId} />

@@ -89,7 +89,3 @@ Every shortcut goes through `lib/keyboard-shortcuts.ts`, never a hand-rolled `on
 - The control that owns a shortcut carries its `aria-keyshortcuts` constant and a `title` hint with the platform's key name. No inline hint, no overlay.
 - A chat input sends on Enter and keeps Shift+Enter as a newline (`onChatEnter`).
 - Enter stays native everywhere else: a single-line form submits on it.
-
-## Festive theme
-
-The Christmas theme is decoration only and lives almost entirely in `components/festive/`; what it shows, its hooks outside the folder and how to remove it are in [its README](../components/festive/README.md). Festive pieces show only through the `christmas:` variant from `components/festive/festive.css`, which combines with `dark:` and never touches the colour theme.
