@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { page, userEvent } from "vitest/browser";
+import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "@/app/globals.css";
 
@@ -53,31 +53,6 @@ it("starts a mission, runs the clock and cancels only after a question", async (
     .element(page.getByRole("heading", { name: /^Mission 1 failed/ }))
     .toBeInTheDocument();
   await expect.element(page.getByText("for each mission")).toBeVisible();
-});
-
-it("changes the widths of two panels when the divider between them is dragged", async () => {
-  await page.viewport(1920, 1050);
-  const { container } = await open();
-  const panel = (name: string) => page.getByRole("region", { name });
-  const width = (name: string) => panel(name).element().getBoundingClientRect().width;
-  await expect.element(panel("Map")).toBeVisible();
-  const [left, right] = container.querySelectorAll("[data-divider]");
-  if (!left || !right) throw new Error("a divider is missing");
-  const before = { terminal: width("Terminal"), map: width("Map") };
-
-  // A real mouse. The drop is 20 px into the agent, half a divider belongs to the gap.
-  await userEvent.dragAndDrop(left, panel("Agent"), { targetPosition: { x: 20, y: 300 } });
-  await expect.poll(() => width("Terminal")).toBeCloseTo(before.terminal + 28, -1);
-  expect(width("Map")).toBeCloseTo(before.map, 0);
-
-  // Far beyond the agent: it keeps its minimum, and the terminal its width.
-  const terminal = width("Terminal");
-  await userEvent.dragAndDrop(right, panel("Terminal"), { targetPosition: { x: 50, y: 300 } });
-  await expect.poll(() => width("Agent")).toBeCloseTo(400, 0);
-  expect(width("Terminal")).toBeCloseTo(terminal, 0);
-
-  await button("Fold map").click();
-  await expect.poll(() => width("Map")).toBeCloseTo(48, 0);
 });
 
 it("keeps each student's files under a key of their own", async () => {

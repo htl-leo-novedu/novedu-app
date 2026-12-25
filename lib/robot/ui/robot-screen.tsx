@@ -14,7 +14,7 @@ import { robotStep } from "../server/actions";
 import { RobotSession, SPEEDS } from "../session/session";
 import { AgentPanel } from "./agent-panel";
 import { MapPanel } from "./map-panel";
-import { ColumnDivider, useSession, useSessionFrame } from "./panel";
+import { useSession, useSessionFrame } from "./panel";
 import { TerminalPanel } from "./terminal-panel";
 
 // The robot page: terminal, agent and map next to each other (docs/robot.md). Made
@@ -68,14 +68,6 @@ export default function RobotScreen({
   return <Screen session={session} code={code} />;
 }
 
-/** Widths of the panels relative to each other. Their sum stays far above 1, or folded
- * neighbours would leave free space. On a mission the map matters most. */
-const SHARES = {
-  base: { terminal: 122, agent: 98, map: 82 },
-  mission: { terminal: 80, agent: 95, map: 125 },
-};
-type Panel = keyof typeof SHARES.base;
-
 function Screen({ session, code }: { session: RobotSession; code: string }) {
   useSession(session);
   const [terminalOpen, setTerminalOpen] = useState(true);
@@ -83,27 +75,13 @@ function Screen({ session, code }: { session: RobotSession; code: string }) {
   const [cancelling, setCancelling] = useState(false);
   const { mission } = session;
 
-  // Dragging a divider changes only the layout in use, base or mission.
-  const [shares, setShares] = useState(SHARES);
-  const phase = mission ? "mission" : "base";
-  const { terminal, agent, map } = shares[phase];
+  // Sums stay far above 1fr, or folded neighbours would leave free space.
+  const [terminal, agent, map] = mission ? [80, 95, 125] : [122, 98, 82];
   const columns = [
     terminalOpen ? `minmax(0,${terminal}fr)` : "3rem",
-    "1rem",
     `minmax(0,${agent}fr)`,
-    "1rem",
     mapOpen ? `minmax(0,${map}fr)` : "3rem",
   ].join(" ");
-
-  function resize(left: Panel, right: Panel, fraction: number) {
-    setShares((all) => {
-      const both = all[phase][left] + all[phase][right];
-      return {
-        ...all,
-        [phase]: { ...all[phase], [left]: both * fraction, [right]: both * (1 - fraction) },
-      };
-    });
-  }
 
   return (
     <div className={cn(PAGE_CANVAS, "flex flex-col gap-3 px-5 pt-3 pb-4")}>
@@ -124,19 +102,11 @@ function Screen({ session, code }: { session: RobotSession; code: string }) {
         </div>
       </header>
       <div
-        className="grid min-h-0 flex-1 transition-[grid-template-columns] duration-500 has-[[data-divider]:active]:transition-none motion-reduce:transition-none max-lg:hidden"
+        className="grid min-h-0 flex-1 gap-4 transition-[grid-template-columns] duration-500 motion-reduce:transition-none max-lg:hidden"
         style={{ gridTemplateColumns: columns }}
       >
         <TerminalPanel session={session} open={terminalOpen} setOpen={setTerminalOpen} />
-        <ColumnDivider
-          enabled={terminalOpen}
-          onResize={(fraction) => resize("terminal", "agent", fraction)}
-        />
         <AgentPanel session={session} />
-        <ColumnDivider
-          enabled={mapOpen}
-          onResize={(fraction) => resize("agent", "map", fraction)}
-        />
         <MapPanel session={session} open={mapOpen} setOpen={setMapOpen} />
       </div>
       <ConfirmDialog
