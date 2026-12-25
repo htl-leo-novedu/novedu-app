@@ -47,20 +47,22 @@ This is an experiment. Everything lives in `lib/robot/` and `robot-package/` so 
 - A GLB has to be uncompressed: the camera has no decoder for Draco or Meshopt geometry.
 - **What the agent sees, the student sees.** Every picture appears in the chat. The agent gets its own pictures after the outputs of the step, as a user message, because a tool result cannot hold an image with every provider. It sees only the latest `MAX_PICTURES`; the browser sends no older ones. The chat keeps the latest 20.
 - `gps`, `distance` and `photo` all start at the centre of the robot, so a reading is a point on the map with one sine and one cosine.
-- **Nothing deletes the robot's home, and nothing gets past `DISK_BYTES`.** `disk.ts` checks both for every way a file can get there, `cp` and `mv` included.
+- **Nothing deletes the robot's home, and nothing gets past `DISK_BYTES`.** `disk.ts` checks both for every way a file can get there, `cp` and `mv` included. `/tmp` has the same limit once more; it does not count for the display, and a reload empties it.
 - **A student cannot reach the robot on a mission**, not to stop it either. That includes a script that still runs in the terminal.
 - **A conversation always stays below what the server accepts** (`core/messages.ts`). The page starts a new one before that, so no student gets stuck in a full one.
 - **Files are never reset** when a mission ends, whatever the reason. Only the student resets them: Reset puts the disk back to its first state and deletes new files, the command `restore` rewrites the original files and keeps new ones.
 - **One command of the agent ends after `MAX_COMMAND_SECONDS`.** Sensor messages reach the agent only between commands, so a script in an endless loop would otherwise use up the mission. `node` ends its script at the limit and hands over what it printed, and a tool call answers how far it got; any other command loses its output.
 - **A script never runs in the page's own JavaScript.** Scripts come from students and from a model, and the page has the student's sign-in. `node` runs them in QuickJS inside WebAssembly (`lib/robot/session/node.ts`), which has no DOM and no network. Memory is limited, and a script that calculates too long without waiting is stopped, because the page stands still meanwhile.
 - **Every mission starts with a new conversation.** The agent gets the mission text, `AGENTS.md` and its files, nothing said before. The student still sees the old chat. After the mission the conversation goes on, so the student can ask what went wrong.
+- **The result of a mission shows its tokens**, after a success and after a failure, so that students can compare ways to solve it. They are the provider's own counts, summed over all steps of the mission: every step sends the whole conversation again, so many small steps cost more input than one script. Talk at the base does not count. When a mission ends while the model thinks, the tokens of that step are added to the result as soon as they arrive. A provider that counts nothing gives a result without numbers, never an estimate.
 - Time on a mission is simulated time (`STEP_SECONDS` per step). The student can run it up to four times faster, but not while the model thinks: thinking always costs its real seconds, so a mission is equally hard at every speed. The world stands still while a picture is drawn, which takes seconds on a slow computer.
 
 ## Notes on the libraries
 
 - **just-bash** collects stdout and stderr separately and returns them when the command line ends. The agent's commands therefore start with `exec 2>&1`, and `robot drive` reports a bump on stdout, so that the output stands in the order it happened; the terminal does the same. Inside a script (`bash x.sh`) errors still come after the normal output, and merging them there would put error texts into `$(…)`. Nothing can be shown while a command runs, and an aborted `exec` returns no output at all.
 - A redirection into a file fails like in a real shell only for `EACCES`. Any other error thrown by the file system ends the whole command line. That is how a full disk behaves.
-- Its awk ignores calls of unknown functions. `lib/robot/session/shell-fixes.ts` makes them fail like in a real awk, and gives `python3` a normal "command not found".
+- Its awk ignores calls of unknown functions. `lib/robot/session/shell-fixes.ts` makes them fail like in a real awk, gives `python3` a normal "command not found", and shows the real modes in `ls -l`.
+- It has no `trap`. `shell-fixes.ts` accepts the command, because LLMs like to delete their temporary files that way, but what it is given never runs. The files stay in `/tmp` until a reload or a reset.
 - `BashShell` drops keys while a command runs. The terminal queues them, and splits pasted lines.
 - `help` is a builtin that a custom command cannot replace. The terminal maps it to `robot-help`.
 - `BashShell` of `@wterm/just-bash` always creates its own shell. The terminal replaces the private field `_bash`, so check that before a version bump.
@@ -107,6 +109,7 @@ This is an experiment. Everything lives in `lib/robot/` and `robot-package/` so 
 - `lib/prompt-dump.ts`: `RobotPromptDump` and its dumper
 - `package.json`: the workspace `robot-package` and the script `generate:robot`; `biome.json`: generated files; `.gitignore`: the package's `dist`
 - `lib/schema-gen/index.ts`: the schema entry, which generates `activities/robot/robot-yaml.schema.json`
+- `lib/registry-schema.ts`: the group `robots` of `codes sync`, which also changes `activities/registry/registry-yaml.schema.json`
 - `lib/achievements/teacher.ts`: `robot` does not count for Full Toolkit
 - `cli/src/commands/validate.ts`, `cli/src/format.ts`: `validate --kind robot`
 - `app/[code]/page.tsx`: the student page
@@ -117,7 +120,7 @@ This is an experiment. Everything lives in `lib/robot/` and `robot-package/` so 
 - `package.json`: `just-bash`, `@wterm/dom`, `@wterm/just-bash`, `@dimforge/rapier3d-compat`, `quickjs-wasi`, `three`, `@types/three`, `@replit/codemirror-vim`, `@codemirror/legacy-modes`, `fflate`
 - `lib/file-name.unit.test.ts`, `lib/file-validators.unit.test.ts`, `lib/achievements/teacher.unit.test.ts`, `tests/unit/server-action-gates.unit.test.ts`: the kind and the gate of `robotStep`
 - `app/[code]/page.unit.test.tsx`: the student page is chosen
-- `cli/test/validate.integration.test.ts`, `cli/src/commands/prompts.unit.test.ts`: the CLI
+- `cli/test/validate.integration.test.ts`, `cli/src/commands/prompts.unit.test.ts`, `cli/src/registry.unit.test.ts`: the CLI
 - `e2e/robot.spec.ts`, `e2e/code-detail-pages.spec.ts`, `e2e/code.utils.ts`, `test-fixtures/activities/robot/`: the e2e tests and their files
 - `docs/codes.md`, `AGENTS.md`: a sentence about the robot, and this file
 

@@ -2,12 +2,14 @@
 // of it is on the server.
 
 import type { Point } from "../activity/schema";
-import type { RobotMessage } from "../core/messages";
+import type { MissionTokens, RobotMessage } from "../core/messages";
 import type { ChatItem } from "./chat";
 
 export interface Saved {
   version: 1;
   files: Record<string, string>;
+  /** The files that may be run as a command. */
+  executables?: string[];
   items: ChatItem[];
   messages: RobotMessage[];
   missions: number;
@@ -17,6 +19,8 @@ export interface Saved {
   photos?: number;
   /** Whether a mission was running, which a reload ends. */
   running: boolean;
+  /** What the running mission has used. */
+  tokens?: MissionTokens;
 }
 
 /** Null when there is nothing, or nothing that can be read: the student then starts anew. */

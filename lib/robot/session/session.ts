@@ -18,13 +18,17 @@ import { BASE_HALF_SIZE, MISSION_FILE, type Point, type RobotPublic } from "../a
 import { MAX_COMMAND_SECONDS, ROBOT_DTS_PATH } from "../core/command-docs";
 import { checkGoals, randomTagCode } from "../core/goal";
 import {
+  addTokens,
   conversationChars,
   MAX_AGENTS_MD_CHARS,
   MAX_COMMAND_OUTPUT_CHARS,
   MAX_CONVERSATION_CHARS,
+  type MissionTokens,
+  NO_TOKENS,
   type RobotCall,
   type RobotMessage,
   type RobotStepInput,
+  type StepTokens,
 } from "../core/messages";
 import type { RobotStepResult } from "../server/actions";
 import type { Camera } from "./camera";
@@ -39,6 +43,7 @@ interface Mission {
   seconds: number;
   codes: Record<string, string>;
   hasLeft: boolean;
+  tokens: MissionTokens;
 }
 
 type Shooter = Pick<Camera, "shoot">;
@@ -509,6 +514,7 @@ export class RobotSession {
       seconds: 0,
       codes,
       hasLeft: false,
+      tokens: NO_TOKENS,
     };
     this.mission = mission;
     // Every mission starts from the prompt and the files alone, so it can be repeated.
@@ -548,6 +554,7 @@ export class RobotSession {
       reason,
       seconds: mission.seconds,
       goals,
+      tokens: mission.tokens,
     });
     this.mission = null;
     const checks = goals.map((goal) => ` ${goal.label}: ${goal.passed ? "yes" : goal.detail}`);
@@ -557,6 +564,20 @@ export class RobotSession {
     // The map keeps the path up to where the robot stopped.
     this.robot.home();
     this.robot.light = null;
+    this.changed();
+  }
+
+  /**
+   * Adds a step to the mission it belongs to. When the time runs out or the student cancels
+   * while the model thinks, that step's tokens arrive after the result is shown.
+   */
+  private countTokens(mission: Mission, step: StepTokens) {
+    mission.tokens = addTokens(mission.tokens, step);
+    this.items = this.items.map((item) =>
+      item.kind === "result" && item.mission === mission.number
+        ? { ...item, tokens: mission.tokens }
+        : item,
+    );
     this.changed();
   }
 
@@ -578,7 +599,9 @@ export class RobotSession {
       this.makeRoom(text);
       this.thinking = true;
       this.changed();
+      const { mission } = this;
       const answer = await this.ask();
+      if (mission && answer.tokens) this.countTokens(mission, answer.tokens);
       if (signal.aborted) return;
       this.thinking = false;
 
@@ -804,15 +827,13 @@ export class RobotSession {
     return null;
   }
 
-  private async fillDisk(files: Record<string, string>) {
+  private async fillDisk(files: Record<string, string>, executables?: string[]) {
     if (this.activity.access.includes("node")) {
       await this.disk.raw.mkdir(dirname(ROBOT_DTS_PATH), { recursive: true });
       await this.disk.raw.writeFile(ROBOT_DTS_PATH, ROBOT_DTS);
     }
-    return this.disk.fill({
-      ...files,
-      [MISSION_FILE]: `# ${this.activity.title}\n\n${this.activity.mission.trimEnd()}\n`,
-    });
+    const mission = `# ${this.activity.title}\n\n${this.activity.mission.trimEnd()}\n`;
+    return this.disk.fill({ ...files, [MISSION_FILE]: mission }, executables);
   }
 
   /** Files that are not part of the activity; a reset deletes them. */
@@ -834,7 +855,7 @@ export class RobotSession {
 
   private async load() {
     const saved = loadSaved(this.storageKey);
-    await this.fillDisk(saved?.files ?? this.activity.files);
+    await this.fillDisk(saved?.files ?? this.activity.files, saved?.executables);
     if (!saved) return;
     this.items = saved.items;
     this.messages = saved.messages;
@@ -861,6 +882,7 @@ export class RobotSession {
         reason: "The page was closed or reloaded.",
         seconds: 0,
         goals: [],
+        tokens: saved.tokens,
       });
       this.breakOff(
         `Mission ${this.missions} failed: the page was closed or reloaded. You are at the base again.`,
@@ -874,6 +896,7 @@ export class RobotSession {
     store(this.storageKey, {
       version: 1,
       files: await this.disk.files(),
+      executables: await this.disk.executables(),
       items: this.items,
       messages: this.messages,
       missions: this.missions,
@@ -882,6 +905,7 @@ export class RobotSession {
       pictures: this.pictures,
       photos: this.photos,
       running: this.mission !== null,
+      tokens: this.mission?.tokens,
     });
   }
 }

@@ -180,6 +180,7 @@ describe("the request to the model", () => {
       ok: true,
       text: "I go.",
       calls: [{ id: "2", command: "pwd" }],
+      tokens: { input: 100, cached: 40, output: 20 },
     });
     const { url, headers, body } = request();
     expect(url).toMatch(/^https:\/\/openrouter\.ai\/.*\/chat\/completions$/);
@@ -222,6 +223,24 @@ describe("the metering", () => {
       inputCached: 40,
       output: 20,
       toolCalls: 1,
+    });
+  });
+});
+
+describe("the tokens for the student", () => {
+  it("are missing when the provider did not count", async () => {
+    fetchSpy.mockResolvedValue(Response.json({ choices: ANSWER.choices }));
+    const result = await step();
+    expect(result.ok).toBe(true);
+    expect(result.tokens).toBeUndefined();
+  });
+
+  it("are counted for an answer that cannot be read", async () => {
+    fetchSpy.mockResolvedValue(Response.json({ usage: ANSWER.usage }));
+    expect(await step()).toMatchObject({
+      ok: false,
+      reason: "failed",
+      tokens: { input: 100, cached: 40, output: 20 },
     });
   });
 });

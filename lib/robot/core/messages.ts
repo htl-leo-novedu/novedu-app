@@ -61,6 +61,23 @@ export const RobotStepInput = z.object({
 });
 export type RobotStepInput = z.infer<typeof RobotStepInput>;
 
+/** What the provider counted for one step. `input` includes `cached`. */
+export interface StepTokens {
+  input: number;
+  cached: number;
+  output: number;
+}
+/** The sum over a mission. `calls` are the steps whose tokens are in it. */
+export type MissionTokens = StepTokens & { calls: number };
+export const NO_TOKENS: MissionTokens = { calls: 0, input: 0, cached: 0, output: 0 };
+
+export const addTokens = (sum: MissionTokens, step: StepTokens): MissionTokens => ({
+  calls: sum.calls + 1,
+  input: sum.input + step.input,
+  cached: sum.cached + step.cached,
+  output: sum.output + step.output,
+});
+
 export function conversationChars(messages: RobotMessage[]): number {
   let photos = 0;
   let chars = messages.length * MESSAGE_CHARS;

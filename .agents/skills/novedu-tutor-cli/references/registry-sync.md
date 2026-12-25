@@ -17,7 +17,7 @@ Needs a signed-in teacher.
 # yaml-language-server: $schema=https://raw.githubusercontent.com/htl-leo-novedu/novedu-app/refs/heads/main/activities/registry/registry-yaml.schema.json
 # ddp-activities.yaml — hand-written, committed
 base-url: "https://raw.githubusercontent.com/acme/course/refs/heads/main/"
-activities:          # groups: quizzes | tutors | writing | coding
+activities:          # groups: quizzes | tutors | writing | coding | robots
   quizzes:
     welcome:         # the KEY the material references; unique across all groups
       file: 0010-introduction/0010-welcome-quiz.yaml
