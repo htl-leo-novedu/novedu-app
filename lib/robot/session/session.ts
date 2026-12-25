@@ -679,6 +679,10 @@ export class RobotSession {
 
   /** Runs one call of the agent; null when the turn ended in the meantime. */
   private async execute(call: RobotCall, signal: AbortSignal) {
+    if (this.mission) {
+      const { tokens } = this.mission;
+      this.mission.tokens = { ...tokens, toolCalls: (tokens.toolCalls ?? 0) + 1 };
+    }
     const id = this.add({
       kind: "command",
       ...("tool" in call ? { command: writtenCall(call), tool: true } : { command: call.command }),

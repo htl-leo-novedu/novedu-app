@@ -283,8 +283,8 @@ function Entry({ item, picture }: { item: ChatItem; picture?: string }) {
 
 /** What the mission cost, so that students can compare ways to solve it. */
 function Tokens({ tokens }: { tokens: MissionTokens }) {
-  const { calls, input, cached, output } = tokens;
-  if (calls === 0) {
+  const { toolCalls, input, cached, output } = tokens;
+  if (input + output === 0) {
     return <p className="mt-2 text-xs text-foreground/70">No tokens were counted.</p>;
   }
   const values: [string, number][] = [
@@ -292,8 +292,8 @@ function Tokens({ tokens }: { tokens: MissionTokens }) {
     ["Input", input],
     ["Input from cache", cached],
     ["Output", output],
-    ["Model calls", calls],
   ];
+  if (toolCalls !== undefined) values.push(["Tool calls", toolCalls]);
   return (
     <dl
       aria-label="Tokens of the mission"

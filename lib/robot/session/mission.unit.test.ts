@@ -311,14 +311,14 @@ describe("the tokens of a mission", () => {
     await session.startMission("Go!");
     await vi.waitFor(() => expect(session.mission).toBeNull());
     await session.send("How was it?");
-    const first = { calls: 3, input: 300, cached: 120, output: 60 };
+    const first = { toolCalls: 1, input: 300, cached: 120, output: 60 };
     expect(lastResult(session)).toMatchObject({ passed: true, tokens: first });
 
     await session.startMission("Go again!");
     await vi.waitFor(() => expect(session.mission).toBeNull());
     expect(session.items.filter((item) => item.kind === "result")).toMatchObject([
       { passed: true, tokens: first },
-      { passed: false, tokens: { calls: 2, input: 200, cached: 80, output: 40 } },
+      { passed: false, tokens: { toolCalls: 1, input: 200, cached: 80, output: 40 } },
     ]);
   });
 
@@ -332,10 +332,14 @@ describe("the tokens of a mission", () => {
     await vi.waitFor(() => expect(steps).toHaveLength(2));
     session.cancelMission();
     await vi.waitFor(() => expect(session.mission).toBeNull());
-    expect(lastResult(session)).toMatchObject({ passed: false, tokens: { calls: 1, input: 100 } });
-    finish(answer("Too late."));
+    expect(lastResult(session)).toMatchObject({
+      passed: false,
+      tokens: { toolCalls: 1, input: 100 },
+    });
+    // Its command never runs, so it does not count.
+    finish(answer("Too late.", "pwd"));
     await vi.waitFor(() =>
-      expect(lastResult(session)).toMatchObject({ tokens: { calls: 2, input: 200 } }),
+      expect(lastResult(session)).toMatchObject({ tokens: { toolCalls: 1, input: 200 } }),
     );
     expect(JSON.stringify(session.items)).not.toContain("Too late.");
   });
@@ -351,7 +355,7 @@ describe("the tokens of a mission", () => {
       const { session: reloaded } = await openSession({ stopped: true });
       expect(lastResult(reloaded)).toMatchObject({
         passed: false,
-        tokens: { calls: 1, input: 100 },
+        tokens: { toolCalls: 1, input: 100 },
       });
     });
   });
