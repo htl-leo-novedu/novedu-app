@@ -138,7 +138,12 @@ describe("a mission", () => {
     const tokens = { input: 6_000, cached: 4_000, output: 250 };
     await open({
       replies: [
-        { ok: true, text: "", calls: bash("robot drive 3 && robot drive -3"), tokens },
+        {
+          ok: true,
+          text: "",
+          calls: [...bash("ls", "1"), ...bash("robot drive 3 && robot drive -3", "2")],
+          tokens,
+        },
         { ok: true, text: "Back.", calls: [], tokens },
       ],
     });
@@ -148,6 +153,6 @@ describe("a mission", () => {
       .toBeInTheDocument();
     await expect
       .element(page.getByLabelText("Tokens of the mission"))
-      .toMatchTextContent("Tokens12,500Input12,000Input from cache8,000Output500Model calls2");
+      .toMatchTextContent("Tokens12,500Input12,000Input from cache8,000Output500Tool calls2");
   });
 });
