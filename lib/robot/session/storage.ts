@@ -8,6 +8,8 @@ import type { ChatItem } from "./chat";
 export interface Saved {
   version: 1;
   files: Record<string, string>;
+  /** The files that may be run as a command. */
+  executables?: string[];
   items: ChatItem[];
   messages: RobotMessage[];
   missions: number;

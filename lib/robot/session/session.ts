@@ -827,15 +827,13 @@ export class RobotSession {
     return null;
   }
 
-  private async fillDisk(files: Record<string, string>) {
+  private async fillDisk(files: Record<string, string>, executables?: string[]) {
     if (this.activity.access.includes("node")) {
       await this.disk.raw.mkdir(dirname(ROBOT_DTS_PATH), { recursive: true });
       await this.disk.raw.writeFile(ROBOT_DTS_PATH, ROBOT_DTS);
     }
-    return this.disk.fill({
-      ...files,
-      [MISSION_FILE]: `# ${this.activity.title}\n\n${this.activity.mission.trimEnd()}\n`,
-    });
+    const mission = `# ${this.activity.title}\n\n${this.activity.mission.trimEnd()}\n`;
+    return this.disk.fill({ ...files, [MISSION_FILE]: mission }, executables);
   }
 
   /** Files that are not part of the activity; a reset deletes them. */
@@ -857,7 +855,7 @@ export class RobotSession {
 
   private async load() {
     const saved = loadSaved(this.storageKey);
-    await this.fillDisk(saved?.files ?? this.activity.files);
+    await this.fillDisk(saved?.files ?? this.activity.files, saved?.executables);
     if (!saved) return;
     this.items = saved.items;
     this.messages = saved.messages;
@@ -898,6 +896,7 @@ export class RobotSession {
     store(this.storageKey, {
       version: 1,
       files: await this.disk.files(),
+      executables: await this.disk.executables(),
       items: this.items,
       messages: this.messages,
       missions: this.missions,

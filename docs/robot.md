@@ -47,7 +47,7 @@ This is an experiment. Everything lives in `lib/robot/` and `robot-package/` so 
 - A GLB has to be uncompressed: the camera has no decoder for Draco or Meshopt geometry.
 - **What the agent sees, the student sees.** Every picture appears in the chat. The agent gets its own pictures after the outputs of the step, as a user message, because a tool result cannot hold an image with every provider. It sees only the latest `MAX_PICTURES`; the browser sends no older ones. The chat keeps the latest 20.
 - `gps`, `distance` and `photo` all start at the centre of the robot, so a reading is a point on the map with one sine and one cosine.
-- **Nothing deletes the robot's home, and nothing gets past `DISK_BYTES`.** `disk.ts` checks both for every way a file can get there, `cp` and `mv` included.
+- **Nothing deletes the robot's home, and nothing gets past `DISK_BYTES`.** `disk.ts` checks both for every way a file can get there, `cp` and `mv` included. `/tmp` has the same limit once more; it does not count for the display, and a reload empties it.
 - **A student cannot reach the robot on a mission**, not to stop it either. That includes a script that still runs in the terminal.
 - **A conversation always stays below what the server accepts** (`core/messages.ts`). The page starts a new one before that, so no student gets stuck in a full one.
 - **Files are never reset** when a mission ends, whatever the reason. Only the student resets them: Reset puts the disk back to its first state and deletes new files, the command `restore` rewrites the original files and keeps new ones.
@@ -61,7 +61,8 @@ This is an experiment. Everything lives in `lib/robot/` and `robot-package/` so 
 
 - **just-bash** collects stdout and stderr separately and returns them when the command line ends. The agent's commands therefore start with `exec 2>&1`, and `robot drive` reports a bump on stdout, so that the output stands in the order it happened; the terminal does the same. Inside a script (`bash x.sh`) errors still come after the normal output, and merging them there would put error texts into `$(…)`. Nothing can be shown while a command runs, and an aborted `exec` returns no output at all.
 - A redirection into a file fails like in a real shell only for `EACCES`. Any other error thrown by the file system ends the whole command line. That is how a full disk behaves.
-- Its awk ignores calls of unknown functions. `lib/robot/session/shell-fixes.ts` makes them fail like in a real awk, and gives `python3` a normal "command not found".
+- Its awk ignores calls of unknown functions. `lib/robot/session/shell-fixes.ts` makes them fail like in a real awk, gives `python3` a normal "command not found", and shows the real modes in `ls -l`.
+- It has no `trap`. `shell-fixes.ts` accepts the command, because LLMs like to delete their temporary files that way, but what it is given never runs. The files stay in `/tmp` until a reload or a reset.
 - `BashShell` drops keys while a command runs. The terminal queues them, and splits pasted lines.
 - `help` is a builtin that a custom command cannot replace. The terminal maps it to `robot-help`.
 - `BashShell` of `@wterm/just-bash` always creates its own shell. The terminal replaces the private field `_bash`, so check that before a version bump.
