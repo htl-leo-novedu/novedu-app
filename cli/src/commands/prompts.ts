@@ -41,11 +41,11 @@ export function registerPrompts(program: Command): void {
   program
     .command("prompts")
     .description(
-      "Print the exact LLM prompts a tutor (default), quiz, writing or coding YAML produces",
+      "Print the exact LLM prompts a tutor (default), quiz, writing, coding or robot YAML produces",
     )
     .argument(
       "<pathOrUrl>",
-      "path to a tutor, quiz, writing or coding YAML file, or a public http(s) URL",
+      "path to a tutor, quiz, writing, coding or robot YAML file, or a public http(s) URL",
     )
     .option(
       "--kind <kind>",
