@@ -515,11 +515,11 @@ activity-codes:
   welcome: cu4afwoa23
 ```
 
-- **Groups decide the module:** `quizzes`, `tutors`, `writing`, `coding`. Each
-  entry gives either `file` (relative to `base-url`, which must end in `/`) or
-  an absolute `url`, plus any of `start`/`end` (ISO 8601 **with an offset or
-  `Z`**, whole seconds), `note`, and an `llm: {provider, model, reasoning?}`
-  override.
+- **Groups decide the module:** `quizzes`, `tutors`, `writing`, `coding`,
+  `robots`. Each entry gives either `file` (relative to `base-url`, which must
+  end in `/`) or an absolute `url`, plus any of `start`/`end` (ISO 8601 **with an
+  offset or `Z`**, whole seconds), `note`, and an
+  `llm: {provider, model, reasoning?}` override.
 - **Keys are yours and must be unique across all groups** — lowercase letters,
   digits and hyphens. Your material references the key; the lock file maps it to
   the code.
