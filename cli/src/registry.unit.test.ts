@@ -38,6 +38,9 @@ activities:
   coding:
     kata:
       file: coding/kata.yaml
+  robots:
+    first-words:
+      file: robots/first-words.yaml
 `);
 
     expect(entries(result)).toEqual([
@@ -75,6 +78,16 @@ activities:
         key: "kata",
         module: "coding",
         fileUrl: `${BASE}coding/kata.yaml`,
+        validFrom: null,
+        validUntil: null,
+        note: null,
+        llm: null,
+        moodle: false,
+      },
+      {
+        key: "first-words",
+        module: "robot",
+        fileUrl: `${BASE}robots/first-words.yaml`,
         validFrom: null,
         validUntil: null,
         note: null,
