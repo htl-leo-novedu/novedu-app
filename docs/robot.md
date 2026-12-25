@@ -108,6 +108,7 @@ This is an experiment. Everything lives in `lib/robot/` and `robot-package/` so 
 - `lib/prompt-dump.ts`: `RobotPromptDump` and its dumper
 - `package.json`: the workspace `robot-package` and the script `generate:robot`; `biome.json`: generated files; `.gitignore`: the package's `dist`
 - `lib/schema-gen/index.ts`: the schema entry, which generates `activities/robot/robot-yaml.schema.json`
+- `lib/registry-schema.ts`: the group `robots` of `codes sync`, which also changes `activities/registry/registry-yaml.schema.json`
 - `lib/achievements/teacher.ts`: `robot` does not count for Full Toolkit
 - `cli/src/commands/validate.ts`, `cli/src/format.ts`: `validate --kind robot`
 - `app/[code]/page.tsx`: the student page
@@ -118,7 +119,7 @@ This is an experiment. Everything lives in `lib/robot/` and `robot-package/` so 
 - `package.json`: `just-bash`, `@wterm/dom`, `@wterm/just-bash`, `@dimforge/rapier3d-compat`, `quickjs-wasi`, `three`, `@types/three`, `@replit/codemirror-vim`, `@codemirror/legacy-modes`, `fflate`
 - `lib/file-name.unit.test.ts`, `lib/file-validators.unit.test.ts`, `lib/achievements/teacher.unit.test.ts`, `tests/unit/server-action-gates.unit.test.ts`: the kind and the gate of `robotStep`
 - `app/[code]/page.unit.test.tsx`: the student page is chosen
-- `cli/test/validate.integration.test.ts`, `cli/src/commands/prompts.unit.test.ts`: the CLI
+- `cli/test/validate.integration.test.ts`, `cli/src/commands/prompts.unit.test.ts`, `cli/src/registry.unit.test.ts`: the CLI
 - `e2e/robot.spec.ts`, `e2e/code-detail-pages.spec.ts`, `e2e/code.utils.ts`, `test-fixtures/activities/robot/`: the e2e tests and their files
 - `docs/codes.md`, `AGENTS.md`: a sentence about the robot, and this file
 
