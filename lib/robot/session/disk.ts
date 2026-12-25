@@ -1,10 +1,12 @@
 // The robot's disk: one in-memory file system, seen through guards that keep the
 // mission file unchanged, enforce the size and lock the files for whoever may not write.
 
-import { type IFileSystem, InMemoryFs } from "just-bash/browser";
+import { type CpOptions, type IFileSystem, InMemoryFs } from "just-bash/browser";
 import { MISSION_FILE } from "../activity/schema";
 
 export const HOME = "/home/robot";
+const TMP = "/tmp";
+/** The limit of the home directory, and once more of /tmp. */
 export const DISK_BYTES = 100_000;
 
 const WRITES = new Set([
@@ -21,8 +23,27 @@ const WRITES = new Set([
   "utimes",
 ]);
 
+const isIn = (folder: string, path: string) => path === folder || path.startsWith(`${folder}/`);
+
+/** Keeps the mode of a file that is written again; just-bash itself makes it a new file. */
+class KeepModeFs extends InMemoryFs {
+  private async keepMode(path: string, write: () => Promise<void>) {
+    const before = await this.stat(path).catch(() => null);
+    await write();
+    if (before?.isFile) await this.chmod(path, before.mode);
+  }
+
+  override writeFile(...args: Parameters<InMemoryFs["writeFile"]>) {
+    return this.keepMode(args[0], () => super.writeFile(...args));
+  }
+
+  override cp(from: string, to: string, options?: CpOptions) {
+    return this.keepMode(to, () => super.cp(from, to, options));
+  }
+}
+
 export class Disk {
-  readonly raw = new InMemoryFs();
+  readonly raw = new KeepModeFs();
   used = 0;
   onChange: () => void = () => {};
 
@@ -38,19 +59,19 @@ export class Disk {
   private async sizeOf(path: string) {
     let size = 0;
     for (const one of this.raw.getAllPaths()) {
-      if (one !== path && !one.startsWith(`${path}/`)) continue;
+      if (!isIn(path, one)) continue;
       const stat = await this.raw.stat(one).catch(() => null);
       if (stat?.isFile) size += stat.size;
     }
     return size;
   }
 
-  /** How many bytes a call adds to the home directory. */
-  private async growth(name: string, args: unknown[]) {
+  /** How many bytes a call adds to `folder`, where its target is. */
+  private async growth(name: string, args: unknown[], folder: string) {
     const [path, second] = args as [string, unknown];
     if (name === "cp" || name === "mv") {
       const target = second as string;
-      const moved = name === "mv" && path.startsWith(`${HOME}/`);
+      const moved = name === "mv" && isIn(folder, path);
       return moved ? 0 : (await this.sizeOf(path)) - (await this.sizeOf(target));
     }
     if (name !== "writeFile" && name !== "appendFile") return 0;
@@ -70,7 +91,7 @@ export class Disk {
         // Only cp may name the mission file: as its source.
         const targets = name === "cp" ? paths.slice(1, 2) : paths.slice(0, 2);
         const written = name === "writeFile" || name === "appendFile" ? paths.slice(0, 1) : targets;
-        const inHome = written.some((path) => path === HOME || path.startsWith(`${HOME}/`));
+        const inHome = written.some((path) => isIn(HOME, path));
         if (written.includes(`${HOME}/${MISSION_FILE}`)) {
           throw new Error(`EACCES: ${MISSION_FILE} is read-only`);
         }
@@ -82,9 +103,13 @@ export class Disk {
         // The shell knows EACCES ("Permission denied"); other codes end the whole command line.
         const refusal = inHome ? locked() : null;
         if (refusal) throw new Error(`EACCES: ${refusal}`);
-        const growth = inHome ? await this.growth(name, args) : 0;
-        if (growth > 0 && this.used + growth > DISK_BYTES) {
-          throw new Error("ENOSPC: the robot's disk is full");
+        const folder = [HOME, TMP].find((one) => isIn(one, written.at(-1) ?? ""));
+        const growth = folder ? await this.growth(name, args, folder) : 0;
+        if (folder && growth > 0) {
+          const used = folder === HOME ? this.used : await this.sizeOf(folder);
+          if (used + growth > DISK_BYTES) {
+            throw new Error(`ENOSPC: ${folder === HOME ? "the robot's disk" : folder} is full`);
+          }
         }
         const result = await method.apply(this.raw, args);
         if (inHome) {
@@ -123,9 +148,19 @@ export class Disk {
     return files;
   }
 
+  /** Those of `files()` that may be run as a command. */
+  async executables(): Promise<string[]> {
+    const paths: string[] = [];
+    for (const path of Object.keys(await this.files())) {
+      const stat = await this.raw.stat(`${HOME}/${path}`).catch(() => null);
+      if (stat && stat.mode & 0o111) paths.push(path);
+    }
+    return paths;
+  }
+
   /** Deletes everything the student and the agent may have written, past the guards. */
   async empty() {
-    for (const folder of [HOME, "/tmp"]) {
+    for (const folder of [HOME, TMP]) {
       for (const name of await this.raw.readdir(folder).catch(() => [])) {
         await this.raw.rm(`${folder}/${name}`, { recursive: true, force: true });
       }
@@ -133,13 +168,15 @@ export class Disk {
   }
 
   /** Writes past the guards: the start content and the restored files. */
-  async fill(files: Record<string, string>) {
+  async fill(files: Record<string, string>, executables: string[] = []) {
     await this.raw.mkdir(HOME, { recursive: true });
+    await this.raw.mkdir(TMP, { recursive: true });
     for (const [path, content] of Object.entries(files)) {
       const parent = path.split("/").slice(0, -1).join("/");
       if (parent) await this.raw.mkdir(`${HOME}/${parent}`, { recursive: true });
       await this.raw.writeFile(`${HOME}/${path}`, content);
     }
+    for (const path of executables) await this.raw.chmod(`${HOME}/${path}`, 0o755);
     await this.measure();
     this.onChange();
   }

@@ -163,6 +163,18 @@ describe("a reload", () => {
     expect(new Set(after.items.map((item) => item.id)).size).toBe(after.items.length);
   });
 
+  it("keeps scripts executable, also after `restore`", async () => {
+    const { session } = await openSession();
+    await session.runInTerminal("echo 'echo hi' > scripts/new.sh; chmod +x scripts/*.sh");
+    await save(session);
+
+    const { session: after } = await openSession();
+    const { stdout } = await after.runInTerminal(
+      "restore > /dev/null; ./scripts/new.sh; stat -c %a scripts/go.sh AGENTS.md",
+    );
+    expect(stdout).toBe("hi\n755\n644\n");
+  });
+
   it("ends a running mission as failed", async () => {
     const { session } = await openSession({
       activity: { mission_minutes: 60 },

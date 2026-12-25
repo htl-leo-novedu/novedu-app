@@ -1,5 +1,5 @@
-// Two places where just-bash answers differently from the shell students know, made to
-// fail the way a real one does. Used for the agent's shell and the terminal alike.
+// Places where just-bash answers differently from the shell students know, made to
+// behave more like a real one. Used for the agent's shell and the terminal alike.
 
 import { type Bash, type CustomCommand, defineCommand } from "just-bash/browser";
 
@@ -37,7 +37,34 @@ function awkProgram(args: string[]): string | null {
   return null;
 }
 
+/** The mode of a file as `ls -l` shows it. */
+const modeText = (mode: number) =>
+  `-${[...(mode & 0o777).toString(2).padStart(9, "0")].map((bit, i) => (bit === "1" ? "rwx"[i % 3] : "-")).join("")}`;
+
+/** Puts the real modes into the output of `ls -l`, where just-bash prints the same for every file. */
+async function withModes(output: string, args: string[], ctx: CommandContext) {
+  const isFolder = async (path: string) =>
+    (await ctx.fs.stat(ctx.fs.resolvePath(ctx.cwd, path)).catch(() => null))?.isDirectory;
+  const paths = args.filter((arg) => !arg.startsWith("-"));
+  // One folder is listed without a headline, several have one each.
+  let folder = paths.length === 1 && paths[0] && (await isFolder(paths[0])) ? paths[0] : ".";
+  const lines = output.split("\n");
+  for (const [i, line] of lines.entries()) {
+    const [, rest = "", name = ""] =
+      /^-rw-r--r--( 1 user user +\S+ \w{3} [ \d]\d [ \d:]{5} (.+))$/.exec(line) ?? [];
+    if (!name) {
+      folder = /^(.+):$/.exec(line)?.[1] ?? folder;
+      continue;
+    }
+    const path = ctx.fs.resolvePath(ctx.fs.resolvePath(ctx.cwd, folder), name.replace(/\*$/, ""));
+    const stat = await ctx.fs.stat(path).catch(() => null);
+    if (stat) lines[i] = modeText(stat.mode) + rest;
+  }
+  return lines.join("\n");
+}
+
 type Command = Exclude<CustomCommand, { load: unknown }>;
+type CommandContext = Parameters<Command["execute"]>[1];
 
 export function fixShell(bash: Bash) {
   // just-bash's awk calls an unknown function without a word and goes on with an empty
@@ -54,6 +81,20 @@ export function fixShell(bash: Bash) {
       }),
     );
   }
+  const ls = commands.get("ls");
+  if (ls) {
+    bash.registerCommand(
+      defineCommand("ls", async (args, ctx) => {
+        const result = await ls.execute(args, ctx);
+        return { ...result, stdout: await withModes(result.stdout, args, ctx) };
+      }),
+    );
+  }
+  // just-bash has no traps. LLMs set one to delete their temporary files at the end of a
+  // script; without the command such a script fails, without the effect it works.
+  bash.registerCommand(
+    defineCommand("trap", async () => ({ stdout: "", stderr: "", exitCode: 0 })),
+  );
   // Their own message talks to the developer who bundled just-bash.
   for (const name of ["python3", "python"]) {
     bash.registerCommand(
