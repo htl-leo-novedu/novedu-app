@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useSyncExternalStore } from "react";
+import { type PointerEvent, type ReactNode, useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
 import type { RobotSession } from "../session/session";
 
@@ -55,7 +55,7 @@ export function FoldingPanel({
   children: ReactNode;
 }) {
   return (
-    <section className={PANEL} aria-label={title}>
+    <section className={cn(PANEL, "@container w-full")} aria-label={title}>
       {open ? null : (
         <button
           type="button"
@@ -88,6 +88,49 @@ export function FoldingPanel({
         {children}
       </div>
     </section>
+  );
+}
+
+/** No panel can be dragged narrower than this: the buttons in the terminal's head need it. */
+const MIN_PANEL_PX = 400;
+
+/** The gap between two panels. Dragging it reports which part of their common width the
+ * left one gets. Mouse only: the buttons that fold a panel are the accessible control. */
+export function ColumnDivider({
+  enabled,
+  onResize,
+}: {
+  enabled: boolean;
+  onResize: (fraction: number) => void;
+}) {
+  function drag(event: PointerEvent<HTMLDivElement>) {
+    const divider = event.currentTarget;
+    const left = divider.previousElementSibling?.getBoundingClientRect();
+    const right = divider.nextElementSibling?.getBoundingClientRect();
+    if (!divider.hasPointerCapture(event.pointerId) || !left || !right) return;
+    const both = left.width + right.width;
+    const min = Math.min(MIN_PANEL_PX, both / 2);
+    const width = event.clientX - divider.offsetWidth / 2 - left.left;
+    onResize(Math.min(both - min, Math.max(min, width)) / both);
+  }
+
+  return (
+    <div
+      data-divider=""
+      title={enabled ? "Drag to change the width" : undefined}
+      className={cn(
+        "grid touch-none place-items-center select-none",
+        enabled && "group cursor-col-resize",
+      )}
+      onPointerDown={(event) => {
+        if (enabled && event.button === 0) event.currentTarget.setPointerCapture(event.pointerId);
+      }}
+      onPointerMove={drag}
+    >
+      {enabled ? (
+        <span className="h-10 w-1 rounded-full bg-foreground/25 group-hover:bg-foreground/55 group-active:bg-foreground/70" />
+      ) : null}
+    </div>
   );
 }
 

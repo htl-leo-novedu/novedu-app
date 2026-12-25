@@ -113,10 +113,13 @@ export function TerminalPanel({
       open={open}
       setOpen={setOpen}
       info={
-        <Meter
-          value={session.disk.used / DISK_BYTES}
-          label={`${Math.ceil(session.disk.used / 1000)} of ${DISK_BYTES / 1000} KB`}
-        />
+        // A narrow panel has no room for it beside all three buttons.
+        <span className={mission ? undefined : "@max-xl:hidden"}>
+          <Meter
+            value={session.disk.used / DISK_BYTES}
+            label={`${Math.ceil(session.disk.used / 1000)} of ${DISK_BYTES / 1000} KB`}
+          />
+        </span>
       }
       actions={
         <>
