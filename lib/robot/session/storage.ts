@@ -2,7 +2,7 @@
 // of it is on the server.
 
 import type { Point } from "../activity/schema";
-import type { RobotMessage } from "../core/messages";
+import type { MissionTokens, RobotMessage } from "../core/messages";
 import type { ChatItem } from "./chat";
 
 export interface Saved {
@@ -17,6 +17,8 @@ export interface Saved {
   photos?: number;
   /** Whether a mission was running, which a reload ends. */
   running: boolean;
+  /** What the running mission has used. */
+  tokens?: MissionTokens;
 }
 
 /** Null when there is nothing, or nothing that can be read: the student then starts anew. */

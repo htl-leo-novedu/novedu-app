@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { cn } from "@/lib/utils";
 import { clock } from "@/robot-package/src/core/world-clock";
+import type { MissionTokens } from "../core/messages";
 import type { ChatItem, EventIcon } from "../session/chat";
 import type { RobotSession } from "../session/session";
 import { Meter, PANEL, PANEL_HEAD, useSession } from "./panel";
@@ -274,9 +275,38 @@ function Entry({ item, picture }: { item: ChatItem; picture?: string }) {
               ))}
             </ul>
           ) : null}
+          {item.tokens ? <Tokens tokens={item.tokens} /> : null}
         </div>
       );
   }
+}
+
+/** What the mission cost, so that students can compare ways to solve it. */
+function Tokens({ tokens }: { tokens: MissionTokens }) {
+  const { calls, input, cached, output } = tokens;
+  if (calls === 0) {
+    return <p className="mt-2 text-xs text-foreground/70">No tokens were counted.</p>;
+  }
+  const values: [string, number][] = [
+    ["Tokens", input + output],
+    ["Input", input],
+    ["Input from cache", cached],
+    ["Output", output],
+    ["Model calls", calls],
+  ];
+  return (
+    <dl
+      aria-label="Tokens of the mission"
+      className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1.5 border-t border-foreground/15 pt-2 tabular-nums"
+    >
+      {values.map(([name, value]) => (
+        <div key={name}>
+          <dt className="text-xs text-foreground/70">{name}</dt>
+          <dd className="font-semibold">{value.toLocaleString("en-US")}</dd>
+        </div>
+      ))}
+    </dl>
+  );
 }
 
 function CommandEntry({ item }: { item: ChatItem & { kind: "command" } }) {

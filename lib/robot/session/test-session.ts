@@ -7,10 +7,10 @@ import type { RobotStepResult } from "../server/actions";
 import { testActivity } from "../test-fixtures";
 import { RobotSession } from "./session";
 
-/** What the model answers in one step: a text, calls, a whole result, or nothing ever. */
-type Reply = string | RobotCall[] | RobotStepResult | "never";
+/** What the model answers in one step: a text, calls, a whole result (now or later), or nothing ever. */
+type Reply = string | RobotCall[] | RobotStepResult | Promise<RobotStepResult> | "never";
 
-const toResult = (reply: Reply): RobotStepResult => {
+const toResult = async (reply: Reply): Promise<RobotStepResult> => {
   if (typeof reply === "string") return { ok: true, text: reply, calls: [] };
   return Array.isArray(reply) ? { ok: true, text: "", calls: reply } : reply;
 };

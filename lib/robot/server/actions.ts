@@ -14,6 +14,7 @@ import {
   MAX_CONVERSATION_CHARS,
   type RobotCall,
   RobotStepInput,
+  type StepTokens,
   toChatMessage,
 } from "../core/messages";
 import { loadRobot } from "./fetch";
@@ -24,9 +25,11 @@ import { agentTools, robotSystemPrompt } from "./prompt";
 // next step. The code is re-checked on every step, the model and its tools come from the
 // activity, and nothing is stored.
 
-export type RobotStepResult =
+/** `tokens` is missing when the model did not answer or its provider did not count. */
+export type RobotStepResult = { tokens?: StepTokens } & (
   | { ok: true; text: string; calls: RobotCall[] }
-  | { ok: false; reason: "blocked" | "refused" | "failed"; message: string };
+  | { ok: false; reason: "blocked" | "refused" | "failed"; message: string }
+);
 
 const TIMEOUT_MS = 90_000;
 const MAX_OUTPUT_TOKENS = 6_000;
@@ -114,8 +117,17 @@ export async function robotStep(input: RobotStepInput): Promise<RobotStepResult>
         }),
       );
     }
-    if (!answer) return failed("The agent's model gave an answer that cannot be read.");
-    return { ok: true, ...answer };
+    const tokens = usage
+      ? {
+          input: usage.inputTokens,
+          cached: usage.cachedInputTokens,
+          output: usage.outputTokens,
+        }
+      : undefined;
+    if (!answer) {
+      return { ...failed("The agent's model gave an answer that cannot be read."), tokens };
+    }
+    return { ok: true, ...answer, tokens };
   } catch (error) {
     recordError(error, { "novedu.area": "robot" });
     return failed("The agent's model cannot be reached.");
