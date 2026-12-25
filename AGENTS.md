@@ -72,6 +72,7 @@ The docs are not auto-loaded: read the area's doc BEFORE working on these paths.
 - **Tutor board** → `docs/tutor-board.md`: `lib/board/**`, `app/_tutor/board/**`, `lib/tutor-board-store.ts`.
 - **Writing** → `docs/writing.md`: `lib/writing-*.ts`, `app/[code]/_writing/**`, `app/codes/[code]/s/**`, `app/mastra/writing-agents.ts`.
 - **Coding** → `docs/coding.md`: `app/api/coding/**`, `app/[code]/_coding/**`, `lib/coding-*.ts`, `lib/llm/endpoint.ts`.
+- **Robot activity** (experiment) → `docs/robot.md`: `lib/robot/**`, `robot-package/**`, the `robot` kind and module.
 - **Coding agent sign-in** → `docs/api.md` (device grants and credential boundaries): `lib/coding-session.ts`, `lib/coding-entra.ts`, `app/api/coding/activities/`. For Pi, also read `docs/coding.md` (Pi lifecycle): `lib/pi-device.ts`, `pi-extension/`.
 - **AI models, LLM providers** → `docs/ai-models.md`: `lib/llm/**`, `lib/llm-context.ts`, `app/mastra/scch.ts`, `app/mastra/model-entry.ts`, `app/mastra/agent-context.ts`, any `llm:` block.
 - **Chat, student photos, reasoning** → `docs/chat.md`: `app/api/chat/**`, `components/chat/**`, `lib/chat-*.ts`, `lib/runtime-headers.ts`, `lib/tutor-actions.ts`, `lib/tutor-history-*.ts`, `lib/conversation-collapse.ts`, the module chats (`app/_tutor/tutor-chat.tsx`, `writing-chat.tsx`, `quiz-discussion.tsx`), `conversation-view.tsx`, `app/mastra/reasoning-processor.ts`, `lib/image-normalize.ts`, `lib/image-report.ts`, `app/image-check/**`, the `ai`/`@ai-sdk/react`/`@mastra/ai-sdk` dependencies.

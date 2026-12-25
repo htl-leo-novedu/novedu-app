@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/htl-leo-novedu/novedu-app/refs/heads/main/activities/robot/robot-yaml.schema.json
+id: follow-the-clues
+title: Follow the clues
+
+# Becomes the file MISSION.md on the robot.
+mission: |
+  The map shows only one NFC tag: A. It holds no code, but tells where to go next.
+  From there, clues lead to a tag with a secret code. The code changes with every mission.
+  A clue can be the text of an NFC tag, or a text that the robot can read in a photo.
+
+  Make the robot follow the clues, come back to the base and bring the code along
+  as a JSON array in the file `codes.json`:
+
+      ["the code"]
+
+llm:
+  model: openai/gpt-6-luna
+  reasoning: low
+
+robot_access: [cli]
+turn_on_spot: true
+mission_minutes: 10
+
+# Metres. x points right, y points up, the base is at 0,0.
+world:
+  area: { from: [-5, -5], to: [35, 35] }
+  boxes:
+    - { from: [14, 23], to: [17, 29] }
+  tags:
+    # `text` replaces the random code of a tag. It is the same on every mission.
+    A: { at: [3, 15], text: "Drive to 20, 10 and take a photo to the north." }
+    # `hidden` leaves the tag out of the map.
+    B: { at: [30, 28], hidden: true }
+  # A board with a text on its front. With rotation 0 the front looks down on the map,
+  # 90 turns it to the left. It is an obstacle, and never on the map.
+  billboards:
+    - { at: [20, 16], text: "The code is at 30, 28" }
+
+goal:
+  - file: codes.json
+    array_contains: [$tags.B]

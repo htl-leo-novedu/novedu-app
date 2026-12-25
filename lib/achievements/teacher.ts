@@ -275,6 +275,7 @@ export interface Reach {
 export function kindsReached(codes: readonly TeacherCode[]): LocalDate[] {
   const first = new Map<CodeModule, LocalDate>();
   for (const code of codes) {
+    if (code.module === "robot") continue;
     const on = localDateOf(code.createdAt);
     const seen = first.get(code.module);
     if (seen === undefined || on < seen) first.set(code.module, on);
@@ -282,8 +283,8 @@ export function kindsReached(codes: readonly TeacherCode[]): LocalDate[] {
   return [...first.values()].sort();
 }
 
-/** How many module kinds exist — Full Toolkit shares every one of them. */
-export const KIND_COUNT = CODE_MODULES.length;
+/** How many module kinds Full Toolkit asks for: all but the robot (docs/robot.md). */
+export const KIND_COUNT = CODE_MODULES.filter((module) => module !== "robot").length;
 
 /** The earliest reach over all codes, and the best progress. */
 function earliest(reaches: Iterable<Reach>): Reach {

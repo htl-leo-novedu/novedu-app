@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { CODE_MODULES } from "@/lib/code-modules/types";
 import {
   availableTeacherGroups,
   busyReached,
@@ -8,6 +9,7 @@ import {
   codeUsage,
   crowdReached,
   homeworkReached,
+  KIND_COUNT,
   kindsReached,
   LIST_MAX,
   neverUsed,
@@ -219,6 +221,12 @@ describe("kindsReached", () => {
       code("w", { module: "writing", createdAt: new Date("2026-09-30T23:30:00Z") }),
     ];
     expect(kindsReached(codes)).toEqual(["2026-09-10", "2026-09-12", "2026-10-01"]);
+  });
+
+  it("does not count the robot, which Full Toolkit does not ask for either", () => {
+    const robot = code("r", { module: "robot", createdAt: new Date("2026-09-10T10:00:00Z") });
+    expect(kindsReached([robot])).toEqual([]);
+    expect(KIND_COUNT).toBe(CODE_MODULES.length - 1);
   });
 });
 

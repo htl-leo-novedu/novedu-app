@@ -124,7 +124,7 @@ describe("novedu-cli images upload", () => {
     expect(code).toBe(1);
     expect(stdout).toBe("");
     const payload = JSON.parse(stderr);
-    expect(payload.message).toMatch(/\.png, \.jpg\/\.jpeg and \.svg/);
+    expect(payload.message).toMatch(/\.png, \.jpg\/\.jpeg, \.svg and \.glb/);
     expect(fixtures?.imageUploads.length).toBe(before);
   });
 });

@@ -10,6 +10,7 @@ const tutorsDir = `${activitiesDir}tutors/`;
 const quizzesDir = `${activitiesDir}quizzes/`;
 const writingsDir = `${activitiesDir}writings/`;
 const codingDir = `${activitiesDir}coding/`;
+const robotDir = `${activitiesDir}robot/`;
 
 describe("runPrompts — the common envelope", () => {
   it.each([
@@ -23,6 +24,7 @@ describe("runPrompts — the common envelope", () => {
       "RedHatAI/gemma-4-31B-it-FP8-Dynamic",
     ],
     ["coding", `${codingDir}test-coding.yaml`, "test-coding", "OpenRouter", "test-model"],
+    ["robot", `${robotDir}test-robot.yaml`, "test-robot", "OpenRouter", "test-model"],
   ] as const)("reports kind/id/llm for a %s", async (kind, path, id, provider, model) => {
     const result = await runPrompts(path, kind);
 
@@ -159,5 +161,19 @@ describe("runPrompts — coding", () => {
     expect(result.dump.system).toContain("You are a coding buddy");
     // With no client system message the proxy prepends one carrying exactly this text.
     expect(result.dump.upstreamSystemMessage).toBe(result.dump.system);
+  });
+});
+
+describe("runPrompts — robot", () => {
+  it("dumps the prompt with the file's own AGENTS.md and the tools the model gets", async () => {
+    const result = await runPrompts(`${robotDir}test-robot.yaml`, "robot");
+
+    assert(result.ok);
+    assert(result.dump.kind === "robot");
+    expect(result.dump.system).toContain("ROBOT-AGENTS-MARKER");
+    // The agent reads the mission from its disk; the prompt only names the file.
+    expect(result.dump.system).not.toContain("ROBOT-MISSION-MARKER");
+    const tools = result.dump.tools.map((tool) => tool.function.name);
+    expect(tools).toEqual(expect.arrayContaining(["bash", "drive", "turn"]));
   });
 });

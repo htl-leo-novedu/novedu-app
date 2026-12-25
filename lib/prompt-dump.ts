@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { loadActivityFrom } from "@/lib/activity-load";
 import { buildUpstreamChatBody } from "@/lib/coding-proxy";
 import { loadCodingFrom } from "@/lib/coding-resolve";
 import { FILE_KINDS, type FileKind } from "@/lib/file-name";
@@ -24,8 +25,11 @@ import { loadQuizFrom } from "@/lib/quiz-resolve";
 import { type QuizVerdict, verdictLabel } from "@/lib/quiz-types";
 import { QUIZ_VERDICT_SCHEMA } from "@/lib/quiz-verdict-schema";
 import { effectiveImageInput } from "@/lib/quiz-yaml";
+import { parseRobot, ROBOT_NOUN } from "@/lib/robot/activity/load";
+import { agentTools, robotSystemPrompt } from "@/lib/robot/server/prompt";
 import { loadAndBuildTutorPrompt } from "@/lib/tutors";
 import { loadWritingFrom } from "@/lib/writing-resolve";
+import type { ToolDefinition } from "@/robot-package/src/core/commands";
 
 // The PROMPT-DUMP seam, keyed by `FileKind` — the read-only sibling of the validator
 // seam (`lib/file-validators.ts`, Layer 2 of the codes architecture). A dumper derives
@@ -152,7 +156,20 @@ export interface CodingPromptDump extends PromptDumpBase {
   upstreamSystemMessage: string;
 }
 
-export type PromptDump = TutorPromptDump | QuizPromptDump | WritingPromptDump | CodingPromptDump;
+export interface RobotPromptDump extends PromptDumpBase {
+  kind: "robot";
+  /** The agent's system prompt with the file's own AGENTS.md; students change that part. */
+  system: string;
+  /** The definitions of the agent's tools, which go on the wire with the system prompt. */
+  tools: ToolDefinition[];
+}
+
+export type PromptDump =
+  | TutorPromptDump
+  | QuizPromptDump
+  | WritingPromptDump
+  | CodingPromptDump
+  | RobotPromptDump;
 
 export type PromptDumpResult =
   | { ok: true; dump: PromptDump }
@@ -300,12 +317,39 @@ const codingDumper: PromptDumper = {
   },
 };
 
+const robotDumper: PromptDumper = {
+  async dump(url, fetcher, opts = {}) {
+    const loaded = await loadActivityFrom(
+      url,
+      fetcher,
+      ROBOT_NOUN,
+      parseRobot,
+      async (parsed) => parsed,
+      opts.allowedSchemes,
+    );
+    if (!loaded.ok) return loadFailed(loaded.message, url);
+    const { robot } = loaded;
+    const { id, llm, files } = robot;
+    return {
+      ok: true,
+      dump: {
+        kind: "robot",
+        id,
+        llm: dumpLlm(llm),
+        system: robotSystemPrompt(files["AGENTS.md"] ?? "", robot),
+        tools: agentTools(robot),
+      },
+    };
+  },
+};
+
 /** The seam: one dumper per prompt-producing `FileKind`. */
 export const promptDumpers: Record<PromptKind, PromptDumper> = {
   tutor: tutorDumper,
   quiz: quizDumper,
   writing: writingDumper,
   coding: codingDumper,
+  robot: robotDumper,
 };
 
 /** Dump the prompts of ONE activity file — the single entry point callers use. */

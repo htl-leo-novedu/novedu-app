@@ -1,0 +1,475 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/htl-leo-novedu/novedu-app/refs/heads/main/activities/robot/robot-yaml.schema.json",
+  "$comment": "Generated from lib/robot/activity/schema.ts by `npm run generate:schemas` — do not edit by hand.",
+  "title": "Robot Activity YAML",
+  "description": "Schema for a robot activity: students instruct an AI agent that drives a simulated robot.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Short machine-readable activity id, e.g. collect-the-codes."
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "description": "The title students see."
+    },
+    "mission": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8000,
+      "description": "The goal in Markdown. Students and the agent find it on the robot as the read-only file MISSION.md."
+    },
+    "llm": {
+      "$ref": "#/$defs/llm"
+    },
+    "robot_access": {
+      "default": [
+        "cli"
+      ],
+      "description": "How the agent can control the robot and read its sensors. `tools`: the model calls tools such as drive directly. `cli`: the command `robot` in the shell. `node`: JavaScript with the library @novedu/robot. The agent always has a shell for its files.",
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "tools",
+          "cli",
+          "node"
+        ]
+      }
+    },
+    "turn_on_spot": {
+      "default": false,
+      "description": "Whether the robot can also turn on the spot, with the command `turn`. Without it the robot only steers like a car, which is much harder in tight places.",
+      "type": "boolean"
+    },
+    "night": {
+      "default": false,
+      "description": "Whether it is night on the site. The pictures of the robot are dark then, and it has a light with the command `light`. Without its light on it, an obstacle is only a dark shape and a text on it cannot be read.",
+      "type": "boolean"
+    },
+    "mission_minutes": {
+      "default": 10,
+      "description": "How long the robot may be away from the base on each mission.",
+      "type": "number",
+      "minimum": 1,
+      "maximum": 60
+    },
+    "world": {
+      "type": "object",
+      "properties": {
+        "area": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2,
+              "description": "Lower left corner [x, y] in metres."
+            },
+            "to": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2,
+              "description": "Upper right corner [x, y] in metres."
+            }
+          },
+          "required": [
+            "from",
+            "to"
+          ],
+          "additionalProperties": false,
+          "description": "The site. The robot cannot leave it; walls surround it."
+        },
+        "boxes": {
+          "default": [],
+          "description": "Obstacles. The map does not show them, students find them with the robot.",
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2,
+                "description": "Lower left corner [x, y] in metres."
+              },
+              "to": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2,
+                "description": "Upper right corner [x, y] in metres."
+              }
+            },
+            "required": [
+              "from",
+              "to"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "cylinders": {
+          "default": [],
+          "description": "Round obstacles, hidden on the map like boxes.",
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2,
+                "description": "The centre [x, y] in metres."
+              },
+              "radius": {
+                "type": "number",
+                "minimum": 0.05,
+                "maximum": 50,
+                "description": "In metres."
+              }
+            },
+            "required": [
+              "at",
+              "radius"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "models": {
+          "default": [],
+          "description": "Obstacles that look like a 3D model in the pictures of the robot, hidden on the map like boxes.",
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "src": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The GLB file: a URL or a path relative to this file (both must be public, e.g. on GitHub), or with `hosted: true` the name of a model uploaded under Images."
+              },
+              "hosted": {
+                "default": false,
+                "description": "Whether `src` is the name of a model uploaded to Novedu under Images.",
+                "type": "boolean"
+              },
+              "at": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2,
+                "description": "The centre [x, y] in metres."
+              },
+              "size": {
+                "description": "A rectangular body: width and depth in metres, before `rotation`. The model is scaled to fit into it and keeps its proportions.",
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number",
+                    "minimum": 0.1,
+                    "maximum": 100
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 0.1,
+                    "maximum": 100
+                  }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "radius": {
+                "description": "A round body instead of `size`, in metres. The model is scaled to fit.",
+                "type": "number",
+                "minimum": 0.05,
+                "maximum": 50
+              },
+              "rotation": {
+                "default": 0,
+                "description": "Degrees clockwise. With 0 the front of the model looks down on the map.",
+                "type": "number",
+                "minimum": -360,
+                "maximum": 360
+              }
+            },
+            "required": [
+              "src",
+              "at"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "billboards": {
+          "default": [],
+          "description": "Boards with a text that the robot can read in a picture, e.g. where to go next. They are obstacles, hidden on the map like boxes.",
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2,
+                "description": "The centre [x, y] in metres."
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "description": "What stands on the front. Short texts are drawn larger. Line breaks are kept."
+              },
+              "width": {
+                "default": 3,
+                "description": "In metres.",
+                "type": "number",
+                "minimum": 1,
+                "maximum": 10
+              },
+              "rotation": {
+                "default": 0,
+                "description": "Degrees clockwise. With 0 the front looks down on the map.",
+                "type": "number",
+                "minimum": -360,
+                "maximum": 360
+              }
+            },
+            "required": [
+              "at",
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "tags": {
+          "description": "NFC tags by name: the position [x, y], or an object with `at`, `hidden` and `text`. A tag without a `text` gets a new random code on every mission.",
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,20}$"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "description": "The position [x, y] in metres."
+                  },
+                  "hidden": {
+                    "default": false,
+                    "description": "Whether the map leaves the tag out. The pictures of the robot still show it, and the robot still notices it when it is near.",
+                    "type": "boolean"
+                  },
+                  "text": {
+                    "description": "What the tag holds instead of a random code, e.g. where to go next. It is the same on every mission.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "at"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "area"
+      ],
+      "additionalProperties": false,
+      "description": "The site in metres. x points right, y points up, the base is at 0,0."
+    },
+    "files": {
+      "default": {},
+      "description": "The files students find on the robot at the start, path to content.",
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^(?!.*(?:^|\\/)\\.{1,2}(?:\\/|$))[A-Za-z0-9._-]+(?:\\/[A-Za-z0-9._-]+)*$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 20000
+      }
+    },
+    "goal": {
+      "minItems": 1,
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "pattern": "^(?!.*(?:^|\\/)\\.{1,2}(?:\\/|$))[A-Za-z0-9._-]+(?:\\/[A-Za-z0-9._-]+)*$",
+            "description": "The file the robot has to bring back, e.g. codes.json."
+          },
+          "array_contains": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": [
+                "string",
+                "number"
+              ]
+            },
+            "description": "The file must be a JSON array holding all of these values. $tags.<name> stands for the code of a tag on the current mission."
+          }
+        },
+        "required": [
+          "file",
+          "array_contains"
+        ],
+        "additionalProperties": false
+      },
+      "description": "What Novedu checks when the robot is back at the base. All checks must pass."
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "mission",
+    "llm",
+    "world",
+    "goal"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "llm": {
+      "type": "object",
+      "properties": {
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The model inside the robot. Never sent to the browser."
+        },
+        "provider": {
+          "default": "OpenRouter",
+          "description": "The LLM provider serving the model. For Azure Foundry, model is the deployment name.",
+          "type": "string",
+          "enum": [
+            "SCCH",
+            "Azure Foundry",
+            "OpenRouter"
+          ]
+        },
+        "reasoning": {
+          "description": "Optional reasoning effort for reasoning models. Not every model accepts every level. Omit to let the model decide (the parameter is then not sent); \"none\" instead turns a reasoning model off.",
+          "type": "string",
+          "enum": [
+            "none",
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ]
+        }
+      },
+      "required": [
+        "model"
+      ],
+      "additionalProperties": false,
+      "description": "The model and provider that drive the robot."
+    }
+  }
+}

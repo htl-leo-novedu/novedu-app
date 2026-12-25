@@ -5,7 +5,7 @@
 
 FROM node:26-alpine AS deps
 WORKDIR /app
-# The workspaces (cli, teacher-docs) stay out: nothing in the image needs them.
+# The workspaces stay out: nothing in the image needs their own dependencies.
 # The teacher guide is a separate static site (docs/teacher-docs.md).
 COPY package.json package-lock.json ./
 RUN npm ci

@@ -64,6 +64,7 @@ export type ErrorCode =
   | "QUIZ_SCHEMA_ERROR"
   | "WRITING_SCHEMA_ERROR"
   | "CODING_SCHEMA_ERROR"
+  | "ROBOT_SCHEMA_ERROR"
   // The same quiz question `id` is declared on more than one question (per-question
   // stats key must be unique).
   | "DUPLICATE_QUIZ_QUESTION_ID"

@@ -4,7 +4,7 @@
 // `lib/coding-schema.ts`, `lib/registry-schema.ts`); the teacher prose lives in inline
 // `.meta({ description })`.
 //
-// `npm run generate:schemas` (scripts/generate-activity-schemas.ts) writes the seven
+// `npm run generate:schemas` (scripts/generate-activity-schemas.ts) writes the eight
 // files below; the hermetic drift-guard test (`generated-schemas.unit.test.ts`)
 // deep-equals a fresh in-memory generation against the committed files, so an
 // edited zod schema committed WITHOUT regenerating fails CI. Nothing in `app/` or
@@ -17,6 +17,7 @@ import { EvalYamlSchema } from "@/lib/eval-schema";
 import { FragmentFileSchema } from "@/lib/prompt-fragments";
 import { QuizYamlSchema } from "@/lib/quiz-schema";
 import { RegistryYamlSchema } from "@/lib/registry-schema";
+import { RobotYamlSchema } from "@/lib/robot/activity/schema";
 import { TutorSchema } from "@/lib/tutors/schemas";
 import { WritingYamlSchema } from "@/lib/writing-schema";
 
@@ -97,6 +98,16 @@ export const schemaRegistry: readonly SchemaRegistryEntry[] = [
     description:
       "Schema for a coding activity: an OpenAI-compatible coding endpoint an external coding agent (e.g. Pi) points at.",
     sourceFile: "lib/coding-schema.ts",
+  },
+  {
+    kind: "robot",
+    root: RobotYamlSchema,
+    outPath: "activities/robot/robot-yaml.schema.json",
+    id: `${RAW_BASE}/robot/robot-yaml.schema.json`,
+    title: "Robot Activity YAML",
+    description:
+      "Schema for a robot activity: students instruct an AI agent that drives a simulated robot.",
+    sourceFile: "lib/robot/activity/schema.ts",
   },
   {
     kind: "registry",

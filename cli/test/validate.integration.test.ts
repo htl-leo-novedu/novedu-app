@@ -21,6 +21,7 @@ const writingsDir = fileURLToPath(
   new URL("../../test-fixtures/activities/writings/", import.meta.url),
 );
 const codingDir = fileURLToPath(new URL("../../test-fixtures/activities/coding/", import.meta.url));
+const robotDir = fileURLToPath(new URL("../../test-fixtures/activities/robot/", import.meta.url));
 
 // The served-URL cases point the CLI at a local fixtures server, reachable by
 // the spawned child on 127.0.0.1 — fully offline.
@@ -82,6 +83,8 @@ const LOCAL_CASES: [file: string, kind: string, exitCode: number, output: string
   [`${codingDir}test-coding.yaml`, "coding", 0, "Valid coding activity"],
   [`${codingDir}broken-coding.yaml`, "coding", 1, "CODING_SCHEMA_ERROR"],
   [`${codingDir}fragments-coding.yaml`, "coding", 0, "Valid coding activity"],
+  [`${robotDir}test-robot.yaml`, "robot", 0, "Valid robot activity"],
+  [`${robotDir}broken-robot.yaml`, "robot", 1, "ROBOT_SCHEMA_ERROR"],
 ];
 
 describe("novedu-cli validate — local files", () => {

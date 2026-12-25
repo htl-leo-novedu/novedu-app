@@ -67,7 +67,7 @@ describe("createImageForUser — request validation", () => {
     expect(result).toMatchObject({
       ok: false,
       reason: "invalid",
-      message: expect.stringMatching(/PNG, JPEG and SVG/i),
+      message: expect.stringMatching(/PNG, JPEG, SVG and GLB/i),
     });
     expect(mocks.writeNewObject).not.toHaveBeenCalled();
   });

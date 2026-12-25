@@ -9,6 +9,7 @@ import {
   type ValidationWarning,
 } from "@/lib/prompt-fragments";
 import type { QuizCheckResult } from "@/lib/quiz-validate";
+import type { RobotCheckResult } from "@/lib/robot/activity/load";
 import type { WritingCheckResult } from "@/lib/writing-validate";
 import {
   anyJudged,
@@ -141,6 +142,14 @@ export function formatWritingResult(result: WritingCheckResult, source: string):
     `  id: ${r.writingId}`,
     `  model: ${r.model}`,
     `  anonymous: ${r.anonymous}`,
+  ]);
+}
+
+/** Renderer for a robot-activity check (`--kind robot`). */
+export function formatRobotResult(result: RobotCheckResult, source: string): string {
+  return formatCheck(result, "robot activity", source, (r) => [
+    `  id: ${r.robotId}`,
+    `  model: ${r.model}`,
   ]);
 }
 

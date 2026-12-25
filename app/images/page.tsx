@@ -18,6 +18,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { parseOwner } from "@/lib/db/owner-filter";
 import { carryParams, type ParamRecord, parsePaging } from "@/lib/db/paging";
 import { parseSort } from "@/lib/db/sorting";
+import { MODEL_MIME } from "@/lib/file-name";
 import { IMAGE_SORT_COLUMNS, listImageOwners, listImages } from "@/lib/image-store";
 import { deleteSelectedImagesAction } from "@/lib/images-actions";
 import { getSession } from "@/lib/session";
@@ -137,7 +138,12 @@ export default async function ImagesPage({ searchParams }: { searchParams: Promi
               rowKey={(row) => row.name}
               rowLabel={(row) => row.name}
               rowActions={(row) => (
-                <ImageRowActions name={row.name} url={row.viewUrl} credit={row.credit} />
+                <ImageRowActions
+                  name={row.name}
+                  // A browser cannot show a 3D model as an image.
+                  url={row.mimeType === MODEL_MIME ? null : row.viewUrl}
+                  credit={row.credit}
+                />
               )}
               folded={imageFolded}
               sorting={sorting}

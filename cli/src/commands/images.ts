@@ -36,7 +36,9 @@ export function registerImages(program: Command): void {
 
   images
     .command("upload <name>")
-    .description("Upload a NEW image (.png, .jpg/.jpeg or .svg, max 5 MB) from --file")
+    .description(
+      "Upload a NEW image (.png, .jpg/.jpeg or .svg) or 3D model (.glb), max 5 MB, from --file",
+    )
     .option("--file <path>", "the image file to upload (required — images are binary, no stdin)")
     .option("--credit <text>", "optional attribution shown with the image (max 512 chars)")
     .option(...SERVER_OPTION)
@@ -51,7 +53,7 @@ export function registerImages(program: Command): void {
       // every read, so what is declared here is what a viewer's browser sees.
       const mime = imageMimeFromExtension(options.file);
       if (mime === null) {
-        failJson({ message: "Only .png, .jpg/.jpeg and .svg files can be uploaded." });
+        failJson({ message: "Only .png, .jpg/.jpeg, .svg and .glb files can be uploaded." });
         return;
       }
 

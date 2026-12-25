@@ -40,7 +40,7 @@ export const SENTINEL_FILE = ".novedu-files-root";
 export const SENTINEL_CONTENT = "novedu-files-v1\n";
 /** Object keys are server-generated: a lowercase UUID plus the MIME's extension. */
 export const OBJECT_KEY_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(png|jpg|svg)$/;
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(png|jpg|svg|glb)$/;
 
 /** The object directory holding one image version, and the published file in it. */
 const OBJECTS_DIR = "images";

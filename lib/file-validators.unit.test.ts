@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   loadWriting: vi.fn(),
   loadAndCheckWriting: vi.fn(),
   loadAndCheckCoding: vi.fn(),
+  loadAndCheckRobot: vi.fn(),
   // The server's YAML fetcher as a sentinel (resolution: app-hosted-fetcher's test).
   serverFetcher: vi.fn(),
 }));
@@ -33,6 +34,7 @@ vi.mock("@/lib/quiz-validate", () => ({ loadAndCheckQuiz: mocks.loadAndCheckQuiz
 vi.mock("@/lib/writing-fetch", () => ({ loadWriting: mocks.loadWriting }));
 vi.mock("@/lib/writing-validate", () => ({ loadAndCheckWriting: mocks.loadAndCheckWriting }));
 vi.mock("@/lib/coding-validate", () => ({ loadAndCheckCoding: mocks.loadAndCheckCoding }));
+vi.mock("@/lib/robot/activity/load", () => ({ loadAndCheckRobot: mocks.loadAndCheckRobot }));
 
 import type { FileKind } from "@/lib/file-name";
 import { fileValidators, readAnonymousFlag } from "@/lib/file-validators";
@@ -40,7 +42,7 @@ import { fileValidators, readAnonymousFlag } from "@/lib/file-validators";
 const URL_ = "https://example.com/file.yaml";
 const fetcher = vi.fn();
 
-// The four activity kinds share one validator (`activityValidator`): the kind's strict
+// The activity kinds share one validator (`activityValidator`): the kind's strict
 // check, the provider gate, then title/description/anonymous with null/null/true
 // fallbacks (coding carries no `anonymous` field — it is always anonymous).
 const activityChecks = {
@@ -52,8 +54,9 @@ const activityChecks = {
   quiz: { check: mocks.loadAndCheckQuiz, args: [URL_, fetcher] },
   writing: { check: mocks.loadAndCheckWriting, args: [URL_, fetcher] },
   coding: { check: mocks.loadAndCheckCoding, args: [URL_, fetcher] },
+  robot: { check: mocks.loadAndCheckRobot, args: [URL_, fetcher] },
 };
-const activityKinds = ["tutor", "quiz", "writing", "coding"] as const;
+const activityKinds = ["tutor", "quiz", "writing", "coding", "robot"] as const;
 
 describe("fileValidators.coding", () => {
   it("FREEZES anonymous: true, whatever the check returns (coding is always anonymous)", async () => {
@@ -225,12 +228,15 @@ describe("readAnonymousFlag (runtime-light, by FileKind)", () => {
     expect(await readAnonymousFlag("quiz", URL_)).toEqual({ anonymous: true, definitive: false });
   });
 
-  it("coding → always anonymous:true definitively, WITHOUT reading the YAML", async () => {
-    expect(await readAnonymousFlag("coding", URL_)).toEqual({ anonymous: true, definitive: true });
-    // Coding is anonymous by construction — no loader is consulted.
-    expect(mocks.loadQuiz).not.toHaveBeenCalled();
-    expect(mocks.loadWriting).not.toHaveBeenCalled();
-  });
+  it.each(["coding", "robot"] as const)(
+    "%s → always anonymous:true definitively, WITHOUT reading the YAML",
+    async (kind) => {
+      expect(await readAnonymousFlag(kind, URL_)).toEqual({ anonymous: true, definitive: true });
+      // Anonymous by construction — no loader is consulted.
+      expect(mocks.loadQuiz).not.toHaveBeenCalled();
+      expect(mocks.loadWriting).not.toHaveBeenCalled();
+    },
+  );
 
   it("falls back to the privacy-safe default for a kind it does not know", async () => {
     expect(await readAnonymousFlag("bogus" as FileKind, URL_)).toEqual({

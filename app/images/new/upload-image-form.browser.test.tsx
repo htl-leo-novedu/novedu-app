@@ -83,7 +83,7 @@ test("an unsupported extension is refused", async () => {
   await screen.getByRole("button", { name: "Upload image" }).click();
 
   await expect
-    .element(screen.getByText("Only PNG, JPEG and SVG images are allowed."))
+    .element(screen.getByText("Only PNG, JPEG, SVG and GLB files are allowed."))
     .toBeVisible();
   expect(mocks.uploadImage).not.toHaveBeenCalled();
 });

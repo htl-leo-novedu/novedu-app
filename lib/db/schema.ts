@@ -442,7 +442,7 @@ export const images = pgTable(
     // Server-chosen, opaque object key: `<uuid>.<ext>`. It never changes and is
     // never derived from the name.
     blobPath: varchar("blob_path", { length: 80 }).notNull(),
-    // "image/png" | "image/jpeg" | "image/svg+xml".
+    // "image/png" | "image/jpeg" | "image/svg+xml" | "model/gltf-binary".
     mimeType: varchar("mime_type", { length: 32 }).notNull(),
     // Size of the stored object in bytes, as measured while it was written.
     byteSize: integer("byte_size").notNull(),

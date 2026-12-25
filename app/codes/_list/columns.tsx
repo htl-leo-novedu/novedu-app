@@ -91,6 +91,7 @@ const MODULE_ROW_ACCENT: Record<CodeModule, string> = {
   quiz: "border-l-4 border-l-amber-700",
   writing: "border-l-4 border-l-green-700",
   coding: "border-l-4 border-l-blue-800",
+  robot: "border-l-4 border-l-foreground/60",
 };
 
 export const codeRowAccent = (row: CodeRow) => MODULE_ROW_ACCENT[row.module];

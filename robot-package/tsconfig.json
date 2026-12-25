@@ -1,0 +1,14 @@
+{
+  // Only for the build of the package. `npm run typecheck` covers it with the app.
+  "compilerOptions": {
+    "target": "es2023",
+    "lib": ["es2024"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": ["src"]
+}

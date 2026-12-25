@@ -10,6 +10,7 @@ import {
   loadAndCheckFragmentFile,
 } from "@/lib/prompt-fragments";
 import { loadAndCheckQuiz, type QuizCheckResult } from "@/lib/quiz-validate";
+import { loadAndCheckRobot, type RobotCheckResult } from "@/lib/robot/activity/load";
 import { loadAndBuildTutorPrompt } from "@/lib/tutors";
 import { loadAndCheckWriting, type WritingCheckResult } from "@/lib/writing-validate";
 import { cliFetcher, signInErrors } from "../file-fetcher";
@@ -19,6 +20,7 @@ import {
   formatFragmentResult,
   formatQuizResult,
   formatResult,
+  formatRobotResult,
   formatWritingResult,
 } from "../format";
 
@@ -38,6 +40,7 @@ export type ValidateOutcome =
   | { kind: "quiz"; result: QuizCheckResult }
   | { kind: "writing"; result: WritingCheckResult }
   | { kind: "coding"; result: CodingCheckResult }
+  | { kind: "robot"; result: RobotCheckResult }
   | { kind: "eval"; result: EvalCheckResult };
 
 /**
@@ -81,6 +84,11 @@ export function runValidate(pathOrUrl: string, kind: ValidateKind): Promise<Vali
         kind,
         result,
       }));
+    case "robot":
+      return loadAndCheckRobot(url, cliFetcher, { allowedSchemes }).then((result) => ({
+        kind,
+        result,
+      }));
     case "eval":
       // `strictTarget` runs the SAME strict quiz check `--kind quiz` runs on the
       // resolved target, so validating an eval never asserts less about its quiz.
@@ -101,11 +109,11 @@ export function registerValidate(program: Command): void {
   program
     .command("validate")
     .description(
-      "Validate a tutor (default), fragment library, quiz, writing, coding or eval YAML by local path or public http(s) URL",
+      "Validate a tutor (default), fragment library, quiz, writing, coding, robot or eval YAML by local path or public http(s) URL",
     )
     .argument(
       "<pathOrUrl>",
-      "path to a tutor, fragment, quiz, writing, coding or eval YAML file, or a public http(s) URL",
+      "path to a tutor, fragment, quiz, writing, coding, robot or eval YAML file, or a public http(s) URL",
     )
     .option(
       "--kind <kind>",
@@ -167,6 +175,8 @@ function formatOutcome(outcome: ValidateOutcome, source: string): string {
       return formatWritingResult(outcome.result, source);
     case "coding":
       return formatCodingResult(outcome.result, source);
+    case "robot":
+      return formatRobotResult(outcome.result, source);
     case "eval":
       return formatEvalResult(outcome.result, source);
     default:

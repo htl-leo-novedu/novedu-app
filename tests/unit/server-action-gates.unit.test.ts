@@ -56,6 +56,7 @@ const ACTIONS: Record<string, Gate> = {
   "lib/report-actions.ts#markSelectedReportsResolvedAction": "requireTeacherUserId",
   "lib/report-actions.ts#reopenSelectedReportsAction": "requireTeacherUserId",
   "lib/report-actions.ts#deleteSelectedReportsAction": "requireTeacherUserId",
+  "lib/robot/server/actions.ts#robotStep": "verifyStudentActivity",
   // Entering needs the REAL role: requireEffectiveTeacher fails once in student mode.
   "lib/student-mode-actions.ts#enterStudentModeAction": "requireTeacher",
   "lib/student-mode-actions.ts#exitStudentModeAction": { none: "clears the mode cookie" },

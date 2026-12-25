@@ -29,7 +29,7 @@ function json(body: unknown, status: number): Response {
 /**
  * Uploads a NEW image named `<name>` (the URL segment). `multipart/form-data`
  * with `file` (the bytes, exactly one file part), `mime` (image/png,
- * image/jpeg or image/svg+xml) and an optional `credit`. Runs the identical
+ * image/jpeg, image/svg+xml or model/gltf-binary) and an optional `credit`. Runs the identical
  * policy pipeline as the web form via `createImageForUser`
  * (lib/image-service.ts). 201 `{ id, name, mimeType, byteSize, credit }` with
  * the measured size; 400 `{ message }` (bad body/name/MIME/size), 409 (name
@@ -62,7 +62,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ nam
     const mime = mimes[0];
     if (mimes.length !== 1 || typeof mime !== "string") {
       return json(
-        { message: "mime must be sent exactly once (image/png, image/jpeg or image/svg+xml)." },
+        {
+          message:
+            "mime must be sent exactly once (image/png, image/jpeg, image/svg+xml or model/gltf-binary).",
+        },
         400,
       );
     }

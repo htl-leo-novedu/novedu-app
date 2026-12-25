@@ -62,7 +62,7 @@ core flow.
    truth** for "is this YAML valid, and what metadata does it carry". `/files` save,
    the Validate button and code create call it. `novedu-cli validate` runs the same
    `loadAndCheck*` checks directly, with its own fetcher and without the check that the
-   server can reach the file's provider. The four activity kinds share one validator body
+   server can reach the file's provider. The activity kinds share one validator body
    (`activityValidator`); when a kind's check carries no metadata, `anonymous`
    defaults to the privacy-safe `true`. Each activity kind also has a separate,
    deliberately lenient runtime parser (`parseQuiz`, `parseCoding`, …) for the
@@ -77,7 +77,10 @@ core flow.
    - `runtime` (agent id + per-request context) is optional: `coding` has no in-app
      agent, is reached only through its own key-authenticated `/api/coding/v1`
      routes (`docs/coding.md`), and the chat route 404s any module without a
-     `runtime`. The code string alone opens nothing there.
+     `runtime`. The code string alone opens nothing there. `robot` has no `runtime`
+     either: its agent runs step by step through a server action. That module is an
+     experiment kept in one folder, with its rules, its hooks and how to remove it in
+     `docs/robot.md`.
    - `renderDetail` owns the whole teacher detail body on `/codes/[code]`; there is
      no shared "stats shell" a module overrides. Descriptors call server components
      as plain functions, so no JSX lives in the server-only registry.

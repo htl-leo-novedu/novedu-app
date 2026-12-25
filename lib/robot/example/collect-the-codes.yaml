@@ -1,0 +1,64 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/htl-leo-novedu/novedu-app/refs/heads/main/activities/robot/robot-yaml.schema.json
+id: collect-the-codes
+title: Collect the codes
+
+# Becomes the file MISSION.md on the robot.
+mission: |
+  Three NFC tags (A, B and C) stand on the site. The map shows where.
+  Each tag holds a secret code, and the codes change with every mission.
+  There are obstacles on the site that the map does not show. It keeps every
+  distance reading of the robot, so you can find out where they are.
+
+  Make the robot read all three tags, come back to the base and bring the
+  codes along as a JSON array in the file `codes.json`:
+
+      ["first code", "second code", "third code"]
+
+  The order does not matter.
+
+llm:
+  model: openai/gpt-6-luna
+  reasoning: low
+
+# How the agent controls the robot: tools (the model calls tools such as drive directly),
+# cli (the command robot in its shell), node (JavaScript with the library @novedu/robot).
+robot_access: [cli]
+
+# true: the robot can also turn on the spot. false: it only steers like a car (harder).
+turn_on_spot: false
+
+# true: it is dark on the site, and the robot gets a light with the command `robot light`.
+# A text on an obstacle can then be read only where the light points.
+night: false
+
+mission_minutes: 10
+
+# Metres. x points right, y points up, the base is at 0,0.
+world:
+  area: { from: [-5, -5], to: [35, 35] }
+  boxes:
+    - { from: [14, 23], to: [17, 29] }
+    - { from: [23, 14], to: [30, 17] }
+  # A 3D model as an obstacle, seen in the robot's photos. Upload space-capsule.glb (beside
+  # this file) under Images with the name space-capsule first. Without `hosted`, `src` is a
+  # URL or a path relative to this file. `radius` makes the body round, `size: [2, 3]`
+  # rectangular.
+  models:
+    - { src: space-capsule, hosted: true, at: [15, 15], radius: 1.5 }
+  tags:
+    A: [3, 25]
+    B: [28, 28]
+    C: [26, 4]
+
+# What students find in the terminal at the start. Leave AGENTS.md out: the agent does only
+# what it is told, and students find out that they can write this file themselves.
+files:
+  scripts/goto.sh: |
+    # Drives to a point: bash scripts/goto.sh <x> <y>
+    # TODO: this script does nothing yet
+    echo "goto.sh is not written yet"
+
+# Checked when the robot is back at the base.
+goal:
+  - file: codes.json
+    array_contains: [$tags.A, $tags.B, $tags.C]

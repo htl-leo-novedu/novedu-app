@@ -9,7 +9,7 @@
 // "adding a module" checklist in docs/codes.md.
 
 /** The shareable-activity modules a code can dispatch to. */
-export const CODE_MODULES = ["tutor", "quiz", "writing", "coding"] as const;
+export const CODE_MODULES = ["tutor", "quiz", "writing", "coding", "robot"] as const;
 
 export type CodeModule = (typeof CODE_MODULES)[number];
 
@@ -40,7 +40,7 @@ export interface CodeModuleLabels {
    * A subset of the Badge tone palette (components/ui/badge.tsx), spelled as
    * literals so this module stays free of component imports.
    */
-  tone: "teal" | "orange" | "green" | "blue";
+  tone: "teal" | "orange" | "green" | "blue" | "neutral";
 }
 
 export const codeModuleLabels: Record<CodeModule, CodeModuleLabels> = {
@@ -50,4 +50,6 @@ export const codeModuleLabels: Record<CodeModule, CodeModuleLabels> = {
   // Coding has no in-app conversations and renders its own detail (not
   // ConversationStats), so `countColumn` is never displayed for it.
   coding: { badge: "Coding", countColumn: "—", tone: "blue" },
+  // Like coding: no stored conversations, so the count column is never shown.
+  robot: { badge: "Robot", countColumn: "—", tone: "neutral" },
 };

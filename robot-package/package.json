@@ -1,0 +1,46 @@
+{
+  "name": "@novedu/robot",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Write and test scripts for the robot in Novedu, with a complete simulation of it.",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/htl-leo-novedu/novedu-app.git",
+    "directory": "robot-package"
+  },
+  "homepage": "https://novedu.at/",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./simulator": {
+      "types": "./dist/simulator.d.ts",
+      "default": "./dist/simulator.js"
+    }
+  },
+  "bin": {
+    "robot-build": "./bin/robot-build.mjs"
+  },
+  "files": [
+    "dist",
+    "bin"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "generate": "node scripts/generate.mjs",
+    "check:package": "npm run build && node scripts/check-package.mjs"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "0.21.0",
+    "esbuild": "^0.28.2"
+  },
+  "devDependencies": {
+    "tsdown": "^0.23.9"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

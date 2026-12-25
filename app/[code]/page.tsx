@@ -3,6 +3,7 @@ import { Notice } from "@/components/notice";
 import { Main } from "@/components/page-main";
 import { type CodeEntry, checkCode } from "@/lib/code-store";
 import { recordRecentCode, removeRecentCode } from "@/lib/recent-code-store";
+import { RenderRobot } from "@/lib/robot/ui/render-robot";
 import { getSession } from "@/lib/session";
 import { newThread } from "@/lib/thread-token";
 import { CodeError } from "../code-error";
@@ -108,6 +109,8 @@ function renderModule(
       // design's view-as-student behavior (a teacher testing this page mints a key
       // under their own user id, never a fabricated student row).
       return <RenderCoding entry={entry} code={code} userId={userId} />;
+    case "robot":
+      return <RenderRobot entry={entry} code={code} userId={userId} />;
     default: {
       const exhaustive: never = entry.module;
       return exhaustive;
