@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { RobotStepResult } from "../server/actions";
 import { bash, fakeStorage, lastResult, openSession, outputs } from "./test-session";
 
 // What happens on a mission, played with the real robot, shell and disk.
@@ -282,5 +283,76 @@ describe("while the robot is away, the student", () => {
     expect(JSON.stringify(session.messages)).not.toContain("Turn around!");
     expect(session.mission).not.toBeNull();
     expect(session.items.length).toBeGreaterThan(0);
+  });
+});
+
+describe("the tokens of a mission", () => {
+  const tokens = { input: 100, cached: 40, output: 20 };
+  const answer = (text: string, command?: string): RobotStepResult => ({
+    ok: true,
+    text,
+    calls: command ? bash(command) : [],
+    tokens,
+  });
+
+  it("are summed up over its steps, without the talk at the base", async () => {
+    const { session } = await openSession({
+      replies: [
+        answer("Hello!"),
+        answer("", FETCH_CODE),
+        { ok: false, reason: "failed", message: "Unreadable.", tokens },
+        answer("I am back."),
+        answer("It went well."),
+        answer("", "robot drive 3; robot drive -3"),
+        answer("I am back."),
+      ],
+    });
+    await session.send("Hi");
+    await session.startMission("Go!");
+    await vi.waitFor(() => expect(session.mission).toBeNull());
+    await session.send("How was it?");
+    const first = { calls: 3, input: 300, cached: 120, output: 60 };
+    expect(lastResult(session)).toMatchObject({ passed: true, tokens: first });
+
+    await session.startMission("Go again!");
+    await vi.waitFor(() => expect(session.mission).toBeNull());
+    expect(session.items.filter((item) => item.kind === "result")).toMatchObject([
+      { passed: true, tokens: first },
+      { passed: false, tokens: { calls: 2, input: 200, cached: 80, output: 40 } },
+    ]);
+  });
+
+  it("include a step that was still running when the mission ended", async () => {
+    let finish = (_: RobotStepResult) => {};
+    const late = new Promise<RobotStepResult>((resolve) => {
+      finish = resolve;
+    });
+    const { session, steps } = await openSession({ replies: [answer("", "ls"), late] });
+    void session.startMission("Go!");
+    await vi.waitFor(() => expect(steps).toHaveLength(2));
+    session.cancelMission();
+    await vi.waitFor(() => expect(session.mission).toBeNull());
+    expect(lastResult(session)).toMatchObject({ passed: false, tokens: { calls: 1, input: 100 } });
+    finish(answer("Too late."));
+    await vi.waitFor(() =>
+      expect(lastResult(session)).toMatchObject({ tokens: { calls: 2, input: 200 } }),
+    );
+    expect(JSON.stringify(session.items)).not.toContain("Too late.");
+  });
+
+  it("survive a reload that ends the mission", async () => {
+    vi.stubGlobal("window", { addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    const { session, steps } = await openSession({ replies: [answer("", "ls"), "never"] });
+    const leave = session.run();
+    void session.startMission("Go!");
+    await vi.waitFor(() => expect(steps).toHaveLength(2));
+    leave();
+    await vi.waitFor(async () => {
+      const { session: reloaded } = await openSession({ stopped: true });
+      expect(lastResult(reloaded)).toMatchObject({
+        passed: false,
+        tokens: { calls: 1, input: 100 },
+      });
+    });
   });
 });

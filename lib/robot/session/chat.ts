@@ -2,6 +2,7 @@
 // (core/messages.ts): it is shorter, and a mission starts it anew.
 
 import type { GoalResult } from "../core/goal";
+import type { MissionTokens } from "../core/messages";
 
 export type EventIcon = "bump" | "clock" | "tag" | "info";
 
@@ -22,6 +23,8 @@ export type ChatItem = { id: number; at?: number } & (
       reason: string;
       seconds: number;
       goals: GoalResult[];
+      /** Missing in results from before the robot counted tokens. */
+      tokens?: MissionTokens;
     }
 );
 export type NewChatItem = ChatItem extends infer T

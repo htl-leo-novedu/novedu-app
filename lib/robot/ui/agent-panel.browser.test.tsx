@@ -133,4 +133,21 @@ describe("a mission", () => {
     await expect.element(log.getByRole("listitem")).toMatchTextContent("Failed");
     await expect.element(message).toBeVisible();
   });
+
+  it("shows the tokens it used, also when it failed", async () => {
+    const tokens = { input: 6_000, cached: 4_000, output: 250 };
+    await open({
+      replies: [
+        { ok: true, text: "", calls: bash("robot drive 3 && robot drive -3"), tokens },
+        { ok: true, text: "Back.", calls: [], tokens },
+      ],
+    });
+    await button("Start mission").click();
+    await expect
+      .element(page.getByRole("heading", { name: /^Mission 1 failed/ }))
+      .toBeInTheDocument();
+    await expect
+      .element(page.getByLabelText("Tokens of the mission"))
+      .toMatchTextContent("Tokens12,500Input12,000Input from cache8,000Output500Model calls2");
+  });
 });
