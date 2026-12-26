@@ -1,11 +1,12 @@
 "use client";
 
-import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { BlockNotice } from "@/app/block-notice";
 import { MarkdownRenderer } from "@/app/markdown-renderer";
 import { ClockIcon, InfoIcon, LockIcon, StopIcon, ZapIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { onChatEnter } from "@/lib/keyboard-shortcuts";
 import { cn } from "@/lib/utils";
 import { clock } from "@/robot-package/src/core/world-clock";
 import type { MissionTokens } from "../core/messages";
@@ -367,9 +368,7 @@ function Composer({ session }: { session: RobotSession }) {
     void run(text.trim());
   }
 
-  function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
-    event.preventDefault();
+  function sendMessage() {
     if (!empty) submit((message) => session.send(message));
   }
 
@@ -378,7 +377,7 @@ function Composer({ session }: { session: RobotSession }) {
       <textarea
         value={text}
         onChange={(event) => setText(event.target.value)}
-        onKeyDown={onKeyDown}
+        onKeyDown={onChatEnter(sendMessage)}
         maxLength={MAX_MESSAGE_CHARS}
         aria-label="Message to the agent, or the description of a mission"
         placeholder="Ask the agent something, or describe the mission"
@@ -391,11 +390,7 @@ function Composer({ session }: { session: RobotSession }) {
           </Button>
         ) : (
           <>
-            <Button
-              variant="outline"
-              disabled={empty}
-              onClick={() => submit((message) => session.send(message))}
-            >
+            <Button variant="outline" disabled={empty} onClick={sendMessage}>
               Send message
             </Button>
             <Button onClick={() => submit((mission) => session.startMission(mission))}>
