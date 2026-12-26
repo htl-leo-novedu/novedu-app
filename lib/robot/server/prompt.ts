@@ -59,7 +59,7 @@ ${robotFacts(kindOf(robot))}
 # The shell
 ${ways.join("\n") || NO_COMMAND}
 
-The usual shell commands work too (cat, ls, grep, awk, bc, jq, sleep, bash scripts and so on). ${node ? "There is no python." : "There is no python and no node."} Every call starts in the home directory \`/home/robot\`; variables do not survive a call. Create files with a here-document. There is no interactive editor. ${COMMAND_LIMIT}${node ? ` ${NODE_LIMIT}` : ""}
+The usual shell commands work too (cat, ls, grep, awk, jq, sleep, bash scripts and so on). ${node ? "There is no bc and no python." : "There is no bc, no python and no node."} Every call starts in the home directory \`/home/robot\`; variables do not survive a call. Create files with a here-document. There is no interactive editor. ${COMMAND_LIMIT}${node ? ` ${NODE_LIMIT}` : ""}
 
 # How a mission works
 - At the base you only talk with the student and work with files. You can drive only on a mission.

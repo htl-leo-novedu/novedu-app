@@ -1,3 +1,4 @@
+import { Bash } from "just-bash/browser";
 import { expect, it } from "vitest";
 import type { RobotAccess } from "../activity/schema";
 import { agentTools, robotSystemPrompt } from "./prompt";
@@ -20,6 +21,18 @@ it("tells the model only about the ways the teacher allows", () => {
   expect(robotSystemPrompt("", robot("node"))).not.toMatch(/robot --help|No command in it|no node/);
   expect(robotSystemPrompt("", robot("tools", "cli"))).not.toContain("robot.d.ts");
   expect(robotSystemPrompt("", robot("tools", "cli"))).toMatch(/other tools[\s\S]*robot --help/);
+});
+
+it("names only shell commands that exist, and says that bc does not", async () => {
+  const prompt = robotSystemPrompt("", robot("cli"));
+  const named =
+    /shell commands work too \((.+?), bash scripts/.exec(prompt)?.[1]?.split(", ") ?? [];
+  expect(named).toContain("awk");
+  expect(prompt).toContain("There is no bc");
+  const bash = new Bash({ defenseInDepth: false });
+  const found = async (name: string) => (await bash.exec(`command -v ${name}`)).exitCode === 0;
+  for (const name of named) expect(await found(name), name).toBe(true);
+  expect(await found("bc")).toBe(false);
 });
 
 it("knows whether the robot can turn on the spot", () => {
