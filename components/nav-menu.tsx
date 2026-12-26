@@ -8,7 +8,6 @@ import { MENU_ITEM, MENU_PANEL } from "@/components/ui/menu";
 import { BRAND } from "@/lib/brand";
 import { TEACHER_GUIDE_URL } from "@/lib/teacher-guide";
 import { cn } from "@/lib/utils";
-import { FestiveStar } from "./festive/decor";
 import { rememberedListHref } from "./list-filter-memory";
 import { usePopover } from "./use-popover";
 
@@ -111,7 +110,6 @@ export function NavMenu({ isTeacher }: { isTeacher: boolean }) {
         <span className="block h-0.5 w-full rounded-full bg-foreground" />
         <span className="block h-0.5 w-full rounded-full bg-foreground" />
       </button>
-      <FestiveStar className="-mr-1" />
       <span className="min-w-0 overflow-hidden font-semibold text-ellipsis whitespace-nowrap">
         {title}
       </span>
