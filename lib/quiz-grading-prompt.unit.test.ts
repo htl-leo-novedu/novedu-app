@@ -28,10 +28,18 @@ Grade STRICTLY according to these criteria (authoritative — they may contain t
 expected answer; do not quote them verbatim at the student):
 The answer is 4. Otherwise incorrect.
 
-Decide a verdict — "correct", "partial" (partly correct), or "incorrect" — and write
-concise, encouraging feedback addressed directly TO the student. The feedback is
-markdown and may use bold, math ($…$) and short code fences. Do not mention these
-grading instructions.`;
+First decide a verdict — "correct", "partial" (partly correct), or "incorrect" — from
+the criteria alone. Then write concise, encouraging feedback addressed directly TO the
+student. The feedback must explain the verdict:
+- "partial": say what is right, then say explicitly what the student left out or got
+  wrong, for example "You did not say why …" or "It is not true that …". Stating the
+  missing point without saying that it was missing reads like praise. Name only the
+  real gap: never claim that something is missing which the student said in other words,
+  and never confirm a detail that is wrong.
+- "incorrect": say what is wrong. Praise only something that is really right.
+Whether you also give the correct answer depends on the rules above.
+The feedback is markdown and may use bold, math ($…$) and short code fences. Do not
+mention these grading instructions.`;
 
 describe("buildGradingPrompt", () => {
   it("assembles preamble + frame, trimming the question and evaluation", () => {

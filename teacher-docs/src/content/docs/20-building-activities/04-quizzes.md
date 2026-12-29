@@ -73,6 +73,8 @@ A pattern that works well:
 2. List the three verdicts with concrete criteria for each.
 3. Tell the AI how to write the feedback: which language to use, and whether to show a worked example or a gentle correction.
 
+You don't need to ask for the basics of good feedback. Novedu already tells the AI to say what is right in a partly correct answer and to name what is missing or wrong. Do say whether the feedback may give the correct answer, because Novedu leaves that decision to you.
+
 Since students never see the grading guide, you don't need to hide anything in it. Spell out the full solution, common wrong answers, and how generous to be with spelling or phrasing.
 
 ## Question order
