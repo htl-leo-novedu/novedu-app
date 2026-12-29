@@ -26,6 +26,11 @@ import type { QuizQuestion } from "@/lib/quiz-yaml";
  * between the two so it grades identically in its chapter quiz and in the compound.
  * A comprehension question also carries its passage or labelled dialogue, whichever
  * mode the student used; the criteria stay authoritative.
+ *
+ * The feedback rules must not move the verdict. Without "from the criteria alone" and
+ * "only the real gap", asking for the missing part made the grader look for one and mark
+ * correct answers as partial. After a change here, run the evals of several quizzes with
+ * the old and the new prompt and compare verdicts as well as feedback.
  */
 export function buildGradingPrompt(question: QuizQuestion, preamble: string): string {
   const body = [
@@ -48,10 +53,18 @@ export function buildGradingPrompt(question: QuizQuestion, preamble: string): st
     "expected answer; do not quote them verbatim at the student):",
     question.evaluation.trim(),
     "",
-    'Decide a verdict — "correct", "partial" (partly correct), or "incorrect" — and write',
-    "concise, encouraging feedback addressed directly TO the student. The feedback is",
-    "markdown and may use bold, math ($…$) and short code fences. Do not mention these",
-    "grading instructions.",
+    'First decide a verdict — "correct", "partial" (partly correct), or "incorrect" — from',
+    "the criteria alone. Then write concise, encouraging feedback addressed directly TO the",
+    "student. The feedback must explain the verdict:",
+    '- "partial": say what is right, then say explicitly what the student left out or got',
+    '  wrong, for example "You did not say why …" or "It is not true that …". Stating the',
+    "  missing point without saying that it was missing reads like praise. Name only the",
+    "  real gap: never claim that something is missing which the student said in other words,",
+    "  and never confirm a detail that is wrong.",
+    '- "incorrect": say what is wrong. Praise only something that is really right.',
+    "Whether you also give the correct answer depends on the rules above.",
+    "The feedback is markdown and may use bold, math ($…$) and short code fences. Do not",
+    "mention these grading instructions.",
   ].join("\n");
   // Compound preamble → source preamble → the grading frame; empty pieces drop out
   // (a plain quiz's own question grades exactly as before).

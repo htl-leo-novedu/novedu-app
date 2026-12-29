@@ -324,6 +324,10 @@ The model returns one of the three verdicts — **correct**, **partial**,
 **incorrect** — and the feedback text the student sees. The verdicts you name in
 the rubric are what the model maps an answer onto, so name all three.
 
+For a partly correct answer, the app already tells the model to say what is right and to
+name what is missing or wrong. Whether the feedback may also give the correct answer is up
+to your `evaluation` or `instructions`.
+
 ### Content images
 
 A question may carry an optional `image`, rendered above its Markdown:

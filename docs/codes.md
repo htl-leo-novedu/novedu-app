@@ -364,6 +364,10 @@ hides *who* a student is, never *what* they wrote.
   prompt. `evalJudge` and `evalTutor` follow the same rule, called only by
   `POST /api/eval/judge` and `POST /api/eval/respond` with client-supplied prompts
   (`docs/cli-eval.md`).
+- **Feedback explains the verdict.** The app's own grading prompt
+  (`lib/quiz-grading-prompt.ts`) demands it for every quiz: a partly correct answer gets
+  what is right and, named as such, what is missing or wrong. Whether the feedback gives
+  the correct answer stays the quiz author's choice, because some quizzes withhold it.
 - **Discussion.** `startDiscussion` verifies the code, mints a thread, stores three seed
   messages (question, answer, verdict and feedback) in it, and returns only
   `{ threadId, threadToken }`. The model recalls the seeds from memory; they never reach
