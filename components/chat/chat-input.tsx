@@ -1,7 +1,7 @@
 "use client";
 
 import type { FileUIPart } from "ai";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { ImageIcon, SendIcon, StopIcon, XIcon } from "@/components/icons";
 import { ImageErrorNotice } from "@/components/image-error-notice";
 import { IconButton } from "@/components/ui/icon-button";
@@ -50,6 +50,8 @@ export interface ChatInputProps {
   running: boolean;
   /** Photo picking enabled (the activity's `llm.imageInput`). */
   photos: boolean;
+  /** An optional control next to Send. */
+  trailingControl?: ReactNode;
   /** Recorded in a photo failure's report. */
   photoOrigin: string;
 }
@@ -66,6 +68,7 @@ export function ChatInput({
   onStop,
   running,
   photos,
+  trailingControl,
   photoOrigin,
 }: ChatInputProps) {
   const [pending, setPending] = useState<PendingPhoto[]>([]);
@@ -188,6 +191,7 @@ export function ChatInput({
             </>
           ) : null}
           <span className="flex-1" />
+          {trailingControl}
           {running ? (
             <IconButton
               aria-label="Stop"

@@ -50,8 +50,14 @@ What the code cannot say:
   forwarded body would let a client replace the system prompt, the memory scope, the
   tool choice or the run id. A client-sent `assistant` message would be stored as a
   tutor reply, and a `file` part with an `http(s)` URL would make the server fetch
-  it. The route takes exactly `threadId`, `trigger`, one user message and the writing
-  chat's `draft` (`lib/chat-request.ts`) and builds `params` from server-owned values.
+  it. The route takes `threadId`, `trigger`, one user message, and the optional fields
+  `draft` for writing and `responseStyle` for tutors (`lib/chat-request.ts`). It
+  builds `params` from validated message data and server-owned values.
+- **Tutor response-style preview.** The transport sends the style chosen for that
+  user turn, including on Retry. The route accepts only `direct`, `guided` or
+  `visual` on tutor activities. It prepends a fixed label to the first text delta
+  after Mastra emits it. The label is live-only and the tutor runs with its
+  teacher-authored instructions and tools.
 - **No `abortSignal`.** A reload or a closed tab does not stop the run: the UI
   stream reads Mastra's stream on its own, so the reply is stored once and metered.
   Aborting mid-run would store the text before a tool call twice and lose the run's usage.

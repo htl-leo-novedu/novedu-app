@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { MAX_IMAGE_BYTES, MAX_IMAGES_PER_ANSWER } from "@/lib/answer-images";
 import { THREAD_ID_PATTERN } from "@/lib/thread-token";
+import { isTutorResponseStyle, type TutorResponseStyle } from "@/lib/tutor-response-style";
 
 // The body rule of `POST /api/chat` (docs/chat.md, "The route"). The body is
 // VALIDATED and never forwarded: `handleChatStream()` passes every `params` field
@@ -25,6 +26,7 @@ import { THREAD_ID_PATTERN } from "@/lib/thread-token";
 //   anywhere is a 400;
 // - `draft`, optional: the text in the writing editor at the moment of sending. The
 //   route hands it only to the writing agent's `getCurrentText` tool.
+// - `responseStyle`, optional: a tutor style ID used only to label the outgoing reply.
 //
 // The route builds `handleChatStream()`'s `params` from the result plus its own
 // server-owned values.
@@ -85,6 +87,7 @@ const chatRequest = z.strictObject({
   trigger: z.enum(["submit-message", "regenerate-message"]),
   messages: z.tuple([userMessage]),
   draft: z.string().optional(),
+  responseStyle: z.custom<TutorResponseStyle>(isTutorResponseStyle).optional(),
 });
 
 export type ChatRequest = z.infer<typeof chatRequest>;

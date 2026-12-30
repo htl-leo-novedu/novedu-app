@@ -12,11 +12,13 @@ import { LoadingPanel } from "@/components/spinner";
 import { BOARD_TOOL_NAME } from "@/lib/board";
 import { buildRuntimeHeaders } from "@/lib/runtime-headers";
 import { resumeTutorThread } from "@/lib/tutor-actions";
+import type { TutorResponseStyle } from "@/lib/tutor-response-style";
 import { readTutorThread, removeTutorThread, writeTutorThread } from "@/lib/tutor-thread-storage";
 import type { ExampleQuestion } from "@/lib/tutors";
 import { BoardFrame, BoardPill } from "./board/board-frame";
 import { ExampleQuestions } from "./example-questions";
 import { PreviousConversationsButton } from "./previous-conversations-button";
+import { ResponseStyleMenu } from "./response-style-menu";
 import { StartOverButton } from "./start-over-button";
 
 // The tutor's chat: the shared `NoveduChat` (docs/chat.md) plus what only the tutor
@@ -97,6 +99,7 @@ export function TutorChat({
   media?: boolean;
 }) {
   const [phase, setPhase] = useState<ThreadPhase>({ kind: "deciding" });
+  const [responseStyle, setResponseStyle] = useState<TutorResponseStyle>("guided");
   const thread = phase.kind === "ready" ? phase.thread : null;
 
   useEffect(() => {
@@ -184,6 +187,8 @@ export function TutorChat({
         initialMessages={thread.messages}
         origin="tutor chat"
         photos={imageInput}
+        responseStyle={responseStyle}
+        composerControl={<ResponseStyleMenu value={responseStyle} onChange={setResponseStyle} />}
         composerNote={media ? <MediaNotice compact /> : undefined}
         toolProgress={media ? { create_media: "Writing your podcast…" } : undefined}
         toolRenderers={board ? BOARD_RENDERERS : undefined}

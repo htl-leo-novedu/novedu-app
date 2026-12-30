@@ -6,6 +6,7 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { bannerVariants } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import type { RuntimeHeaders } from "@/lib/runtime-headers";
+import type { TutorResponseStyle } from "@/lib/tutor-response-style";
 import { cn } from "@/lib/utils";
 import { ChatInput } from "./chat-input";
 import { ChatMessage, type ToolRenderers } from "./chat-message";
@@ -51,6 +52,10 @@ export interface NoveduChatProps {
   toolRenderers?: ToolRenderers;
   /** A short note right above the input (the podcast storage notice). */
   composerNote?: ReactNode;
+  /** A control next to Send. */
+  composerControl?: ReactNode;
+  /** The tutor style to send with this turn. */
+  responseStyle?: TutorResponseStyle;
   /** Per tool name, what replaces "Generating…" while the model writes that call. */
   toolProgress?: Record<string, string>;
   /** The activity accepts photos (`llm.imageInput`). */
@@ -98,6 +103,8 @@ export function NoveduChat({
   welcome,
   toolRenderers = {},
   composerNote,
+  composerControl,
+  responseStyle,
   toolProgress,
   photos = false,
   origin,
@@ -119,7 +126,9 @@ export function NoveduChat({
   function send(text: string, files: FileUIPart[]) {
     setDraft("");
     pin();
-    void sendMessage(text.trim() ? { text, files } : { files });
+    // The style belongs to the submitted user turn, so Retry can send it again.
+    const message = { files, metadata: responseStyle };
+    void sendMessage(text.trim() ? { ...message, text } : message);
   }
 
   const rejected = error instanceof ChatRejectedError ? error : null;
@@ -182,6 +191,7 @@ export function NoveduChat({
           onStop={() => void stop()}
           running={running}
           photos={photos}
+          trailingControl={composerControl}
           photoOrigin={origin}
         />
       </div>
