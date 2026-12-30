@@ -23,10 +23,22 @@ beforeEach(() => {
 });
 
 describe("at the base", () => {
+  it("shows the teacher's task and tips to the student, not to the agent", async () => {
+    const { steps } = await open({ activity: { description: "**TASK-MARKER**" } });
+    await expect.element(log.getByText("TASK-MARKER")).toBeVisible();
+    await expect.element(log).not.toMatchTextContent("Prepare the files in the terminal");
+    await expect.element(page.getByText(/the agent forgets this chat/)).toBeVisible();
+    await message.fill("Hi");
+    await button("Ask at the base").click();
+    await expect.element(log).toMatchTextContent("Done.");
+    await expect.element(log.getByText("TASK-MARKER")).not.toBeInTheDocument();
+    expect(JSON.stringify(steps)).not.toContain("TASK-MARKER");
+  });
+
   it("sends a message with Enter and shows the answer as Markdown", async () => {
     const { steps } = await open({ replies: ["I have **four** wheels."] });
     await expect.element(log).toMatchTextContent("Prepare the files in the terminal");
-    await expect.element(button("Send message")).toBeDisabled();
+    await expect.element(button("Ask at the base")).toBeDisabled();
 
     await message.fill("What are you?");
     await userEvent.keyboard("{Enter}");
@@ -50,7 +62,7 @@ describe("at the base", () => {
       replies: [bash("cat scripts/go.sh"), [{ id: "2", tool: "position", args: {} }]],
     });
     await message.fill("Go");
-    await button("Send message").click();
+    await button("Ask at the base").click();
     await expect.element(log).toMatchTextContent("Done.");
     await expect.element(log.getByText("cat scripts/go.sh")).toBeVisible();
     await expect.element(log.getByText("echo go")).toBeVisible();
@@ -60,7 +72,7 @@ describe("at the base", () => {
   it("shows a blocked message as the notice", async () => {
     await open({ replies: [{ ok: false, reason: "blocked", message: "BLOCKED-MARKER" }] });
     await message.fill("Bad");
-    await button("Send message").click();
+    await button("Ask at the base").click();
     await expect.element(page.getByTestId("block-notice")).toMatchTextContent("BLOCKED-MARKER");
   });
 
@@ -68,17 +80,17 @@ describe("at the base", () => {
     const failed = { ok: false, reason: "failed", message: "No answer." } as const;
     await open({ replies: [failed, failed, failed] });
     await message.fill("Hi");
-    await button("Send message").click();
+    await button("Ask at the base").click();
     await expect.element(page.getByRole("alert")).toMatchTextContent("No answer.");
   });
 
   it("stops the agent while it thinks", async () => {
     await open({ replies: ["never"] });
     await message.fill("Hi");
-    await button("Send message").click();
+    await button("Ask at the base").click();
     await expect.element(page.getByText("Thinking…")).toBeVisible();
     await button("Stop").click();
-    await expect.element(button("Send message")).toBeVisible();
+    await expect.element(button("Ask at the base")).toBeVisible();
     await expect.element(page.getByText("Thinking…")).not.toBeInTheDocument();
   });
 

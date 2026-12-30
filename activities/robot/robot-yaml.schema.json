@@ -17,6 +17,12 @@
       "maxLength": 120,
       "description": "The title students see."
     },
+    "description": {
+      "description": "What students should do and learn here, and tips for them, in Markdown. The page shows it instead of the general introduction, and the agent never gets it.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
     "mission": {
       "type": "string",
       "minLength": 1,

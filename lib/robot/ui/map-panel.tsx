@@ -101,7 +101,7 @@ function Site({
 
   return (
     <svg
-      viewBox={`${x1 - 3 * unit} ${-y2 - 1.5 * unit} ${x2 - x1 + 4.5 * unit} ${y2 - y1 + 4.5 * unit}`}
+      viewBox={`${x1 - 3.5 * unit} ${-y2 - 1.5 * unit} ${x2 - x1 + 5 * unit} ${y2 - y1 + 4.5 * unit}`}
       role="img"
       aria-label="Map of the site with the base, the tags, the path of the robot and its distance readings"
       className="min-h-0 w-full flex-1 border-y border-foreground/10 bg-canvas text-foreground select-none"
@@ -216,26 +216,29 @@ function Site({
 function Ground({ world, unit }: { world: World; unit: number }) {
   const [x1, y1] = world.area.from;
   const [x2, y2] = world.area.to;
+  const [across, up] = [ticks(x1, x2, 5), ticks(y1, y2, 5)];
+  /** The last number of each axis names the unit; on every number it would not fit. */
+  const label = (at: number, axis: number[]) => (at === axis.at(-1) ? `${at} m` : at);
   return (
     <>
       <rect x={x1} y={-y2} width={x2 - x1} height={y2 - y1} className="fill-card" />
       <g className="stroke-foreground/10" strokeWidth={0.06 * unit}>
-        {ticks(x1, x2, 5).map((at) => (
+        {across.map((at) => (
           <line key={`x${at}`} x1={at} x2={at} y1={-y1} y2={-y2} />
         ))}
-        {ticks(y1, y2, 5).map((at) => (
+        {up.map((at) => (
           <line key={`y${at}`} x1={x1} x2={x2} y1={-at} y2={-at} />
         ))}
       </g>
       <g fontSize={unit} className="fill-foreground/70 tabular-nums">
-        {ticks(x1, x2, 5).map((at) => (
+        {across.map((at) => (
           <text key={`x${at}`} x={at} y={-y1 + 1.6 * unit} textAnchor="middle">
-            {at}
+            {label(at, across)}
           </text>
         ))}
-        {ticks(y1, y2, 5).map((at) => (
+        {up.map((at) => (
           <text key={`y${at}`} x={x1 - 0.6 * unit} y={-at + 0.35 * unit} textAnchor="end">
-            {at}
+            {label(at, up)}
           </text>
         ))}
       </g>

@@ -17,10 +17,10 @@ import RobotScreen from "./robot-screen";
 const activity = testActivity();
 const button = (name: string) => page.getByRole("button", { name });
 
-const open = () =>
+const open = (shown = activity) =>
   render(
     <div style={{ display: "flex", height: 760 }}>
-      <RobotScreen activity={activity} code="a1b2c3d4e5" userId="u1" />
+      <RobotScreen activity={shown} code="a1b2c3d4e5" userId="u1" />
     </div>,
   );
 
@@ -37,6 +37,7 @@ it("starts a mission, runs the clock and cancels only after a question", async (
   }
   await expect.element(page.getByText("5:00")).toBeVisible();
   await expect.element(button("Cancel mission")).not.toBeInTheDocument();
+  await expect.element(button("Task and tips")).not.toBeInTheDocument();
 
   await page.getByRole("textbox", { name: /^Message to the agent/ }).fill("Go.");
   await button("Start mission").click();
@@ -53,6 +54,16 @@ it("starts a mission, runs the clock and cancels only after a question", async (
     .element(page.getByRole("heading", { name: /^Mission 1 failed/ }))
     .toBeInTheDocument();
   await expect.element(page.getByText("for each mission")).toBeVisible();
+});
+
+it("keeps the task and the tips at hand on a mission, when the activity has them", async () => {
+  await open(testActivity({ description: "TASK-MARKER" }));
+  await button("Start mission").click();
+  await expect.element(page.getByText("left on mission 1")).toBeVisible();
+  await button("Task and tips").click();
+  await expect.element(page.getByRole("dialog").getByText("TASK-MARKER")).toBeVisible();
+  await button("Close").click();
+  await expect.element(page.getByText("TASK-MARKER")).not.toBeVisible();
 });
 
 it("changes the widths of two panels when the divider between them is dragged", async () => {
@@ -86,7 +97,7 @@ it("keeps each student's files under a key of their own", async () => {
   await page.getByRole("radio", { name: "4×" }).click({ force: true });
   await expect.element(page.getByRole("radio", { name: "4×" })).toBeChecked();
   await page.getByRole("textbox", { name: /^Message to the agent/ }).fill("Hi");
-  await button("Send message").click();
+  await button("Ask at the base").click();
   await expect.poll(() => Object.keys(stored)).toEqual(["novedu-robot:u1:a1b2c3d4e5"]);
 });
 

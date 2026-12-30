@@ -83,6 +83,7 @@ export function AgentPanel({ session }: { session: RobotSession }) {
 
 function Log({ session }: { session: RobotSession }) {
   const { items, thinking } = session;
+  const { description } = session.activity;
   const scroller = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
   const last = items.at(-1);
@@ -91,7 +92,7 @@ function Log({ session }: { session: RobotSession }) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the log grows.
   useEffect(() => {
     const element = scroller.current;
-    if (element && pinned.current) element.scrollTop = element.scrollHeight;
+    if (element && last && pinned.current) element.scrollTop = element.scrollHeight;
   }, [last, thinking]);
 
   return (
@@ -100,11 +101,15 @@ function Log({ session }: { session: RobotSession }) {
       role="log"
       className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto border-t border-foreground/10 px-4 pt-3 pb-4 text-sm"
       onScroll={(event) => {
+        // Reading the teacher's text to its start must not stop the log from following later.
+        if (!last) return;
         const { scrollHeight, scrollTop, clientHeight } = event.currentTarget;
         pinned.current = scrollHeight - scrollTop - clientHeight < 40;
       }}
     >
-      {items.length === 0 ? (
+      {items.length > 0 ? null : description ? (
+        <MarkdownRenderer content={description} className="m-auto max-w-sm text-sm" />
+      ) : (
         <div className="m-auto max-w-sm text-center text-foreground/70">
           <p>
             Prepare the files in the terminal, ask the agent what it understands, then describe the
@@ -123,7 +128,7 @@ function Log({ session }: { session: RobotSession }) {
             to be in the mission text or in a file.
           </p>
         </div>
-      ) : null}
+      )}
       {items.map((item) => (
         <Entry
           key={item.id}
@@ -383,21 +388,26 @@ function Composer({ session }: { session: RobotSession }) {
         placeholder="Ask the agent something, or describe the mission"
         className="block h-20 w-full resize-none bg-transparent text-sm outline-none placeholder:text-foreground/60"
       />
-      <div className="flex items-center justify-end gap-2">
-        {busy ? (
-          <Button variant="outline" onClick={() => session.stopAgent()}>
-            <StopIcon /> Stop
-          </Button>
-        ) : (
-          <>
-            <Button variant="outline" disabled={empty} onClick={sendMessage}>
-              Send message
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <p className="min-w-0 flex-1 basis-32 text-xs text-foreground/70">
+          When a mission starts, the agent forgets this chat.
+        </p>
+        <div className="ml-auto flex shrink-0 gap-2">
+          {busy ? (
+            <Button variant="outline" onClick={() => session.stopAgent()}>
+              <StopIcon /> Stop
             </Button>
-            <Button onClick={() => submit((mission) => session.startMission(mission))}>
-              Start mission
-            </Button>
-          </>
-        )}
+          ) : (
+            <>
+              <Button variant="outline" disabled={empty} onClick={sendMessage}>
+                Ask at the base
+              </Button>
+              <Button onClick={() => submit((mission) => session.startMission(mission))}>
+                Start mission
+              </Button>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );

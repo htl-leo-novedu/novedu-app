@@ -35,6 +35,8 @@ it("shows the base and the tags with their places, but no obstacle", async () =>
   for (const text of ["Base", "A", "0, 4", "B", "10, 0"]) {
     await expect.element(map.getByText(text, { exact: true })).toBeInTheDocument();
   }
+  // The last number of each axis names the unit.
+  expect(map.getByText("15 m", { exact: true }).elements()).toHaveLength(2);
   // The ground, the base, the border, and the car with its wheels. The box is not there.
   expect(session.activity.world.boxes).toHaveLength(1);
   expect(map.element().querySelectorAll("rect")).toHaveLength(3 + 5);
