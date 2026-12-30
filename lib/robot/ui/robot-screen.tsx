@@ -2,10 +2,12 @@
 
 import "./robot.css";
 import { useEffect, useId, useRef, useState } from "react";
+import { MarkdownRenderer } from "@/app/markdown-renderer";
 import { PAGE_CANVAS } from "@/components/page-main";
 import { ProblemButton } from "@/components/problem-button";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DIALOG_BODY, DialogShell } from "@/components/ui/dialog-shell";
 import { SEGMENTED_NAV, segmentedItemVariants } from "@/components/ui/segmented-nav";
 import { cn } from "@/lib/utils";
 import { clock } from "@/robot-package/src/core/world-clock";
@@ -81,7 +83,9 @@ function Screen({ session, code }: { session: RobotSession; code: string }) {
   const [terminalOpen, setTerminalOpen] = useState(true);
   const [mapOpen, setMapOpen] = useState(true);
   const [cancelling, setCancelling] = useState(false);
+  const [reading, setReading] = useState(false);
   const { mission } = session;
+  const { title, description } = session.activity;
 
   // Dragging a divider changes only the layout in use, base or mission.
   const [shares, setShares] = useState(SHARES);
@@ -111,7 +115,12 @@ function Screen({ session, code }: { session: RobotSession; code: string }) {
         The robot needs a larger screen. Open this page on a computer and make the window wide.
       </p>
       <header className="flex shrink-0 items-center gap-6 max-lg:hidden">
-        <h1 className="text-xl font-bold tracking-tight">{session.activity.title}</h1>
+        <h1 className="text-xl font-bold tracking-tight">{title}</h1>
+        {description ? (
+          <Button variant="outline" onClick={() => setReading(true)}>
+            Task and tips
+          </Button>
+        ) : null}
         <div className="ml-auto flex items-center gap-4">
           <ProblemButton code={code} />
           <SpeedControl session={session} />
@@ -139,6 +148,13 @@ function Screen({ session, code }: { session: RobotSession; code: string }) {
         />
         <MapPanel session={session} open={mapOpen} setOpen={setMapOpen} />
       </div>
+      {description ? (
+        <DialogShell open={reading} onClose={() => setReading(false)} title={title} size="fit">
+          <div className={DIALOG_BODY}>
+            <MarkdownRenderer content={description} />
+          </div>
+        </DialogShell>
+      ) : null}
       <ConfirmDialog
         open={cancelling && mission !== null}
         onClose={() => setCancelling(false)}

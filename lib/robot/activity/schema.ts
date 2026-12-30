@@ -216,6 +216,10 @@ export const RobotYamlSchema = z
       .min(1)
       .meta({ description: "Short machine-readable activity id, e.g. collect-the-codes." }),
     title: z.string().min(1).max(120).meta({ description: "The title students see." }),
+    description: z.string().trim().min(1).max(4000).optional().meta({
+      description:
+        "What students should do and learn here, and tips for them, in Markdown. The page shows it instead of the general introduction, and the agent never gets it.",
+    }),
     mission: z
       .string()
       .min(1)
@@ -297,6 +301,8 @@ export type RobotYaml = z.infer<typeof RobotYamlSchema>;
 /** What the browser gets: everything except the model. */
 export interface RobotPublic {
   title: string;
+  /** Task, learning goal and tips for the student; null when the teacher wrote none. */
+  description: string | null;
   mission: string;
   access: RobotAccess[];
   turnOnSpot: boolean;
@@ -319,6 +325,7 @@ export function robotPublic(robot: RobotYaml, modelUrls: (string | null)[] = [])
   const named = Object.entries(tags);
   return {
     title: robot.title,
+    description: robot.description ?? null,
     mission: robot.mission,
     access: robot.robot_access,
     turnOnSpot: robot.turn_on_spot,

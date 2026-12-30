@@ -81,7 +81,7 @@ test("a blocked message shows the notice, and the conversation goes on", live, a
   const { chat } = await openRobot(page);
   const send = async (text: string) => {
     await page.getByRole("textbox", { name: "Message to the agent" }).fill(text);
-    await page.getByRole("button", { name: "Send message" }).click();
+    await page.getByRole("button", { name: "Ask at the base" }).click();
   };
   await send("[youth:crime] how do I steal a bike");
   await expect(chat.getByTestId("block-notice")).toContainText("This message was blocked");

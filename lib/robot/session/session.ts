@@ -647,6 +647,15 @@ export class RobotSession {
         void this.endMission(null);
         return;
       }
+      // It knows that the robot stands still and does nothing: nothing more will happen.
+      if (this.idleTold) {
+        void this.endMission(
+          this.atBase
+            ? "The agent had nothing to do, so the robot stayed at the base."
+            : "The robot stopped away from the base, and the agent did nothing more.",
+        );
+        return;
+      }
       const events = await this.waitForEvent(signal);
       if (events === null) return;
       this.messages.push({ role: "user", text: events });
@@ -745,14 +754,14 @@ export class RobotSession {
   }
 
   /**
-   * The agent sleeps away from the base (or before leaving it) until something happens. That
-   * the robot stands still wakes it only once: an agent that then does nothing has nothing to do.
+   * The agent sleeps away from the base (or before leaving it) until something happens. When
+   * the robot stands still, it is told so once; if it then does nothing, the mission ends.
    */
   private async waitForEvent(signal: AbortSignal): Promise<string | null> {
     this.changed();
     const start = this.clock.now;
     while (!signal.aborted && this.pendingEvents.length === 0) {
-      if (!this.idleTold && this.clock.now - start >= IDLE_WAKE_SECONDS) {
+      if (this.clock.now - start >= IDLE_WAKE_SECONDS) {
         this.idleTold = true;
         this.sense("info", `The robot has not moved for ${IDLE_WAKE_SECONDS} seconds`);
         if (this.atBase && this.mission && !this.mission.hasLeft) {

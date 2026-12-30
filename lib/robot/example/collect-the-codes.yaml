@@ -2,6 +2,19 @@
 id: collect-the-codes
 title: Collect the codes
 
+# What students read before they start, and any time behind "Task and tips". The agent never
+# gets it, so the tips can say more than the mission does.
+description: |
+  **Your task:** Send the robot to three NFC tags and let it bring their codes back.
+
+  **What you learn:** The agent knows only what you tell it and what its sensors measure. You
+  practice finding out what it can't know.
+
+  **Tips**
+
+  - Type `cat MISSION.md` into the terminal to read the goal.
+  - Drive the robot yourself with the command `robot` to find the obstacles.
+
 # Becomes the file MISSION.md on the robot.
 mission: |
   Three NFC tags (A, B and C) stand on the site. The map shows where.

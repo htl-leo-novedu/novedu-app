@@ -119,23 +119,27 @@ describe("a mission", () => {
     });
   });
 
-  it("lets the robot stand still when the student wrote no message", async () => {
+  it("ends by itself when the student wrote no message and the agent has nothing to do", async () => {
     const { session, steps } = await openSession({
       activity: { files: {} },
-      replies: ["Nothing to do.", "Nothing.", "Nothing."],
+      replies: ["Nothing to do.", "Nothing."],
     });
-    void session.startMission("");
-    // Woken once because it stands still, then only by the clock.
-    await vi.waitFor(() => expect(steps.length).toBeGreaterThanOrEqual(3));
+    await session.startMission("");
+    await vi.waitFor(() => expect(session.mission).toBeNull());
+    // Asked once more after it stood still, then the mission is over.
+    expect(steps).toHaveLength(2);
     expect(steps[0]).toMatchObject({
       agentsMd: "",
       messages: [
         { role: "user", text: expect.stringMatching(/The student wrote no message\.\]$/) },
       ],
     });
-    expect(steps[2]?.messages.at(-1)).toMatchObject({
-      text: expect.stringMatching(/^\[sensor\] 2:00 2 minutes have passed/),
+    expect(lastResult(session)).toMatchObject({
+      passed: false,
+      reason: "The agent had nothing to do, so the robot stayed at the base.",
+      goals: [],
     });
+    expect(lastResult(session)?.seconds).toBeLessThan(60);
     expect(session.robot.position[1]).toBeCloseTo(0, 1);
   });
 
@@ -148,6 +152,20 @@ describe("a mission", () => {
     const event = steps[2]?.messages.at(-1);
     expect(event).toMatchObject({ role: "user", text: expect.stringContaining("not moved for") });
     expect(event).not.toMatchObject({ text: expect.stringContaining("still at the base") });
+  });
+
+  it("goes on when the agent drives after it was woken, and ends when it does nothing", async () => {
+    const { session, steps } = await openSession({
+      replies: [bash("robot drive 3"), "Hm.", bash("robot drive 1"), "I am back.", "I am back."],
+    });
+    await session.startMission("Go!");
+    await vi.waitFor(() => expect(session.mission).toBeNull());
+    expect(steps).toHaveLength(5);
+    expect(lastResult(session)).toMatchObject({
+      passed: false,
+      reason: "The robot stopped away from the base, and the agent did nothing more.",
+    });
+    expect(session.path.at(-1)?.[1]).toBeCloseTo(4, 0);
   });
 });
 
