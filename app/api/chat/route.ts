@@ -1,5 +1,5 @@
 import { handleChatStream } from "@mastra/ai-sdk";
-import { createUIMessageStreamResponse } from "ai";
+import { createUIMessageStreamResponse, type UIMessageChunk } from "ai";
 import { after } from "next/server";
 import { mastra } from "@/app/mastra";
 import {
@@ -21,6 +21,7 @@ import { getSession } from "@/lib/session";
 import { effectiveTeacherForSession } from "@/lib/student-mode";
 import { recordError } from "@/lib/telemetry";
 import { getThreadTokenSecret, THREAD_ID_PATTERN, verifyThreadToken } from "@/lib/thread-token";
+import { TUTOR_RESPONSE_STYLE_TITLES, type TutorResponseStyle } from "@/lib/tutor-response-style";
 import { MEDIA_BINDING } from "@/lib/tutor-tools/media";
 import { setUsageContext } from "@/lib/usage-context-keys";
 import { recordUserMessage } from "@/lib/usage-store";
@@ -74,18 +75,24 @@ function reportStreamError(error: unknown, module: string): void {
 }
 
 /**
- * Drops `providerMetadata` from every chunk: it can name the provider and its
- * routing, which the browser has no use for (the load path drops it too).
+ * Drops provider routing metadata and adds the tutor style preview to the first
+ * text delta. Tool calls, blocked messages and stored model replies get no preview.
  */
-function withoutProviderMetadata<T extends object>(): TransformStream<T, T> {
-  return new TransformStream({
+function publicChatChunks(responseStyle?: TutorResponseStyle) {
+  let intro = responseStyle
+    ? `You selected ${TUTOR_RESPONSE_STYLE_TITLES[responseStyle]}.\n\n`
+    : "";
+  return new TransformStream<UIMessageChunk, UIMessageChunk>({
     transform(chunk, controller) {
-      if ("providerMetadata" in chunk) {
-        const { providerMetadata: _dropped, ...rest } = chunk as T & { providerMetadata: unknown };
-        controller.enqueue(rest as T);
-      } else {
-        controller.enqueue(chunk);
+      const { providerMetadata: _dropped, ...publicChunk } = chunk as UIMessageChunk & {
+        providerMetadata?: unknown;
+      };
+      if (intro && publicChunk.type === "text-delta" && publicChunk.delta) {
+        controller.enqueue({ ...publicChunk, delta: intro + publicChunk.delta });
+        intro = "";
+        return;
       }
+      controller.enqueue(publicChunk);
     },
   });
 }
@@ -135,7 +142,7 @@ export async function POST(req: Request): Promise<Response> {
   }
 
   const request = parseChatRequest(read.value);
-  if (!request) {
+  if (!request || (request.responseStyle && entry.module !== "tutor")) {
     return Response.json({ error: CHAT_UNREADABLE_MESSAGE }, { status: 400 });
   }
 
@@ -188,7 +195,7 @@ export async function POST(req: Request): Promise<Response> {
       },
     });
     response = createUIMessageStreamResponse({
-      stream: stream.pipeThrough(withoutProviderMetadata()),
+      stream: stream.pipeThrough(publicChatChunks(request.responseStyle)),
     });
   } catch (error) {
     reportStreamError(error, entry.module);

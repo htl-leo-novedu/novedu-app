@@ -1,5 +1,6 @@
 import { type ChatTransport, DefaultChatTransport, type UIMessage } from "ai";
 import type { RuntimeHeaders } from "@/lib/runtime-headers";
+import { isTutorResponseStyle } from "@/lib/tutor-response-style";
 
 // How the chat talks to `POST /api/chat` (docs/chat.md). The AI SDK's default
 // transport with two changes:
@@ -8,7 +9,8 @@ import type { RuntimeHeaders } from "@/lib/runtime-headers";
 //   new user message with its photos, or on a retry the stored user message the
 //   reply failed for). Mastra memory holds the history, so the transcript is never
 //   re-sent; the route rejects anything else (lib/chat-request.ts). The writing
-//   chat adds the editor's text as `draft`, read at the moment of sending.
+//   chat adds the editor's text as `draft`, read at the moment of sending. The
+//   tutor adds the user turn's selected `responseStyle`.
 // - A rejection before the stream (401, 403, 413, 400, …) becomes a
 //   `ChatRejectedError` carrying the route's fixed, user-facing message, so the
 //   chat can show it instead of the generic error line. The default transport
@@ -56,11 +58,13 @@ export function createChatTransport(input: {
     headers: input.headers,
     prepareSendMessagesRequest: ({ messages, trigger }) => {
       const last = messages.at(-1);
+      const style = last?.metadata;
       return {
         body: {
           threadId: input.threadId,
           trigger,
           ...(input.getDraft ? { draft: input.getDraft() } : {}),
+          ...(last?.role === "user" && isTutorResponseStyle(style) ? { responseStyle: style } : {}),
           // Text and photos only: nothing else belongs in a user message.
           messages: last
             ? [

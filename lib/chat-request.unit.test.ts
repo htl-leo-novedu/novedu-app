@@ -28,6 +28,13 @@ describe("parseChatRequest", () => {
     expect(parseChatRequest(body({ draft: { text: "x" } }))).toBeNull();
   });
 
+  it.each(["default", "constructor", "", { style: "direct" }, null])(
+    "rejects a tutor response style outside the allowlist (%j)",
+    (responseStyle) => {
+      expect(parseChatRequest(body({ responseStyle }))).toBeNull();
+    },
+  );
+
   it("accepts a retry", () => {
     expect(parseChatRequest(body({ trigger: "regenerate-message" }))).not.toBeNull();
   });

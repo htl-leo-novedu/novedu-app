@@ -55,6 +55,9 @@ export type ActionMenuItem =
       label: string;
       onSelect: () => void;
       icon?: ReactNode;
+      description?: string;
+      /** When supplied, this button is a radio choice in the menu. */
+      checked?: boolean;
       destructive?: boolean;
     };
 
@@ -83,6 +86,7 @@ export function ActionMenu({
   items,
   children,
   triggerClassName,
+  hint,
   align = "end",
 }: {
   /** The trigger's accessible name and tooltip; also heads the phone sheet. */
@@ -92,6 +96,8 @@ export function ActionMenu({
   children?: ReactNode;
   /** Replaces the default icon-button recipe on the trigger. */
   triggerClassName?: string;
+  /** A short explanation below the menu items. */
+  hint?: string;
   /** Which trigger edge the panel lines up with from `md` up. */
   align?: "start" | "end";
 }) {
@@ -124,8 +130,9 @@ export function ActionMenu({
 
   function enabledItems(): HTMLElement[] {
     return Array.from(
-      panelRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([aria-disabled])') ??
-        [],
+      panelRef.current?.querySelectorAll<HTMLElement>(
+        ':is([role="menuitem"], [role="menuitemradio"]):not([aria-disabled])',
+      ) ?? [],
     );
   }
 
@@ -202,6 +209,11 @@ export function ActionMenu({
         {items.map((item) => (
           <MenuItem key={item.label} item={item} close={close} />
         ))}
+        {hint ? (
+          <p className="mt-1 border-t border-foreground/10 px-3 py-2 text-xs text-foreground/70">
+            {hint}
+          </p>
+        ) : null}
       </div>
     </>
   );
@@ -257,7 +269,9 @@ function MenuItem({ item, close }: { item: ActionMenuItem; close: () => void }) 
       return (
         <button
           type="button"
-          role="menuitem"
+          {...(item.checked === undefined
+            ? { role: "menuitem" }
+            : { role: "menuitemradio", "aria-checked": item.checked })}
           className={cn(ITEM, item.destructive && "text-destructive [&_svg]:text-destructive")}
           onClick={() => {
             close();
@@ -265,7 +279,8 @@ function MenuItem({ item, close }: { item: ActionMenuItem; close: () => void }) 
           }}
         >
           {item.icon}
-          {item.label}
+          <ItemText label={item.label} description={item.description} />
+          {item.checked ? <CheckIcon className="ml-auto text-foreground!" /> : null}
         </button>
       );
   }

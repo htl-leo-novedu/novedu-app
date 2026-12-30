@@ -222,6 +222,24 @@ describe("gate", () => {
     expect(handleChatStream).not.toHaveBeenCalled();
   });
 
+  it.each(["writing", "quiz"])("400s a tutor response style on a %s code", async (module) => {
+    checkCode.mockResolvedValue({ ok: true, entry: { module } });
+    const threadId = crypto.randomUUID();
+    const res = await POST(
+      chatRequest({
+        threadId,
+        body: {
+          threadId,
+          trigger: "submit-message",
+          messages: [message()],
+          responseStyle: "direct",
+        },
+      }),
+    );
+    expect(res.status).toBe(400);
+    expect(handleChatStream).not.toHaveBeenCalled();
+  });
+
   it("forwards the status when the module's context cannot be built", async () => {
     buildRequestContext.mockResolvedValue({ ok: false, status: 502, message: "Could not load" });
     const res = await POST(chatRequest());
@@ -335,6 +353,25 @@ describe("past the gate", () => {
     const body = await (await POST(chatRequest())).text();
     expect(body).toContain('"type":"text-start"');
     expect(body).not.toContain("providerMetadata");
+  });
+
+  it.each([
+    ["direct", "Direct"],
+    ["guided", "Guided"],
+    ["visual", "Visual"],
+  ])("streams the %s preview without giving it to the model", async (responseStyle, title) => {
+    const threadId = crypto.randomUUID();
+    const res = await POST(
+      chatRequest({
+        threadId,
+        body: { threadId, trigger: "submit-message", messages: [message()], responseStyle },
+      }),
+    );
+    expect(res.status).toBe(200);
+    const stream = await res.text();
+    expect(stream).toContain(JSON.stringify(`You selected ${title}.\n\nHi`));
+    expect(lastStreamOptions().params).not.toHaveProperty("responseStyle");
+    expect(lastStreamOptions().params.messages).toEqual([message()]);
   });
 
   it("answers a stream error with the fixed text and reports no message content", async () => {

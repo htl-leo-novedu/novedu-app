@@ -1,4 +1,5 @@
-import { beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 
 // The tutor's shell around the chat: which thread it runs on after mount (this tab's
@@ -50,6 +51,81 @@ function renderShell(overrides: Partial<ComponentProps<typeof TutorChat>> = {}) 
 beforeEach(() => {
   window.sessionStorage.clear();
   resumeTutorThread.mockReset();
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
+test("sends the chosen tutor style and displays the server's reply, including on retry", async () => {
+  const screen = await renderShell();
+  const picker = screen.getByRole("button", { name: /Response style/ });
+  await expect.element(picker).toHaveTextContent("Response style Guided");
+  await picker.click();
+  const menu = screen.getByRole("menu", { name: "Response style" });
+  await expect
+    .element(menu.getByRole("menuitemradio", { name: /^Guided/ }))
+    .toHaveAttribute("aria-checked", "true");
+  await expect
+    .element(menu.getByText("Explain the concept without routine follow-up questions."))
+    .toBeVisible();
+  await userEvent.keyboard("{End}{Enter}");
+  await expect.element(picker).toHaveTextContent("Response style Visual");
+
+  let turn = 0;
+  const fakeReply = vi.fn(async (_url: string, _init: RequestInit) => {
+    turn++;
+    if (turn === 2) return Response.json({ error: "Try again." }, { status: 500 });
+    const text =
+      turn === 1
+        ? "You selected Visual.\n\nFake model reply 1."
+        : "You selected Direct.\n\nFake model reply 2.";
+    const chunks = [
+      { type: "start", messageId: `assistant-${turn}` },
+      { type: "text-start", id: "text" },
+      { type: "text-delta", id: "text", delta: text },
+      { type: "text-end", id: "text" },
+      { type: "finish" },
+    ];
+    return new Response(
+      `${chunks.map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`).join("")}data: [DONE]\n\n`,
+    );
+  });
+  vi.stubGlobal("fetch", fakeReply);
+
+  const send = async (prompt: string) => {
+    await screen.getByTestId("chat-input").fill(prompt);
+    await screen.getByTestId("chat-send").click();
+  };
+  await send("How do halves work?");
+  const first = screen.getByTestId("chat-assistant-message").first();
+  await expect.element(first.getByText("Fake model reply 1.")).toBeVisible();
+  await expect.element(first.getByText("You selected Visual.")).toBeVisible();
+  expect(JSON.parse(String(fakeReply.mock.calls[0]?.[1].body))).toEqual({
+    threadId: MINTED.threadId,
+    trigger: "submit-message",
+    responseStyle: "visual",
+    messages: [
+      {
+        id: expect.any(String),
+        role: "user",
+        parts: [{ type: "text", text: "How do halves work?" }],
+      },
+    ],
+  });
+
+  await picker.click();
+  await menu.getByRole("menuitemradio", { name: /^Direct/ }).click();
+  await send("And quarters?");
+  await picker.click();
+  await menu.getByRole("menuitemradio", { name: /^Guided/ }).click();
+  await screen.getByRole("button", { name: "Retry" }).click();
+  const second = screen.getByTestId("chat-assistant-message").nth(1);
+  await expect.element(second.getByText("Fake model reply 2.")).toBeVisible();
+  await expect.element(second.getByText("You selected Direct.")).toBeVisible();
+  await expect.element(first.getByText("You selected Visual.")).toBeVisible();
+  expect(JSON.parse(String(fakeReply.mock.calls[2]?.[1].body))).toMatchObject({
+    trigger: "regenerate-message",
+    responseStyle: "direct",
+  });
 });
 
 test("a fresh tab adopts the minted thread and shows the welcome", async () => {

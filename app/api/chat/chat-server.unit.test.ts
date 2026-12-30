@@ -259,10 +259,10 @@ beforeEach(async () => {
 describe("a conversation", () => {
   it("stores each message once, sends the model only the new message plus memory, and restores", async () => {
     const thread = crypto.randomUUID();
-    const first = await send(thread, "First question");
+    const first = await send(thread, "First question", { responseStyle: "guided" });
     expect(first.response.status).toBe(200);
     expect(first.chunks.filter((c) => c.type === "text-delta").map((c) => c.delta)).toEqual([
-      "Echo: First question",
+      "You selected Guided.\n\nEcho: First question",
     ]);
     await send(thread, "Second question");
 
@@ -271,6 +271,7 @@ describe("a conversation", () => {
     // The second model call saw the first turn from memory, exactly once.
     const secondPrompt = JSON.stringify(prompts[1]);
     expect(secondPrompt.split("First question").length - 1).toBe(2); // question + its echo
+    expect(secondPrompt).not.toContain("You selected Guided.");
     expect(await userMessageCount()).toBe(2);
 
     const history = await loadChatHistory({ agentId: "tutor", code: CODE, threadId: thread });
@@ -415,9 +416,10 @@ describe("youth protection", () => {
   it("a blocked message yields a data-tripwire part, reaches no model and stores nothing", async () => {
     screenResult.blocked = BLOCK;
     const thread = crypto.randomUUID();
-    const { chunks: out } = await send(thread, "something bad");
+    const { chunks: out } = await send(thread, "something bad", { responseStyle: "direct" });
     const tripwire = out.find((c) => c.type === "data-tripwire");
     expect((tripwire?.data as { reason?: string } | undefined)?.reason).toBe(BLOCK);
+    expect(out.some((chunk) => chunk.type === "text-delta")).toBe(false);
     expect(prompts).toHaveLength(0);
     expect(await storedRows(thread)).toEqual([]);
   });
